@@ -138,13 +138,15 @@ function foeDraw(f){
   else if(t==='spore'){c.fillStyle=p.foe;disc(0,0,1.350);c.fill()}
   else foeArt(t,f,p);
   c.restore();
-  if(f.hit>0||f.stun>0||f.chill>.15||f.burn>.5||f.hush>0||f.hex>0){
+  if(f.hit>0||f.stun>0||f.chill>.15||f.burn>.5||f.hush>0||f.hex>0||f.daze>0){
     if(f.hit>0){c.globalAlpha=a*f.hit*(soft()?.18:.5);c.fillStyle='#fff';disc(0,0,r*.98);c.fill()}
     if(f.chill>.15||f.stun>0){c.globalAlpha=a*(f.stun>0?.55:.35);c.fillStyle=RUNES.F.c;disc(0,0,r*1.050);c.fill()}
     c.globalAlpha=a;
     if(f.stun>0){c.strokeStyle='#eafaff';c.lineWidth=2;c.beginPath();for(let i=0;i<6;i++){const g=i*TAU/6+.3;c.lineTo(Math.cos(g)*r*1.150,Math.sin(g)*r*1.150)}c.closePath();c.stroke()}
     if(f.burn>.5){c.fillStyle=RUNES.E.c;for(let i=0;i<3;i++){const x=(i-1)*r*.6,h=7+Math.sin(T*11+i*2+f.ph)*3;c.beginPath();c.moveTo(x-4,-r*.9);c.quadraticCurveTo(x-2,-r-h,x,-r-h*1.700);c.quadraticCurveTo(x+4,-r-h*.4,x+4,-r*.9);c.fill()}}
     if(f.hush>0){c.strokeStyle=RUNES.M.c;c.lineWidth=2;c.setLineDash([5,5]);disc(0,0,r+6);c.stroke();c.setLineDash([])}
+    /* dazzled: short rays all round it, fading as it wears off */
+    if(f.daze>0){c.strokeStyle=RUNES.O.c;c.globalAlpha=a*Math.min(1,f.daze*.7);c.lineWidth=2.5;c.lineCap='round';c.beginPath();for(let i=0;i<8;i++){const g=i*TAU/8+T*.5,x=Math.cos(g),y=Math.sin(g),q=i%2?6:9;c.moveTo(x*(r+4),y*(r+4));c.lineTo(x*(r+4+q),y*(r+4+q))}c.stroke();c.globalAlpha=a}
     if(f.hex>0){c.strokeStyle=RUNES.Z.c;c.lineWidth=2;c.beginPath();for(let i=0;i<3;i++){const g=i*TAU/3+T;c.lineTo(Math.cos(g)*(r+9),Math.sin(g)*(r+9))}c.closePath();c.stroke()}}
   c.globalAlpha=a;
   const my=t==='hexer'?r*.5:t==='puff'?-r*.36:t==='wraith'?r*.5:t==='wisp'?r*.45:t==='hound'?r*.22:t==='husk'?r*.16:t==='root'?r*.24:t==='owl'?r*.42:t==='garg'?r*.22:t==='moonless'?r*.45:t==='moth'?r*.12:0;
@@ -189,7 +191,7 @@ function chainDraw(dt){
       f.p.forEach((q,j)=>{const g=f.g[j];c.lineTo(cx+lerp((q[0]-f.cx)/f.s,g[0],m)*z,cy+lerp((q[1]-f.cy)/f.s,g[1],m)*z)});c.stroke();r.x=cx;r.y=cy}
     else{r.x=lerp(r.x,tx,r.from||r.t<.02?1:Math.min(1,dt*14));r.y=lerp(r.y,ty,r.from||r.t<.02?1:Math.min(1,dt*14));const pop=1+.25*Math.max(0,1-(r.t-.34)*6)*(r.t>.34?1:0);
       stone(r.x,r.y,13*pop,r.k,true);if(r.clean){c.strokeStyle='#fff6df';c.lineWidth=2;disc(r.x,r.y,15.500*pop);c.stroke()}}});
-  if(n){const tired=Math.round((1-wearOf(hand))*100),s=nameOf(hand)+(tired>=8&&resolve(hand).every(k=>save.book[k])?`, ${tired}% worn`:''),known=resolve(hand).every(k=>save.book[k]);c.font=`600 19px ${FD}`;c.textAlign='center';const y=G.y-138,w=Math.min(W-40,c.measureText(known?s:'A new spell').width)+24;c.fillStyle=land.p.deep;c.globalAlpha=.72;c.beginPath();c.roundRect(W/2-w/2,y-14,w,27,13.500);c.fill();c.globalAlpha=1;c.fillStyle=!known?'#ffe08a':tired>=8?'#ffb49a':INK;c.fillText(known?s:'A new spell',W/2,y+1,W-44)}
+  if(n){const tired=Math.round((1-wearOf(hand))*100),push=Math.round(pushOf(hand)*100),known=resolve(hand).every(knows),s=nameOf(hand)+(known&&tired>=8?`, ${tired}% worn`:'')+(known&&push<95?push<5?', no push':`, ${push}% push`:'');c.font=`600 19px ${FD}`;c.textAlign='center';const y=G.y-138,w=Math.min(W-40,c.measureText(known?s:'A new spell').width)+24;c.fillStyle=land.p.deep;c.globalAlpha=.72;c.beginPath();c.roundRect(W/2-w/2,y-14,w,27,13.500);c.fill();c.globalAlpha=1;c.fillStyle=!known?'#ffe08a':tired>=8||push<95?'#ffb49a':INK;c.fillText(known?s:'A new spell',W/2,y+1,W-44)}
 }
 /* every rune you know, and what it would make with the chain in hand */
 const shelfAt=i=>{const n=G.runes.length,w=Math.min(76,(W-16)/n);return[W/2+(i-(n-1)/2)*w,H-40,w]};
@@ -197,7 +199,7 @@ function shelfDraw(){
   const l=ORDER.split('').filter(k=>G.runes.includes(k));c.fillStyle=land.p.deep;c.globalAlpha=.62;c.fillRect(-OX,H-66,VW,66);c.globalAlpha=1;c.textAlign='center';
   l.forEach((k,i)=>{const[x,y,w]=shelfAt(i),full=G.chain.length>=G.cap,next=G.chain.length&&!full?keyOf([...hand,k]):'',ps=next?resolve(next):[],own=ps.length===1;
     glyph(x,y-4,10,k,RUNES[k].c,3);if(!save.opt.names)return;
-    c.font=`500 13px ${FB}`;c.fillStyle=INK;c.globalAlpha=next?(own?1:.6):.75;const s=!next?RUNES[k].name:!own?RUNES[k].name:save.book[next]?SPELLS[next][0]:'new';if(s==='new'){c.globalAlpha=1;c.fillStyle='#ffe08a'}c.fillText(s,x,y+22,w-5);c.globalAlpha=1});
+    c.font=`500 13px ${FB}`;c.fillStyle=INK;c.globalAlpha=next?(own?1:.6):.75;const s=!next?RUNES[k].name:!own?RUNES[k].name:knows(next)?SPELLS[next][0]:'new';if(s==='new'){c.globalAlpha=1;c.fillStyle='#ffe08a'}c.fillText(s,x,y+22,w-5);c.globalAlpha=1});
 }
 
 /* ---------- spells in the air ---------- */
@@ -236,6 +238,7 @@ function fxDraw(e){
   if(e.k==='disc'){c.globalAlpha=o*(soft()?.2:.5);c.fillStyle=e.c;disc(e.x,e.y,e.r*(1-o**4));c.fill();c.globalAlpha=o*o*(soft()?.15:.5);c.fillStyle='#fff6df';disc(e.x,e.y,e.r*.55*(1-o**4));c.fill()}
   if(e.k==='bit'){c.fillStyle=e.c;c.save();c.translate(e.x,e.y);c.rotate(e.rot+u*4);c.beginPath();c.moveTo(0,-e.r);c.lineTo(e.r*.9,e.r*.7);c.lineTo(-e.r*.9,e.r*.7);c.fill();c.restore()}
   if(e.k==='spark'){c.strokeStyle='#ffe08a';c.lineWidth=3*o+.5;for(let i=0;i<8;i++){const a=i*TAU/8+.2,q=e.r*(1+u*.5);c.beginPath();c.moveTo(e.x+Math.cos(a)*q,e.y+Math.sin(a)*q);c.lineTo(e.x+Math.cos(a)*(q+8*o),e.y+Math.sin(a)*(q+8*o));c.stroke()}}
+  if(e.k==='num'){c.globalAlpha=Math.min(1,o*2.5);c.font=`600 16px ${FB}`;c.textAlign='center';c.lineWidth=3;c.strokeStyle=DARK;c.strokeText(e.s,e.x,e.y-u*18);c.fillStyle='#fff6df';c.fillText(e.s,e.x,e.y-u*18)}
   if(e.k==='dull'){c.globalAlpha=o*.7;c.strokeStyle='#8c8791';c.lineWidth=3;c.setLineDash([4,5]);disc(e.x,e.y,e.r*(1.100-u*.1));c.stroke();c.setLineDash([])}
   if(e.k==='chip')stone(e.x,e.y,10,e.g,true,o);
   if(e.k==='text'){c.globalAlpha=Math.min(1,o*2.200);c.fillStyle=e.c;c.font=`600 21px ${FD}`;c.textAlign='center';c.fillText(e.s,e.x,e.y-u*20)}

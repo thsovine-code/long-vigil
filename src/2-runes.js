@@ -4,10 +4,10 @@ const RUNES={
   E:{name:'Ember',c:'#ff9670',note:293.7,how:'a peak',text:'Bursts and burns.',pts:[[-.85,.85],[0,-.85],[.85,.85]]},
   F:{name:'Frost',c:'#8fd8f7',note:349.2,how:'a valley',text:'Slows what it touches, and freezes in numbers.',pts:[[-.85,-.85],[0,.85],[.85,-.85]]},
   S:{name:'Stone',c:'#e0c69c',note:220,how:'a line down',text:'One heavy blow, or something solid in the way.',pts:[[0,-1],[0,1]]},
-  G:{name:'Gale',c:'#a5e8c2',note:392,how:'a line across',text:'Pushes foes back the way they came.',pts:[[-1,0],[1,0]]},
+  G:{name:'Gale',c:'#a5e8c2',note:392,how:'a line across',text:'Throws flyers back. On its own it cannot move a foe that walks.',pts:[[-1,0],[1,0]]},
   Z:{name:'Storm',c:'#ffd659',note:440,how:'a zigzag',text:'Lightning that jumps from foe to foe.',pts:[[-.75,-.8],[.75,-.8],[-.75,.8],[.75,.8]]},
   M:{name:'Moon',c:'#cdb2fa',note:523.3,how:'a crescent',text:'Draws foes together and leaves them open to harm.',pts:arcPts(-1.05,-5.23,15).map(([x,y])=>[x+.25,y])},
-  O:{name:'Sun',c:'#fff0b4',note:587.3,how:'a circle',text:'Light that strikes through and mends the wall.',pts:arcPts(-Math.PI/2,Math.PI*1.5,25)}};
+  O:{name:'Sun',c:'#fff0b4',note:587.3,how:'a circle',text:'Light that strikes through and dazzles. A dazzled foe does half the harm to the wall.',pts:arcPts(-Math.PI/2,Math.PI*1.5,25)}};
 const ORDER='EFSGZMO', keyOf=l=>[...l].sort((a,b)=>ORDER.indexOf(a)-ORDER.indexOf(b)).join('');
 
 /* even spacing along a path */

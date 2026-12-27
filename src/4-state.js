@@ -7,6 +7,10 @@ save.opt={...OPT,...(save.opt||{})};
 const soft=()=>calm||save.opt.soft;
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch{}};
 const topRuns=l=>[...new Map(l.filter(r=>r&&Number.isFinite(r.d)).map(r=>[r.id,r])).values()].sort((a,b)=>b.d-a.d).slice(0,8);
+/* a hint shown once ever. A test keeps its own list, so it uses none of them up */
+const once=k=>{const s=G?.test?G.test.seen:save.seen;if(s[k])return false;s[k]=1;if(!G?.test)keep();return true};
+/* in a test every spell is known by name */
+const knows=k=>!!(G?.test||save.book[k]);
 const topWinter=()=>Math.min(10,(save.beat||0)+1), found=()=>SPELL_KEYS.filter(k=>save.book[k]).length;
 const record=()=>({v:VER,runs:save.runs,book:save.book,beat:save.beat,seen:save.seen,total:Math.floor(save.total||0),builds:save.builds,build:save.build|0,treeT:save.treeT||0,log:save.log||[]});
 let cloud=null;
@@ -42,27 +46,36 @@ const homeY=()=>H-Math.max(146,H*.207), horizon=()=>H*(phase==='title'?.54:.235)
 /* G.flame and G.max are how much the town wall holds, now and at most. The names are from the first version, and saved runs still use them */
 let G=null,phase='title',T=0,uid=0,shake=0;
 const has=k=>G.gifts[k]||0, keeper=()=>KEEPERS[G?.keeper]||KEEPERS.hazel;
+/* only ever called between nights */
 const mend=n=>{n*=(WI(5)?.5:1)*(1+pp('mendT'));G.flame=Math.min(G.max,G.flame+n);if(n>=1.5)fx('text',W/2+34,G.y-40,{s:'+'+Math.round(n),c:RUNES.O.c,l:.9})};
 const ward=n=>{G.ward=Math.min(3,G.ward+n)};
 const maxFlame=()=>pk.ember?1:Math.round(Math.max(20,(keeper().flame||100)+20*has('wick')+pv('f1')-(WI(9)?30:0))*(1+pp('bonfire')));
 const hCap=()=>pk.bonfire?3:pk.cresc?9:5+pv('top');
 const tune=n=>{G.harmony=Math.min(Math.max(hCap(),G.harmony),G.harmony+n*(1+.4*has('harmony')+pp('h1'))*(pk.cresc?2:1))};
 const lightMul=()=>(1+.1*(G.winter-1))*({glade:.6,ruins:1.6,gale:2}[G.path]||1)*(1+pp('far'))*(G.path==='glade'?1:1+pp('wayL'));
-function fresh(cp){
-  const nodes=cp?cp.nodes||{}:{...build().r};pk={...nodes};
-  const k=KEEPERS[cp?cp.keeper:save.keeper]||KEEPERS.hazel;
-  G=Object.assign({night:1,light:0,time:0,kills:0,seals:0,casts:0,clean:0,drawn:0,keeper:save.keeper,winter:save.winter,flame:999,max:100,runes:[...k.runes],lv:{},gifts:Object.fromEntries((k.start||[]).map(g=>[g,1])),etch:{},cap:k.cap||3,harmony:1,ward:0,rolls:2,path:'moor',next:'moor',picks:1,rare:0,used:{},fresh:null,bosses:null,found:[],hurt:{},spare:0,nodes,worn:{},trace:[]},cp?JSON.parse(JSON.stringify(cp)):{});
+function fresh(cp,test){
+  const nodes=cp?cp.nodes||{}:test&&!test.town?{}:{...build().r};if(test?.mark){for(const id of rimsOf(nodes))delete nodes[id];if(test.mark!=='none')nodes[test.mark]=3}pk={...nodes};
+  const who=test?test.keeper:save.keeper,k=KEEPERS[cp?cp.keeper:who]||KEEPERS.hazel;
+  G=Object.assign({night:1,light:0,time:0,kills:0,seals:0,casts:0,clean:0,drawn:0,keeper:who,winter:test?test.winter:save.winter,test:test||0,flame:999,max:100,runes:[...k.runes],lv:{},gifts:Object.fromEntries((k.start||[]).map(g=>[g,1])),etch:{},cap:k.cap||3,harmony:1,ward:0,rolls:2,path:'moor',next:'moor',picks:1,rare:0,used:{},fresh:null,bosses:null,found:[],hurt:{},spare:0,nodes,worn:{},trace:[]},cp?JSON.parse(JSON.stringify(cp)):{});
   Object.assign(G,{y:homeY(),chain:[],foes:[],zones:[],falls:[],walls:[],waves:[],darts:[],shots:[],fx:[],later:[],plan:[],clock:0,len:30,still:0,cast:0,last:['',''],nightCasts:0,slow:1,mendT:0,lesson:0,ghost:null,end:0,elderDown:0,toll:0,row:[],deep:[],emberT:[],fullT:0,castT:-9,door:0,windy:0,held:0});
   if(!G.bosses)G.bosses=['stag',...mix(['bell','wyrm','mask'])];
+  if(test?.boss)G.bosses=Array(4).fill(test.boss);
   if(!cp){
     G.rolls+=pv('roll');G.harmony=1+pv('start');if(pk.breath)G.cap=Math.min(5,G.cap+1);
     if(pk.known){const l=ORDER.split('').filter(q=>!G.runes.includes(q));if(l.length)G.runes.push(pick(l))}
     const q=build().kit;if(q&&pk[q])KITS[NODE[q].kit][3]();if(pk.ember)G.ward=3;
   }
+  if(test)outfit(test);
   G.max=maxFlame();G.flame=Math.min(G.flame,G.max);
 }
-const CP=['night','light','time','kills','seals','casts','clean','drawn','keeper','winter','flame','max','runes','lv','gifts','etch','cap','harmony','ward','rolls','path','next','picks','rare','used','fresh','bosses','found','hurt','spare','offers','at','nodes','worn','trace'];
-function checkpoint(at){G.at=at;save.cp=JSON.parse(JSON.stringify(Object.fromEntries(CP.map(k=>[k,G[k]]))));keep()}
+/* a believable vigil to join at a later night: the gifts someone might have taken on the way */
+function outfit(t){
+  if(t.runes==='all')G.runes=[...ORDER];
+  for(let q=1;q<t.night;q++){G.night=q;const l=makeOffers();take(l.find(o=>o.t==='rune')||pick(l));if(bossNight(q))G.cap=Math.min(5,G.cap+1);for(const k of G.runes)G.used[k+k]=(G.used[k+k]||0)+1}
+  G.night=t.night;G.next=t.path;G.fresh=null;G.used={};G.harmony=Math.min(3,1+t.night*.15);if(t.chain)G.cap=t.chain;
+}
+const CP=['mended','night','light','time','kills','seals','casts','clean','drawn','keeper','winter','flame','max','runes','lv','gifts','etch','cap','harmony','ward','rolls','path','next','picks','rare','used','fresh','bosses','found','hurt','spare','offers','at','nodes','worn','trace'];
+function checkpoint(at){if(G.test)return;G.at=at;save.cp=JSON.parse(JSON.stringify(Object.fromEntries(CP.map(k=>[k,G[k]]))));keep()}
 
 /* ---------- a night's plan ---------- */
 const bossNight=n=>n%4===0, rune=()=>pick(G.runes);
@@ -70,12 +83,12 @@ function sealOf(n){n=Math.min(n,G.cap);const l=mix(G.runes);while(l.length<n)l.p
 function planNight(n){
   const ev=[],boss=bossNight(n),len=boss?9:26+Math.min(n,9)*2.2,way=G.path;
   const gap=Math.max(TUNE.gap[2],TUNE.gap[0]-TUNE.gap[1]*n)*(way==='road'?.66:way==='glade'?1.4:1);
-  const kinds=Object.entries(FOES).filter(([,f])=>f.w&&f.from<=n);
+  const only=G.test?.foe,kinds=only&&FOES[only]?[[only,{...FOES[only],w:1}]]:Object.entries(FOES).filter(([,f])=>f.w&&(f.from<=n||only)&&(!only||(only==='air')===!!f.air));
   const roll=()=>{let t=0;const w=([,f])=>f.w*(f.from===n&&n>1?2.5:1);for(const k of kinds)t+=w(k);t*=R();for(const k of kinds){t-=w(k);if(t<=0)return k[0]}return'wisp'};
   const sealed=(way==='ruins'?.55:0)+(WI(4)?.22:0)+(pk.keyer?.3:0);
   let t=.8,i=0;
   while(t<len){
-    let k=roll();if(i===0&&n<3)k='wisp';if(i===1&&n===1)k='root';
+    let k=roll();if(!only){if(i===0&&n<3)k='wisp';if(i===1&&n===1)k='root'}
     const many=k==='wisp'||k==='moth'||k==='root',num=many?2+Math.min(4,Math.floor(n*.28+R()*1.7)):1+Math.min(2,Math.floor(R()*1.15+n*.1));
     /* a wave shares one or two weaknesses, so one spell can answer all of it */
     const a=markFor(k),b=n>1&&R()<.6?markFor(k):a,form=R()*3|0,u=.2+R()*.6;
@@ -93,7 +106,7 @@ function planNight(n){
 }
 function spawn(k,x,y,o={}){
   const d=FOES[k],h=hpAt(G.night)*(d.boss===1?(1+.35*(G.night/4-1))*(WI(8)?1.5:1):1);
-  const f={id:++uid,type:k,x,y,x0:x,r:d.r,v:d.v*(1+TUNE.speed*(G.night-1))*(WI(3)?1.12:1)*(G.path==='gale'?1.25:1)*(.94+R()*.12),hp:d.hp*h,mhp:d.hp*h,weak:null,seal:[],age:0,ph:R()*TAU,hit:0,burn:0,chill:0,stun:0,hush:0,hex:0,kb:0,nope:0,fade:0,born:0,open:0,bare:0,cue:0,air:d.air||0,gun:2+R()*2,boss:d.boss||0,...o};
+  const f={id:++uid,type:k,x,y,x0:x,r:d.r,v:d.v*(1+TUNE.speed*(G.night-1))*(WI(3)?1.12:1)*(G.path==='gale'?1.25:1)*(.94+R()*.12),hp:d.hp*h,mhp:d.hp*h,weak:null,seal:[],age:0,ph:R()*TAU,hit:0,burn:0,chill:0,stun:0,hush:0,hex:0,kb:0,nope:0,fade:0,born:0,open:0,bare:0,cue:0,daze:0,give:TUNE.give*(d.boss?.5:k==='elder'?.6:1),air:d.air||0,gun:2+R()*2,boss:d.boss||0,...o};
   if(k==='spore'||k==='mote')f.hp=f.mhp=d.hp*Math.min(h,3);
   if(!f.seal.length&&!f.weak&&!f.boss&&k!=='mote')f.weak=markFor(k);
   if(WI(6)&&!f.boss&&f.weak&&R()<.3)f.shift=1;
@@ -116,7 +129,7 @@ const tintOf=q=>RUNES[q.s?q.s[0]:q.k[0]].c, tint2=q=>RUNES[(q.s||q.k)[(q.s||q.k)
 function bits(x,y,n,col){if(calm)n=n/2|0;for(let i=0;i<n;i++){const a=R()*TAU,v=40+R()*130;fx('bit',x,y,{vx:Math.cos(a)*v,vy:Math.sin(a)*v-30,l:.45+R()*.4,c:col,r:2.5+R()*3.5,rot:R()*6})}}
 function hit(f,n,q,o={},echo){
   if(f.dead||f.born<.2||(o.land&&f.air))return 0;
-  if(f.type==='wraith'&&f.fade>.5&&!echo)return 0;
+  if(f.type==='wraith'&&f.fade>.5&&!echo&&!q.k.includes('O'))return 0;
   if(f.shut){if(f.nope<=0){f.nope=1;tone(196,.03,.15,'triangle')}return 0}
   let m=1;
   if(f.seal.length){
@@ -136,13 +149,21 @@ function hit(f,n,q,o={},echo){
   if(o.burn)f.burn=Math.max(f.burn,o.burn*q.p*m*(1+pp('burn')));
   if(o.chill)f.chill=Math.min(1,Math.max(f.chill,o.chill))+(f.chill>.9?0:.05);
   /* a worn spell holds and throws less, too. Flyers are light, walkers are not */
-  if(!free){if(o.stun)f.stun=Math.max(f.stun,o.stun*big*long*wear);if(o.hush)f.hush=Math.max(f.hush,o.hush+pv('dusk',1));if(o.hex)f.hex=Math.max(f.hex,o.hex);if(o.kb)f.kb=Math.max(f.kb,o.kb*big*wear*(f.air?1.3:.75))}
+  if(!free){if(o.stun)f.stun=Math.max(f.stun,o.stun*big*long*wear);if(o.hush)f.hush=Math.max(f.hush,o.hush+pv('dusk',1));if(o.hex)f.hex=Math.max(f.hex,o.hex);if(o.kb)shove(f,o.kb*big*wear,q)}
+  if(o.daze)f.daze=Math.max(f.daze,o.daze);
   if(pk.shock&&q.k.includes('Z')&&R()<pp('shock'))f.stun=Math.max(f.stun,big);
   harm(f,n,q);
   if(f.hex>0&&!echo)for(const g of[...G.foes])if(g!==f&&g.hex>0&&!g.dead&&!g.seal.length&&!g.shut)harm(g,n*.45,q);
   return n;
 }
-function harm(f,n,q){f.hp-=n;f.hit=1;if(!f.dead&&(f.hp<=0||pk.cull&&!f.boss&&f.type!=='elder'&&f.hp<f.mhp*pp('cull')))fell(f,q)}
+/* Throwing a foe back. Air alone cannot move a foe that walks. Every foe has only so much give, and then it digs in */
+function shove(f,n,q){
+  if(!f.air&&/^G+$/.test(q.k))return;
+  const want=n*(f.air?1.3:.75)*(q.push??1)-f.kb,go=Math.min(Math.max(0,want),f.give);if(go<=0)return;f.give-=go;f.kb+=go;
+}
+/* how much push is left in a spell that throws, from 1 down to 0 */
+const throws=k=>resolve(k).some(s=>THROWS.has(s)), pushOf=k=>throws(k)?clamp(1-.5*G.push,0,1):1;
+function harm(f,n,q){f.hp-=n;f.hit=1;if(G.test?.nums&&n>=.5)fx('num',f.x+(R()-.5)*22,f.y-f.r-4,{s:n<10?n.toFixed(1):Math.round(n),l:.7});if(!f.dead&&(f.hp<=0||pk.cull&&!f.boss&&f.type!=='elder'&&f.hp<f.mhp*pp('cull')))fell(f,q)}
 function unseal(f,q){
   f.bare=1;G.door=1;
   G.seals++;f.kb=Math.max(f.kb,f.boss?56*Math.max(.15,1-f.age/110):34);const l=f.seal;f.seal=[];f.open=f.boss||f.type==='elder'?6+pv('agape'):0;
@@ -165,7 +186,7 @@ function fell(f,q){
 function bossDown(f){
   for(const g of G.foes)if(!g.dead){g.dead=1;bits(g.x,g.y,6,palOf(G.night).foe)}
   shake=soft()?.3:1;disc2(f.x,f.y,190,.9,palOf(G.night).moon);strum(['S','E','G','M','O'],.09,.12);G.zones=[];G.falls=[];
-  if(G.night===8&&G.winter>save.beat){save.beat=G.winter;G.opened=1;push()}
+  if(G.night===8&&G.winter>save.beat&&!G.test){save.beat=G.winter;G.opened=1;push()}
 }
 
 /* ---------- the shapes spells are made of ---------- */
@@ -209,7 +230,7 @@ function addRune(k,q,from){
   const clean=q>cleanAt();G.drawn++;if(clean)G.clean++;
   if(pk.callig&&!clean&&from){fx('text',from.cx,from.cy-from.s-16,{s:'not clean',c:INK,l:.8});tone(196,.03,.25,'triangle');return false}
   if(G.chain.length>=G.cap)G.chain.shift();
-  if(clean&&pk.warm)mend(pv('warm'));
+  if(clean)G.cleanN++;
   G.chain.push({k,clean:clean||!!(pk.callig&&!from),t:0,from:from||null,x:W/2,y:G.y-60});
   tone(RUNES[k].note,.1,1.1,'triangle');tone(RUNES[k].note*2,clean?.05:.02,.8,'sine',.004,.03);
   if(clean&&from)fx('text',from.cx,from.cy-from.s-16,{s:'clean',c:RUNES[k].c,l:.7});
@@ -236,26 +257,27 @@ function castAt(x,y){
   if(!G.chain.length||phase!=='play')return false;
   const f=closest(x,y,44);if(f){x=f.x;y=f.y}
   x=clamp(x,12,W-12);y=clamp(y,horizon()-10,G.y-50);
-  const k=chainKey(),n=k.length,share=G.chain.filter(r=>r.clean).length/n,w=wearOf(k),p=powerOf(k,share)*w,parts=resolve(k),list=G.chain.map(r=>r.k);
-  G.shots.push({t:0,l:.17,x,y,k,list,go:()=>{if(f&&!f.dead&&f.seal.length&&opens(k,f.seal))hit(f,3,{x,y,p,k,w});loose(k,parts,x,y,p,w)}}); /* the foe you tap always gives up its seal to the right runes, whatever shape the spell takes */
-  if(has('echo')&&R()<.2*has('echo')||share===1&&R()<pp('twice'))G.later.push({t:.55,f:()=>loose(k,parts,x,y,p*.8,w,1)});
+  const k=chainKey(),n=k.length,share=G.chain.filter(r=>r.clean).length/n,w=wearOf(k),u=pushOf(k),p=powerOf(k,share)*w,parts=resolve(k),list=G.chain.map(r=>r.k);
+  G.shots.push({t:0,l:.17,x,y,k,list,go:()=>{if(f&&!f.dead&&f.seal.length&&opens(k,f.seal))hit(f,3,{x,y,p,k,w});loose(k,parts,x,y,p,w,0,u)}}); /* the foe you tap always gives up its seal to the right runes, whatever shape the spell takes */
+  if(has('echo')&&R()<.2*has('echo')||share===1&&R()<pp('twice'))G.later.push({t:.55,f:()=>loose(k,parts,x,y,p*.8,w,1,u*.5)});
   if(R()<.33*has('linger')+pp('stay')+(n>2?pp('left'):0)){const s=G.chain[n-1];G.chain=[{...s,t:.3,from:null}]}else G.chain=[];
-  G.casts++;G.nightCasts++;G.cast=1;G.castT=T;G.door=0;
+  G.casts++;G.nightCasts++;G.cast=1;G.castT=T;G.door=0;if(throws(k)){G.push=Math.min(2,G.push+1);G.pushT=T}else G.push=Math.max(0,G.push-1);
   for(const q in G.worn)if(q!==k)G.worn[q]=Math.max(0,G.worn[q]-1);G.worn[k]=(G.worn[k]||0)+1;(G.tonight||={})[k]=1;
   /* harmony: a different spell each time builds it, bigger spells more */
   if(!G.last.includes(k))tune(.03+.045*n);
   G.last=[k,G.last[0]];
   /* a run of spells with no repeats */
-  if(G.row.includes(k))G.row=[];G.row.push(k);if(pk.mendH&&G.row.length%6===0)mend(pv('mendH'));
-  if(pk.round&&G.row.length===5){G.row.slice(0,4).forEach((q,i)=>G.later.push({t:.35+i*.22,f:()=>loose(q,resolve(q),x,y,powerOf(q)*pp('round'),1,1)}));G.row=[];fx('text',W/2,G.y-160,{s:'Round',c:'#a5e8c2',l:1.1});chime(3,5,7,8)}
+  if(G.row.includes(k))G.row=[];G.row.push(k);if(G.row.length%6===0)G.songs++;
+  if(pk.round&&G.row.length===5){G.row.slice(0,4).forEach((q,i)=>G.later.push({t:.35+i*.22,f:()=>loose(q,resolve(q),x,y,powerOf(q)*pp('round'),1,1,pushOf(q)*.5)}));G.row=[];fx('text',W/2,G.y-160,{s:'Round',c:'#a5e8c2',l:1.1});chime(3,5,7,8)}
   for(const s of parts){G.used[s]=(G.used[s]||0)+1;
+    if(G.test)continue;
     if(!save.book[s]){save.book[s]=1;G.found.push(s);keep();if(s.length>1){fx('page',W/2,0,{l:2.6,s:SPELLS[s][0]});gain(12*s.length);G.later.push({t:.2,f:()=>chime(5,7,8)})}}else save.book[s]++}
   strum(list,.045,.1+.02*n);if(n>2)bell(73.4*(n>3?.75:1),.1+.05*n,1.4);
   if(G.lesson)lessonCast(k);return true;
 }
-function loose(k,parts,x,y,p,w=1,again=0){
-  for(const s of parts){const m=(1+TUNE.etch*(1+pp('etchM'))*(G.etch[s]||0))*(parts.length>1?1.1:1);SPELLS[s][2]({x,y,p:p*m,k,s,w,again})}
-  if(pk.chorus&&k.length>1&&!again)for(const s of new Set(k))SPELLS[s][2]({x,y,p:p*pp('chorus'),k,s,w,again:1});
+function loose(k,parts,x,y,p,w=1,again=0,push=1){
+  for(const s of parts){const m=(1+TUNE.etch*(1+pp('etchM'))*(G.etch[s]||0))*(parts.length>1?1.1:1);SPELLS[s][2]({x,y,p:p*m,k,s,w,again,push})}
+  if(pk.chorus&&k.length>1&&!again)for(const s of new Set(k))SPELLS[s][2]({x,y,p:p*pp('chorus'),k,s,w,again:1,push:push*.5});
 }
 function dropRune(){if(!G.chain.length)return;const r=G.chain.pop();fx('chip',r.x,r.y,{vx:0,vy:-30,l:.6,c:RUNES[r.k].c,g:r.k});tone(RUNES[r.k].note/2,.05,.4,'triangle')}
 
@@ -282,11 +304,11 @@ function step(dt){
   if(phase!=='play'){moveFx(dt);return}
   if(G.still>0)G.still-=dt;
   for(const q in G.worn)if(G.worn[q]>0)G.worn[q]=Math.max(0,G.worn[q]-dt/TUNE.rest);
-  G.fullT=G.chain.length>=G.cap?G.fullT+dt:0;if(pk.coal&&G.flame>0)G.flame=Math.min(G.max,G.flame+pv('coal')*dt*(WI(5)?.5:1)*(1+pp('mendT')));
+  if(T-G.pushT>TUNE.pushRest)G.push=Math.max(0,G.push-dt/3);
+  G.fullT=G.chain.length>=G.cap?G.fullT+dt:0;
   for(const d of G.deep)d.t-=dt;G.deep=G.deep.filter(d=>d.t>0);
   if(G.emberT.length){G.emberT=G.emberT.map(t=>t-dt);while(G.emberT.length&&G.emberT[0]<=0){G.emberT.shift();ward(1);tone(440,.05,.6,'triangle')}}
   if(pk.auto&&!G.lesson&&G.chain.length>=G.cap&&G.chain[G.chain.length-1].t>.36&&!G.shots.length){const f=G.foes.filter(f=>!f.dead&&f.born>.4&&!(f.type==='wraith'&&f.fade>.5)).sort((a,b)=>b.y-a.y)[0];if(f)castAt(f.x,f.y)}
-  G.mendT+=dt;if(has('mending')&&G.mendT>3){G.mendT=0;mend(has('mending'))}
   if(!G.lesson){
     G.clock+=dt;if(G.clock<G.len+(bossNight(G.night)?40:0))gain(dt*(1+.2*(G.night-1))); /* no light for standing still once the moon is down */
     while(G.plan.length&&G.plan[0].t<=G.clock){const e=G.plan.shift();if(e.boss)spawnBoss(e.boss);else{const x=clamp(e.u*W,26,W-26);spawn(e.k,x,horizon()-8+R()*12,{weak:e.seal?null:e.weak,seal:e.seal?sealOf(e.seal):[]})}}
@@ -294,10 +316,10 @@ function step(dt){
   }else if(!G.foes.length&&!G.shots.length)lesson(G.lesson+2);
   /* zones */
   for(const z of G.zones){
-    z.t+=dt;if(z.o.vy)z.y+=z.o.vy*dt;
+    z.t+=dt;if(z.o.vy)z.y+=z.o.vy*dt*(z.q.push??1);
     const inside=f=>z.r?hyp(f.x-z.x,f.y-z.y)<z.r+f.r*.6:Math.abs(f.y-z.y)<(z.o.h||80)+f.r;
-    if(z.o.pull)for(const f of G.foes)if(!f.boss&&!(z.o.land&&f.air)&&!(f.type==='moonless'&&z.q.k.includes('M'))&&inside(f)){const e=hyp(f.x-z.x,f.y-z.y)||1,s=Math.min(z.o.pull*(z.q.w??1)**2*(f.seal.length?.5:1)*(G.clock>G.len+18?.25:1)*(f.type==='elder'?.25:1)*dt,e);f.x+=(z.x-f.x)/e*s;f.y+=(z.y-f.y)/e*s;f.x0=f.x}
-    z.tick-=dt;if(z.tick<=0){z.tick=.45;const o={...z.o};delete o.pull;if(z.n)for(const f of[...G.foes])if(inside(f))hit(f,z.n*.62,z.q,o);if(z.o.mend)mend(z.o.mend*.45)}
+    if(z.o.pull)for(const f of G.foes)if(!f.boss&&!(z.o.land&&f.air)&&!(f.type==='moonless'&&z.q.k.includes('M'))&&inside(f)){const e=hyp(f.x-z.x,f.y-z.y)||1,s=Math.min(z.o.pull*(z.o.vy?z.q.push??1:1)*(z.q.w??1)**2*(f.seal.length?.5:1)*(G.clock>G.len+18?.25:1)*(f.type==='elder'?.25:1)*dt,e);f.x+=(z.x-f.x)/e*s;f.y+=(z.y-f.y)/e*s;f.x0=f.x}
+    z.tick-=dt;if(z.tick<=0){z.tick=.45;const o={...z.o};delete o.pull;if(z.n)for(const f of[...G.foes])if(inside(f))hit(f,z.n*.62,z.q,o);}
     if(z.o.bolt){z.zap-=dt;if(z.zap<=0){z.zap=.55;const f=pick(G.foes.filter(f=>!f.dead&&inside(f)));if(f)smite(z.q,f.x,f.y,z.o.bolt,f,1)}}
   }
   G.zones=G.zones.filter(z=>z.t<z.l);
@@ -324,15 +346,16 @@ function moveFx(dt){
 function moveFoe(f,dt){
   f.age+=dt;f.born=Math.min(1,f.born+dt*1.8);f.hit=Math.max(0,f.hit-dt*5);f.nope=Math.max(0,f.nope-dt*2.5);
   if(f.burn>0&&!f.seal.length&&!f.shut){const n=Math.min(f.burn,Math.max(2,f.burn*.55)*dt);f.burn-=n;if(f.burn<.3)f.burn=0;f.hp-=n;if(f.hp<=0){fell(f);return}}
-  const long=1+.4*has('cold');f.chill=Math.max(0,f.chill-dt*.24/long);f.hush=Math.max(0,f.hush-dt);f.hex=Math.max(0,f.hex-dt);
+  const long=1+.4*has('cold');f.chill=Math.max(0,f.chill-dt*.24/long);f.hush=Math.max(0,f.hush-dt);f.hex=Math.max(0,f.hex-dt);f.daze=Math.max(0,f.daze-dt);
   if(f.stun>0)f.stun-=dt;
   if(f.shift&&f.age%4<dt)f.weak=markFor(f.type);
   if(f.slideX||f.slideY){const k=Math.min(1,dt*9);f.x+=f.slideX*k;f.y+=f.slideY*k;f.x0=f.x;f.slideX*=1-k;f.slideY*=1-k;if(Math.abs(f.slideX)+Math.abs(f.slideY)<.5)f.slideX=f.slideY=0}
   if(f.kb>.5){const s=Math.min(f.kb,(80+f.kb*4)*dt);f.kb-=s;f.y=Math.max(horizon()-6,f.y-s)}
   let v=f.v*(G.clock>G.len+18&&!f.boss?1.8:1)*(1-.6*Math.min(1,f.chill))*(G.still>0&&f.type!=='moonless'?.35:1)*(f.stun>0?0:1)*(f.y>H*.6?1-pp('near'):1);
   if(f.hold){f.y=lerp(f.y,horizon()+(H*.16),dt*1.4);v=0}
+  if(G.test?.still)v=0;
   const t=f.type,late=G.clock>G.len+(bossNight(G.night)?60:18),held=!late&&G.walls.some(w=>(w.sky||!f.air)&&f.y<=w.y&&f.y+v*dt>w.y-f.r-4);
-  if(f.air&&!f.boss&&!save.seen.over&&G.walls.some(w=>!w.sky&&Math.abs(f.y-w.y)<6)){save.seen.over=1;keep();say('Flyers pass over','Walls and pools only stop foes that walk',3,56)}
+  if(f.air&&!f.boss&&G.walls.some(w=>!w.sky&&Math.abs(f.y-w.y)<6)&&once('over')){say('Flyers pass over','Walls and pools only stop foes that walk',3,56)}
   if(f.boss)return moveBoss(f,dt,v,held);
   if(f.type==='elder'){if(!f.seal.length){f.open-=dt;if(f.open<=0){f.seal=sealOf(G.night>8&&G.cap>3?4:3);f.open=0;f.bare=0;tone(147,.06,.8,'triangle')}}}
   if(t==='hound'&&v)v*=Math.sin(f.age*2.2+f.ph)>.15?2.7:.12;
@@ -344,7 +367,7 @@ function moveFoe(f,dt){
   const amp=t==='owl'?(f.y>H*.46?0:W*.27):t==='moth'?34:t==='wisp'?9:t==='mote'?12:t==='spore'?10:t==='hound'?0:5,sp=t==='moth'?2.6:t==='owl'?1.15:1.5;
   const near=clamp((f.y-H*.52)/(G.y-H*.52),0,1);f.x0+=(W/2-f.x0)*near*near*dt*1.6*(v?1:0);
   if(f.stun<=0)f.x=lerp(f.x,clamp(f.x0+Math.sin(f.age*sp+f.ph)*amp*(1-near*.6),t==='owl'?36:14,W-(t==='owl'?36:14)),Math.min(1,dt*7));
-  if(f.y>G.y-36){f.dead=1;hurt(FOES[t].leak,t);bits(f.x,f.y,8,'#ff9670')}
+  if(f.y>G.y-36){f.dead=1;hurt(FOES[t].leak*(f.daze>0?.5:1),t);bits(f.x,f.y,8,'#ff9670')}
 }
 function moveBoss(f,dt,v,held){
   const top=horizon()+62,k=f.type,half=f.hp<f.mhp*.5;
@@ -363,7 +386,7 @@ function moveBoss(f,dt,v,held){
     else if(k==='mask'){f.gun=5.4;spawn('mote',f.x-46,f.y+8,{born:.2});spawn('mote',f.x+46,f.y+8,{born:.2});if(half)spawn('moth',f.x,f.y+20)}
     else{f.gun=f.shut?6:3.4;spawn(f.shut?'wisp':'mote',f.x,f.y+14,{born:.2})}
   }
-  if(f.y>G.y-56){hurt(FOES[k].leak,k);f.base=top;f.kb=0;shake=1}
+  if(f.y>G.y-56){hurt(FOES[k].leak*(f.daze>0?.5:1),k);f.base=top;f.kb=0;shake=1}
 }
 function hurt(n,by){
   if(phase!=='play')return;
@@ -371,17 +394,19 @@ function hurt(n,by){
   if(G.lesson)n=0;n*=1-pp('brace');
   if(pk.back)for(const f of G.foes)f.kb=Math.max(f.kb,pv('back')*(f.boss?.3:1));
   if(pk.bonfire){disc2(W/2,G.y-30,H*.45,.7,RUNES.E.c);for(const f of G.foes)if(!f.seal.length&&!f.shut)f.burn=Math.max(f.burn,14*hpAt(G.night))}
-  G.flame-=n;G.hurt[by]=(G.hurt[by]||0)+n;G.harmony=pk.cresc&&n?1:Math.max(1,1+(G.harmony-1)*(1-.32*(1-pp('keep'))));if(pk.wind&&!G.windy&&G.flame>0&&G.flame<G.max*.3){G.windy=1;mend(pv('wind'))}shake=Math.max(shake,soft()?.2:.55);fx('text',W/2,G.y-78,{s:'−'+Math.round(n),c:'#ff9670',l:.8});thud(60);
-  if(G.flame<=0){if(has('save')&&!G.spare){G.spare=1;G.flame=G.max*.5;disc2(W/2,G.y-30,H*.6,.9,RUNES.O.c);for(const f of G.foes)f.kb=Math.max(f.kb,150);say('The inner wall holds','',2);chime(3,5,7);return}
+  if(G.test?.safe)G.flame=Math.max(G.flame,n+1);
+  G.flame-=n;G.hurt[by]=(G.hurt[by]||0)+n;G.harmony=pk.cresc&&n?1:Math.max(1,1+(G.harmony-1)*(1-.32*(1-pp('keep'))));if(pk.wind&&!G.windy&&G.flame>0&&G.flame<G.max*.3){G.windy=1;for(const f of G.foes)f.stun=Math.max(f.stun,pv('wind')*(f.boss?.4:1));say('The muster holds them','',1.6)}shake=Math.max(shake,soft()?.2:.55);fx('text',W/2,G.y-78,{s:'−'+Math.round(n),c:'#ff9670',l:.8});thud(60);
+  if(G.flame<=0){if(has('save')&&!G.spare){G.spare=1;G.flame=1;ward(3);disc2(W/2,G.y-30,H*.6,.9,RUNES.O.c);for(const f of G.foes)f.kb=Math.max(f.kb,150);say('The inner wall holds','',2);chime(3,5,7);return}
     G.flame=0;phase='dying';G.end=0;say('The wall falls','',2.2);bell(73.4,.25,4)}
 }
 function endNight(){phase='clear';G.end=0;G.zones=[];G.walls=[];G.chain=[];const b=bossNight(G.night);
   if(b)G.cap=Math.min(5,G.cap+(G.cap<5?1:0)),G.grew=G.cap;
-  mend(TUNE.mend+(b?14:0)+pv('dawn'));say(b?`${FOES[G.bosses[(G.night/4-1)%4]].name} is gone`:'The moon sets',b?'':`Night ${G.night} is kept`,2);chime(2,4,6,8)}
+  /* the only time the wall mends */
+  const low=G.flame;mend(TUNE.mend+(b?14:0)+8*has('mending')+pv('dawn')+pv('warm')*G.cleanN+pv('mendH')*G.songs+pp('coal')*(G.max-G.flame));G.mended=Math.round(G.flame-low);say(b?`${FOES[G.bosses[(G.night/4-1)%4]].name} is gone`:'The moon sets',b?'':`Night ${G.night} is kept`,2);chime(2,4,6,8)}
 function startNight(){
-  phase='play';Object.assign(G,{foes:[],zones:[],falls:[],walls:[],waves:[],darts:[],shots:[],later:[],chain:[],clock:0,still:0,nightCasts:0,elderDown:0,last:['',''],ghost:null,lesson:0,grew:0,row:[],deep:[],worn:{},tonight:{},fullT:0,castT:-9,door:0,windy:0,emberT:[]});
+  phase='play';Object.assign(G,{foes:[],zones:[],falls:[],walls:[],waves:[],darts:[],shots:[],later:[],chain:[],clock:0,still:0,nightCasts:0,elderDown:0,last:['',''],ghost:null,lesson:0,grew:0,row:[],deep:[],worn:{},tonight:{},push:0,pushT:-99,cleanN:0,songs:0,fullT:0,castT:-9,door:0,windy:0,emberT:[]});
   G.path=bossNight(G.night)?'moor':G.next;setLand();G.max=maxFlame();G.flame=Math.min(G.max,G.flame);if(G.path==='glade')G.flame=G.max;if(pk.ember)G.ward=3;if(bossNight(G.night)&&pk.wards)ward(pv('wards'));
-  if(G.night===1&&!save.seen.lesson&&G.keeper==='hazel')return lesson(1);
+  if(G.night===1&&!save.seen.lesson&&G.keeper==='hazel'&&!G.test)return lesson(1);
   G.plan=planNight(G.night);
   if(G.fresh){const r=RUNES[G.fresh];say(r.name,`Draw ${r.how}`,3.6);G.ghost={k:G.fresh,t:0,life:3.6};G.fresh=null}
   else say(`Night ${G.night}`,G.path!=='moor'?PATHS[G.path].name:bossNight(G.night)?'Something is coming':'',2.4);

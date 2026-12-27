@@ -5,7 +5,7 @@ const hush=()=>{$('#say').classList.remove('on');sayT=0};
 const seen={};const put=(id,v)=>{if(seen[id]!==v){seen[id]=v;$(id).textContent=v}};
 let harWas=1;
 function hud(){
-  put('#lightN',fmt(G.light));put('#sub',G.lesson?'First night':`Night ${G.night}`+(G.winter>1?`, winter ${G.winter}`:'')+`, wall ${Math.max(0,Math.ceil(G.flame))}`);put('#harN','×'+G.harmony.toFixed(1));
+  put('#lightN',fmt(G.light));put('#sub',G.lesson?'First night':`${G.test?'Test, night':'Night'} ${G.night}`+(G.winter>1?`, winter ${G.winter}`:'')+`, wall ${Math.max(0,Math.ceil(G.flame))}`);put('#harN','×'+G.harmony.toFixed(1));
   if(G.harmony>harWas+.09){const h=$('#har');h.classList.remove('up');void h.offsetWidth;h.classList.add('up');harWas=G.harmony}if(G.harmony<harWas)harWas=G.harmony;
   const u=G.flame/G.max,b=$('#flame i');b.style.transform=`scaleX(${u})`;b.style.background=u<.3?'#ff8a62':'#f0dcc0';$('#flame').setAttribute('aria-label',`Town wall ${Math.ceil(G.flame)} of ${G.max}`);
 }
@@ -19,7 +19,7 @@ const icon=d=>`<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" 
 const runesRow=k=>`<div class="gl">${[...k].map(x=>`<i>${x==='?'?'?':glyphSvg(x)}</i>`).join('')}</div>`;
 
 /* ---------- moving between screens ---------- */
-const SHEETS=['hearth','pause','over','runs','keepers','book','how','opts','tree'];let stackS=[];
+const SHEETS=['hearth','pause','over','runs','keepers','lab','book','how','opts','tree'];let stackS=[];
 function show(id,back){
   if(back&&stackS[stackS.length-1]!==back)stackS.push(back);if(!back)stackS=[];
   for(const s of SHEETS)$('#'+s).hidden=s!==id;
@@ -33,14 +33,14 @@ function showTitle(){
   const n=purse();$('#bTree').textContent=n>0?`Town (${n})`:'Town';if(phase==='title'){land.now=null;land.was=null}$('#bTree').classList.toggle('due',n>0);
 }
 function home(){phase='title';show(null);hush();$('#title').hidden=false;$('#hud').hidden=true;land.now=null;setLand(true);land.f=1;showTitle()}
-function begin(cp){
-  wake();show(null);pen=null;scratch(false);$('#title').hidden=true;$('#hud').hidden=false;harWas=1;fresh(cp);G.opened=0;
+function begin(cp,test){
+  wake();show(null);pen=null;scratch(false);$('#title').hidden=true;$('#hud').hidden=false;harWas=1;fresh(cp,test&&{...test,seen:{}});G.opened=0;
   if(cp?.at==='hearth'){setLand();phase='hearth';openHearth(cp.offers);return}
-  if(!cp)save.cp=null;startNight();checkpoint('night');hud();
+  if(!cp&&!test)save.cp=null;startNight();checkpoint('night');hud();
 }
 function pauseRun(){if(phase!=='play')return;phase='pause';pen=null;scratch(false);
   const l=[...rimsOf(G.nodes).map(k=>`<span style="color:var(--gold)">${NODE[k].name}</span>`),...G.runes.map(k=>`<span>${glyphSvg(k)}${RUNES[k].name}${G.lv[k]?' '+(G.lv[k]+1):''}</span>`),...Object.entries(G.gifts).map(([k,n])=>`<span>${GIFTS[k].name}${n>1?' ×'+n:''}</span>`),...Object.entries(G.etch).map(([k,n])=>`<span>${SPELLS[k][0]}, etched${n>1?' ×'+n:''}</span>`)];
-  $('#pL').innerHTML=l.join('');$('#bSkip').hidden=!G.lesson;show('pause')}
+  $('#pL').innerHTML=l.join('');$('#bSkip').hidden=!G.lesson;$('#labT').hidden=!G.test;$('#bQuit').textContent=G.test?'End this test':'End this vigil';if(G.test){$('#labT [data-t=stop]').textContent=G.test.still?'Let foes walk':'Hold foes still';$('#labT [data-t=cap]').textContent=`Chain of ${G.cap>=5?2:G.cap+1}`}show('pause')}
 function unpause(){show(null);phase='play';G.slow=.35;last=0}
 
 /* ---------- the hearth: one gift, then the way on ---------- */
@@ -69,7 +69,7 @@ function openHearth(kept){
   G.offers={offers,ways,picks};checkpoint('hearth');hearth();show('hearth');
 }
 function hearth(){
-  const nx=G.night+1,boss=bossNight(nx);$('#heH').textContent=`Night ${G.night} is kept`;$('#heP').textContent=picks>1?`The town sleeps. Take up to ${picks} gifts, or none.`:'The town sleeps. Take a gift, or walk on without one.';
+  const nx=G.night+1,boss=bossNight(nx);$('#heH').textContent=`Night ${G.night} is kept`;const fix=G.mended>0?`The masons mend ${G.mended} of the wall.`:'The town sleeps.';$('#heP').textContent=picks>1?`${fix} Take up to ${picks} gifts, or none.`:`${fix} Take a gift, or walk on without one.`;
   const gr=$('#grew');gr.hidden=!(bossNight(G.night)&&G.grew);if(!gr.hidden)gr.innerHTML=G.night<=8&&G.cap<=5?`<b>Your chain now holds ${G.cap}</b>${G.cap===4?'Eight spells of four runes are waiting. Any other four still cast what is inside them.':G.cap===5?'Three spells of five runes are waiting.':'Three runes in one spell.'}`:'';if(G.night>8)gr.hidden=true;
   $('#offers').innerHTML=offers.map(offerCard).join('');
   $('#wayH').hidden=$('#ways').hidden=$('#wayT').hidden=boss;$('#ahead').hidden=!boss;
@@ -90,6 +90,15 @@ $('#bGo').onclick=()=>{for(const i of chosen)take(offers[i]);G.rare=0;G.trace.pu
 const townCall=()=>purse()>0?`Build with ${folk(purse())}`:'See your town';
 const runRow=(r,me)=>`<div class="${me?'me':''}"><b>${fmt(r.d)}</b><span>${KEEPERS[r.k]?.name||''}${r.w>1?', winter '+r.w:''}</span><span>${r.n} ${r.n===1?'night':'nights'}</span></div>`;
 function finish(){
+  const T0=G.test,stat=l=>$('#oS').innerHTML=l.map(([n,t])=>`<div><b class="num">${n}</b>${t}</div>`).join('');
+  $('#bAgain').textContent=T0?'Test again':'Stand watch again';$('#bKeep2').textContent=T0?'Change the test':'Change keeper or winter';$('#oRh').hidden=$('#oR').hidden=!!T0;
+  if(T0){
+    phase='over';$('#oH').textContent='The test is over';$('#oD').innerHTML=`${fmt(G.light)}<small>light</small>`;
+    stat([[G.night,'night reached'],[G.casts,'spells cast'],[G.kills,'foes felled'],[G.seals,'seals broken']]);
+    const l=Object.entries(G.hurt).sort((a,b)=>b[1]-a[1]).slice(0,4),u=Object.entries(G.used).filter(q=>SPELLS[q[0]]).sort((a,b)=>b[1]-a[1]).slice(0,4);
+    $('#oT').innerHTML='';$('#oN').innerHTML='<div class="note"><b>Nothing was saved</b>Your vigils, light, town and grimoire are as you left them.</div>'+(l.length?`<h3>Harm to the wall</h3><div class="chips">${l.map(([k,n])=>`<span>${FOES[k].name} ${Math.round(n)}</span>`).join('')}</div>`:'')+(G.casts&&u.length?`<h3>Most cast</h3><div class="chips">${u.map(([k,n])=>`<span>${SPELLS[k][0]} ${n}</span>`).join('')}</div>`:'');
+    return show('over');
+  }
   phase='over';save.cp=null;const kept=G.night-1,run={id:Date.now().toString(36),d:Math.floor(G.light),n:kept,k:G.keeper,w:G.winter,at:Date.now(),t:Math.round(G.time)},best=!save.runs.length||run.d>save.runs[0].d;
   save.runs=topRuns([...save.runs,run]);save.total=(save.total||0)+run.d;
   /* a short private note on each vigil, for tuning from real play */
@@ -117,7 +126,7 @@ function openHow(){
   const s=(p,w)=>`<svg viewBox="0 0 48 48" fill="none" stroke="#fbf1de" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const rows=[[s('<path d="M8 36 24 10l16 26"/><circle cx="40" cy="36" r="4" fill="#ffe08a" stroke="none"/>'),'Draw a rune','One stroke, any size, anywhere. Time slows while you draw. It joins the chain above your keeper.'],[s('<circle cx="24" cy="24" r="5" fill="#ffe08a" stroke="none"/><circle cx="24" cy="24" r="16"/>'),'Tap to cast','The whole chain goes at once, where you tap. Order never matters. More runes make much bigger spells. Any mix works, and many mixes have a spell of their own.'],
     [s('<circle cx="24" cy="24" r="17"/><path d="M16 31l8-14 8 14" stroke="#ff9670"/>'),'Match the mark','The rune on a foe is what hurts it: twice as much. It lights up when your chain holds it.'],[s('<rect x="5" y="14" width="38" height="20" rx="10"/><path d="M12 27l4-7 4 7" stroke="#ff9670"/><path d="M28 20l4 7 4-7" stroke="#8fd8f7"/>'),'Break the seal','A row of runes is a seal. Only one spell that holds all of them opens it.'],
-    [s('<path d="M14 14l20 20M34 14 14 34"/>'),'Take one back','Tap a rune in the chain, or your keeper, to let it go. Tap one in the bottom row to see how it is drawn.'],[s('<path d="M18 34V12l18-4v22"/><circle cx="13" cy="34" r="5"/><circle cx="31" cy="30" r="5"/>'),'Build harmony','Change spells and harmony climbs. It multiplies your light. Damage to the wall breaks it.'],[s('<path d="M8 38V24l10-9 10 9v14zM28 38V28l7-6 7 6v10zM16 38v-7h4v7"/>'),'Build the town','The light you keep draws settlers. They build, and every building helps each vigil after. Finish a building and the town wall grows to take it in. In a vigil that wall is what you hold: it crumbles as foes reach it, and stands taller as you strengthen it.'],[s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),'Mix your runes','Every different rune in a spell makes it stronger. The same spell again and again wears out, down to 40%, and comes back as you cast others.']];
+    [s('<path d="M14 14l20 20M34 14 14 34"/>'),'Take one back','Tap a rune in the chain, or your keeper, to let it go. Tap one in the bottom row to see how it is drawn.'],[s('<path d="M18 34V12l18-4v22"/><circle cx="13" cy="34" r="5"/><circle cx="31" cy="30" r="5"/>'),'Build harmony','Change spells and harmony climbs. It multiplies your light. Damage to the wall breaks it.'],[s('<path d="M8 38V24l10-9 10 9v14zM28 38V28l7-6 7 6v10zM16 38v-7h4v7"/>'),'Build the town','The light you keep draws settlers. They build, and every building helps each vigil after. Finish a building and the town wall grows to take it in. In a vigil that wall is what you hold: it crumbles as foes reach it, and stands taller as you strengthen it.'],[s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),'Mix your runes','Every different rune in a spell makes it stronger. The same spell again and again wears out, down to 40%, and comes back as you cast others.'],[s('<path d="M6 18h26a6 6 0 1 0-6-6M6 26h34M6 34h20a5 5 0 1 1-5 5"/>'),'Push back once','Spells that throw foes back share one strength. The second in a row throws half as far, the third not at all, until you cast something else or wait a few seconds. A foe thrown far enough digs in for good. Foes that walk ignore spells made only of Gale.'],[s('<path d="M8 40V20h6v5h6v-5h8v5h6v-5h6v20zM18 40v-8h12v8"/><path d="M24 14V4M19 9h10"/>'),'Mend by day','Nothing mends the wall during a night. The masons work between nights, so what you lose stays lost until morning.']];
   $('#hL').innerHTML=rows.map(([i,b,t])=>`<div class="g">${i}<div><b>${b}</b><span>${t}</span></div></div>`).join('')+'<h3>Runes</h3>'+ORDER.split('').map(k=>`<div class="g">${glyphSvg(k)}<div><b>${RUNES[k].name}</b><span>${RUNES[k].how[0].toUpperCase()+RUNES[k].how.slice(1)}. ${RUNES[k].text}</span></div></div>`).join('')+`<h3>Foes that fly</h3><p class="tiny">They pass over walls, pools and quakes. Only a wall of light stops them. ${bites('GZ','S')}</p>`+FOE_LIST.filter(k=>FOES[k].air).map(foeRow).join('')+'<h3>Foes that walk</h3><p class="tiny">Walls hold them, and pools and quakes hurt them.</p>'+FOE_LIST.filter(k=>!FOES[k].air).map(foeRow).join('')+'<h3>Bosses, every fourth night</h3>'+['stag','bell','wyrm','mask'].map(k=>foeRow(k)).join('');
 }
 function openKeepers(){
@@ -224,9 +233,23 @@ const go=(id,fn,to)=>$(id).onclick=()=>{wake();fn?.();show(to,open()||undefined)
 go('#bBook',openBook,'book');go('#bBook2',openBook,'book');go('#bHow',openHow,'how');go('#bHow2',openHow,'how');go('#bOpt',openOpts,'opts');go('#bOpt2',openOpts,'opts');go('#bKeep',openKeepers,'keepers');
 $('#bTree').onclick=()=>{wake();openTree(null)};$('#oT').onclick=e=>{if(e.target.closest('[data-tree]'))openTree('over')};$('#kB').onclick=e=>{if(swapBuild(e))openKeepers()};
 go('#bRuns',()=>{$('#rL').innerHTML=save.runs.length?save.runs.map(r=>runRow(r)).join(''):'<p style="padding:4px;color:var(--dim)">Your vigils will be kept here.</p>'},'runs');
-$('#bKeep2').onclick=()=>{home();openKeepers();show('keepers')};
+$('#bKeep2').onclick=()=>{const t=G?.test;home();openKeepers();show('keepers');if(t)show('lab','keepers')};
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=shut;
-$('#bPlay').onclick=()=>begin();$('#bStart').onclick=()=>begin();$('#bAgain').onclick=()=>begin();$('#bResume').onclick=()=>begin(save.cp);$('#bHome').onclick=home;
+$('#bPlay').onclick=()=>begin();$('#bStart').onclick=()=>begin();$('#bAgain').onclick=()=>begin(null,G?.test||undefined);$('#bResume').onclick=()=>begin(save.cp);$('#bHome').onclick=home;
 $('#bPause').onclick=pauseRun;$('#bBack').onclick=unpause;$('#bQuit').onclick=()=>{show(null);finish()};
+/* ---------- the test vigil ---------- */
+{const opt=(id,l)=>{$(id).innerHTML=l.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')},fly=Object.entries(FOES).filter(([,f])=>f.w);
+opt('#labKeeper',Object.entries(KEEPERS).map(([k,q])=>[k,q.name]));opt('#labWinter',WINTERS.map((w,i)=>[i+1,`${i+1}, ${w[0]}`]));opt('#labNight',Array.from({length:24},(_,i)=>[i+1,(i+1)%4?i+1:`${i+1}, boss`]));
+opt('#labRunes',[['own','The keeper\u2019s own'],['all','All seven']]);opt('#labChain',[[0,'As usual'],[3,'3 runes'],[4,'4 runes'],[5,'5 runes']]);
+opt('#labFoe',[['','Mixed'],['air','Only those that fly'],['land','Only those that walk'],...fly.map(([k,f])=>[k,`Only ${f.name}`])]);
+opt('#labWay',Object.entries(PATHS).map(([k,q])=>[k,q.name]));opt('#labBoss',[['','Shuffled'],...Object.entries(FOES).filter(([,f])=>f.boss===1).map(([k,f])=>[k,f.name])]);opt('#labMark',[['','From my town'],['none','None'],...Object.values(NODE).filter(n=>n.tier===4).map(n=>[n.id,n.name])])}
+let labSet=false;
+go('#bLab',()=>{if(labSet)return;labSet=true;$('#labKeeper').value=save.keeper;$('#labWinter').value=save.winter;$('#labRunes').value='all'},'lab');
+$('#bTest').onclick=()=>{const v=id=>$('#lab'+id).value;begin(null,{keeper:v('Keeper'),winter:+v('Winter'),night:+v('Night'),runes:v('Runes'),chain:+v('Chain'),foe:v('Foe'),path:v('Way'),boss:v('Boss'),mark:v('Mark'),safe:$('#labSafe').checked,town:$('#labTown').checked,nums:$('#labNums').checked})};
+$('#labT').onclick=e=>{const k=e.target.closest('[data-t]')?.dataset.t;if(!k||!G?.test)return;
+  if(k==='skip'){Object.assign(G,{plan:[],foes:[],shots:[],zones:[],falls:[],lesson:0});G.clock=Math.max(G.clock,G.len)}
+  if(k==='fell')for(const f of[...G.foes])if(!f.dead)fell(f,{k:'O',p:1,push:0});
+  if(k==='full')G.flame=G.max;if(k==='low')G.flame=G.max*.25;if(k==='cap')G.cap=G.cap>=5?2:G.cap+1;if(k==='stop')G.test.still=!G.test.still;
+  unpause();hud()};
 $('#bSkip').onclick=()=>{G.foes=[];G.shots=[];unpause();lesson(9)};
 $('#bSound').onclick=()=>{save.mute=!save.mute;wake();setSound();keep()};

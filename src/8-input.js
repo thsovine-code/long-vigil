@@ -6,12 +6,12 @@ function tapAt([x,y]){
   if(y>H-66){const l=ORDER.split('').filter(k=>G.runes.includes(k));let i=-1;l.forEach((k,j)=>{const[a,,w]=shelfAt(j);if(Math.abs(x-a)<w/2)i=j});if(i<0)return;if(save.opt.tap)addRune(l[i],0);else{G.ghost={k:l[i],t:0,life:2.6};hand='';tone(RUNES[l[i]].note,.05,.6,'triangle')}return}
   for(let i=0;i<G.chain.length;i++){const[a,b]=socket(i);if(hyp(x-a,y-b)<19){const r=G.chain.splice(i,1)[0];G.chain.push(r);dropRune();return}}
   if(y>G.y-72&&Math.abs(x-W/2)<34){dropRune();return}
-  if(!castAt(x,y)&&!G.lesson){ring(x,y,4,20,.35,INK);if(!save.seen.empty){save.seen.empty=1;keep();say('Draw a rune first','',1.8)}}
+  if(!castAt(x,y)&&!G.lesson){ring(x,y,4,20,.35,INK);if(once('empty')){say('Draw a rune first','',1.8)}}
 }
 function lift(){
   const q=pen;pen=null;scratch(false);if(!q||phase!=='play')return;
   const r=readRune(q.p);
-  if(!r||!G.runes.includes(r.k)){for(let i=0;i<q.p.length;i+=3)fx('bit',q.p[i][0],q.p[i][1],{vx:(R()-.5)*30,vy:20,l:.6,c:INK,r:2.5,rot:R()*6});tone(196,.03,.25,'triangle');if(r&&!save.seen['no'+r.k]){save.seen['no'+r.k]=1;say(`You do not know ${RUNES[r.k].name} yet`,'',2)}return}
+  if(!r||!G.runes.includes(r.k)){for(let i=0;i<q.p.length;i+=3)fx('bit',q.p[i][0],q.p[i][1],{vx:(R()-.5)*30,vy:20,l:.6,c:INK,r:2.5,rot:R()*6});tone(196,.03,.25,'triangle');if(r&&once('no'+r.k)){say(`You do not know ${RUNES[r.k].name} yet`,'',2)}return}
   /* where the stroke was, so it can fold itself into the finished rune */
   const p=resample(q.p,40),xs=p.map(a=>a[0]),ys=p.map(a=>a[1]),cx=(Math.max(...xs)+Math.min(...xs))/2,cy=(Math.max(...ys)+Math.min(...ys))/2,s=Math.max(18,(Math.max(...xs)-Math.min(...xs))/2,(Math.max(...ys)-Math.min(...ys))/2);
   addRune(r.k,r.q,{p,g:matchWay(p,r.k),cx,cy,s});
