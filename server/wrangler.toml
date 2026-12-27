@@ -1,0 +1,7 @@
+name = "long-vigil-board"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "long-vigil-board"

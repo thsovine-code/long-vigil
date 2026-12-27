@@ -1,6 +1,12 @@
 # Changes
 
-Newest first. Versions 1 to 7 were all made on 27 December 2026.
+Newest first. Versions 1 to 8 were all made on 27 December 2026.
+
+## 8. Progress you can carry
+
+- Copy your progress as a code in Settings and bring it in anywhere else the game runs.
+- A score server for a shared daily board outside claude.ai, and the game's side of it.
+- The daily's button sits above the board.
 
 ## 7. Aim, and harder nights
 

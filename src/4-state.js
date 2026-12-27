@@ -1,7 +1,7 @@
 /* ---------- saved data: this browser, plus the player's private row when signed in ---------- */
 const KEY='long-vigil-v1', VER=1;
 const OPT={mus:.8,fx:.8,soft:false,tap:false,names:true};
-let save={total:0,builds:null,build:0,treeT:0,log:[],runs:[],daily:{},nick:'',cpD:null,book:{},beat:0,winter:1,keeper:'hazel',mute:false,seen:{},cp:null,opt:{...OPT}};
+let save={total:0,builds:null,build:0,treeT:0,log:[],runs:[],daily:{},nick:'',pid:'',unsent:[],cpD:null,book:{},beat:0,winter:1,keeper:'hazel',mute:false,seen:{},cp:null,opt:{...OPT}};
 try{Object.assign(save,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
 save.opt={...OPT,...(save.opt||{})};
 const soft=()=>calm||save.opt.soft;

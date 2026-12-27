@@ -1,0 +1,44 @@
+/* ---------- progress as a code: copy it in one place, paste it in another ---------- */
+/* everything worth keeping, but not a vigil in progress, the private play notes, or the key this device uses on the board */
+const parcel=()=>({v:1,total:Math.floor(save.total||0),runs:save.runs,book:save.book,beat:save.beat|0,seen:save.seen,builds:save.builds,build:save.build|0,daily:save.daily||{},nick:save.nick||'',keeper:save.keeper,winter:save.winter});
+const pipe=async(bytes,way)=>{const out=[],r=new Blob([bytes]).stream().pipeThrough(way).getReader();let n=0;for(;;){const{done,value}=await r.read();if(done)break;n+=value.length;if(n>6e5)throw Error('too long');out.push(value)}return new Uint8Array(await new Blob(out).arrayBuffer())};
+const to64=b=>{let s='';for(const q of b)s+=String.fromCharCode(q);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}, from64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),q=>q.charCodeAt(0));
+async function writeCode(){const raw=new TextEncoder().encode(JSON.stringify(parcel()));return typeof CompressionStream==='undefined'?'LV0.'+to64(raw):'LV1.'+to64(await pipe(raw,new CompressionStream('gzip')))}
+/* a code may come from anyone, so nothing in it is taken as it stands */
+function sift(d){
+  if(!d||typeof d!=='object'||d.v!==1)throw Error('not ours');
+  const n=(v,a,b)=>Number.isFinite(+v)?clamp(Math.floor(+v),a,b):a,obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
+  return{total:n(d.total,0,1e10),beat:n(d.beat,0,10),build:n(d.build,0,2),winter:n(d.winter,1,10),keeper:Object.hasOwn(KEEPERS,d.keeper)?d.keeper:'hazel',nick:typeof d.nick==='string'?d.nick.replace(/\s+/g,' ').slice(0,16):'',
+    runs:(Array.isArray(d.runs)?d.runs:[]).slice(0,20).filter(r=>r&&typeof r.id==='string').map(r=>({id:r.id.replace(/\W/g,'').slice(0,20),d:n(r.d,0,1e9),n:n(r.n,0,999),k:Object.hasOwn(KEEPERS,r.k)?r.k:'hazel',w:n(r.w,1,10),t:n(r.t,0,1e6),at:n(r.at,0,1e14)})),
+    book:Object.fromEntries(SPELL_KEYS.filter(k=>obj(d.book)[k]>0).map(k=>[k,n(d.book[k],1,1e6)])),
+    seen:Object.fromEntries(Object.keys(obj(d.seen)).filter(k=>/^\w{1,12}$/.test(k)).slice(0,40).map(k=>[k,1])),
+    daily:Object.fromEntries(Object.entries(obj(d.daily)).filter(([k,v])=>/^20\d\d-\d\d-\d\d$/.test(k)&&v).slice(-30).map(([k,v])=>[k,{d:n(v.d,0,1e9),n:n(v.n,0,999),t:n(v.t,0,1e6)}])),
+    builds:(Array.isArray(d.builds)?d.builds:[]).slice(0,3).map(b=>({r:Object.fromEntries(Object.entries(obj(b?.r)).filter(([k])=>Object.hasOwn(NODE,k)).map(([k,v])=>[k,n(v,0,9)])),kit:typeof b?.kit==='string'&&Object.hasOwn(NODE,b.kit)?b.kit:null}))};
+}
+async function readCode(text){
+  const m=String(text).replace(/\s+/g,'').match(/LV([01])\.([\w-]{20,})/);if(!m)throw Error('no code');
+  const b=from64(m[2]),raw=m[1]==='1'?await pipe(b,new DecompressionStream('gzip')):b;return sift(JSON.parse(new TextDecoder().decode(raw)));
+}
+/* the further along of the two wins, and nothing here is lost. The town comes with whichever has kept more light */
+function bringIn(d){
+  const more=d.total>(save.total||0)||!save.builds?.some(b=>idsOf(b?.r).length);
+  save.total=Math.max(save.total||0,d.total);save.runs=topRuns([...d.runs,...save.runs]);save.beat=Math.max(save.beat||0,d.beat);save.seen={...d.seen,...save.seen};save.daily={...d.daily,...save.daily};if(!save.nick)save.nick=d.nick;
+  for(const k in d.book)save.book[k]=Math.max(save.book[k]||0,d.book[k]);
+  if(more){save.builds=d.builds;save.build=d.build;save.treeT=Date.now();save.keeper=d.keeper;save.winter=d.winter}
+  tidy();push();MAP.key='';return more;
+}
+
+/* ---------- the daily board away from claude.ai ----------
+   On claude.ai the artifact's own database holds the board. Anywhere else it is a small score server: see server/ in the repository.
+   Leave this empty and the daily still works, with only your own marks */
+let BOARD_URL='';
+const away=()=>!window.claude&&!!BOARD_URL, hasBoard=()=>!!store0||away();
+/* a long random key kept on this device: it lets you rename your own mark, and is never shown to anyone */
+const boardKey=()=>{if(!save.pid){save.pid=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');keep()}return save.pid};
+async function tell2(path,body){const q=new AbortController,t=setTimeout(()=>q.abort(),8000);try{const r=await fetch(BOARD_URL+path,{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify(body),signal:q.signal});if(!r.ok)throw Object.assign(Error('board'),{status:r.status});return await r.json()}finally{clearTimeout(t)}}
+/* marks wait here until the server has them, so playing without a connection loses nothing */
+let sending=Promise.resolve();
+function sendMarks(){
+  if(!away()||!save.unsent?.length)return sending;
+  return sending=sending.then(async()=>{for(const day of[...save.unsent]){const e=save.daily[day];let gone=!e;if(e)try{await tell2('/mark',{day,id:boardKey(),name:save.nick||'Guest',light:e.d,nights:e.n,secs:e.t});gone=true}catch(x){gone=x.status>=400&&x.status<429}if(gone){save.unsent=save.unsent.filter(q=>q!==day);keep()}}});
+}

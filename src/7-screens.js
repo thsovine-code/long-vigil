@@ -21,7 +21,7 @@ const icon=d=>`<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" 
 const runesRow=k=>`<div class="gl">${[...k].map(x=>`<i>${x==='?'?'?':glyphSvg(x)}</i>`).join('')}</div>`;
 
 /* ---------- moving between screens ---------- */
-const SHEETS=['day','hearth','pause','over','runs','keepers','lab','book','how','opts','tree'];let stackS=[];
+const SHEETS=['day','hearth','pause','over','runs','keepers','lab','book','how','opts','move','tree'];let stackS=[];
 function show(id,back){
   if(back&&stackS[stackS.length-1]!==back)stackS.push(back);if(!back)stackS=[];
   for(const s of SHEETS)$('#'+s).hidden=s!==id;
@@ -126,28 +126,37 @@ function finish(){
 function scoreDaily(date,d,n,t){
   if(!date||save.daily[date])return false;
   save.daily[date]={d:Math.floor(d),n,t:Math.round(t||0)};for(const k of Object.keys(save.daily).sort().slice(0,-30))delete save.daily[k];
-  postDaily();return true;
+  postDaily(date);return true;
 }
-function postDaily(){
+function postDaily(day=today()){
+  if(away()){if(save.daily[day]){save.unsent=[...new Set([...(save.unsent||[]),day])].slice(-3);keep();sendMarks()}return}
   if(!store0||!me)return;const days=Object.fromEntries(Object.entries(save.daily).sort().slice(-14));
   store0.doc('daily/'+me).set({name:(save.nick||'Guest').slice(0,16),days}).catch(()=>{});
 }
 async function board(el,date){
-  const own=save.daily[date],rows=own?[{id:me||'me',who:save.nick||'Guest',...own}]:[];
-  const paintBoard=()=>{el.innerHTML=rows.length?rows.sort((a,b)=>b.d-a.d).slice(0,20).map((r,i)=>`<div class="d ${r.id===(me||'me')?'me':''}"><span>${i+1}</span><b>${esc(r.who)}</b><span>${+r.n||0} ${+r.n===1?'night':'nights'}</span><span>${fmt(r.d)}</span></div>`).join(''):'<p style="padding:4px;color:var(--dim)">No one has kept watch today yet.</p>'};
-  paintBoard();if(!store0)return;
+  const own=save.daily[date],turn=el.turn=(el.turn||0)+1,mine=own?[{me:1,who:save.nick||'Guest',...own}]:[],none='<p style="padding:4px;color:var(--dim)">No one has kept watch today yet.</p>';
+  const line=(r,i)=>`<div class="d ${r.me?'me':''}"><span>${i}</span><b>${esc(r.who)}</b><span>${+r.n||0} ${+r.n===1?'night':'nights'}</span><span>${fmt(+r.d||0)}</span></div>`, tail=t=>`<p style="padding:6px 4px 0;font-size:16px;color:var(--dim)">${t}</p>`;
+  const show=(rows,more='')=>{if(el.turn===turn)el.innerHTML=(rows.length?rows.sort((a,b)=>b.d-a.d).slice(0,20).map((r,i)=>line(r,i+1)).join(''):none)+more};
+  show(mine);
+  if(away())try{
+    await sendMarks();const q=await tell2('/board',{day:date,id:boardKey()}),rows=(Array.isArray(q.rows)?q.rows:[]).slice(0,50).map(r=>({me:r.me?1:0,who:String(r.name||'Guest').slice(0,16),d:+r.light||0,n:+r.nights||0}));
+    /* a mark brought from elsewhere is yours to see, but it was never sent from here */
+    if(own&&!rows.some(r=>r.me)&&!q.you)return show([...rows],tail('Today\u2019s mark was set in another copy of the game, so it isn\u2019t on this board.'));
+    const low=q.you>20&&mine[0]?line(mine[0],+q.you):'';show(rows,low+(q.total>1?tail(`${fmt(+q.total)} have kept watch today.`):''));return;
+  }catch{show(mine,tail(own?'The board can\u2019t be reached just now. Your mark goes up when it can.':'The board can\u2019t be reached just now.'));return}
+  if(!store0)return;
   try{
-    const q=await Promise.race([store0.collection('daily').limit(300).get(),new Promise((_,no)=>setTimeout(no,8000))]);
-    for(const x of q.docs){if(x.id===me)continue;const v=x.data(),e=v?.days?.[date];if(e&&Number.isFinite(e.d))rows.push({id:x.id,who:typeof v.name==='string'&&v.name?v.name.slice(0,16):'Guest',d:e.d,n:e.n})}
-    paintBoard();
+    const q=await Promise.race([store0.collection('daily').limit(300).get(),new Promise((_,no)=>setTimeout(no,8000))]),rows=[...mine];
+    for(const x of q.docs){if(x.id===me)continue;const v=x.data(),e=v?.days?.[date];if(e&&Number.isFinite(e.d))rows.push({who:typeof v.name==='string'&&v.name?v.name.slice(0,16):'Guest',d:e.d,n:e.n})}
+    show(rows);
   }catch{}
 }
 function openDay(){
   const d=today();if(save.cpD&&save.cpD.daily!==d){bank(save.cpD);save.cpD=null;push()}
   const k=dayKit(d),own=save.daily[d],on=save.cpD,q=KEEPERS[k.keeper];$('#dP').textContent=dayName(d);
   $('#dK').innerHTML=`<img src="${keeperPic(k.keeper)}" alt=""><div><b>${q.name}, winter ${k.winter}</b><span>${q.text} Begins with ${GIFTS[k.gift].name}. The same foes, gifts and bosses for everyone, so your town\u2019s help sits out.</span></div>`;
-  /* away from claude.ai there is no shared board, so there is no name to show on it */
-  for(const e of['#nickL','#nickT'])$(e).hidden=!store0;
+  /* with no shared board there is no name to show on it */
+  for(const e of['#nickL','#nickT'])$(e).hidden=!hasBoard();
   $('#nick').value=save.nick||'';$('#bDaily').textContent=on?`Resume at night ${on.at==='hearth'?on.night+1:on.night}`:own?'Practice it again':'Begin today\u2019s vigil';
   const past=Object.entries(save.daily).filter(([q])=>q!==d).sort().reverse().slice(0,6);
   $('#dW').innerHTML=past.length?'<h3>Your past days</h3><div class="runs num">'+past.map(([q,e])=>`<div><b>${dayName(q).replace(/^\w+, /,'')}</b><span>${+e.n||0} ${+e.n===1?'night':'nights'}</span><span>${fmt(+e.d||0)}</span></div>`).join('')+'</div>':'';
@@ -180,9 +189,22 @@ function openKeepers(){
 const tellW=n=>{$('#wT').innerHTML=`<b>${WINTERS[n-1][0]}</b>${WINTERS[n-1][1]}${n>topWinter()?` Opens when you fell the night 8 boss in winter ${n-1}.`:n>1?` Keeps every rule before it. ${(n-1)*10}% more light.`:''}`};
 $('#kL').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=KEEPERS[b.dataset.k];if(k.need>save.beat){$('#kT').innerHTML=`<b>${k.name}</b>${k.text} Comes when you beat winter ${k.need}.`;return}save.keeper=b.dataset.k;keep();openKeepers()};
 $('#wL').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;const n=+b.dataset.w;if(n>topWinter())return tellW(n);save.winter=n;keep();openKeepers()};
-function openOpts(){$('#oMus').value=save.opt.mus;$('#oFx').value=save.opt.fx;$('#oNames').checked=save.opt.names;$('#oTap').checked=save.opt.tap;$('#oSoft').checked=save.opt.soft}
+function openOpts(){$('#bMove').hidden=phase!=='title';$('#oMus').value=save.opt.mus;$('#oFx').value=save.opt.fx;$('#oNames').checked=save.opt.names;$('#oTap').checked=save.opt.tap;$('#oSoft').checked=save.opt.soft}
 for(const[id,k]of[['#oMus','mus'],['#oFx','fx']])$(id).oninput=e=>{save.opt[k]=+e.target.value;if(au[k])au[k].gain.value=save.opt[k]/.8;keep()};
 for(const[id,k]of[['#oNames','names'],['#oTap','tap'],['#oSoft','soft']])$(id).onchange=e=>{save.opt[k]=e.target.checked;keep()};
+
+/* ---------- carrying progress between copies of the game ---------- */
+let carried=null,tries=0;
+const sums=d=>`${fmt(d.total)} light and ${folk(points(d.total))}${d.beat?`, winter ${d.beat} beaten`:''}`;
+async function openMove(){
+  carried=null;tries++;$('#mvN').textContent=`Here you have ${sums({total:save.total||0,beat:save.beat})}.`;$('#mvC').value='';$('#mvI').value='';$('#mvS').textContent='';$('#mvT').textContent='';$('#bIn').disabled=true;$('#bIn').textContent='Bring it in';$('#bCopy').disabled=true;
+  try{$('#mvC').value=await writeCode();$('#bCopy').disabled=false}catch{$('#mvS').textContent='This browser could not make a code.'}
+}
+$('#bCopy').onclick=async()=>{const e=$('#mvC');let ok=false;try{await navigator.clipboard.writeText(e.value);ok=true}catch{e.focus();e.select();e.setSelectionRange(0,e.value.length);try{ok=document.execCommand('copy')}catch{}}
+  $('#mvS').textContent=ok?'Copied. Open Long Vigil where you want to play, go to this screen, and paste it.':'Press and hold the code, select all of it, and copy.'};
+$('#mvI').oninput=async()=>{const t=++tries,v=$('#mvI').value;carried=null;$('#bIn').disabled=true;$('#mvT').textContent='';if(!v.trim())return;
+  try{const d=await readCode(v);if(t!==tries)return;carried=d;$('#bIn').disabled=false;$('#mvT').textContent=`This holds ${sums(d)}. `+(d.total>(save.total||0)?'Its town takes the place of the one here.':'You have as much light here already, so your town here stays.')}catch{if(t===tries)$('#mvT').textContent='That is not a whole code. Copy all of it, from LV to the end.'}};
+$('#bIn').onclick=()=>{if(!carried)return;bringIn(carried);carried=null;tries++;$('#mvI').value='';$('#bIn').disabled=true;$('#mvN').textContent=`Here you have ${sums({total:save.total,beat:save.beat})}.`;$('#mvT').textContent='Your progress is here.';showTitle();wake();chime(2,4,6,8);writeCode().then(c=>$('#mvC').value=c).catch(()=>{})};
 
 /* ---------- the town map ---------- */
 let star='r1',wipe=false,under=null;const eyeT={x:0,y:0,k:1};
@@ -272,7 +294,7 @@ $('#tZ').onclick=()=>isFar()?goTo(NODE[star]):glide(0,0,1);
 }
 const openTree=from=>{under=from;wipe=false;show('tree');eyeT.k=nearK();eyeT.x=NODE[star].x*.6;eyeT.y=NODE[star].y*.6;MAP.key='';tree()};
 const go=(id,fn,to)=>$(id).onclick=()=>{wake();fn?.();show(to,open()||undefined);if(!stackS.length)stackS=[]};
-go('#bBook',openBook,'book');go('#bBook2',openBook,'book');go('#bHow',openHow,'how');go('#bHow2',openHow,'how');go('#bOpt',openOpts,'opts');go('#bOpt2',openOpts,'opts');go('#bKeep',openKeepers,'keepers');
+go('#bBook',openBook,'book');go('#bBook2',openBook,'book');go('#bHow',openHow,'how');go('#bHow2',openHow,'how');go('#bOpt',openOpts,'opts');go('#bOpt2',openOpts,'opts');go('#bMove',openMove,'move');go('#bKeep',openKeepers,'keepers');
 $('#bTree').onclick=()=>{wake();openTree(null)};$('#oT').onclick=e=>{if(e.target.closest('[data-tree]'))openTree('over')};$('#kB').onclick=e=>{if(swapBuild(e))openKeepers()};
 go('#bDay',openDay,'day');$('#bDaily').onclick=()=>save.cpD?begin(save.cpD,null,true):begin(null,null,true,today());
 $('#nick').oninput=e=>{save.nick=e.target.value.replace(/\s+/g,' ').slice(0,16);keep()};$('#nick').onchange=()=>{push();if(Object.keys(save.daily).length)postDaily();board($('#dB'),today())};
