@@ -176,6 +176,21 @@ const KEEPERS={
   bram:{name:'Bram',need:5,runes:'SO',flame:140,cap:4,text:'Knows only Stone and Sun, with a wall that holds 140. The chain holds four from the start.',a:'#c9d8b0',b:'#92a678',trim:'#fff0b4'},
   yarrow:{name:'Yarrow',need:7,runes:'EFSGZMO',cap:2,text:'Knows every rune. The chain holds two until the first boss falls.',a:'#f3b9a4',b:'#c98370',trim:'#a5e8c2'}};
 
+/* ---------- one goal a night, for a little more light. Never needed, and most of them ask for a mix ----------
+   need: how many times. w: how often it comes up. ok: whether it makes sense tonight. see = what is known to be coming */
+const GOALS={
+  spell:{w:3,need:()=>2,text:g=>`Cast ${SPELLS[g.k][0]} twice`,ok:()=>goalSpells().length},
+  mixes:{w:2,need:n=>Math.min(9,(bossNight(n)?3:5)+(n/4|0)),text:g=>`Cast ${g.need} different spells`},
+  three:{w:2,need:n=>bossNight(n)?1:Math.min(5,2+(n/4|0)),text:g=>`Cast ${g.need>1?g.need+' spells':'a spell'} with three different runes`,ok:()=>G.cap>2&&G.runes.length>2},
+  row:{w:2,need:n=>bossNight(n)?4:Math.min(9,5+(n/5|0)),text:g=>`Cast ${g.need} spells in a row with no repeats`},
+  seals:{w:1,need:(n,see)=>Math.min(5,Math.floor(see.sealed*.5)),text:g=>`Break ${g.need} seals`,ok:see=>see.sealed>3},
+  flock:{w:1,need:()=>2,text:()=>'Twice, fell three foes with one spell',ok:(see,n)=>!bossNight(n)&&n>1},
+  air:{w:2,need:(n,see)=>Math.min(10,Math.floor(see.fly*.35)),text:g=>`Fell ${g.need} flyers with Gale or Storm in the spell`,ok:see=>see.fly>8&&(G.runes.includes('G')||G.runes.includes('Z'))},
+  clean:{w:1,need:n=>bossNight(n)?6:12,text:g=>`Draw ${g.need} clean runes`},
+  hold:{w:1,need:()=>1,text:()=>'Let nothing touch the wall',ok:(see,n)=>n>1&&!bossNight(n)}};
+/* spells of two or three runes that mix, least cast first. A daily goes by this vigil alone, so it stays the same for everyone */
+const goalSpells=()=>{const cast=G.daily?G.used:save.book;return SPELL_KEYS.filter(k=>k.length>1&&k.length<=Math.min(3,G.cap)&&new Set(k).size>1&&[...k].every(r=>G.runes.includes(r))).sort((a,b)=>(cast[a]||0)-(cast[b]||0))};
+
 /* ---------- numbers to tune ---------- */
 const TUNE={hp:1.17,hpAdd:.10,late:1.17,speed:.022,gap:[3.9,.2,2],gather:.24,mend:12,
   power:[0,1,1.15,1.25,1.35,1.5], /* by runes in the chain, on top of what the spells do themselves */

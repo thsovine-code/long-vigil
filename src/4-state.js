@@ -1,7 +1,7 @@
 /* ---------- saved data: this browser, plus the player's private row when signed in ---------- */
 const KEY='long-vigil-v1', VER=1;
 const OPT={mus:.8,fx:.8,soft:false,tap:false,names:true};
-let save={total:0,builds:null,build:0,treeT:0,log:[],runs:[],book:{},beat:0,winter:1,keeper:'hazel',mute:false,seen:{},cp:null,opt:{...OPT}};
+let save={total:0,builds:null,build:0,treeT:0,log:[],runs:[],daily:{},nick:'',cpD:null,book:{},beat:0,winter:1,keeper:'hazel',mute:false,seen:{},cp:null,opt:{...OPT}};
 try{Object.assign(save,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
 save.opt={...OPT,...(save.opt||{})};
 const soft=()=>calm||save.opt.soft;
@@ -12,8 +12,8 @@ const once=k=>{const s=G?.test?G.test.seen:save.seen;if(s[k])return false;s[k]=1
 /* in a test every spell is known by name */
 const knows=k=>!!(G?.test||save.book[k]);
 const topWinter=()=>Math.min(10,(save.beat||0)+1), found=()=>SPELL_KEYS.filter(k=>save.book[k]).length;
-const record=()=>({v:VER,runs:save.runs,book:save.book,beat:save.beat,seen:save.seen,total:Math.floor(save.total||0),builds:save.builds,build:save.build|0,treeT:save.treeT||0,log:save.log||[]});
-let cloud=null;
+const record=()=>({v:VER,runs:save.runs,book:save.book,beat:save.beat,seen:save.seen,total:Math.floor(save.total||0),builds:save.builds,build:save.build|0,treeT:save.treeT||0,log:save.log||[],daily:save.daily||{},nick:save.nick||''});
+let cloud=null,store0=null,me=null;
 const push=()=>{keep();cloud?.set(record()).catch(()=>{})};
 const lastRuns=l=>[...new Map(l.filter(q=>q&&q.id).map(q=>[q.id,q])).values()].sort((a,b)=>a.at-b.at).slice(-30);
 /* vigils from before the skill tree count toward its points */
@@ -23,11 +23,12 @@ function tidy(){save.runs=topRuns(save.runs||[]);save.total=Math.max(save.total|
   const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;
   const id=await user.id();if(!id)return;
   const doc=db.doc('data/users/'+id+'/vigil'),s=await doc.get();if(!s.exists&&s.metadata?.fromCache)return;
-  cloud=doc;const d=s.exists?s.data():{};
+  cloud=doc;store0=db;me=id;const d=s.exists?s.data():{};
   save.runs=topRuns([...save.runs,...(d.runs||[])]);save.book={...(d.book||{}),...save.book};save.beat=Math.max(save.beat||0,+d.beat||0);save.seen={...(d.seen||{}),...save.seen};
+  save.daily={...(save.daily||{}),...(d.daily||{})};if(!save.nick&&typeof d.nick==='string')save.nick=d.nick.slice(0,16);
   save.total=Math.max(save.total||0,+d.total||0);save.log=lastRuns([...(Array.isArray(d.log)?d.log:[]),...(save.log||[])]);if(d.builds&&((d.treeT||0)>(save.treeT||0)||!save.builds?.some(b=>idsOf(b?.r).length))){save.builds=d.builds;save.build=d.build|0;save.treeT=d.treeT||0}
   tidy();keep();if(phase==='title')showTitle();
-  if(save.runs.length&&JSON.stringify(record())!==JSON.stringify({v:d.v,runs:d.runs,book:d.book,beat:d.beat,seen:d.seen,total:d.total,builds:d.builds,build:d.build,treeT:d.treeT,log:d.log}))push();
+  if(save.runs.length&&JSON.stringify(record())!==JSON.stringify({v:d.v,runs:d.runs,book:d.book,beat:d.beat,seen:d.seen,total:d.total,builds:d.builds,build:d.build,treeT:d.treeT,log:d.log,daily:d.daily,nick:d.nick}))push();
 }catch{}})();
 
 /* ---------- field size ---------- */
@@ -53,17 +54,24 @@ const maxFlame=()=>pk.ember?1:Math.round(Math.max(20,(keeper().flame||100)+20*ha
 const hCap=()=>pk.bonfire?3:pk.cresc?9:5+pv('top');
 const tune=n=>{G.harmony=Math.min(Math.max(hCap(),G.harmony),G.harmony+n*(1+.4*has('harmony')+pp('h1'))*(pk.cresc?2:1))};
 const lightMul=()=>(1+.1*(G.winter-1))*({glade:.6,ruins:1.6,gale:2}[G.path]||1)*(1+pp('far'))*(G.path==='glade'?1:1+pp('wayL'));
-function fresh(cp,test){
-  const nodes=cp?cp.nodes||{}:test&&!test.town?{}:{...build().r};if(test?.mark){for(const id of rimsOf(nodes))delete nodes[id];if(test.mark!=='none')nodes[test.mark]=3}pk={...nodes};
-  const who=test?test.keeper:save.keeper,k=KEEPERS[cp?cp.keeper:who]||KEEPERS.hazel;
-  G=Object.assign({night:1,light:0,time:0,kills:0,seals:0,casts:0,clean:0,drawn:0,keeper:who,winter:test?test.winter:save.winter,test:test||0,flame:999,max:100,runes:[...k.runes],lv:{},gifts:Object.fromEntries((k.start||[]).map(g=>[g,1])),etch:{},cap:k.cap||3,harmony:1,ward:0,rolls:2,path:'moor',next:'moor',picks:1,rare:0,used:{},fresh:null,bosses:null,found:[],hurt:{},spare:0,nodes,worn:{},trace:[]},cp?JSON.parse(JSON.stringify(cp)):{});
+/* a daily is the same for everyone: who keeps watch, the winter, one gift, and everything each night brings */
+const dayKit=date=>{const r=seedR(hashOf(date+' kit')),k=Object.keys(KEEPERS),g=Object.keys(GIFTS).filter(q=>!GIFTS[q].rare&&!GIFTS[q].ok);return{keeper:k[r()*k.length|0],winter:1+(r()*4|0),gift:g[r()*g.length|0]}};
+/* in a daily, chance runs from the date */
+const fair=(key,fn)=>G.daily?withSeed(G.seed^hashOf(key),fn):fn();
+function fresh(cp,test,daily){
+  const day=daily?dayKit(daily):null,nodes=cp?cp.nodes||{}:daily||test&&!test.town?{}:{...build().r};if(test?.mark){for(const id of rimsOf(nodes))delete nodes[id];if(test.mark!=='none')nodes[test.mark]=3}pk={...nodes};
+  const who=test?test.keeper:day?day.keeper:save.keeper,k=KEEPERS[cp?cp.keeper:who]||KEEPERS.hazel;
+  G=Object.assign({night:1,light:0,time:0,kills:0,seals:0,casts:0,clean:0,drawn:0,keeper:who,winter:test?test.winter:day?day.winter:save.winter,test:test||0,daily:daily||'',seed:daily?hashOf(daily):Math.random()*2**31|0,goal:null,flame:999,max:100,runes:[...k.runes],lv:{},gifts:Object.fromEntries((k.start||[]).map(g=>[g,1])),etch:{},cap:k.cap||3,harmony:1,ward:0,rolls:2,path:'moor',next:'moor',picks:1,rare:0,used:{},fresh:null,bosses:null,found:[],hurt:{},spare:0,nodes,town:null,worn:{},trace:[]},cp?JSON.parse(JSON.stringify(cp)):{});
   Object.assign(G,{y:homeY(),chain:[],foes:[],zones:[],falls:[],walls:[],waves:[],darts:[],shots:[],fx:[],later:[],plan:[],clock:0,len:30,still:0,cast:0,last:['',''],nightCasts:0,slow:1,mendT:0,lesson:0,ghost:null,end:0,elderDown:0,toll:0,row:[],deep:[],emberT:[],fullT:0,castT:-9,door:0,windy:0,held:0});
-  if(!G.bosses)G.bosses=['stag',...mix(['bell','wyrm','mask'])];
+  /* the town you see is your own, even on a vigil its buildings sit out */
+  G.town=idsOf(G.nodes).length?G.nodes:build().r;
+  if(day&&!cp)G.gifts[day.gift]=(G.gifts[day.gift]||0)+1;
+  if(!G.bosses)G.bosses=fair('bosses',()=>['stag',...mix(['bell','wyrm','mask'])]);
   if(test?.boss)G.bosses=Array(4).fill(test.boss);
   if(!cp){
     G.rolls+=pv('roll');G.harmony=1+pv('start');if(pk.breath)G.cap=Math.min(5,G.cap+1);
     if(pk.known){const l=ORDER.split('').filter(q=>!G.runes.includes(q));if(l.length)G.runes.push(pick(l))}
-    const q=build().kit;if(q&&pk[q])KITS[NODE[q].kit][3]();if(pk.ember)G.ward=3;
+    const q=daily?null:build().kit;if(q&&pk[q])KITS[NODE[q].kit][3]();if(pk.ember)G.ward=3;
   }
   if(test)outfit(test);
   G.max=maxFlame();G.flame=Math.min(G.flame,G.max);
@@ -74,14 +82,17 @@ function outfit(t){
   for(let q=1;q<t.night;q++){G.night=q;const l=makeOffers();take(l.find(o=>o.t==='rune')||pick(l));if(bossNight(q))G.cap=Math.min(5,G.cap+1);for(const k of G.runes)G.used[k+k]=(G.used[k+k]||0)+1}
   G.night=t.night;G.next=t.path;G.fresh=null;G.used={};G.harmony=Math.min(3,1+t.night*.15);if(t.chain)G.cap=t.chain;
 }
-const CP=['mended','night','light','time','kills','seals','casts','clean','drawn','keeper','winter','flame','max','runes','lv','gifts','etch','cap','harmony','ward','rolls','path','next','picks','rare','used','fresh','bosses','found','hurt','spare','offers','at','nodes','worn','trace'];
-function checkpoint(at){if(G.test)return;G.at=at;save.cp=JSON.parse(JSON.stringify(Object.fromEntries(CP.map(k=>[k,G[k]]))));keep()}
+const CP=['daily','seed','goal','mended','night','light','time','kills','seals','casts','clean','drawn','keeper','winter','flame','max','runes','lv','gifts','etch','cap','harmony','ward','rolls','path','next','picks','rare','used','fresh','bosses','found','hurt','spare','offers','at','nodes','worn','trace'];
+function checkpoint(at){if(G.test)return;G.at=at;save[G.daily?'cpD':'cp']=JSON.parse(JSON.stringify(Object.fromEntries(CP.map(k=>[k,G[k]]))));keep()}
 
 /* ---------- a night's plan ---------- */
 const bossNight=n=>n%4===0, rune=()=>pick(G.runes);
 function sealOf(n){n=Math.min(n,G.cap);const l=mix(G.runes);while(l.length<n)l.push(rune());const s=l.slice(0,n);if(n>2&&R()<.25)s[1]=s[0];return s}
-function planNight(n){
-  const ev=[],boss=bossNight(n),len=boss?9:26+Math.min(n,9)*2.2,way=G.path;
+/* Every vigil has a seed, so a night can be laid out before it is chosen, and the look ahead is always true.
+   Marks come from a second source: learning a rune changes them, but not who is coming */
+function planNight(n,way=G.path){return withSeed(G.seed+n*7919+Object.keys(PATHS).indexOf(way)*131,()=>layNight(n,way))}
+function layNight(n,way){
+  const ev=[],boss=bossNight(n),len=boss?9:26+Math.min(n,9)*2.2,rm=seedR(G.seed+n*104729),mark=k=>{const was=R;R=rm;try{return markFor(k)}finally{R=was}};
   const gap=Math.max(TUNE.gap[2],TUNE.gap[0]-TUNE.gap[1]*n)*(way==='road'?.66:way==='glade'?1.4:1);
   const only=G.test?.foe,kinds=only&&FOES[only]?[[only,{...FOES[only],w:1}]]:Object.entries(FOES).filter(([,f])=>f.w&&(f.from<=n||only)&&(!only||(only==='air')===!!f.air));
   const roll=()=>{let t=0;const w=([,f])=>f.w*(f.from===n&&n>1?2.5:1);for(const k of kinds)t+=w(k);t*=R();for(const k of kinds){t-=w(k);if(t<=0)return k[0]}return'wisp'};
@@ -91,18 +102,32 @@ function planNight(n){
     let k=roll();if(!only){if(i===0&&n<3)k='wisp';if(i===1&&n===1)k='root'}
     const many=k==='wisp'||k==='moth'||k==='root',num=many?2+Math.min(4,Math.floor(n*.28+R()*1.7)):1+Math.min(2,Math.floor(R()*1.15+n*.1));
     /* a wave shares one or two weaknesses, so one spell can answer all of it */
-    const a=markFor(k),b=n>1&&R()<.6?markFor(k):a,form=R()*3|0,u=.2+R()*.6;
+    const a=mark(k),b=n>1&&R()<.6?mark(k):a,form=R()*3|0,u=.2+R()*.6;
     for(let j=0;j<num;j++){
       const s=FOES[k].seal?(n>5&&G.cap>2&&R()<.3?3:2):R()<sealed?2:0;
       ev.push({t:t+(form===1?j*.55:form===2?Math.abs(j-(num-1)/2)*.4:j*.12),k,u:form===1?clamp(u+(j%2?.09:-.09),.1,.9):(j+.75)/(num+.5),weak:j%2?b:a,seal:s});
-      if(WI(2)&&R()<.17)ev.push({t:t+j*.3+.9,k:'wisp',u:.12+R()*.76,weak:markFor('wisp'),seal:0});
+      if(WI(2)&&R()<.17)ev.push({t:t+j*.3+.9,k:'wisp',u:.12+R()*.76,weak:mark('wisp'),seal:0});
     }
     t+=gap*(.8+R()*.4)*(1+.08*(num-2));i++;
   }
   if(!boss&&n>2&&R()<.5*(1+pp('elderN')))ev.push({t:len*.55,k:'elder',u:.35+R()*.3,seal:n>8&&G.cap>3?4:3});
   if(boss){const b=G.bosses[(n/4-1)%4];ev.push({t:len+1.5,boss:b});if(WI(8))for(const u of[.2,.8])ev.push({t:len+3,k:'elder',u,seal:2})}
-  G.len=len+(boss?2:5);
-  return ev.sort((a,b)=>a.t-b.t);
+  ev.sort((a,b)=>a.t-b.t);ev.len=len+(boss?2:5);return ev;
+}
+/* what a night will bring, counted from its plan */
+function foresee(n,way){
+  const o={fly:0,walk:0,sealed:0,kinds:{},n:0};for(const e of planNight(n,way)){if(e.boss)continue;const f=FOES[e.k];o.n++;f.air?o.fly++:o.walk++;if(e.seal)o.sealed++;o.kinds[e.k]=(o.kinds[e.k]||0)+1}
+  o.bitten=r=>Object.entries(o.kinds).reduce((s,[k,c1])=>s+(runeOn(k,r)>1?c1:0),0);return o;
+}
+function makeGoal(n,ways){
+  const all=ways.map(w=>foresee(n,w)),see={fly:Math.min(...all.map(a=>a.fly)),sealed:Math.min(...all.map(a=>a.sealed))};
+  return fair('goal'+n,()=>{const l=Object.entries(GOALS).filter(([id,g])=>id!==G.goal?.id&&(!g.ok||g.ok(see,n)));let t=l.reduce((s,q)=>s+q[1].w,0)*R(),id=l[0][0];for(const[k,g]of l){t-=g.w;if(t<=0){id=k;break}}
+    const s=id==='spell'?goalSpells():[];return{id,night:n,n:0,k:s.length?s[R()*Math.min(4,s.length)|0]:'',need:GOALS[id].need(n,see),pay:Math.round((10+62*n)*(1+.1*(n-1))*(1+.1*(G.winter-1))/5)*5}});
+}
+/* a step toward tonight's goal. to: where the count now stands, for goals that are not simply added up */
+function goalStep(id,to){
+  const g=G.goal;if(!g||g.id!==id||g.done||g.fail||G.lesson)return;g.n=Math.min(g.need,to===undefined?g.n+1:to);
+  if(g.n>=g.need){g.done=1;g.at=T;G.light+=g.pay;chime(2,4,6,8)}
 }
 function spawn(k,x,y,o={}){
   const d=FOES[k],h=hpAt(G.night)*(d.boss===1?(1+.35*(G.night/4-1))*(WI(8)?1.5:1):1);
@@ -165,7 +190,7 @@ function shove(f,n,q){
 const throws=k=>resolve(k).some(s=>THROWS.has(s)), pushOf=k=>throws(k)?clamp(1-.5*G.push,0,1):1;
 function harm(f,n,q){f.hp-=n;f.hit=1;if(G.test?.nums&&n>=.5)fx('num',f.x+(R()-.5)*22,f.y-f.r-4,{s:n<10?n.toFixed(1):Math.round(n),l:.7});if(!f.dead&&(f.hp<=0||pk.cull&&!f.boss&&f.type!=='elder'&&f.hp<f.mhp*pp('cull')))fell(f,q)}
 function unseal(f,q){
-  f.bare=1;G.door=1;
+  f.bare=1;G.door=1;goalStep('seals');
   G.seals++;f.kb=Math.max(f.kb,f.boss?56*Math.max(.15,1-f.age/110):34);const l=f.seal;f.seal=[];f.open=f.boss||f.type==='elder'?6+pv('agape'):0;
   l.forEach((k,i)=>{const a=-Math.PI/2+(i-(l.length-1)/2)*.7;fx('chip',f.x+Math.cos(a)*f.r,f.y-f.r-12,{vx:Math.cos(a)*150,vy:-120-R()*60,l:.8,c:RUNES[k].c,g:k})});
   ring(f.x,f.y,f.r,f.r+46,.5,'#fff6df');strum(l,.055,.09);gain(3*l.length*(1+pp('sealL'))*(pk.keyer?pv('keyer'):1));
@@ -173,7 +198,7 @@ function unseal(f,q){
 }
 function gain(n){G.light+=n*G.harmony*lightMul()}
 function fell(f,q){
-  f.dead=1;G.kills++;const d=FOES[f.type];gain(d.light*(1+.15*(G.night-1))*(f.boss||f.type==='elder'?1+pp('bigL'):1));if(q&&pk.many){q.fell=(q.fell||0)+1;if(q.fell===3)tune(pv('many'))}
+  f.dead=1;G.kills++;const d=FOES[f.type];if(q){q.took=(q.took||0)+1;if(q.took===3)goalStep('flock');if(d.air&&/[GZ]/.test(q.k))goalStep('air')}gain(d.light*(1+.15*(G.night-1))*(f.boss||f.type==='elder'?1+pp('bigL'):1));if(q&&pk.many){q.fell=(q.fell||0)+1;if(q.fell===3)tune(pv('many'))}
   bits(f.x,f.y,f.boss===1?46:f.type==='elder'?26:9,palOf(G.night).foe);ring(f.x,f.y,f.r*.6,f.r+22,.4,palOf(G.night).foe);pluck();
   if(f.type==='puff')for(let i=-1;i<2;i++)spawn('spore',f.x+i*17,f.y-6+Math.abs(i)*6,{x0:f.x+i*26,weak:f.weak,born:.2});
   if(has('spread')&&f.burn>1)for(const g of G.foes)if(!g.dead&&hyp(g.x-f.x,g.y-f.y)<90)g.burn=Math.max(g.burn,f.burn*.5*has('spread'));
@@ -186,7 +211,7 @@ function fell(f,q){
 function bossDown(f){
   for(const g of G.foes)if(!g.dead){g.dead=1;bits(g.x,g.y,6,palOf(G.night).foe)}
   shake=soft()?.3:1;disc2(f.x,f.y,190,.9,palOf(G.night).moon);strum(['S','E','G','M','O'],.09,.12);G.zones=[];G.falls=[];
-  if(G.night===8&&G.winter>save.beat&&!G.test){save.beat=G.winter;G.opened=1;push()}
+  if(G.night===8&&G.winter>save.beat&&!G.test&&!G.daily){save.beat=G.winter;G.opened=1;push()}
 }
 
 /* ---------- the shapes spells are made of ---------- */
@@ -230,7 +255,7 @@ function addRune(k,q,from){
   const clean=q>cleanAt();G.drawn++;if(clean)G.clean++;
   if(pk.callig&&!clean&&from){fx('text',from.cx,from.cy-from.s-16,{s:'not clean',c:INK,l:.8});tone(196,.03,.25,'triangle');return false}
   if(G.chain.length>=G.cap)G.chain.shift();
-  if(clean)G.cleanN++;
+  if(clean){G.cleanN++;goalStep('clean')}
   G.chain.push({k,clean:clean||!!(pk.callig&&!from),t:0,from:from||null,x:W/2,y:G.y-60});
   tone(RUNES[k].note,.1,1.1,'triangle');tone(RUNES[k].note*2,clean?.05:.02,.8,'sine',.004,.03);
   if(clean&&from)fx('text',from.cx,from.cy-from.s-16,{s:'clean',c:RUNES[k].c,l:.7});
@@ -268,6 +293,7 @@ function castAt(x,y){
   G.last=[k,G.last[0]];
   /* a run of spells with no repeats */
   if(G.row.includes(k))G.row=[];G.row.push(k);if(G.row.length%6===0)G.songs++;
+  goalStep('row',G.row.length);goalStep('mixes',Object.keys(G.tonight).length);if(new Set(k).size>2)goalStep('three');if(G.goal?.k&&(k===G.goal.k||parts.includes(G.goal.k)))goalStep('spell');
   if(pk.round&&G.row.length===5){G.row.slice(0,4).forEach((q,i)=>G.later.push({t:.35+i*.22,f:()=>loose(q,resolve(q),x,y,powerOf(q)*pp('round'),1,1,pushOf(q)*.5)}));G.row=[];fx('text',W/2,G.y-160,{s:'Round',c:'#a5e8c2',l:1.1});chime(3,5,7,8)}
   for(const s of parts){G.used[s]=(G.used[s]||0)+1;
     if(G.test)continue;
@@ -286,7 +312,7 @@ const LESSON={
   1:{say:['Draw a peak','Anywhere, in one stroke. It is the rune Ember'],ghost:'E',add(){const f=spawn('wisp',W/2,horizon()+60,{weak:'E',hold:1})}},
   3:{say:['Now draw two','A peak and a valley together make Steam'],ghost:'EF',add(){spawn('wisp',W*.4,horizon()+60,{weak:'E',hold:1});spawn('wisp',W*.6,horizon()+70,{weak:'F',hold:1})}},
   5:{say:['A seal','One spell with all of its runes opens it'],ghost:'FS',add(){spawn('husk',W/2,horizon()+70,{seal:['F','S'],hold:1})}}};
-function lesson(n){G.lesson=n;const l=LESSON[n];if(!l){G.lesson=0;G.ghost=null;save.seen.lesson=1;keep();G.plan=planNight(1);G.clock=0;say('Night 1','Hold the wall until the moon sets',3);return}
+function lesson(n){G.lesson=n;const l=LESSON[n];if(!l){G.lesson=0;G.ghost=null;save.seen.lesson=1;keep();G.plan=planNight(1);G.len=G.plan.len;G.clock=0;say('Night 1','Hold the wall until the moon sets',3);return}
   G.chain=[];l.add();say(...l.say,99,24);G.ghost={k:l.ghost,t:0,wait:0}}
 function lessonRune(){const l=LESSON[G.lesson];if(!l)return;const k=chainKey();if(opensAll(k,l.ghost)){G.ghost=null;say(G.lesson===1?'Tap the wisp':'Tap to cast','',99,24)}}
 const opensAll=(k,need)=>!lacks(k,[...need]);
@@ -395,11 +421,12 @@ function hurt(n,by){
   if(pk.back)for(const f of G.foes)f.kb=Math.max(f.kb,pv('back')*(f.boss?.3:1));
   if(pk.bonfire){disc2(W/2,G.y-30,H*.45,.7,RUNES.E.c);for(const f of G.foes)if(!f.seal.length&&!f.shut)f.burn=Math.max(f.burn,14*hpAt(G.night))}
   if(G.test?.safe)G.flame=Math.max(G.flame,n+1);
+  if(n>0&&G.goal?.id==='hold'&&!G.goal.done){G.goal.fail=1;G.goal.at=T}
   G.flame-=n;G.hurt[by]=(G.hurt[by]||0)+n;G.harmony=pk.cresc&&n?1:Math.max(1,1+(G.harmony-1)*(1-.32*(1-pp('keep'))));if(pk.wind&&!G.windy&&G.flame>0&&G.flame<G.max*.3){G.windy=1;for(const f of G.foes)f.stun=Math.max(f.stun,pv('wind')*(f.boss?.4:1));say('The muster holds them','',1.6)}shake=Math.max(shake,soft()?.2:.55);fx('text',W/2,G.y-78,{s:'−'+Math.round(n),c:'#ff9670',l:.8});thud(60);
   if(G.flame<=0){if(has('save')&&!G.spare){G.spare=1;G.flame=1;ward(3);disc2(W/2,G.y-30,H*.6,.9,RUNES.O.c);for(const f of G.foes)f.kb=Math.max(f.kb,150);say('The inner wall holds','',2);chime(3,5,7);return}
     G.flame=0;phase='dying';G.end=0;say('The wall falls','',2.2);bell(73.4,.25,4)}
 }
-function endNight(){phase='clear';G.end=0;G.zones=[];G.walls=[];G.chain=[];const b=bossNight(G.night);
+function endNight(){goalStep('hold');phase='clear';G.end=0;G.zones=[];G.walls=[];G.chain=[];const b=bossNight(G.night);
   if(b)G.cap=Math.min(5,G.cap+(G.cap<5?1:0)),G.grew=G.cap;
   /* the only time the wall mends */
   const low=G.flame;mend(TUNE.mend+(b?14:0)+8*has('mending')+pv('dawn')+pv('warm')*G.cleanN+pv('mendH')*G.songs+pp('coal')*(G.max-G.flame));G.mended=Math.round(G.flame-low);say(b?`${FOES[G.bosses[(G.night/4-1)%4]].name} is gone`:'The moon sets',b?'':`Night ${G.night} is kept`,2);chime(2,4,6,8)}
@@ -407,7 +434,8 @@ function startNight(){
   phase='play';Object.assign(G,{foes:[],zones:[],falls:[],walls:[],waves:[],darts:[],shots:[],later:[],chain:[],clock:0,still:0,nightCasts:0,elderDown:0,last:['',''],ghost:null,lesson:0,grew:0,row:[],deep:[],worn:{},tonight:{},push:0,pushT:-99,cleanN:0,songs:0,fullT:0,castT:-9,door:0,windy:0,emberT:[]});
   G.path=bossNight(G.night)?'moor':G.next;setLand();G.max=maxFlame();G.flame=Math.min(G.max,G.flame);if(G.path==='glade')G.flame=G.max;if(pk.ember)G.ward=3;if(bossNight(G.night)&&pk.wards)ward(pv('wards'));
   if(G.night===1&&!save.seen.lesson&&G.keeper==='hazel'&&!G.test)return lesson(1);
-  G.plan=planNight(G.night);
+  if(G.goal?.night!==G.night)G.goal=makeGoal(G.night,[G.path]);
+  G.plan=planNight(G.night);G.len=G.plan.len;
   if(G.fresh){const r=RUNES[G.fresh];say(r.name,`Draw ${r.how}`,3.6);G.ghost={k:G.fresh,t:0,life:3.6};G.fresh=null}
   else say(`Night ${G.night}`,G.path!=='moor'?PATHS[G.path].name:bossNight(G.night)?'Something is coming':'',2.4);
 }

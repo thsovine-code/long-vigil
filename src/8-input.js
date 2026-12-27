@@ -17,7 +17,7 @@ function lift(){
   addRune(r.k,r.q,{p,g:matchWay(p,r.k),cx,cy,s});
 }
 cv.addEventListener('pointerdown',e=>{
-  if(phase!=='play')return;wake();const p=spot(e);
+  if(phase==='fly')return hurry();if(phase!=='play')return;wake();const p=spot(e);
   /* a second finger casts while the first is still drawing. A first finger always starts afresh, so a stroke whose end was lost can never block the next one */
   if(pen&&!e.isPrimary){tapAt(p);return}
   pen={id:e.pointerId,p:[p],t:performance.now(),far:0,guess:null};try{cv.setPointerCapture(e.pointerId)}catch{}
@@ -33,7 +33,7 @@ for(const t of['pointerup','pointercancel'])cv.addEventListener(t,e=>{
 });
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(e.repeat)return;
   if(k==='escape'||k==='p'){if(phase==='play')pauseRun();else if(phase==='pause'&&open()==='pause')unpause();else if(open()&&!['hearth','over'].includes(open()))shut();return}
-  if(phase!=='play')return;const l=ORDER.split('').filter(q=>G.runes.includes(q));
+  if(phase==='fly')return hurry();if(phase!=='play'||e.target.closest?.('input,select'))return;const l=ORDER.split('').filter(q=>G.runes.includes(q));
   if(+k>=1&&+k<=l.length)addRune(l[+k-1],0);if(k==='backspace'){dropRune();e.preventDefault()}
   if(k===' '){const f=[...G.foes].filter(f=>!f.dead).sort((a,b)=>b.y-a.y)[0];if(f)castAt(f.x,f.y);e.preventDefault()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseRun();au.x?.suspend?.()}else au.x?.resume?.()});
@@ -49,7 +49,7 @@ function tick(dt){
     G.slow=lerp(G.slow,on?Math.max(.15,(.45-.1*more)*(1-pp('quick')-(G.harmony>=3?pp('lull'):0))):1,Math.min(1,dt*(on?14:5)));step(dt*G.slow);if(phase!=='over')hud();
   }else if(phase==='clear'){step(dt);hud();G.end+=dt;if(G.end>2.300)openHearth()}
   else if(phase==='dying'){step(dt*.5);hud();G.end+=dt;if(G.end>2.600)finish()}
-  else T+=dt;
+  else{T+=dt;if(phase==='fly'&&(FLY.t+=dt)>=FLY.D)touchDown()}
 }
 function frame(n){
   const dt=clamp((n-last)/1000||0,0,.034);last=n;tick(dt);

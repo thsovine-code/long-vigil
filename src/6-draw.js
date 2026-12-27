@@ -262,8 +262,12 @@ function penDraw(){
 function draw(dt){
   c.setTransform(S,0,0,S,OX*S,0);c.textBaseline='middle';
   if(shake>0){shake=Math.max(0,shake-dt*2.600);if(!calm)c.translate(Math.sin(T*67)*5*shake,Math.cos(T*51)*4*shake)}
+  if(phase==='fly')return flyDraw(dt);
+  if(phase==='title'){sky(dt);titleDraw();return}
+  fieldDraw(dt);
+}
+function fieldDraw(dt){
   sky(dt);
-  if(phase==='title'){titleDraw();return}
   hand=chainKey();rampart(dt);townFront();
   for(const d of G.deep){const u=Math.min(1,(d.l-d.t)*2,d.t/2),n=G.deep.filter(e=>hyp(e.x-d.x,e.y-d.y)<d.r*1.150).length;c.globalAlpha=u*(n>1?.5:.3);c.fillStyle='#0b0510';c.beginPath();c.ellipse(d.x,d.y,d.r*.8,d.r*.52,0,0,TAU);c.fill();if(n>1){c.globalAlpha=u*(.5+.3*Math.sin(T*6));c.strokeStyle=land.p.foe;c.lineWidth=2;c.stroke();c.fillStyle='#ff7d6b';for(const s of[-1,1]){disc(d.x+s*7,d.y,2.400);c.fill()}}c.globalAlpha=1}
   for(const z of G.zones)if(z.k!=='cloud')zoneDraw(z);
@@ -283,7 +287,7 @@ function draw(dt){
   if(phase==='play'||phase==='pause'){chainDraw(dt);shelfDraw()}
   penDraw();
   /* a find is announced just under the flame, clear of the field */
-  const pg=G.fx.filter(e=>e.k==='page').pop();if(pg){const u=pg.t/pg.l,a=Math.min(1,u*8,(1-u)*5),y=112/((cv.clientHeight||760)/H)+6-12*(1-Math.min(1,u*6));c.textAlign='left';c.font=`600 25px ${FD}`;const w1=c.measureText(pg.s).width;c.font=`500 15px ${FB}`;const t='new in your grimoire',w2=c.measureText(t).width,x=W/2-(w1+w2+9)/2;
+  const pg=G.fx.filter(e=>e.k==='page').pop();if(pg){const u=pg.t/pg.l,a=Math.min(1,u*8,(1-u)*5),y=134/((cv.clientHeight||760)/H)+6-12*(1-Math.min(1,u*6));c.textAlign='left';c.font=`600 25px ${FD}`;const w1=c.measureText(pg.s).width;c.font=`500 15px ${FB}`;const t='new in your grimoire',w2=c.measureText(t).width,x=W/2-(w1+w2+9)/2;
     c.globalAlpha=a*.86;c.fillStyle=land.p.deep;c.beginPath();c.roundRect(x-18,y-19,w1+w2+45,38,19);c.fill();c.globalAlpha=a;c.fillStyle='#ffe08a';c.font=`600 25px ${FD}`;c.fillText(pg.s,x,y);c.font=`500 15px ${FB}`;c.fillStyle=INK;c.fillText(t,x+w1+9,y+2);c.globalAlpha=1}
 }
 function titleDraw(){

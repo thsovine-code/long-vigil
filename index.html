@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Long Vigil</title>
-<meta name="claude:search" content="A calm fantasy roguelike for phones about drawing runes. Draw one-stroke shapes to load a chain, then tap a foe to cast them together: more runes make bigger spells, and seals open only to a spell holding every rune on them. You stand on a town wall that crumbles as foes reach it. Between vigils, settlers build an isometric town of six districts, a skill tree of streets, landmarks and tiny citizens inside a winding wall. Seven runes, dozens of spells, four bosses, ten winters. An endless high-score defense game in paper-cut hills and dusk colors.">
+<meta name="claude:search" content="A calm fantasy roguelike for phones about drawing runes. Draw one-stroke shapes to load a chain, then tap a foe to cast them together: more runes make bigger spells, and seals open only to a spell holding every rune on them. You stand on a town wall that crumbles as foes reach it. Between vigils, settlers build an isometric town of six districts, a skill tree of streets, landmarks and tiny citizens inside a winding wall. Seven runes, dozens of spells, four bosses, ten winters. An endless high-score defense game in paper-cut hills and dusk colors. Each night has a small goal and a look at who is coming, and a daily vigil is the same for everyone.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Grenze+Gotisch:wght@400;500;600&display=swap">
 <style>
@@ -39,6 +39,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 #sub{font-size:15px;color:var(--ink);opacity:.9;grid-column:1}
 #har{grid-column:2;grid-row:1/3;text-align:right;line-height:1}#har b{font:600 27px/1 var(--head);display:block}#har span{font-size:15px;opacity:.9}#har.up b{animation:bump .4s var(--ease)}@keyframes bump{40%{transform:scale(1.3)}}
 #flame{grid-column:1/-1;height:8px;border-radius:4px;background:#0005;overflow:hidden;margin-top:8px}#flame i{display:block;height:100%;border-radius:4px;background:#f0dcc0;transform-origin:left;transition:transform .3s var(--ease),background .3s}
+#goal{grid-column:1/-1;font-size:15px;line-height:1.2;margin-top:6px;transition:opacity .6s;text-shadow:0 1px 6px #0006}#goal.done{color:var(--gold);font-weight:700}#goal.gone{opacity:0}
 #say{position:fixed;left:0;right:0;top:26%;text-align:center;pointer-events:none;opacity:0;transition:opacity .35s;padding:0 28px;text-shadow:0 1px 10px #0007}#say.on{opacity:1}#say b{display:block;font:600 36px/1 var(--head)}#say span{font-size:18px;font-weight:500}
 </style>
 <div id="hud" hidden>
@@ -47,6 +48,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
   <div id="har"><b class="num" id="harN">×1.0</b><span>harmony</span></div>
   <button id="bPause" class="round" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="2"/><rect x="14" y="4" width="5" height="16" rx="2"/></svg></button>
   <div id="flame" role="img" aria-label="Town wall"><i></i></div>
+  <div id="goal" class="gone"></div>
 </div>
 <div id="say" aria-live="polite"><b></b><span></span></div>
 
@@ -57,6 +59,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 #title .gap{flex:1;pointer-events:none}
 #best{font-size:19px;font-weight:500;text-align:center;margin-bottom:14px;min-height:26px;pointer-events:none!important}
 #title .go{display:grid;gap:10px}#title .two{display:grid;grid-template-columns:1fr auto;gap:10px}#title .two:has([hidden]){grid-template-columns:1fr}
+#title .kd{display:grid;grid-template-columns:1fr auto;gap:10px}#title .kd .pill{padding:0 22px;box-shadow:0 2px 10px #0004}
 #title .more{display:flex;justify-content:center}#title .more .text{padding:0 11px;white-space:nowrap}#bTree.due{color:var(--gold)}
 #oT{padding:12px 4px 0}#oT p{font-size:16px;color:var(--dim);padding:4px 0 10px}#oT .pill{width:100%}.bar{height:8px;border-radius:4px;background:#0004;overflow:hidden}.bar i{display:block;height:100%;border-radius:4px;background:var(--gold)}
 #bKeep{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;text-align:left;min-height:58px;padding:4px 20px 4px 12px;border-radius:29px;background:var(--s2);font-size:19px;box-shadow:0 2px 10px #0004}#bKeep img{width:44px;height:50px;object-fit:contain}#bKeep span{font-weight:400;color:var(--dim);font-size:16px}
@@ -68,7 +71,7 @@ claude-share{--claude-background:var(--s1);--claude-color:var(--ink);--claude-ra
   <div class="gap"></div>
   <p id="best">Draw runes. Hold the wall.</p>
   <div class="go">
-    <button id="bKeep" aria-label="Choose keeper and winter"></button>
+    <div class="kd"><button id="bKeep" aria-label="Choose keeper and winter"></button><button class="pill tonal" id="bDay">Daily</button></div>
     <div class="two"><button class="pill" id="bPlay">Begin the vigil</button><button class="pill tonal" id="bResume" hidden>Resume</button></div>
     <div class="more"><button class="text" id="bTree">Town</button><button class="text" id="bBook">Grimoire</button><button class="text" id="bHow">Guide</button><button class="text" id="bRuns">Runs</button></div>
   </div>
@@ -85,16 +88,17 @@ claude-share{--claude-background:var(--s1);--claude-color:var(--ink);--claude-ra
 .card .ic{width:54px;height:54px;border-radius:50%;background:var(--deep);display:grid;place-items:center}.card .ic svg{width:34px;height:34px;fill:var(--ink)}
 .card b{font:600 23px/1.05 var(--head);display:block}.card span{font-size:16px;line-height:1.25;display:block;color:var(--dim)}.card em{font-style:normal;font-size:15px;line-height:1.25;display:block;color:var(--gold);margin-top:2px}
 .card.sel,.way.sel{border-color:var(--gold);background:var(--s3)}
-#offers{display:grid;gap:8px;margin-top:12px}
+#offers{display:grid;gap:8px}
 #grew,#ahead{border-radius:16px;background:var(--deep);padding:10px 14px;margin-top:12px;font-size:16px;line-height:1.3}#grew b,#ahead b{font:600 21px/1.1 var(--head);display:block}
 #ways{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.way{border-radius:16px;background:var(--s2);border:2px solid transparent;padding:10px 4px 9px;font-size:16px;line-height:1.1;min-height:78px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}.way svg{width:26px;height:26px;fill:var(--ink)}
-#wayT{font-size:16px;color:var(--dim);padding:6px 4px 0;min-height:48px}
+.card .b{color:var(--ink)}#ahead p{padding:0}#ahead .who{display:flex;flex-wrap:wrap;gap:2px 10px;margin:4px 0 2px}#ahead .who span{display:inline-flex;align-items:center;gap:2px;font-weight:500}#ahead .who img{width:34px;height:34px;object-fit:contain}#ahead .goal{border-top:1px solid #fff2;margin-top:6px;padding-top:6px}#ahead .goal i{font-style:normal;color:var(--gold)}
 .foot{display:flex;gap:8px;margin:10px -16px -20px;padding:6px 16px 20px;position:sticky;bottom:-20px;background:var(--s1)}#bGo{flex:1}.foot .pill{padding:0 18px}
 </style>
 <div class="scrim" id="hearth" hidden><section class="sheet" tabindex="-1" aria-labelledby="heH">
   <h2 id="heH"></h2><p id="heP"></p>
-  <div id="grew" hidden></div><div id="offers"></div>
-  <h3 id="wayH">The way on</h3><div id="ways"></div><p id="wayT" aria-live="polite"></p><div id="ahead" hidden></div>
+  <div id="grew" hidden></div>
+  <h3 id="wayH">The way on</h3><div id="ways"></div><div id="ahead" aria-live="polite"></div>
+  <h3>Gifts</h3><div id="offers"></div>
   <div class="foot"><button class="pill tonal" id="bRoll"></button><button class="pill" id="bGo">Walk on</button></div>
 </section></div>
 
@@ -118,6 +122,19 @@ claude-share{--claude-background:var(--s1);--claude-color:var(--ink);--claude-ra
   <h2 id="oH">The wall has fallen</h2><div class="big num" id="oD"></div>
   <div class="stats" id="oS"></div><div id="oT"></div><div id="oN"></div><h3 id="oRh">Best vigils</h3><div class="runs num" id="oR"></div>
   <div class="stack"><button class="pill" id="bAgain">Stand watch again</button><button class="pill tonal" id="bKeep2">Change keeper or winter</button><button class="text" id="bHome">Title screen</button></div>
+</section></div>
+<style>
+#dK{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;background:var(--s2);border-radius:18px;padding:12px;margin-top:12px}#dK img{width:64px;height:76px;object-fit:contain}#dK b{font:600 23px/1.05 var(--head);display:block}#dK span{font-size:16px;line-height:1.28;color:var(--dim);display:block;margin-top:2px}
+.nick{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;margin-top:12px;padding:0 4px;font-size:16px}.nick input{min-height:48px;border-radius:14px;border:2px solid var(--s3);background:var(--deep);color:var(--ink);font:400 17px var(--body);padding:0 14px;width:100%;box-sizing:border-box;-webkit-user-select:text;user-select:text}
+.runs div.d{grid-template-columns:22px 1fr auto auto}
+</style>
+<div class="scrim" id="day" hidden><section class="sheet" tabindex="-1" aria-labelledby="dH">
+  <h2 id="dH">Daily vigil</h2><p id="dP"></p><div id="dK"></div>
+  <h3>Today</h3><div class="runs num" id="dB" style="margin-top:0"></div>
+  <label class="nick" for="nick">Name on the board<input id="nick" maxlength="16" autocomplete="off" placeholder="Guest"></label>
+  <p class="tiny" style="padding-top:6px">Your first vigil of the day sets your mark. Your name and marks show to everyone who plays here.</p>
+  <div id="dW"></div>
+  <div class="stack"><button class="pill" id="bDaily"></button><button class="text" data-close>Back</button></div>
 </section></div>
 <div class="scrim" id="runs" hidden><section class="sheet" tabindex="-1" aria-labelledby="rH"><h2 id="rH">Best vigils</h2><div class="runs num" id="rL"></div><div class="stack"><button class="pill tonal" data-close>Close</button></div></section></div>
 
@@ -206,12 +223,19 @@ claude-share{--claude-background:var(--s1);--claude-color:var(--ink);--claude-ra
 <script>
 {
 /* ---------- small helpers ---------- */
-const $=s=>document.querySelector(s), TAU=Math.PI*2, R=Math.random;
+const $=s=>document.querySelector(s), TAU=Math.PI*2;
+let R=Math.random; /* swapped for a seeded source while a night is laid out, so it can be foretold and shared */
+const withSeed=(s,fn)=>{const was=R;R=seedR(s);try{return fn()}finally{R=was}};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, hyp=Math.hypot, pick=a=>a[R()*a.length|0];
 const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=R()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const fmt=n=>Math.floor(n).toLocaleString('en-US'), mmss=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
 const seedR=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+const hashOf=s=>{let h=2166136261;for(const q of String(s))h=Math.imul(h^q.charCodeAt(0),16777619);return h|0};
+const esc=t=>String(t).replace(/[&<>"']/g,m=>`&#${m.charCodeAt(0)};`);
+const today=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const dayName=d=>{const[y,m,n]=d.split('-').map(Number);return new Date(y,m-1,n).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})};
 
 /* one palette a night, from first dusk on. Foes are always the pale opposite of the ground */
 const PAL=[
@@ -463,6 +487,21 @@ const KEEPERS={
   bram:{name:'Bram',need:5,runes:'SO',flame:140,cap:4,text:'Knows only Stone and Sun, with a wall that holds 140. The chain holds four from the start.',a:'#c9d8b0',b:'#92a678',trim:'#fff0b4'},
   yarrow:{name:'Yarrow',need:7,runes:'EFSGZMO',cap:2,text:'Knows every rune. The chain holds two until the first boss falls.',a:'#f3b9a4',b:'#c98370',trim:'#a5e8c2'}};
 
+/* ---------- one goal a night, for a little more light. Never needed, and most of them ask for a mix ----------
+   need: how many times. w: how often it comes up. ok: whether it makes sense tonight. see = what is known to be coming */
+const GOALS={
+  spell:{w:3,need:()=>2,text:g=>`Cast ${SPELLS[g.k][0]} twice`,ok:()=>goalSpells().length},
+  mixes:{w:2,need:n=>Math.min(9,(bossNight(n)?3:5)+(n/4|0)),text:g=>`Cast ${g.need} different spells`},
+  three:{w:2,need:n=>bossNight(n)?1:Math.min(5,2+(n/4|0)),text:g=>`Cast ${g.need>1?g.need+' spells':'a spell'} with three different runes`,ok:()=>G.cap>2&&G.runes.length>2},
+  row:{w:2,need:n=>bossNight(n)?4:Math.min(9,5+(n/5|0)),text:g=>`Cast ${g.need} spells in a row with no repeats`},
+  seals:{w:1,need:(n,see)=>Math.min(5,Math.floor(see.sealed*.5)),text:g=>`Break ${g.need} seals`,ok:see=>see.sealed>3},
+  flock:{w:1,need:()=>2,text:()=>'Twice, fell three foes with one spell',ok:(see,n)=>!bossNight(n)&&n>1},
+  air:{w:2,need:(n,see)=>Math.min(10,Math.floor(see.fly*.35)),text:g=>`Fell ${g.need} flyers with Gale or Storm in the spell`,ok:see=>see.fly>8&&(G.runes.includes('G')||G.runes.includes('Z'))},
+  clean:{w:1,need:n=>bossNight(n)?6:12,text:g=>`Draw ${g.need} clean runes`},
+  hold:{w:1,need:()=>1,text:()=>'Let nothing touch the wall',ok:(see,n)=>n>1&&!bossNight(n)}};
+/* spells of two or three runes that mix, least cast first. A daily goes by this vigil alone, so it stays the same for everyone */
+const goalSpells=()=>{const cast=G.daily?G.used:save.book;return SPELL_KEYS.filter(k=>k.length>1&&k.length<=Math.min(3,G.cap)&&new Set(k).size>1&&[...k].every(r=>G.runes.includes(r))).sort((a,b)=>(cast[a]||0)-(cast[b]||0))};
+
 /* ---------- numbers to tune ---------- */
 const TUNE={hp:1.17,hpAdd:.10,late:1.17,speed:.022,gap:[3.9,.2,2],gather:.24,mend:12,
   power:[0,1,1.15,1.25,1.35,1.5], /* by runes in the chain, on top of what the spells do themselves */
@@ -574,7 +613,7 @@ const cleanBuilds=l=>[0,1,2].map(i=>{
 /* ---------- saved data: this browser, plus the player's private row when signed in ---------- */
 const KEY='long-vigil-v1', VER=1;
 const OPT={mus:.8,fx:.8,soft:false,tap:false,names:true};
-let save={total:0,builds:null,build:0,treeT:0,log:[],runs:[],book:{},beat:0,winter:1,keeper:'hazel',mute:false,seen:{},cp:null,opt:{...OPT}};
+let save={total:0,builds:null,build:0,treeT:0,log:[],runs:[],daily:{},nick:'',cpD:null,book:{},beat:0,winter:1,keeper:'hazel',mute:false,seen:{},cp:null,opt:{...OPT}};
 try{Object.assign(save,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
 save.opt={...OPT,...(save.opt||{})};
 const soft=()=>calm||save.opt.soft;
@@ -585,8 +624,8 @@ const once=k=>{const s=G?.test?G.test.seen:save.seen;if(s[k])return false;s[k]=1
 /* in a test every spell is known by name */
 const knows=k=>!!(G?.test||save.book[k]);
 const topWinter=()=>Math.min(10,(save.beat||0)+1), found=()=>SPELL_KEYS.filter(k=>save.book[k]).length;
-const record=()=>({v:VER,runs:save.runs,book:save.book,beat:save.beat,seen:save.seen,total:Math.floor(save.total||0),builds:save.builds,build:save.build|0,treeT:save.treeT||0,log:save.log||[]});
-let cloud=null;
+const record=()=>({v:VER,runs:save.runs,book:save.book,beat:save.beat,seen:save.seen,total:Math.floor(save.total||0),builds:save.builds,build:save.build|0,treeT:save.treeT||0,log:save.log||[],daily:save.daily||{},nick:save.nick||''});
+let cloud=null,store0=null,me=null;
 const push=()=>{keep();cloud?.set(record()).catch(()=>{})};
 const lastRuns=l=>[...new Map(l.filter(q=>q&&q.id).map(q=>[q.id,q])).values()].sort((a,b)=>a.at-b.at).slice(-30);
 /* vigils from before the skill tree count toward its points */
@@ -596,11 +635,12 @@ function tidy(){save.runs=topRuns(save.runs||[]);save.total=Math.max(save.total|
   const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;
   const id=await user.id();if(!id)return;
   const doc=db.doc('data/users/'+id+'/vigil'),s=await doc.get();if(!s.exists&&s.metadata?.fromCache)return;
-  cloud=doc;const d=s.exists?s.data():{};
+  cloud=doc;store0=db;me=id;const d=s.exists?s.data():{};
   save.runs=topRuns([...save.runs,...(d.runs||[])]);save.book={...(d.book||{}),...save.book};save.beat=Math.max(save.beat||0,+d.beat||0);save.seen={...(d.seen||{}),...save.seen};
+  save.daily={...(save.daily||{}),...(d.daily||{})};if(!save.nick&&typeof d.nick==='string')save.nick=d.nick.slice(0,16);
   save.total=Math.max(save.total||0,+d.total||0);save.log=lastRuns([...(Array.isArray(d.log)?d.log:[]),...(save.log||[])]);if(d.builds&&((d.treeT||0)>(save.treeT||0)||!save.builds?.some(b=>idsOf(b?.r).length))){save.builds=d.builds;save.build=d.build|0;save.treeT=d.treeT||0}
   tidy();keep();if(phase==='title')showTitle();
-  if(save.runs.length&&JSON.stringify(record())!==JSON.stringify({v:d.v,runs:d.runs,book:d.book,beat:d.beat,seen:d.seen,total:d.total,builds:d.builds,build:d.build,treeT:d.treeT,log:d.log}))push();
+  if(save.runs.length&&JSON.stringify(record())!==JSON.stringify({v:d.v,runs:d.runs,book:d.book,beat:d.beat,seen:d.seen,total:d.total,builds:d.builds,build:d.build,treeT:d.treeT,log:d.log,daily:d.daily,nick:d.nick}))push();
 }catch{}})();
 
 /* ---------- field size ---------- */
@@ -626,17 +666,24 @@ const maxFlame=()=>pk.ember?1:Math.round(Math.max(20,(keeper().flame||100)+20*ha
 const hCap=()=>pk.bonfire?3:pk.cresc?9:5+pv('top');
 const tune=n=>{G.harmony=Math.min(Math.max(hCap(),G.harmony),G.harmony+n*(1+.4*has('harmony')+pp('h1'))*(pk.cresc?2:1))};
 const lightMul=()=>(1+.1*(G.winter-1))*({glade:.6,ruins:1.6,gale:2}[G.path]||1)*(1+pp('far'))*(G.path==='glade'?1:1+pp('wayL'));
-function fresh(cp,test){
-  const nodes=cp?cp.nodes||{}:test&&!test.town?{}:{...build().r};if(test?.mark){for(const id of rimsOf(nodes))delete nodes[id];if(test.mark!=='none')nodes[test.mark]=3}pk={...nodes};
-  const who=test?test.keeper:save.keeper,k=KEEPERS[cp?cp.keeper:who]||KEEPERS.hazel;
-  G=Object.assign({night:1,light:0,time:0,kills:0,seals:0,casts:0,clean:0,drawn:0,keeper:who,winter:test?test.winter:save.winter,test:test||0,flame:999,max:100,runes:[...k.runes],lv:{},gifts:Object.fromEntries((k.start||[]).map(g=>[g,1])),etch:{},cap:k.cap||3,harmony:1,ward:0,rolls:2,path:'moor',next:'moor',picks:1,rare:0,used:{},fresh:null,bosses:null,found:[],hurt:{},spare:0,nodes,worn:{},trace:[]},cp?JSON.parse(JSON.stringify(cp)):{});
+/* a daily is the same for everyone: who keeps watch, the winter, one gift, and everything each night brings */
+const dayKit=date=>{const r=seedR(hashOf(date+' kit')),k=Object.keys(KEEPERS),g=Object.keys(GIFTS).filter(q=>!GIFTS[q].rare&&!GIFTS[q].ok);return{keeper:k[r()*k.length|0],winter:1+(r()*4|0),gift:g[r()*g.length|0]}};
+/* in a daily, chance runs from the date */
+const fair=(key,fn)=>G.daily?withSeed(G.seed^hashOf(key),fn):fn();
+function fresh(cp,test,daily){
+  const day=daily?dayKit(daily):null,nodes=cp?cp.nodes||{}:daily||test&&!test.town?{}:{...build().r};if(test?.mark){for(const id of rimsOf(nodes))delete nodes[id];if(test.mark!=='none')nodes[test.mark]=3}pk={...nodes};
+  const who=test?test.keeper:day?day.keeper:save.keeper,k=KEEPERS[cp?cp.keeper:who]||KEEPERS.hazel;
+  G=Object.assign({night:1,light:0,time:0,kills:0,seals:0,casts:0,clean:0,drawn:0,keeper:who,winter:test?test.winter:day?day.winter:save.winter,test:test||0,daily:daily||'',seed:daily?hashOf(daily):Math.random()*2**31|0,goal:null,flame:999,max:100,runes:[...k.runes],lv:{},gifts:Object.fromEntries((k.start||[]).map(g=>[g,1])),etch:{},cap:k.cap||3,harmony:1,ward:0,rolls:2,path:'moor',next:'moor',picks:1,rare:0,used:{},fresh:null,bosses:null,found:[],hurt:{},spare:0,nodes,town:null,worn:{},trace:[]},cp?JSON.parse(JSON.stringify(cp)):{});
   Object.assign(G,{y:homeY(),chain:[],foes:[],zones:[],falls:[],walls:[],waves:[],darts:[],shots:[],fx:[],later:[],plan:[],clock:0,len:30,still:0,cast:0,last:['',''],nightCasts:0,slow:1,mendT:0,lesson:0,ghost:null,end:0,elderDown:0,toll:0,row:[],deep:[],emberT:[],fullT:0,castT:-9,door:0,windy:0,held:0});
-  if(!G.bosses)G.bosses=['stag',...mix(['bell','wyrm','mask'])];
+  /* the town you see is your own, even on a vigil its buildings sit out */
+  G.town=idsOf(G.nodes).length?G.nodes:build().r;
+  if(day&&!cp)G.gifts[day.gift]=(G.gifts[day.gift]||0)+1;
+  if(!G.bosses)G.bosses=fair('bosses',()=>['stag',...mix(['bell','wyrm','mask'])]);
   if(test?.boss)G.bosses=Array(4).fill(test.boss);
   if(!cp){
     G.rolls+=pv('roll');G.harmony=1+pv('start');if(pk.breath)G.cap=Math.min(5,G.cap+1);
     if(pk.known){const l=ORDER.split('').filter(q=>!G.runes.includes(q));if(l.length)G.runes.push(pick(l))}
-    const q=build().kit;if(q&&pk[q])KITS[NODE[q].kit][3]();if(pk.ember)G.ward=3;
+    const q=daily?null:build().kit;if(q&&pk[q])KITS[NODE[q].kit][3]();if(pk.ember)G.ward=3;
   }
   if(test)outfit(test);
   G.max=maxFlame();G.flame=Math.min(G.flame,G.max);
@@ -647,14 +694,17 @@ function outfit(t){
   for(let q=1;q<t.night;q++){G.night=q;const l=makeOffers();take(l.find(o=>o.t==='rune')||pick(l));if(bossNight(q))G.cap=Math.min(5,G.cap+1);for(const k of G.runes)G.used[k+k]=(G.used[k+k]||0)+1}
   G.night=t.night;G.next=t.path;G.fresh=null;G.used={};G.harmony=Math.min(3,1+t.night*.15);if(t.chain)G.cap=t.chain;
 }
-const CP=['mended','night','light','time','kills','seals','casts','clean','drawn','keeper','winter','flame','max','runes','lv','gifts','etch','cap','harmony','ward','rolls','path','next','picks','rare','used','fresh','bosses','found','hurt','spare','offers','at','nodes','worn','trace'];
-function checkpoint(at){if(G.test)return;G.at=at;save.cp=JSON.parse(JSON.stringify(Object.fromEntries(CP.map(k=>[k,G[k]]))));keep()}
+const CP=['daily','seed','goal','mended','night','light','time','kills','seals','casts','clean','drawn','keeper','winter','flame','max','runes','lv','gifts','etch','cap','harmony','ward','rolls','path','next','picks','rare','used','fresh','bosses','found','hurt','spare','offers','at','nodes','worn','trace'];
+function checkpoint(at){if(G.test)return;G.at=at;save[G.daily?'cpD':'cp']=JSON.parse(JSON.stringify(Object.fromEntries(CP.map(k=>[k,G[k]]))));keep()}
 
 /* ---------- a night's plan ---------- */
 const bossNight=n=>n%4===0, rune=()=>pick(G.runes);
 function sealOf(n){n=Math.min(n,G.cap);const l=mix(G.runes);while(l.length<n)l.push(rune());const s=l.slice(0,n);if(n>2&&R()<.25)s[1]=s[0];return s}
-function planNight(n){
-  const ev=[],boss=bossNight(n),len=boss?9:26+Math.min(n,9)*2.2,way=G.path;
+/* Every vigil has a seed, so a night can be laid out before it is chosen, and the look ahead is always true.
+   Marks come from a second source: learning a rune changes them, but not who is coming */
+function planNight(n,way=G.path){return withSeed(G.seed+n*7919+Object.keys(PATHS).indexOf(way)*131,()=>layNight(n,way))}
+function layNight(n,way){
+  const ev=[],boss=bossNight(n),len=boss?9:26+Math.min(n,9)*2.2,rm=seedR(G.seed+n*104729),mark=k=>{const was=R;R=rm;try{return markFor(k)}finally{R=was}};
   const gap=Math.max(TUNE.gap[2],TUNE.gap[0]-TUNE.gap[1]*n)*(way==='road'?.66:way==='glade'?1.4:1);
   const only=G.test?.foe,kinds=only&&FOES[only]?[[only,{...FOES[only],w:1}]]:Object.entries(FOES).filter(([,f])=>f.w&&(f.from<=n||only)&&(!only||(only==='air')===!!f.air));
   const roll=()=>{let t=0;const w=([,f])=>f.w*(f.from===n&&n>1?2.5:1);for(const k of kinds)t+=w(k);t*=R();for(const k of kinds){t-=w(k);if(t<=0)return k[0]}return'wisp'};
@@ -664,18 +714,32 @@ function planNight(n){
     let k=roll();if(!only){if(i===0&&n<3)k='wisp';if(i===1&&n===1)k='root'}
     const many=k==='wisp'||k==='moth'||k==='root',num=many?2+Math.min(4,Math.floor(n*.28+R()*1.7)):1+Math.min(2,Math.floor(R()*1.15+n*.1));
     /* a wave shares one or two weaknesses, so one spell can answer all of it */
-    const a=markFor(k),b=n>1&&R()<.6?markFor(k):a,form=R()*3|0,u=.2+R()*.6;
+    const a=mark(k),b=n>1&&R()<.6?mark(k):a,form=R()*3|0,u=.2+R()*.6;
     for(let j=0;j<num;j++){
       const s=FOES[k].seal?(n>5&&G.cap>2&&R()<.3?3:2):R()<sealed?2:0;
       ev.push({t:t+(form===1?j*.55:form===2?Math.abs(j-(num-1)/2)*.4:j*.12),k,u:form===1?clamp(u+(j%2?.09:-.09),.1,.9):(j+.75)/(num+.5),weak:j%2?b:a,seal:s});
-      if(WI(2)&&R()<.17)ev.push({t:t+j*.3+.9,k:'wisp',u:.12+R()*.76,weak:markFor('wisp'),seal:0});
+      if(WI(2)&&R()<.17)ev.push({t:t+j*.3+.9,k:'wisp',u:.12+R()*.76,weak:mark('wisp'),seal:0});
     }
     t+=gap*(.8+R()*.4)*(1+.08*(num-2));i++;
   }
   if(!boss&&n>2&&R()<.5*(1+pp('elderN')))ev.push({t:len*.55,k:'elder',u:.35+R()*.3,seal:n>8&&G.cap>3?4:3});
   if(boss){const b=G.bosses[(n/4-1)%4];ev.push({t:len+1.5,boss:b});if(WI(8))for(const u of[.2,.8])ev.push({t:len+3,k:'elder',u,seal:2})}
-  G.len=len+(boss?2:5);
-  return ev.sort((a,b)=>a.t-b.t);
+  ev.sort((a,b)=>a.t-b.t);ev.len=len+(boss?2:5);return ev;
+}
+/* what a night will bring, counted from its plan */
+function foresee(n,way){
+  const o={fly:0,walk:0,sealed:0,kinds:{},n:0};for(const e of planNight(n,way)){if(e.boss)continue;const f=FOES[e.k];o.n++;f.air?o.fly++:o.walk++;if(e.seal)o.sealed++;o.kinds[e.k]=(o.kinds[e.k]||0)+1}
+  o.bitten=r=>Object.entries(o.kinds).reduce((s,[k,c1])=>s+(runeOn(k,r)>1?c1:0),0);return o;
+}
+function makeGoal(n,ways){
+  const all=ways.map(w=>foresee(n,w)),see={fly:Math.min(...all.map(a=>a.fly)),sealed:Math.min(...all.map(a=>a.sealed))};
+  return fair('goal'+n,()=>{const l=Object.entries(GOALS).filter(([id,g])=>id!==G.goal?.id&&(!g.ok||g.ok(see,n)));let t=l.reduce((s,q)=>s+q[1].w,0)*R(),id=l[0][0];for(const[k,g]of l){t-=g.w;if(t<=0){id=k;break}}
+    const s=id==='spell'?goalSpells():[];return{id,night:n,n:0,k:s.length?s[R()*Math.min(4,s.length)|0]:'',need:GOALS[id].need(n,see),pay:Math.round((10+62*n)*(1+.1*(n-1))*(1+.1*(G.winter-1))/5)*5}});
+}
+/* a step toward tonight's goal. to: where the count now stands, for goals that are not simply added up */
+function goalStep(id,to){
+  const g=G.goal;if(!g||g.id!==id||g.done||g.fail||G.lesson)return;g.n=Math.min(g.need,to===undefined?g.n+1:to);
+  if(g.n>=g.need){g.done=1;g.at=T;G.light+=g.pay;chime(2,4,6,8)}
 }
 function spawn(k,x,y,o={}){
   const d=FOES[k],h=hpAt(G.night)*(d.boss===1?(1+.35*(G.night/4-1))*(WI(8)?1.5:1):1);
@@ -738,7 +802,7 @@ function shove(f,n,q){
 const throws=k=>resolve(k).some(s=>THROWS.has(s)), pushOf=k=>throws(k)?clamp(1-.5*G.push,0,1):1;
 function harm(f,n,q){f.hp-=n;f.hit=1;if(G.test?.nums&&n>=.5)fx('num',f.x+(R()-.5)*22,f.y-f.r-4,{s:n<10?n.toFixed(1):Math.round(n),l:.7});if(!f.dead&&(f.hp<=0||pk.cull&&!f.boss&&f.type!=='elder'&&f.hp<f.mhp*pp('cull')))fell(f,q)}
 function unseal(f,q){
-  f.bare=1;G.door=1;
+  f.bare=1;G.door=1;goalStep('seals');
   G.seals++;f.kb=Math.max(f.kb,f.boss?56*Math.max(.15,1-f.age/110):34);const l=f.seal;f.seal=[];f.open=f.boss||f.type==='elder'?6+pv('agape'):0;
   l.forEach((k,i)=>{const a=-Math.PI/2+(i-(l.length-1)/2)*.7;fx('chip',f.x+Math.cos(a)*f.r,f.y-f.r-12,{vx:Math.cos(a)*150,vy:-120-R()*60,l:.8,c:RUNES[k].c,g:k})});
   ring(f.x,f.y,f.r,f.r+46,.5,'#fff6df');strum(l,.055,.09);gain(3*l.length*(1+pp('sealL'))*(pk.keyer?pv('keyer'):1));
@@ -746,7 +810,7 @@ function unseal(f,q){
 }
 function gain(n){G.light+=n*G.harmony*lightMul()}
 function fell(f,q){
-  f.dead=1;G.kills++;const d=FOES[f.type];gain(d.light*(1+.15*(G.night-1))*(f.boss||f.type==='elder'?1+pp('bigL'):1));if(q&&pk.many){q.fell=(q.fell||0)+1;if(q.fell===3)tune(pv('many'))}
+  f.dead=1;G.kills++;const d=FOES[f.type];if(q){q.took=(q.took||0)+1;if(q.took===3)goalStep('flock');if(d.air&&/[GZ]/.test(q.k))goalStep('air')}gain(d.light*(1+.15*(G.night-1))*(f.boss||f.type==='elder'?1+pp('bigL'):1));if(q&&pk.many){q.fell=(q.fell||0)+1;if(q.fell===3)tune(pv('many'))}
   bits(f.x,f.y,f.boss===1?46:f.type==='elder'?26:9,palOf(G.night).foe);ring(f.x,f.y,f.r*.6,f.r+22,.4,palOf(G.night).foe);pluck();
   if(f.type==='puff')for(let i=-1;i<2;i++)spawn('spore',f.x+i*17,f.y-6+Math.abs(i)*6,{x0:f.x+i*26,weak:f.weak,born:.2});
   if(has('spread')&&f.burn>1)for(const g of G.foes)if(!g.dead&&hyp(g.x-f.x,g.y-f.y)<90)g.burn=Math.max(g.burn,f.burn*.5*has('spread'));
@@ -759,7 +823,7 @@ function fell(f,q){
 function bossDown(f){
   for(const g of G.foes)if(!g.dead){g.dead=1;bits(g.x,g.y,6,palOf(G.night).foe)}
   shake=soft()?.3:1;disc2(f.x,f.y,190,.9,palOf(G.night).moon);strum(['S','E','G','M','O'],.09,.12);G.zones=[];G.falls=[];
-  if(G.night===8&&G.winter>save.beat&&!G.test){save.beat=G.winter;G.opened=1;push()}
+  if(G.night===8&&G.winter>save.beat&&!G.test&&!G.daily){save.beat=G.winter;G.opened=1;push()}
 }
 
 /* ---------- the shapes spells are made of ---------- */
@@ -803,7 +867,7 @@ function addRune(k,q,from){
   const clean=q>cleanAt();G.drawn++;if(clean)G.clean++;
   if(pk.callig&&!clean&&from){fx('text',from.cx,from.cy-from.s-16,{s:'not clean',c:INK,l:.8});tone(196,.03,.25,'triangle');return false}
   if(G.chain.length>=G.cap)G.chain.shift();
-  if(clean)G.cleanN++;
+  if(clean){G.cleanN++;goalStep('clean')}
   G.chain.push({k,clean:clean||!!(pk.callig&&!from),t:0,from:from||null,x:W/2,y:G.y-60});
   tone(RUNES[k].note,.1,1.1,'triangle');tone(RUNES[k].note*2,clean?.05:.02,.8,'sine',.004,.03);
   if(clean&&from)fx('text',from.cx,from.cy-from.s-16,{s:'clean',c:RUNES[k].c,l:.7});
@@ -841,6 +905,7 @@ function castAt(x,y){
   G.last=[k,G.last[0]];
   /* a run of spells with no repeats */
   if(G.row.includes(k))G.row=[];G.row.push(k);if(G.row.length%6===0)G.songs++;
+  goalStep('row',G.row.length);goalStep('mixes',Object.keys(G.tonight).length);if(new Set(k).size>2)goalStep('three');if(G.goal?.k&&(k===G.goal.k||parts.includes(G.goal.k)))goalStep('spell');
   if(pk.round&&G.row.length===5){G.row.slice(0,4).forEach((q,i)=>G.later.push({t:.35+i*.22,f:()=>loose(q,resolve(q),x,y,powerOf(q)*pp('round'),1,1,pushOf(q)*.5)}));G.row=[];fx('text',W/2,G.y-160,{s:'Round',c:'#a5e8c2',l:1.1});chime(3,5,7,8)}
   for(const s of parts){G.used[s]=(G.used[s]||0)+1;
     if(G.test)continue;
@@ -859,7 +924,7 @@ const LESSON={
   1:{say:['Draw a peak','Anywhere, in one stroke. It is the rune Ember'],ghost:'E',add(){const f=spawn('wisp',W/2,horizon()+60,{weak:'E',hold:1})}},
   3:{say:['Now draw two','A peak and a valley together make Steam'],ghost:'EF',add(){spawn('wisp',W*.4,horizon()+60,{weak:'E',hold:1});spawn('wisp',W*.6,horizon()+70,{weak:'F',hold:1})}},
   5:{say:['A seal','One spell with all of its runes opens it'],ghost:'FS',add(){spawn('husk',W/2,horizon()+70,{seal:['F','S'],hold:1})}}};
-function lesson(n){G.lesson=n;const l=LESSON[n];if(!l){G.lesson=0;G.ghost=null;save.seen.lesson=1;keep();G.plan=planNight(1);G.clock=0;say('Night 1','Hold the wall until the moon sets',3);return}
+function lesson(n){G.lesson=n;const l=LESSON[n];if(!l){G.lesson=0;G.ghost=null;save.seen.lesson=1;keep();G.plan=planNight(1);G.len=G.plan.len;G.clock=0;say('Night 1','Hold the wall until the moon sets',3);return}
   G.chain=[];l.add();say(...l.say,99,24);G.ghost={k:l.ghost,t:0,wait:0}}
 function lessonRune(){const l=LESSON[G.lesson];if(!l)return;const k=chainKey();if(opensAll(k,l.ghost)){G.ghost=null;say(G.lesson===1?'Tap the wisp':'Tap to cast','',99,24)}}
 const opensAll=(k,need)=>!lacks(k,[...need]);
@@ -968,11 +1033,12 @@ function hurt(n,by){
   if(pk.back)for(const f of G.foes)f.kb=Math.max(f.kb,pv('back')*(f.boss?.3:1));
   if(pk.bonfire){disc2(W/2,G.y-30,H*.45,.7,RUNES.E.c);for(const f of G.foes)if(!f.seal.length&&!f.shut)f.burn=Math.max(f.burn,14*hpAt(G.night))}
   if(G.test?.safe)G.flame=Math.max(G.flame,n+1);
+  if(n>0&&G.goal?.id==='hold'&&!G.goal.done){G.goal.fail=1;G.goal.at=T}
   G.flame-=n;G.hurt[by]=(G.hurt[by]||0)+n;G.harmony=pk.cresc&&n?1:Math.max(1,1+(G.harmony-1)*(1-.32*(1-pp('keep'))));if(pk.wind&&!G.windy&&G.flame>0&&G.flame<G.max*.3){G.windy=1;for(const f of G.foes)f.stun=Math.max(f.stun,pv('wind')*(f.boss?.4:1));say('The muster holds them','',1.6)}shake=Math.max(shake,soft()?.2:.55);fx('text',W/2,G.y-78,{s:'−'+Math.round(n),c:'#ff9670',l:.8});thud(60);
   if(G.flame<=0){if(has('save')&&!G.spare){G.spare=1;G.flame=1;ward(3);disc2(W/2,G.y-30,H*.6,.9,RUNES.O.c);for(const f of G.foes)f.kb=Math.max(f.kb,150);say('The inner wall holds','',2);chime(3,5,7);return}
     G.flame=0;phase='dying';G.end=0;say('The wall falls','',2.2);bell(73.4,.25,4)}
 }
-function endNight(){phase='clear';G.end=0;G.zones=[];G.walls=[];G.chain=[];const b=bossNight(G.night);
+function endNight(){goalStep('hold');phase='clear';G.end=0;G.zones=[];G.walls=[];G.chain=[];const b=bossNight(G.night);
   if(b)G.cap=Math.min(5,G.cap+(G.cap<5?1:0)),G.grew=G.cap;
   /* the only time the wall mends */
   const low=G.flame;mend(TUNE.mend+(b?14:0)+8*has('mending')+pv('dawn')+pv('warm')*G.cleanN+pv('mendH')*G.songs+pp('coal')*(G.max-G.flame));G.mended=Math.round(G.flame-low);say(b?`${FOES[G.bosses[(G.night/4-1)%4]].name} is gone`:'The moon sets',b?'':`Night ${G.night} is kept`,2);chime(2,4,6,8)}
@@ -980,7 +1046,8 @@ function startNight(){
   phase='play';Object.assign(G,{foes:[],zones:[],falls:[],walls:[],waves:[],darts:[],shots:[],later:[],chain:[],clock:0,still:0,nightCasts:0,elderDown:0,last:['',''],ghost:null,lesson:0,grew:0,row:[],deep:[],worn:{},tonight:{},push:0,pushT:-99,cleanN:0,songs:0,fullT:0,castT:-9,door:0,windy:0,emberT:[]});
   G.path=bossNight(G.night)?'moor':G.next;setLand();G.max=maxFlame();G.flame=Math.min(G.max,G.flame);if(G.path==='glade')G.flame=G.max;if(pk.ember)G.ward=3;if(bossNight(G.night)&&pk.wards)ward(pv('wards'));
   if(G.night===1&&!save.seen.lesson&&G.keeper==='hazel'&&!G.test)return lesson(1);
-  G.plan=planNight(G.night);
+  if(G.goal?.night!==G.night)G.goal=makeGoal(G.night,[G.path]);
+  G.plan=planNight(G.night);G.len=G.plan.len;
   if(G.fresh){const r=RUNES[G.fresh];say(r.name,`Draw ${r.how}`,3.6);G.ghost={k:G.fresh,t:0,life:3.6};G.fresh=null}
   else say(`Night ${G.night}`,G.path!=='moor'?PATHS[G.path].name:bossNight(G.night)?'Something is coming':'',2.4);
 }
@@ -1141,58 +1208,78 @@ const gateRanks=m=>idsOf(m).reduce((n,id)=>n+(NODE[id]?.b===4&&NODE[id].kit===un
 const planMax=m=>m.ember?100:(100+(m.f1?NODE.f1.vals[0][m.f1-1]:0))*(1+(m.bonfire?NODE.bonfire.vals[0][m.bonfire-1]/100:0));
 const tallness=(max,m)=>clamp((max+gateRanks(m)*1.100-55)/215,0,1);
 
-/* Streets first: a town grows along them. The tree's own links decide who is joined to whom.
-   Each district leans and bends a little differently, then plots that crowd each other are eased apart */
+/* Plots first, then streets. The tree's own links decide which places are joined.
+   Each district leans and bends a little differently, and plots that crowd each other are eased apart.
+   Then every place gets a spot beside its plot where the street passes, and each street finds its own way between those spots,
+   around the plots and never through one. A way already worn is cheaper to follow, so streets run together and branch */
+const PLOT=[27,22,22,24,35,0,23], STEPS=24;
 const TOWN=(()=>{
-  const r=seedR(4177),lean=[-5,4,-3,6,-6,3],size=[.98,1.040,.95,1.050,.97,1.030],all=Object.values(NODE);
-  for(const n of all){if(n.id==='twin')continue;const a0=Math.atan2(n.y,n.x)*180/Math.PI,q=hyp(n.x,n.y),mid=-90+n.b*60,off=((a0-mid+540)%360)-180,far=q/407;
-    const a=(mid+lean[n.b]*(n.kit!==undefined?.4:1)+off*(1+(r()-.5)*.14)+17*far**1.300)*Math.PI/180,d=q*(n.kit!==undefined?1:size[n.b])+(r()-.5)*(n.tier?20:6);n.x=Math.cos(a)*d*1.030;n.y=Math.sin(a)*d*.86}
-  for(let k=0;k<90;k++)for(const a of all)for(const b of all){if(a===b)continue;const wide=a.tier===4||b.tier===4?1.240:1,dx=(b.x-a.x)/(62*wide),dy=(b.y-a.y)/(52*wide),d=hyp(dx,dy);if(d<1&&d>0){const s=(1-d)*7;if(b.id!=='twin'){b.x+=dx/d*s;b.y+=dy/d*s*.84}if(a.id!=='twin'){a.x-=dx/d*s;a.y-=dy/d*s*.84}}}
+  const r=seedR(4177),lean=[-5,4,-3,6,-6,3],size=[.98,1.040,.95,1.050,.97,1.030],all=Object.values(NODE),plots=all.filter(n=>n.id!=='twin');
+  for(const n of plots){const a0=Math.atan2(n.y,n.x)*180/Math.PI,q=hyp(n.x,n.y),mid=-90+n.b*60,off=((a0-mid+540)%360)-180,far=q/407;
+    const a=(mid+lean[n.b]*(n.kit!==undefined?.4:1)+off*(1+(r()-.5)*.14)+17*far**1.300)*Math.PI/180,d=(q*(n.kit!==undefined?1:size[n.b])+(r()-.5)*(n.tier?20:6))*1.130;n.x=Math.cos(a)*d*1.030;n.y=Math.sin(a)*d*.88}
+  for(let k=0;k<110;k++)for(const a of all)for(const b of all){if(a===b)continue;const wide=a.id==='twin'||b.id==='twin'?1.350:a.tier===4||b.tier===4?1.220:1,dx=(b.x-a.x)/(73*wide),dy=(b.y-a.y)/(63*wide),d=hyp(dx,dy);if(d<1&&d>0){const s=(1-d)*7;if(b.id!=='twin'){b.x+=dx/d*s;b.y+=dy/d*s*.84}if(a.id!=='twin'){a.x-=dx/d*s;a.y-=dy/d*s*.84}}}
+  /* the ground, as a grid of how hard each step is to cross */
+  const G0=8,X0=-600,Y0=-520,nx=151,ny=131,hard=new Float32Array(nx*ny).fill(1),worn=new Float32Array(nx*ny).fill(1),cell=(x,y)=>clamp(Math.round((y-Y0)/G0),0,ny-1)*nx+clamp(Math.round((x-X0)/G0),0,nx-1);
+  for(const n of plots){const rx=PLOT[n.tier]+6,ry=PLOT[n.tier]*.6+6,i0=Math.floor((n.x-70-X0)/G0),j0=Math.floor((n.y-70-Y0)/G0);
+    for(let j=Math.max(0,j0);j<Math.min(ny,j0+19);j++)for(let i=Math.max(0,i0);i<Math.min(nx,i0+19);i++){const dx=X0+i*G0-n.x,dy=Y0+j*G0-n.y,e=hyp(dx/rx,dy/ry),k=j*nx+i;
+      if(e<1)hard[k]+=40;else if(e<1.350)hard[k]+=(1.350-e)*6;/* out of sight behind a roof */if(e>=1&&dy<0&&dy>-ry-24&&Math.abs(dx)<rx*.8)hard[k]+=1.300}}
+  /* where the street passes each place */
+  const twin={id:'',x:0,y:4,door:[0,4]},near1=n=>[...n.to.map(t=>NODE[t]).filter(t=>t&&t.id!=='twin'),...(n.tier===0?[twin]:[])];
+  for(const n of plots){let best=1e9;const rx=PLOT[n.tier]+10,ry=PLOT[n.tier]*.6+10,l=near1(n);for(let k=0;k<16;k++){const a=k*TAU/16,x=n.x+Math.cos(a)*rx,y=n.y+Math.sin(a)*ry,s=(hard[cell(x,y)]-1)*14+l.reduce((q,t)=>q+hyp(t.x-x,t.y-y),0)/l.length*.9+(Math.sin(a)<-.2?34:Math.sin(a)<.3?8:0);if(s<best){best=s;n.door=[x,y]}}}
+  /* the cheapest way across the grid */
+  const cost=new Float32Array(nx*ny),from=new Int32Array(nx*ny),heap=[],up=(k,c1)=>{let i=heap.length;heap.push([c1,k]);while(i){const p=(i-1)>>1;if(heap[p][0]<=c1)break;heap[i]=heap[p];i=p}heap[i]=[c1,k]},down=()=>{const top=heap[0],q=heap.pop();if(heap.length){let i=0;for(;;){let j=2*i+1;if(j>=heap.length)break;if(j+1<heap.length&&heap[j+1][0]<heap[j][0])j++;if(heap[j][0]>=q[0])break;heap[i]=heap[j];i=j}heap[i]=q}return top[1]};
+  const way=(a,b)=>{const s=cell(...a),e=cell(...b),ex=e%nx,ey=e/nx|0;cost.fill(1e9);heap.length=0;cost[s]=0;from[s]=-1;up(s,0);
+    while(heap.length){const k=down();if(k===e)break;const i=k%nx,j=k/nx|0,here=cost[k];for(let v=-1;v<2;v++)for(let u=-1;u<2;u++){if(!u&&!v)continue;const I=i+u,J=j+v;if(I<0||J<0||I>=nx||J>=ny)continue;const q=J*nx+I,c1=here+(u&&v?1.414:1)*hard[q]*worn[q];if(c1<cost[q]-1e-4){cost[q]=c1;from[q]=k;up(q,c1+hyp(I-ex,J-ey)*.5)}}}
+    const l=[];for(let k=e;k>=0;k=from[k])l.push([X0+k%nx*G0,Y0+(k/nx|0)*G0]);l.reverse();l[0]=a;l[l.length-1]=b;return l};
+  const soft1=l=>{for(let k=0;k<4;k++)l=l.map((p,i)=>i&&i<l.length-1?[(l[i-1][0]+2*p[0]+l[i+1][0])/4,(l[i-1][1]+2*p[1]+l[i+1][1])/4]:p);return l};
   /* main streets carry each district outward; the rest are footpaths */
-  const MAIN=['0,1','0,2','1,3','2,5','2,4','4,8','3,6','5,9','6,10','8,11','9,12','10,13','12,14'],roads=[],seen=new Set;
-  const road=(a,b,main,i)=>{const dx=b.x-a.x,dy=b.y-a.y,l=hyp(dx,dy)||1,bow=(r()-.5)*Math.min(26,l*.3),mx=(a.x+b.x)/2-dy/l*bow,my=(a.y+b.y)/2+dx/l*bow,p=[];for(let k=0;k<=12;k++){const u=k/12,v=1-u;p.push([v*v*a.x+2*v*u*mx+u*u*b.x,v*v*(a.y+5)+2*v*u*(my+5)+u*u*(b.y+5)])}roads.push({a:a.id,b:b.id,main,i,p})};
-  BRANCH.forEach((b,i)=>{const id=b.n.map(q=>q[0]);road({id:'',x:0,y:0},NODE[id[0]],2,i);id.forEach((q,k)=>{for(const t of NODE[q].to){const j=id.indexOf(t),w=[q,t].sort().join();if(j<0||seen.has(w))continue;seen.add(w);road(NODE[q],NODE[t],MAIN.includes([Math.min(k,j),Math.max(k,j)].join())?1:0,i)}});
-    const k='k'+i;for(const t of NODE[k].to)road(NODE[k],NODE[t],1,NODE[t].b)});
+  const MAIN=['0,1','0,2','1,3','2,5','2,4','4,8','3,6','5,9','6,10','8,11','9,12','10,13','12,14'],roads=[],seen=new Set,want=[];
+  BRANCH.forEach((b,i)=>{const id=b.n.map(q=>q[0]);want.push([twin,NODE[id[0]],2,i]);id.forEach((q,k)=>{for(const t of NODE[q].to){const j=id.indexOf(t),w=[q,t].sort().join();if(j<0||seen.has(w))continue;seen.add(w);want.push([NODE[q],NODE[t],MAIN.includes([Math.min(k,j),Math.max(k,j)].join())?1:0,i])}});
+    const k='k'+i;for(const t of NODE[k].to)want.push([NODE[k],NODE[t],1,NODE[t].b])});
+  for(const[a,b,main,i]of want.sort((p,q)=>q[2]-p[2])){const l=way(a.door,b.door);for(const[x,y]of l)worn[cell(x,y)]=.55;roads.push({a:a.id,b:b.id,main,i,p:resample(soft1(l),STEPS+1).slice(0,STEPS+1)})}
   /* room for decorations: beside the streets, clear of plots and of each other */
   const near=(x,y,d)=>roads.some(q=>q.p.some(([a,b])=>hyp(a-x,b-y)<d)),decor=[];
-  for(let k=0;k<3000&&decor.length<150;k++){const q=roads[r()*roads.length|0],t=2+(r()*9|0),[x0,y0]=q.p[t],[x1,y1]=q.p[t-1],l=hyp(x0-x1,y0-y1)||1,s=(r()<.5?-1:1)*(12+r()*7),x=x0-(y0-y1)/l*s,y=y0+(x0-x1)/l*s*.9;
-    if(all.some(n=>hyp(n.x-x,(n.y-y)*1.150)<(n.tier===4?36:27))||near(x,y,10)||decor.some(d=>hyp(d.x-x,d.y-y)<17))continue;decor.push({x,y,i:q.i,a:q.a,b:q.b,k:r()*4|0,d:hyp(x,y)})}
+  for(let k=0;k<4000&&decor.length<150;k++){const q=roads[r()*roads.length|0],t=3+(r()*(STEPS-5)|0),[x0,y0]=q.p[t],[x1,y1]=q.p[t-1],l=hyp(x0-x1,y0-y1)||1,s=(r()<.5?-1:1)*(12+r()*7),x=x0-(y0-y1)/l*s,y=y0+(x0-x1)/l*s*.9;
+    if(hyp(x,y*1.500)<56||plots.some(n=>hyp(n.x-x,(n.y-y)*1.250)<PLOT[n.tier]+7)||near(x,y,10)||decor.some(d=>hyp(d.x-x,d.y-y)<17))continue;decor.push({x,y,i:q.i,a:q.a,b:q.b,k:r()*4|0,d:hyp(x,y)})}
   for(let i=0;i<6;i++)decor.filter(d=>d.i===i).sort((a,b)=>a.d-b.d).forEach((d,k)=>{d.need=2+k*1.700;d.k=k%4});
   /* woods and fields all around */
-  const woods=[],fields=[];for(let k=0;k<2600&&woods.length<150;k++){const a=r()*TAU,d=70+Math.sqrt(r())*520,x=Math.cos(a)*d,y=Math.sin(a)*d*.88;if(all.some(n=>hyp(n.x-x,n.y-y)<36)||near(x,y,13)||decor.some(q=>hyp(q.x-x,q.y-y)<15))continue;woods.push([x,y,7+r()*9])}
-  for(let k=0;k<400&&fields.length<9;k++){const a=r()*TAU,d=400+r()*130,x=Math.cos(a)*d,y=Math.sin(a)*d*.88;if(all.some(n=>hyp(n.x-x,n.y-y)<74)||fields.some(f=>hyp(f[0]-x,f[1]-y)<110))continue;fields.push([x,y,34+r()*22,26+r()*14])}
+  const woods=[],fields=[];for(let k=0;k<2600&&woods.length<170;k++){const a=r()*TAU,d=70+Math.sqrt(r())*580,x=Math.cos(a)*d,y=Math.sin(a)*d*.88;if(plots.some(n=>hyp(n.x-x,n.y-y)<36)||near(x,y,13)||decor.some(q=>hyp(q.x-x,q.y-y)<15))continue;woods.push([x,y,7+r()*9])}
+  for(let k=0;k<400&&fields.length<9;k++){const a=r()*TAU,d=440+r()*140,x=Math.cos(a)*d,y=Math.sin(a)*d*.88;if(plots.some(n=>hyp(n.x-x,n.y-y)<74)||fields.some(f=>hyp(f[0]-x,f[1]-y)<110))continue;fields.push([x,y,34+r()*22,26+r()*14])}
   return{roads,decor,woods:woods.sort((a,b)=>a[1]-b[1]),fields};
 })();
+const roadOf=(a,b)=>TOWN.roads.find(r=>r.a===a&&r.b===b||r.a===b&&r.b===a);
 
-/* The wall takes in the square, every finished building, and the streets that lead to them. Everything else stays outside,
-   and the wall keeps a step away from open plots so it never hides one.
-   It is the edge of a soft field around those places, so it bends the way an old wall does */
+/* The wall takes in the square, everything that has been built, and the streets between. Open plots stay outside,
+   unless the streets already run around one, and then it waits inside as an empty lot.
+   The wall is the edge of a soft field around those places, so it bends the way an old wall does */
 function wallLine(m,tall=14){
-  const done=idsOf(m).filter(id=>NODE[id]&&id!=='twin'&&m[id]>=NODE[id].max),src=[[0,2,58]],keep=new Set(['']);
-  /* the way home from each finished building, along built streets */
-  const from={},q=[];for(const id of idsOf(m))if(NODE[id]&&root(id)){from[id]='';q.push(id)}
+  const src=[[0,2,66]],keep=new Set(['']),built=idsOf(m).filter(id=>NODE[id]&&id!=='twin'),from={},q=[],legs=[];
+  for(const id of built)if(root(id)){from[id]='';q.push(id)}
   while(q.length){const id=q.shift();for(const t of NODE[id].to)if(m[t]&&from[t]===undefined){from[t]=id;q.push(t)}}
-  const legs=[];for(const id of done){const n=NODE[id];src.push([n.x,n.y-4,n.tier===4?56:44]);keep.add(id);let a=id;while(a&&from[a]!==undefined){const b=from[a],k=TOWN.roads.find(r=>r.a===a&&r.b===b||r.a===b&&r.b===a);if(k&&!legs.includes(k))legs.push(k);keep.add(b);a=b}}
-  for(const k of legs)for(let i=0;i<k.p.length;i+=2)src.push([k.p[i][0],k.p[i][1],31]);
-  const out=Object.values(NODE).filter(n=>!keep.has(n.id)&&n.id!=='twin');
-  const S0=13,X0=-520,Y0=-460,nx=81,ny=72,F=new Float32Array(nx*ny).fill(-1);
+  for(const id of built){const n=NODE[id];src.push([n.x,n.y-4,PLOT[n.tier]+27]);keep.add(id);const k=from[id]===undefined?null:roadOf(id,from[id]);if(k)legs.push(k)}
+  for(const k of legs)for(let i=0;i<k.p.length;i+=2)src.push([k.p[i][0],k.p[i][1],34]);
+  const out=[];for(const n of Object.values(NODE)){if(keep.has(n.id)||n.id==='twin')continue;
+    /* how much of the ring around this plot is taken already */
+    let hit=0;for(let k=0;k<12;k++){const x=n.x+Math.cos(k*TAU/12)*(PLOT[n.tier]+12),y=n.y+Math.sin(k*TAU/12)*(PLOT[n.tier]*.6+12);if(src.some(([a,b,r])=>hyp(a-x,b-y)<r*.8))hit++}
+    if(hit>5){src.push([n.x,n.y-2,PLOT[n.tier]+22]);keep.add(n.id)}else out.push(n)}
+  const S0=13,X0=-598,Y0=-520,nx=94,ny=84,F=new Float32Array(nx*ny).fill(-1);
   /* visit only the cells a place can reach */
   const near=(a,b,r,f)=>{const i0=Math.max(0,Math.floor((a-r-X0)/S0)),i1=Math.min(nx-1,Math.ceil((a+r-X0)/S0)),j0=Math.max(0,Math.floor((b-r-Y0)/S0)),j1=Math.min(ny-1,Math.ceil((b+r-Y0)/S0));for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)F[j*nx+i]=f(F[j*nx+i],hyp(X0+i*S0-a,(Y0+j*S0-b)*1.12))};
-  for(const[a,b,r]of src)near(a,b,r*1.4,(v,d)=>Math.max(v,1-d/r));
-  for(const n of out)near(n.x,n.y+tall*.45,60+tall*.4,(v,d)=>Math.min(v,(d-30-tall*.4)/30));
-  /* whatever the plots around them do, the square, the finished buildings and the way between them stay in */
-  for(const[a,b,r]of src){const q=r>50&&!a?44:r>31?27:18;near(a,b,q*1.4,(v,d)=>Math.max(v,1-d/q))}
+  for(const[a,b,r]of src)near(a,b,r*1.5,(v,d)=>Math.max(v,1-d/r));
+  for(const n of out)near(n.x,n.y+tall*.5,66+tall*.4,(v,d)=>Math.min(v,(d-PLOT[n.tier]*.86-4-tall*.45)/26));
+  /* whatever the plots around them do, what is built and the way between stay in */
+  for(const[a,b,r]of src){const q=r===34?16:r===66?50:r-19;near(a,b,q*1.4,(v,d)=>Math.max(v,1-d/q))}
   /* walk the edge of the field: each cell gives one or two short pieces, joined end to end */
   const next=new Map,cut=(a,b)=>clamp(a/(a-b||1),.02,.98);for(let i=0;i<nx;i++)F[i]=F[(ny-1)*nx+i]=-1;for(let j=0;j<ny;j++)F[j*nx]=F[j*nx+nx-1]=-1;
   for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const a=F[j*nx+i],b=F[j*nx+i+1],d=F[(j+1)*nx+i],c1=F[(j+1)*nx+i+1],k=(a>0)|(b>0)<<1|(c1>0)<<2|(d>0)<<3;if(!k||k===15)continue;/* each crossing is named by the grid edge it sits on */const x=X0+i*S0,y=Y0+j*S0,T1=[x+S0*cut(a,b),y,'h'+i+','+j],R1=[x+S0,y+S0*cut(b,c1),'v'+(i+1)+','+j],B1=[x+S0*cut(d,c1),y+S0,'h'+i+','+(j+1)],L1=[x,y+S0*cut(a,d),'v'+i+','+j];
     const put=(p,q1)=>next.set(p[2],[p,q1]);({1:[[L1,T1]],2:[[T1,R1]],3:[[L1,R1]],4:[[R1,B1]],5:[[L1,T1],[R1,B1]],6:[[T1,B1]],7:[[L1,B1]],8:[[B1,L1]],9:[[B1,T1]],10:[[T1,R1],[B1,L1]],11:[[B1,R1]],12:[[R1,L1]],13:[[R1,T1]],14:[[T1,L1]]})[k].forEach(q1=>put(...q1))}
   let best=[],area=0;while(next.size){const[k0,[p0]]=next.entries().next().value,l=[];let k=k0;while(next.has(k)){const[p,q1]=next.get(k);next.delete(k);l.push([p[0],p[1]]);k=q1[2]}let A=0;l.forEach((p,i)=>{const q1=l[(i+1)%l.length];A+=p[0]*q1[1]-q1[0]*p[1]});if(Math.abs(A)>area){area=Math.abs(A);best=l}}
-  if(best.length<6)return{pts:[],keep,done};
+  if(best.length<6)return{pts:[],keep,built};
   for(let k=0;k<3;k++)best=best.map((p,i)=>{const a=best[(i+best.length-1)%best.length],b=best[(i+1)%best.length];return[(a[0]+2*p[0]+b[0])/4,(a[1]+2*p[1]+b[1])/4]});
   /* even stretches of wall, a tower at every third corner */
   let len=0;for(let i=0;i<best.length;i++){const b=best[(i+1)%best.length];len+=hyp(best[i][0]-b[0],best[i][1]-b[1])}
   const n=Math.max(9,Math.round(len/21/3)*3),pts=resample([...best,best[0]],n+1).slice(0,n);
-  return{pts,keep,done};
+  return{pts,keep,built};
 }
 /* ---------- the town, 4: the map ---------- */
 const MAP={key:'',pal:'',m:{},got:[],walk:[],guard:[],still:[],spr:{},way:new Set,pop:null,wall:{pts:[]},hw:12};
@@ -1203,26 +1290,39 @@ function sprite(key,list,col,w=30,up=54,dn=18){
 const stamp=(g,s,x,y,k=1,ky=k)=>g.drawImage(s.q,x-s.w*k,y-s.up*ky,s.w*2*k,(s.up+s.dn)*ky);
 const TOWER=h=>{const o=[];drum(o,0,0,0,6.500,h,'o','b','s');const[X,Y]=P3(0,0,h);o.push(['t',`M${X-7.500} ${Y}a7.500 4 0 0 0 15 0v-2.500a7.500 4 0 0 1-15 0z`]);for(const x of[-6.500,-2.200,2.200,6.500]){const y=Y+3.700*Math.sqrt(Math.max(0,1-(x/7.500)**2));o.push([x>1?'s':'b',pg([X+x-1.200,y-2],[X+x+1.200,y-2],[X+x+1.200,y-5.500],[X+x-1.200,y-5.500])])}return o.map(([k,d])=>[k,new Path2D(d)])};
 const GATE=h=>{const o=[],b=(x,w,t,k)=>o.push([k,pg([x-w/2,3],[x+w/2,3],[x+w/2,-t],[x-w/2,-t])]);b(0,17,h+2,'b');b(4.500,8,h+2,'s');o.push(['o',`M-5 3V${-h*.45}a5 5 0 0 1 10 0V3z`]);for(const x of[-11,11]){b(x,8,h+7,'b');b(x+2,4,h+7,'s');for(const d of[-2.800,0,2.800])b(x+d,1.800,h+9.500,d>1?'s':'b')}for(const x of[-5,0,5])b(x,2.400,h+4.600,x>1?'s':'b');return o.map(([k,d])=>[k,new Path2D(d)])};
-const roadPath=l=>{const q=new Path2D;for(const r of l)r.p.forEach(([x,y],i)=>i?q.lineTo(x,y):q.moveTo(x,y));return q};
+const roadPath=(l,P)=>{const q=new Path2D;for(const r of l)r.p.forEach((v,i)=>{const[x,y]=P?P(...v):v;i?q.lineTo(x,y):q.moveTo(x,y)});return q};
+const flat0=(x,y)=>[x,y];
+/* how large a building stands: with its own level, and a little with its whole district */
+const girth=(id,m,got)=>{const q=NODE[id];return[1.080,1.040,1.030,1,.94,1,1.040][q.tier]*(q.kit!==undefined?.95:1)*(.84+.2*m[id]/q.max)*(1+.0032*got[q.b])};
 const done1=(m,a)=>a===''||!!m[a];
 /* everything that depends on the plan, worked out again only when it changes */
-function mapPlan(){
-  const m=build().r,p=land.p,key=JSON.stringify(m);if(key===MAP.key)return;const fresh1=!MAP.key;MAP.key=key;MAP.m={...m};
+function mapPlan(m=build().r){
+  const key=JSON.stringify(m);if(key===MAP.key)return;const old=MAP.key?MAP.wall.pts:[],oldH=MAP.hw;MAP.key=key;MAP.m={...m};
   const got=MAP.got=BRANCH.map((_,i)=>idsOf(m).reduce((n,id)=>n+(NODE[id]?.b===i&&NODE[id].kit===undefined?m[id]:0),0));
   const on=TOWN.roads.filter(r=>done1(m,r.a)&&done1(m,r.b)),off=TOWN.roads.filter(r=>!on.includes(r));
-  MAP.roads={main:roadPath(on.filter(r=>r.main)),wide:roadPath(on.filter(r=>r.main===2)),foot:roadPath(on.filter(r=>!r.main)),dim:roadPath(off.filter(r=>r.main)),dimF:roadPath(off.filter(r=>!r.main)),on};
+  MAP.roads={main:roadPath(on.filter(r=>r.main)),wide:roadPath(on.filter(r=>r.main===2)),foot:roadPath(on.filter(r=>!r.main)),dim:roadPath(off.filter(r=>r.main)),dimF:roadPath(off.filter(r=>!r.main)),on,
+    /* from each door to its street */
+    step:null,doors:idsOf(m).filter(id=>NODE[id]?.door).map(id=>({p:[[NODE[id].x,NODE[id].y+4],NODE[id].door]}))};MAP.roads.step=roadPath(MAP.roads.doors);
   MAP.tint=BRANCH.map((_,i)=>{const q=new Path2D;for(const id of idsOf(m)){const n=NODE[id];if(n.b===i&&n.id!=='twin'){q.moveTo(n.x+50,n.y);q.ellipse(n.x,n.y,50,36,0,0,TAU)}}return q});
   MAP.hw=9+18*tallness(planMax(m),m);const w=MAP.wall=wallLine(m,MAP.hw),still=[];
   const h=MAP.hw,n=w.pts.length,gates=[];
-  for(const r of on)for(let i=1;i<r.p.length;i++)for(let j=0;j<n;j++){const a=r.p[i-1],b=r.p[i],c1=w.pts[j],d=w.pts[(j+1)%n],D=(b[0]-a[0])*(d[1]-c1[1])-(b[1]-a[1])*(d[0]-c1[0]);if(!D)continue;const t=((c1[0]-a[0])*(d[1]-c1[1])-(c1[1]-a[1])*(d[0]-c1[0]))/D,u=((c1[0]-a[0])*(b[1]-a[1])-(c1[1]-a[1])*(b[0]-a[0]))/D;if(t>=0&&t<=1&&u>=0&&u<=1){const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;if(!gates.some(g=>hyp(g[0]-x,g[1]-y)<30))gates.push([x,y])}}
+  /* gates: where a main street carries on past the wall, toward somewhere not built yet */
+  for(const r of off.filter(r=>r.main&&(done1(m,r.a)||done1(m,r.b))))for(let i=1;i<r.p.length;i++)for(let j=0;j<n;j++){const a=r.p[i-1],b=r.p[i],c1=w.pts[j],d=w.pts[(j+1)%n],D=(b[0]-a[0])*(d[1]-c1[1])-(b[1]-a[1])*(d[0]-c1[0]);if(!D)continue;const t=((c1[0]-a[0])*(d[1]-c1[1])-(c1[1]-a[1])*(d[0]-c1[0]))/D,u=((c1[0]-a[0])*(b[1]-a[1])-(c1[1]-a[1])*(b[0]-a[0]))/D;if(t>=0&&t<=1&&u>=0&&u<=1){const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;if(gates.length<7&&!gates.some(g=>hyp(g[0]-x,g[1]-y)<75))gates.push([x,y])}}
   const hk=Math.round(h),stone=paints('#e9dcc6');sprite('tw'+hk,TOWER(hk),stone,12,44,8);sprite('gt'+hk,GATE(hk),stone,18,46,8);
-  for(let i=0;i<n;i++){const a=w.pts[i],b=w.pts[(i+1)%n];still.push({y:Math.max(a[1],b[1])-(b[0]<a[0]?6:0),f:g=>wallPiece(g,a,b,h)});
-    if(i%3===0&&!gates.some(q=>hyp(q[0]-a[0],q[1]-a[1])<20))still.push({y:a[1]+1,f:g=>{stamp(g,MAP.spr['tw'+hk],a[0],a[1]);if(got[4]>4)torch(g,a[0],a[1]-hk-6,i);if(got[4]>11&&i%2===0)pennant(g,a[0],a[1]-hk-5,i,BRANCH[4].c)}})}
-  for(const[x,y]of gates)still.push({y:y+2,f:g=>stamp(g,MAP.spr['gt'+hk],x,y)});
+  /* where the wall has moved, the new stretch rises stone by stone and the old one sinks away */
+  const far1=(l,x,y)=>l.every((a,i)=>{const b=l[(i+1)%l.length],dx=b[0]-a[0],dy=b[1]-a[1],t=clamp(((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1),0,1);return hyp(a[0]+dx*t-x,a[1]+dy*t-y)>9}),t0=performance.now()/1000,grow=old.length&&!calm;let fresh=0;
+  const rise=grow?w.pts.map(([x,y])=>far1(old,x,y)?.2+fresh++*.022:-1):null,up=(i,t)=>{if(!rise||rise[i]<0)return 1;const u=clamp((t-t0-rise[i])/.45,0,1);return u*u*(3-2*u)};
+  if(grow&&n)old.forEach((a,i)=>{const b=old[(i+1)%old.length],x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;if(far1(w.pts,x,y))still.push({x,y:Math.max(a[1],b[1]),f:(g,t)=>{const u=1-clamp((t-t0)/.5,0,1);if(u>0)wallPiece(g,a,b,oldH*u*u)}})});
+  for(let i=0;i<n;i++){const a=w.pts[i],b=w.pts[(i+1)%n];still.push({x:(a[0]+b[0])/2,y:Math.max(a[1],b[1])-(b[0]<a[0]?6:0),f:(g,t,P,hx)=>{const u=Math.min(up(i,t),up((i+1)%n,t));if(u>0)wallPiece(g,P(...a),P(...b),h*u*hx,P(...w.pts[(i+n-1)%n]),P(...w.pts[(i+2)%n]))}});
+    if(i%3===0&&!gates.some(q=>hyp(q[0]-a[0],q[1]-a[1])<20))still.push({x:a[0],y:a[1]+1,f:(g,t,P,hx)=>{const u=up(i,t);if(u<=0)return;const[x,y]=P(...a);stamp(g,MAP.spr['tw'+hk],x,y,1,u*hx);if(u<1)return;if(got[4]>4)torch(g,x,y-hk*hx-6,i);if(got[4]>11&&i%2===0)pennant(g,x,y-hk*hx-5,i,BRANCH[4].c)}})}
+  for(const[x,y]of gates)still.push({x,y:y+2,f:(g,t,P,hx)=>stamp(g,MAP.spr['gt'+hk],...P(x,y),1,hx)});
+  /* how far north the wall stands above each part of town, smoothed: the way to line it up with the wall you hold */
+  const tx0=Math.min(...w.pts.map(a=>a[0])),tx1=Math.max(...w.pts.map(a=>a[0])),tops=[];for(let x=tx0+6;x<tx1-5;x+=8){let y=1e9;for(let i=0;i<n;i++){const a=w.pts[i],b=w.pts[(i+1)%n];if(a[0]<=x!==b[0]<=x)y=Math.min(y,lerp(a[1],b[1],(x-a[0])/(b[0]-a[0])))}tops.push(y<1e9?y:tops[tops.length-1]||0)}
+  MAP.tops=tops.map((_,i)=>{let s=0,k=0;for(let j=-3;j<4;j++)if(tops[i+j]!==undefined){s+=tops[i+j];k++}return s/k});MAP.tx=[tx0,tx1];
   /* buildings: larger with each level, and a little larger again as their whole district grows */
-  for(const id of idsOf(m)){const q=NODE[id];if(!q||id==='twin')continue;const full=m[id]>=q.max,mark=q.tier===4,k=[1.080,1.040,1.030,1,.94,1,1.040][q.tier]*(q.kit!==undefined?.95:1)*(.84+.2*m[id]/q.max)*(1+.0032*got[q.b]),s=stageOf(id,m[id]),sp=sprite(id+s,art(id,m[id]),paints(q.c),mark?52:32,mark?78:60,mark?30:20);
-    still.push({id,y:q.y+3,f:(g,t)=>{let ky=k;if(MAP.pop?.id===id){const u=Math.min(1,(t-MAP.pop.t)/.55);ky=k*(1+(1-u)**2*-.8+Math.sin(u*Math.PI)*.1);if(u>=1)MAP.pop=null}stamp(g,sp,q.x,q.y-2,k,ky);if(!full&&!mark){g.save();g.translate(q.x,q.y-1);g.scale(k,k);paint(g,SCAF,paints(q.c));g.restore()}if(q.b===1&&(m[id]>1||mark))smoke(g,q.x-3*k,q.y-(mark?48:24+s*3)*k,t,q.x)}})}
-  for(const d of TOWN.decor)if(done1(m,d.a)&&done1(m,d.b)&&got[d.i]>=d.need){const sp=sprite('d'+d.i+d.k,decorArt(d.i,d.k),paints(BRANCH[d.i].c),16,26,9);still.push({y:d.y,f:g=>stamp(g,sp,d.x,d.y,1.050)})}
+  for(const id of idsOf(m)){const q=NODE[id];if(!q||id==='twin')continue;const full=m[id]>=q.max,mark=q.tier===4,k=girth(id,m,got),s=stageOf(id,m[id]),sp=sprite(id+s,art(id,m[id]),paints(q.c),mark?52:32,mark?78:60,mark?30:20);
+    still.push({id,x:q.x,y:q.y+3,f:(g,t,P)=>{const[X,Y]=P(q.x,q.y);let ky=k;if(MAP.pop?.id===id){const u=Math.min(1,(t-MAP.pop.t)/.55);ky=k*(1+(1-u)**2*-.8+Math.sin(u*Math.PI)*.1);if(u>=1)MAP.pop=null}stamp(g,sp,X,Y-2,k,ky);if(!full&&!mark){g.save();g.translate(X,Y-1);g.scale(k,k);paint(g,SCAF,paints(q.c));g.restore()}if(q.b===1&&(m[id]>1||mark))smoke(g,X-3*k,Y-(mark?48:24+s*3)*k,t,q.x)}})}
+  for(const d of TOWN.decor)if(done1(m,d.a)&&done1(m,d.b)&&got[d.i]>=d.need){const sp=sprite('d'+d.i+d.k,decorArt(d.i,d.k),paints(BRANCH[d.i].c),16,26,9);still.push({x:d.x,y:d.y,f:(g,t,P)=>stamp(g,sp,...P(d.x,d.y),1.050)})}
   MAP.still=still;
   /* people: more of them as a district fills, in its colors, on its streets */
   const walk=[];BRANCH.forEach((_,i)=>{const l=on.filter(r=>r.i===i),k=Math.min(8,got[i]?1+Math.floor(got[i]/5):0);for(let j=0;j<k&&l.length;j++){const was=MAP.walk.filter(q=>q.b===i)[j];walk.push(was&&on.includes(was.r)?was:{b:i,r:pick(l),t:R(),d:R()<.5?-1:1,v:7+R()*7,o:(R()-.5)*5,ph:R()*9,wait:R()*3})}});
@@ -1232,46 +1332,53 @@ const torch=(g,x,y,i)=>{const s=1+.2*Math.sin(T*9+i*2);g.fillStyle='#ff8a5c55';g
 const pennant=(g,x,y,i,col)=>{const f=Math.sin(T*3+i)*1.500;g.fillStyle='#6b4a35';g.fillRect(x-.5,y-13,1,13);g.fillStyle=col;g.beginPath();g.moveTo(x+.5,y-13);g.quadraticCurveTo(x+5,y-13+f,x+10,y-10.500);g.quadraticCurveTo(x+5,y-9+f,x+.5,y-8);g.fill()};
 const smoke=(g,x,y,t,i)=>{for(let k=0;k<3;k++){const u=(t*.22+k/3+Math.abs(i)*.013)%1;g.globalAlpha=.34*(1-u);g.fillStyle='#f3e2d6';g.beginPath();g.arc(x+Math.sin(u*5+i)*3+u*7,y-u*26,2+u*4.500,0,7);g.fill()}g.globalAlpha=1};
 /* one stretch of town wall. Facing you it shows its outside; on the far side of town, its walkway and inside */
-function wallPiece(g,a,b,h){
-  const dx=b[0]-a[0],dy=b[1]-a[1],l=hyp(dx,dy)||1,ix=dy/l*5,iy=-dx/l*3.600,face=dx>0,left=dy<0;
+const inward=(a,b)=>{const x=b[0]-a[0],y=b[1]-a[1],l=hyp(x,y)||1;return[y/l*5,-x/l*3.600]};
+/* before and after are the corners on either side, so neighbors share an edge at each bend */
+function wallPiece(g,a,b,h,before,after){
+  const dx=b[0]-a[0],dy=b[1]-a[1],me=inward(a,b),pa=before?inward(before,a):me,pb=after?inward(b,after):me,[ax,ay]=[(me[0]+pa[0])/2,(me[1]+pa[1])/2],[bx,by]=[(me[0]+pb[0])/2,(me[1]+pb[1])/2],face=dx>0,left=dy<0;
   const quad=(p,q,r,s,col)=>{g.fillStyle=col;g.beginPath();g.moveTo(...p);g.lineTo(...q);g.lineTo(...r);g.lineTo(...s);g.fill()};
   const merl=()=>{for(let k=0;k<3;k++){const u=(k+.2)/3,v=(k+.72)/3,X=a[0]+dx*u,Y=a[1]+dy*u-h,X2=a[0]+dx*v,Y2=a[1]+dy*v-h;quad([X,Y+.6],[X2,Y2+.6],[X2,Y2-3.600],[X,Y-3.600],face?(left?'#cdbda6':'#b09c86'):'#8f7a6b')}};
-  if(!face){merl();quad([a[0],a[1]-h],[b[0],b[1]-h],[b[0]+ix,b[1]-h+iy],[a[0]+ix,a[1]-h+iy],'#e4d6c0');quad([a[0]+ix,a[1]-h+iy],[b[0]+ix,b[1]-h+iy],[b[0]+ix,b[1]+iy],[a[0]+ix,a[1]+iy],left?'#a08c79':'#8b7767')}
-  else{quad([a[0],a[1]-h],[b[0],b[1]-h],[b[0]+ix,b[1]-h+iy],[a[0]+ix,a[1]-h+iy],'#efe2cd');quad([a[0],a[1]-h],[b[0],b[1]-h],[b[0],b[1]+1],[a[0],a[1]+1],left?'#cdbda6':'#b09c86');
+  if(!face){merl();quad([a[0],a[1]-h],[b[0],b[1]-h],[b[0]+bx,b[1]-h+by],[a[0]+ax,a[1]-h+ay],'#e4d6c0');quad([a[0]+ax,a[1]-h+ay],[b[0]+bx,b[1]-h+by],[b[0]+bx,b[1]+by],[a[0]+ax,a[1]+ay],left?'#a08c79':'#8b7767')}
+  else{quad([a[0],a[1]-h],[b[0],b[1]-h],[b[0]+bx,b[1]-h+by],[a[0]+ax,a[1]-h+ay],'#efe2cd');quad([a[0],a[1]-h],[b[0],b[1]-h],[b[0],b[1]+1],[a[0],a[1]+1],left?'#cdbda6':'#b09c86');
     g.fillStyle='#4a2036';g.globalAlpha=.16;for(let k=1;k*5<h;k++)for(let q=0;q<2;q++){const u=(q+.15+(k%2)*.3)/2,X=a[0]+dx*u,Y=a[1]+dy*u-h+k*5;g.fillRect(X,Y,Math.abs(dx)*.24+1.500,1)}g.globalAlpha=1;merl()}
 }
 /* which way to look: shared with the invisible buttons laid over the map */
 function townMap(dt){
   const e=$('#tC'),w=e.clientWidth,h=e.clientHeight;if(!w||!eyeT.w)return;mapPlan();const d=Math.min(devicePixelRatio||1,2);if(e.width!==Math.round(w*d)||e.height!==Math.round(h*d)){e.width=Math.round(w*d);e.height=Math.round(h*d)}
-  const g=e.getContext('2d'),z=w/eyeT.w,p=land.p,m=MAP.m,far=z<.8,ground=blend(p.near,p.mid,.4),t=performance.now()/1000,L0=eyeT.x-eyeT.w/2-60,L1=eyeT.x+eyeT.w/2+60,U0=eyeT.y-eyeT.h/2-60,U1=eyeT.y+eyeT.h/2+90,vis=(x,y)=>x>L0&&x<L1&&y>U0&&y<U1;
-  g.setTransform(1,0,0,1,0,0);g.fillStyle=ground;g.fillRect(0,0,e.width,e.height);g.setTransform(z*d,0,0,z*d,(w/2-eyeT.x*z)*d,(h/2-eyeT.y*z)*d);g.lineCap=g.lineJoin='round';
+  paintTown(e.getContext('2d'),{w,h,d,x:eyeT.x,y:eyeT.y,z:w/eyeT.w,dt,plan:true});
+}
+/* The town from above, for the map and for the flight that opens a vigil.
+   plan adds what the map is for: open plots, levels, signs. P moves each thing as the view tips toward the wall, and hx stretches the wall */
+function paintTown(g,{w,h,d,x:ex,y:ey,z,dt,plan,P=flat0,hx=1,tip=0,last}){
+  const p=land.p,m=MAP.m,far=z<.8,ground=blend(p.near,p.mid,.4),t=performance.now()/1000,L0=ex-w/z/2-60,L1=ex+w/z/2+60,U0=ey-h/z/2-60,U1=ey+h/z/2+90,vis=(x,y)=>x>L0&&x<L1&&y>U0&&y<U1;
+  g.setTransform(1,0,0,1,0,0);g.fillStyle=ground;g.fillRect(0,0,Math.ceil(w*d),Math.ceil(h*d));g.setTransform(z*d,0,0,z*d,(w/2-ex*z)*d,(h/2-ey*z)*d);g.lineCap=g.lineJoin='round';
   /* fields, a river past the edge of town, woods */
   for(const[x,y,a,b]of TOWN.fields)for(let i=0;i<5;i++){g.fillStyle=i%2?blend(ground,p.foe,.1):blend(ground,p.moon,.17);const q=(u,v)=>[x+(u-v)*a*IX,y+(u+v)*b*.7];g.beginPath();g.moveTo(...q(-1+i*.4,-1));g.lineTo(...q(-.6+i*.4,-1));g.lineTo(...q(-.6+i*.4,1));g.lineTo(...q(-1+i*.4,1));g.fill()}
-  for(const[lw,col]of[[46,blend(ground,p.deep,.3)],[36,blend('#6fa9c4',ground,.55)],[3,blend('#cfeaf5',ground,.55)]]){g.strokeStyle=col;g.lineWidth=lw;g.beginPath();g.moveTo(-640,150);g.bezierCurveTo(-470,230,-480,350,-330,400);g.bezierCurveTo(-190,450,-120,420,40,520);g.stroke()}
-  BRANCH.forEach((b,i)=>{g.fillStyle=b.c;g.globalAlpha=.07+.002*Math.min(50,MAP.got[i]);g.fill(MAP.tint[i])});g.globalAlpha=1;
-  for(const[x,y,s]of TOWN.woods)if(vis(x,y)){g.fillStyle='#0003';g.beginPath();g.ellipse(x+2,y,s*.42,s*.16,0,0,7);g.fill();g.fillStyle=blend(p.near,p.deep,.12);g.beginPath();g.moveTo(x-s*.4,y);g.lineTo(x,y-s*1.300);g.lineTo(x+s*.4,y);g.fill();g.fillStyle=blend(p.near,p.deep,.5);g.beginPath();g.moveTo(x+s*.06,y);g.lineTo(x,y-s*1.300);g.lineTo(x+s*.4,y);g.fill()}
+  for(const[lw,col]of[[46,blend(ground,p.deep,.3)],[36,blend('#6fa9c4',ground,.55)],[3,blend('#cfeaf5',ground,.55)]]){g.strokeStyle=col;g.lineWidth=lw;g.beginPath();g.moveTo(-760,110);g.lineTo(-640,150);g.bezierCurveTo(-470,230,-480,350,-330,400);g.bezierCurveTo(-190,450,-120,420,20,500);g.quadraticCurveTo(150,580,180,720);g.stroke()}
+  if(tip<1)BRANCH.forEach((b,i)=>{g.fillStyle=b.c;g.globalAlpha=(.07+.002*Math.min(50,MAP.got[i]))*(1-tip);g.fill(MAP.tint[i])});g.globalAlpha=1;
+  for(const[wx,wy,s]of TOWN.woods)if(vis(wx,wy)){const[x,y]=P(wx,wy);g.fillStyle='#0003';g.beginPath();g.ellipse(x+2,y,s*.42,s*.16,0,0,7);g.fill();g.fillStyle=blend(p.near,p.deep,.12);g.beginPath();g.moveTo(x-s*.4,y);g.lineTo(x,y-s*1.300);g.lineTo(x+s*.4,y);g.fill();g.fillStyle=blend(p.near,p.deep,.5);g.beginPath();g.moveTo(x+s*.06,y);g.lineTo(x,y-s*1.300);g.lineTo(x+s*.4,y);g.fill()}
   /* streets and footpaths: a worn track until both ends are built */
-  const q=MAP.roads,line=(path,lw,col,dash)=>{g.strokeStyle=col;g.lineWidth=lw;g.setLineDash(dash||[]);g.stroke(path)},dirt=blend(ground,p.foe,.2),edge=blend(ground,p.deep,.55),cob='#b99772';
-  line(q.dim,4,dirt,[1,7]);line(q.dimF,2.400,dirt,[1,7]);line(q.foot,7,edge);line(q.main,14,edge);line(q.wide,18,edge);line(q.foot,4.600,'#a5845f');line(q.main,10.500,'#a5845f');line(q.wide,14,'#a5845f');line(q.main,6.500,cob,[4,3.400]);line(q.wide,9,cob,[4,3.400]);line(q.foot,2.200,cob,[2.400,4.500]);
-  if(MAP.wayP)line(MAP.wayP,3.400,'#ffe08a',[6,7]);g.setLineDash([]);
+  const q=tip?{on:MAP.roads.on,main:roadPath(MAP.roads.on.filter(r=>r.main),P),wide:roadPath(MAP.roads.on.filter(r=>r.main===2),P),foot:roadPath(MAP.roads.on.filter(r=>!r.main),P),step:roadPath(MAP.roads.doors,P)}:MAP.roads,line=(path,lw,col,dash)=>{g.strokeStyle=col;g.lineWidth=lw;g.setLineDash(dash||[]);g.stroke(path)},dirt=blend(ground,p.foe,.2),edge=blend(ground,p.deep,.55),cob='#b99772';
+  if(plan||!tip){line(q.dim,4,dirt,[1,7]);line(q.dimF,2.400,dirt,[1,7])}line(q.foot,7,edge);line(q.step,7,edge);line(q.main,14,edge);line(q.wide,18,edge);line(q.foot,4.600,'#a5845f');line(q.step,4.600,'#a5845f');line(q.main,10.500,'#a5845f');line(q.wide,14,'#a5845f');line(q.main,6.500,cob,[4,3.400]);line(q.wide,9,cob,[4,3.400]);line(q.foot,2.200,cob,[2.400,4.500]);
+  if(plan&&MAP.wayP)line(MAP.wayP,3.400,'#ffe08a',[6,7]);g.setLineDash([]);
   /* the square */
-  for(const[r,col]of[[47,edge],[44,'#a5845f'],[34,cob],[24,'#cdae88']]){g.fillStyle=col;g.beginPath();g.ellipse(0,4,r,r*.6,0,0,7);g.fill()}
+  for(const[r,col]of[[47,edge],[44,'#a5845f'],[34,cob],[24,'#cdae88']]){g.fillStyle=col;g.beginPath();g.ellipse(...P(0,4),r,r*.6*(1-.3*tip),0,0,7);g.fill()}
   /* plots: the rim is cut into one piece for each level */
-  for(const n of Object.values(NODE)){if(n.id==='twin'||!vis(n.x,n.y))continue;const k=m[n.id]||0,rx=[27,22,22,24,35,0,23][n.tier],ry=rx*.6,way=MAP.way.has(n.id),nx=!k&&(root(n.id)||n.to.some(a=>m[a]&&!rim(a)));
+  for(const n of Object.values(NODE)){if(n.id==='twin'||!vis(n.x,n.y))continue;const k=m[n.id]||0;if(!plan){if(k){g.fillStyle=blend(ground,n.c,.22);g.beginPath();g.ellipse(...P(n.x,n.y),PLOT[n.tier],PLOT[n.tier]*.6*(1-.3*tip),0,0,7);g.fill()}continue}const rx=PLOT[n.tier],ry=rx*.6,way=MAP.way.has(n.id),nx=!k&&(root(n.id)||n.to.some(a=>m[a]&&!rim(a)));
     g.fillStyle=k?blend(ground,n.c,.3):blend(ground,p.deep,.5);g.beginPath();g.ellipse(n.x,n.y,rx,ry,0,0,7);g.fill();
     for(let i=0;i<n.max;i++){const a=-Math.PI/2+i*TAU/n.max,gap=n.max>1?.13:0;g.strokeStyle=i<k?n.c:way?'#ffe08a':nx?blend(n.c,ground,.42):blend(n.c,ground,.78);g.lineWidth=i<k?3.600:2.800;g.beginPath();g.ellipse(n.x,n.y,rx,ry,0,a+gap,a+TAU/n.max-gap);g.stroke()}
     if(!k&&!far){g.fillStyle=n.c;g.globalAlpha=nx||way?1:.5;g.save();g.translate(n.x-10,n.y-11);g.scale(.83,.83);g.fill(n.ic||(n.ic=new Path2D(n.d)),'evenodd');g.restore();g.globalAlpha=1}}
-  const sel=NODE[star];if(sel){const rx=(sel.id==='twin'?46:[27,22,22,24,35,0,23][sel.tier])+7+Math.sin(t*3)*.8;g.strokeStyle=INK;g.lineWidth=2.600;g.beginPath();g.ellipse(sel.x,sel.y+(sel.id==='twin'?4:0),rx,rx*.6,0,0,7);g.stroke()}
+  const sel=NODE[star];if(plan&&sel){const rx=(sel.id==='twin'?46:PLOT[sel.tier])+7+Math.sin(t*3)*.8;g.strokeStyle=INK;g.lineWidth=2.600;g.beginPath();g.ellipse(sel.x,sel.y+(sel.id==='twin'?4:0),rx,rx*.6,0,0,7);g.stroke()}
   /* everything that stands, back to front, with people between the houses */
-  const items=[];for(const s of MAP.still)items.push([s.y,s.f]);
+  const items=[];for(const s of MAP.still)if(vis(s.x,s.y))items.push([P(s.x,s.y)[1],s.f]);
   if(!far||z>.36)for(const a of MAP.walk){if(!calm){if(a.wait>0)a.wait-=dt;else{const L=a.r.L||(a.r.L=a.r.p.reduce((s,v,i,l)=>i?s+hyp(v[0]-l[i-1][0],v[1]-l[i-1][1]):0,0)||1);a.t+=a.d*a.v*dt/L;if(a.t<0||a.t>1){const end=a.t<0?a.r.a:a.r.b,l=q.on.filter(r=>(r.a===end||r.b===end)&&(r.i===a.b||end===''));const nr=pick(l)||a.r;a.r=nr;a.d=nr.a===end?1:-1;a.t=nr.a===end?0:1;if(R()<.3)a.wait=1+R()*4}}}
-    const u=clamp(a.t,0,1)*12,i=Math.min(11,u|0),P=a.r.p[i],Q=a.r.p[i+1],x=lerp(P[0],Q[0],u-i)+a.o,y=lerp(P[1],Q[1],u-i)+a.o*.4;if(vis(x,y))items.push([y+1,()=>person(g,x,y,1.120,a.b,(Q[0]-P[0])*a.d<0?-1:1,t*8+a.ph,a.wait<=0&&!calm)])}
-  const wp=MAP.wall.pts,wn=wp.length;for(const a of MAP.guard){if(!calm)a.t=(a.t+a.v*dt+wn)%wn;const i=a.t|0,P=wp[i],Q=wp[(i+1)%wn],x=lerp(P[0],Q[0],a.t-i),y=lerp(P[1],Q[1],a.t-i);items.push([y+3,()=>person(g,x,y-MAP.hw-1,.95,4,(Q[0]-P[0])*a.v<0?-1:1,t*7+a.ph,!calm)])}
-  items.push([6,()=>{if(m.twin){g.fillStyle='#8fd8f7';g.beginPath();g.ellipse(0,17,22,8,0,0,7);g.fill();g.fillStyle='#d6f2ff';g.beginPath();g.ellipse(0,16,15,5,0,0,7);g.fill();for(const s of[-1,1]){g.strokeStyle='#d6f2ff';g.lineWidth=1.500;g.beginPath();g.moveTo(0,8);g.quadraticCurveTo(s*(8+Math.sin(t*5)),-2,s*14,15);g.stroke()}}
-    const was=c;c=g;try{keeperDraw(0,8,.5,save.keeper,1,.1+.1*Math.sin(t*1.300))}finally{c=was}}]);
-  items.sort((a,b)=>a[0]-b[0]);for(const i of items)i[1](g,t);
+    const u=clamp(a.t,0,1)*STEPS,i=Math.min(STEPS-1,u|0),A=a.r.p[i],B=a.r.p[i+1],x0=lerp(A[0],B[0],u-i)+a.o,y0=lerp(A[1],B[1],u-i)+a.o*.4;if(vis(x0,y0)){const[x,y]=P(x0,y0);items.push([y+1,()=>person(g,x,y,1.120,a.b,(B[0]-A[0])*a.d<0?-1:1,t*8+a.ph,a.wait<=0&&!calm)])}}
+  const wp=MAP.wall.pts,wn=wp.length;for(const a of MAP.guard){if(!calm)a.t=(a.t+a.v*dt+wn)%wn;const i=a.t|0,A=wp[i],B=wp[(i+1)%wn],[x,y]=P(lerp(A[0],B[0],a.t-i),lerp(A[1],B[1],a.t-i));items.push([y+3,()=>person(g,x,y-MAP.hw*hx-1,.95,4,(B[0]-A[0])*a.v<0?-1:1,t*7+a.ph,!calm)])}
+  if(tip<.6)items.push([6,()=>{if(m.twin){g.fillStyle='#8fd8f7';g.beginPath();g.ellipse(0,17,22,8,0,0,7);g.fill();g.fillStyle='#d6f2ff';g.beginPath();g.ellipse(0,16,15,5,0,0,7);g.fill();for(const s of[-1,1]){g.strokeStyle='#d6f2ff';g.lineWidth=1.500;g.beginPath();g.moveTo(0,8);g.quadraticCurveTo(s*(8+Math.sin(t*5)),-2,s*14,15);g.stroke()}}
+    if(!plan)return;const was=c;c=g;try{keeperDraw(0,8,.5,save.keeper,1,.1+.1*Math.sin(t*1.300))}finally{c=was}}]);
+  items.sort((a,b)=>a[0]-b[0]);for(const i of items)i[1](g,t,P,hx);last?.(g,t);
   /* signs: what each building is for */
-  if(!far)for(const id of idsOf(m)){const n=NODE[id];if(id==='twin'||!vis(n.x,n.y))continue;const x=n.x+[22,17,18,20,30,0,18][n.tier],y=n.y+[9,8,8,9,14,0,9][n.tier];g.fillStyle=p.deep;g.strokeStyle=n.c;g.lineWidth=1.400;g.beginPath();g.arc(x,y,7.800,0,7);g.fill();g.stroke();g.fillStyle=n.c;g.save();g.translate(x-5.300,y-5.300);g.scale(.44,.44);g.fill(n.ic||(n.ic=new Path2D(n.d)),'evenodd');g.restore()}
+  if(plan&&!far)for(const id of idsOf(m)){const n=NODE[id];if(id==='twin'||!vis(n.x,n.y))continue;const x=n.x+[22,17,18,20,30,0,18][n.tier],y=n.y+[9,8,8,9,14,0,9][n.tier];g.fillStyle=p.deep;g.strokeStyle=n.c;g.lineWidth=1.400;g.beginPath();g.arc(x,y,7.800,0,7);g.fill();g.stroke();g.fillStyle=n.c;g.save();g.translate(x-5.300,y-5.300);g.scale(.44,.44);g.fill(n.ic||(n.ic=new Path2D(n.d)),'evenodd');g.restore()}
 }
 
 /* ---------- the town, 5: in the field and on the title hill ---------- */
@@ -1279,15 +1386,27 @@ function townMap(dt){
 const HUTS=['hut a','hut b','hut c'];
 const townOf=m=>{const w=id=>[3,1,1.5,1.7,6,0,4][NODE[id].tier]+m[id]/NODE[id].max;const l=idsOf(m).filter(id=>NODE[id]&&id!=='twin').sort((a,b)=>w(b)-w(a));return l.length<3?[...l,...HUTS.slice(l.length)]:l};
 function raise(g,id,lv,x,y,s,ground,moonC,wins){const col=paints(NODE[id]?.c||'#e6c79a',ground),l=art(id,lv);g.save();g.translate(x,y);g.scale(s,s);paint(g,l,moonC?{...col,n:moonC}:col);g.restore();if(wins)for(const[k,q]of l)if(k==='n')wins.push({q,x,y,s})}
-/* rooftops along the foot of the screen, on their own layer so the wall can stand behind them */
-const TOWN_UP=136;
+/* Where the keeper stands: the stretch of the north wall with the most to see behind it.
+   up here the ground is seen at a slant, so depth is squeezed */
+const SEE={z:1.120,flat:.62,base:94};
+const topAt=x=>{const l=MAP.tops;return l.length?l[clamp(Math.round((x-MAP.tx[0]-6)/8),0,l.length-1)]:-50};
+function lookout(m){
+  mapPlan(m);const l=idsOf(m).filter(id=>NODE[id]&&id!=='twin').map(id=>({id,x:NODE[id].x,d:NODE[id].y-topAt(NODE[id].x),big:NODE[id].tier===4})),half=VW/2/SEE.z;let cx=0,best=-1e9;
+  for(let x=MAP.tx[0]+30;x<=MAP.tx[1]-30;x+=6){let s=-Math.abs(x)*.002;for(const b of l){const u=Math.abs(b.x-x);if(u<half&&b.d<110)s+=(b.big?3:1)*(1-b.d/170)-(b.big&&u<62?3:u<24?.5:0)}if(s>best){best=s;cx=x}}
+  return{cx,top:topAt(cx),l};
+}
+/* the same town seen from the wall, on its own layer so the wall can stand behind it. Whatever the flight ends on is what stands here */
+const TOWN_UP=150;
 function townField(p){
-  const m=G.nodes||{},l=townOf(m),wins=[],half=VW/2,slots=[],q=document.createElement('canvas');q.width=cv.width;q.height=TOWN_UP*S;const g=q.getContext('2d');g.setTransform(S,0,0,S,OX*S,-(H-TOWN_UP)*S);
+  const m=G.town||{},o=lookout(m),z=SEE.z,base=H-SEE.base,got=MAP.got,P=(x,y)=>[W/2+(x-o.cx)*z,base+(y-topAt(x))*SEE.flat*z],wins=[],show=[],q=document.createElement('canvas');q.width=cv.width;q.height=TOWN_UP*S;const g=q.getContext('2d');g.setTransform(S,0,0,S,OX*S,-(H-TOWN_UP)*S);g.lineCap=g.lineJoin='round';
   g.fillStyle=p.front;g.beginPath();g.moveTo(-OX,H);for(let x=-OX;x<=VW-OX+8;x+=8)g.lineTo(x,H-86+Math.sin(x/47)*2.500);g.lineTo(VW-OX+8,H);g.fill();
-  for(let k=0;k<14;k++)for(const d of[-1,1])if(52+k*43<half+4)slots.push([W/2+d*(52+k*43),H-79,.82,1]);
-  for(let k=0;k<14;k++)for(const d of[1,-1])if(30+k*42<half+8)slots.push([W/2+d*(30+k*42),H-63,.84,0]);
-  const order=[...slots.slice(2,6),...slots.slice(0,2),...slots.slice(6)];
-  l.slice(0,order.length).map((id,i)=>[id,...order[i]]).sort((a,b)=>a[2]-b[2]).forEach(([id,x,y,s,back])=>raise(g,id,m[id]||1,x,y,s,back?p.near:p.front,null,wins));
+  g.save();g.beginPath();g.rect(-OX,H-84,VW,84);g.clip();for(const[l,lw,col]of[[MAP.roads.on,15,blend(p.front,p.deep,.5)],[MAP.roads.doors,8,blend(p.front,p.deep,.5)],[MAP.roads.on,11,blend(p.front,'#b99772',.26)],[MAP.roads.doors,5,blend(p.front,'#b99772',.26)]])for(const r of l){g.strokeStyle=col;g.lineWidth=lw*(r.main===0?.6:1);g.stroke(roadPath([r],P))}g.restore();
+  const left=[];for(const b of o.l){const[x,y]=P(NODE[b.id].x,NODE[b.id].y);Math.abs(x-W/2)<VW/2+34&&y<H-14?show.push([b.id,x,Math.max(y,base+13),girth(b.id,m,got)*z]):left.push(b)}
+  /* where the town is narrower than the view, the rest of it fills the wings; an empty plan has a few huts */
+  const spare=[...left.sort((a,b)=>b.big-a.big||a.d-b.d).map(b=>[b.id,girth(b.id,m,got)*z]),...(o.l.length<3?HUTS.map(h=>[h,.95]):[])];
+  for(let k=1;k<9&&spare.length;k++)for(const d of[-1,1]){const x=W/2+d*(34+k*41),y=base+(k%2?21:36);if(!spare.length||Math.abs(x-W/2)>VW/2+10||show.some(s=>Math.abs(s[1]-x)<38))continue;const[id,s]=spare.shift();show.push([id,x,y,s])}
+  for(const d of TOWN.decor)if(done1(m,d.a)&&done1(m,d.b)&&got[d.i]>=d.need){const[x,y]=P(d.x,d.y);if(Math.abs(x-W/2)<VW/2+10&&y<H-10&&y>base+6)show.push([0,x,y,z*.950,decorArt(d.i,d.k),BRANCH[d.i].c])}
+  for(const[id,x,y,s,art1,tint]of show.sort((a,b)=>a[2]-b[2])){if(id)raise(g,id,m[id]||1,x,y,s,y<base+30?p.near:p.front,null,wins);else{g.save();g.translate(x,y);g.scale(s,s);paint(g,art1,paints(tint,p.near));g.restore()}}
   land.town=q;land.wins=wins.map((w,i)=>({...w,o:(i*7919)%101})).sort((a,b)=>a.o-b.o);
 }
 function townFront(){
@@ -1297,8 +1416,8 @@ function townFront(){
 /* the wall you hold. Each stone falls at its own share of damage and is set back as the wall mends */
 const RAMP={n:0,b:[],guard:[]};
 function rampart(dt){
-  const p=land.p,base=H-94,y=G.y,ember=G.max<=1,hi=Math.max(22,base-y-20),tall=ember?6:lerp(17,hi,tallness(G.max,G.nodes||{})),bw=16,n=Math.ceil(VW/bw)+1,frac=ember?1:clamp(G.flame/G.max,0,1);
-  if(RAMP.n!==n||RAMP.g!==G){const r=seedR(n*31+7);RAMP.n=n;RAMP.g=G;RAMP.b=Array.from({length:n},(_,i)=>({r:r()*.72+Math.abs(i/n-.5)*.9,j:r(),k:r(),cur:1}));[...RAMP.b].sort((a,b)=>a.r-b.r).forEach((b,i)=>b.o=(i+.5)/n);RAMP.guard=Array.from({length:2+Math.min(4,Math.floor(gateRanks(G.nodes||{})/6))},(_,i)=>({x:-OX+VW*(.08+R()*.84),d:i%2?1:-1,v:5+R()*4,ph:R()*9}))}
+  const p=land.p,base=H-94,y=G.y,ember=G.max<=1,hi=Math.max(22,base-y-20),tall=ember?6:lerp(17,hi,tallness(G.max,G.town||{})),bw=16,n=Math.ceil(VW/bw)+1,frac=ember?1:clamp(G.flame/G.max,0,1);
+  if(RAMP.n!==n||RAMP.g!==G){const r=seedR(n*31+7);RAMP.n=n;RAMP.g=G;RAMP.b=Array.from({length:n},(_,i)=>({r:r()*.72+Math.abs(i/n-.5)*.9,j:r(),k:r(),cur:1}));[...RAMP.b].sort((a,b)=>a.r-b.r).forEach((b,i)=>b.o=(i+.5)/n);RAMP.guard=Array.from({length:2+Math.min(4,Math.floor(gateRanks(G.town||{})/6))},(_,i)=>({x:-OX+VW*(.08+R()*.84),d:i%2?1:-1,v:5+R()*4,ph:R()*9}))}
   const st=blend(p.near,p.foe,.36),li=blend(p.near,p.foe,.54),sh=blend(p.near,p.foe,.22),dk=blend(p.front,p.deep,.4);
   RAMP.tall=RAMP.tall===undefined||RAMP.g2!==G?tall:lerp(RAMP.tall,tall,Math.min(1,dt*2));RAMP.g2=G;const h=RAMP.tall;
   RAMP.b.forEach((b,i)=>{const gone=1-frac>b.o*.96+.02,to=gone?.16+.34*b.j:1,x=-OX+i*bw,was=b.cur;b.cur+=clamp(to-b.cur,-dt*3.500,dt*.9);if(gone&&was>.98&&b.cur<=.98&&G.fx.length<150)bits(x+bw/2,base-h,4,li);
@@ -1590,8 +1709,12 @@ function penDraw(){
 function draw(dt){
   c.setTransform(S,0,0,S,OX*S,0);c.textBaseline='middle';
   if(shake>0){shake=Math.max(0,shake-dt*2.600);if(!calm)c.translate(Math.sin(T*67)*5*shake,Math.cos(T*51)*4*shake)}
+  if(phase==='fly')return flyDraw(dt);
+  if(phase==='title'){sky(dt);titleDraw();return}
+  fieldDraw(dt);
+}
+function fieldDraw(dt){
   sky(dt);
-  if(phase==='title'){titleDraw();return}
   hand=chainKey();rampart(dt);townFront();
   for(const d of G.deep){const u=Math.min(1,(d.l-d.t)*2,d.t/2),n=G.deep.filter(e=>hyp(e.x-d.x,e.y-d.y)<d.r*1.150).length;c.globalAlpha=u*(n>1?.5:.3);c.fillStyle='#0b0510';c.beginPath();c.ellipse(d.x,d.y,d.r*.8,d.r*.52,0,0,TAU);c.fill();if(n>1){c.globalAlpha=u*(.5+.3*Math.sin(T*6));c.strokeStyle=land.p.foe;c.lineWidth=2;c.stroke();c.fillStyle='#ff7d6b';for(const s of[-1,1]){disc(d.x+s*7,d.y,2.400);c.fill()}}c.globalAlpha=1}
   for(const z of G.zones)if(z.k!=='cloud')zoneDraw(z);
@@ -1611,7 +1734,7 @@ function draw(dt){
   if(phase==='play'||phase==='pause'){chainDraw(dt);shelfDraw()}
   penDraw();
   /* a find is announced just under the flame, clear of the field */
-  const pg=G.fx.filter(e=>e.k==='page').pop();if(pg){const u=pg.t/pg.l,a=Math.min(1,u*8,(1-u)*5),y=112/((cv.clientHeight||760)/H)+6-12*(1-Math.min(1,u*6));c.textAlign='left';c.font=`600 25px ${FD}`;const w1=c.measureText(pg.s).width;c.font=`500 15px ${FB}`;const t='new in your grimoire',w2=c.measureText(t).width,x=W/2-(w1+w2+9)/2;
+  const pg=G.fx.filter(e=>e.k==='page').pop();if(pg){const u=pg.t/pg.l,a=Math.min(1,u*8,(1-u)*5),y=134/((cv.clientHeight||760)/H)+6-12*(1-Math.min(1,u*6));c.textAlign='left';c.font=`600 25px ${FD}`;const w1=c.measureText(pg.s).width;c.font=`500 15px ${FB}`;const t='new in your grimoire',w2=c.measureText(t).width,x=W/2-(w1+w2+9)/2;
     c.globalAlpha=a*.86;c.fillStyle=land.p.deep;c.beginPath();c.roundRect(x-18,y-19,w1+w2+45,38,19);c.fill();c.globalAlpha=a;c.fillStyle='#ffe08a';c.font=`600 25px ${FD}`;c.fillText(pg.s,x,y);c.font=`500 15px ${FB}`;c.fillStyle=INK;c.fillText(t,x+w1+9,y+2);c.globalAlpha=1}
 }
 function titleDraw(){
@@ -1624,15 +1747,43 @@ function titleDraw(){
   /* the runes this keeper knows, circling the lantern */
   const l=[...KEEPERS[save.keeper].runes],q=H<720?108:142;l.forEach((k,i)=>{const a=-Math.PI/2+(i-(l.length-1)/2)*Math.min(.62,2.500/l.length)+Math.sin(T*.5)*.06,x=W/2+Math.cos(a)*q*(H<720?1.2:1),Y=y-34+Math.sin(a)*q+Math.sin(T*1.200+i*1.300)*5;stone(x,Y,l.length>5?15:19,k,true)});
 }
+/* ---------- the flight that opens a vigil: over your own town, down to the wall you hold ---------- */
+const FLY={t:0,D:3,was:null,buf:null,told:null};
+const ease=u=>{u=clamp(u,0,1);return u*u*u*(u*(u*6-15)+10)};
+function takeOff(){
+  if(calm||phase!=='play')return;
+  FLY.told=told;hush();phase='fly';FLY.t=0;$('#hud').hidden=true;
+  const q=FLY.was||(FLY.was=document.createElement('canvas'));q.width=cv.width;q.height=cv.height;q.getContext('2d').drawImage(cv,0,0);
+  land.was=null;land.f=1;land.now=land.now||paintLand(land.kind,land.p,land.n*97+13);
+  const o=lookout(G.town),l=MAP.wall.pts,x0=MAP.tx[0],x1=MAP.tx[1],y0=Math.min(...l.map(a=>a[1])),y1=Math.max(...l.map(a=>a[1])),z=SEE.z;
+  FLY.o=o;FLY.a={x:(x0+x1)/2,y:(y0+y1)/2-14,z:clamp(Math.min(VW/(x1-x0+120),H/(y1-y0+230)),.34,.6)};FLY.b={x:o.cx,y:o.top-(H/2-SEE.base)/z,z};
+}
+const touchDown=()=>{phase='play';FLY.was=null;$('#hud').hidden=false;hud();if(FLY.told)say(...FLY.told)};
+const hurry=()=>{FLY.t=Math.max(FLY.t,FLY.D*.74)};
+function flyDraw(dt){
+  const u=FLY.t/FLY.D,{a,b,o}=FLY,tip=ease((u-.4)/.42),fade=ease((u-.74)/.26),z=a.z*Math.pow(b.z/a.z,ease(u/.7)),k=ease((u-.08)/.78),
+    P=(x,y)=>[x,lerp(y,o.top+(y-topAt(x))*SEE.flat,tip)],tall=(G.max<=1?6:lerp(17,Math.max(22,H-SEE.base-G.y-20),tallness(G.max,G.town||{})))/SEE.z,
+    view={w:VW,h:H,d:S,x:lerp(a.x,b.x,k),y:lerp(a.y,b.y,k),z,dt,P,tip,hx:lerp(1,tall/MAP.hw,tip),last:(g,t)=>{
+      /* the keeper's tower, small from above and full size once you stand there */
+      const s=lerp(.5,1,tip)/SEE.z,y=o.top+(G.y-(H-SEE.base))/SEE.z*lerp(.62,1,tip),was=c;c=g;g.save();g.translate(o.cx,y);g.scale(s,s);
+      const drop=(H-SEE.base-G.y)*lerp(1.150,1,tip);g.fillStyle='#cdbda6';g.beginPath();g.moveTo(-50,15);g.lineTo(-53,drop+10);g.quadraticCurveTo(0,drop+24,53,drop+10);g.lineTo(50,15);g.fill();g.fillStyle='#a08c79';g.beginPath();g.moveTo(8,15);g.lineTo(8,drop+17);g.quadraticCurveTo(34,drop+15,53,drop+10);g.lineTo(50,15);g.fill();
+      for(const[rx,ry,dy,col]of[[54,15,3,'#a08c79'],[54,15,0,'#efe2cd'],[47,11,0,'#c4b39c']]){g.fillStyle=col;g.beginPath();g.ellipse(0,15+dy,rx,ry,0,0,7);g.fill()}
+      try{keeperDraw(0,0,1.120,G.keeper,1,0)}finally{c=was}g.restore()}};
+  if(!fade){paintTown(c,view);c.setTransform(S,0,0,S,OX*S,0)}
+  else{fieldDraw(dt);const q=FLY.buf||(FLY.buf=document.createElement('canvas'));if(q.width!==cv.width||q.height!==cv.height){q.width=cv.width;q.height=cv.height}paintTown(q.getContext('2d'),view);c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=1-fade;c.drawImage(q,0,0);c.restore()}
+  const w=1-FLY.t/.45;if(w>0&&FLY.was){c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=w;c.drawImage(FLY.was,0,0,cv.width,cv.height);c.restore()}
+}
 /* ---------- numbers on screen ---------- */
-let sayT=0;
-function say(a,b='',t=2.4,top=40){const e=$('#say');e.style.top=top+'%';e.children[0].textContent=a;e.children[1].textContent=b;e.classList.add('on');sayT=t}
+let sayT=0,told=null;
+function say(a,b='',t=2.4,top=40){told=[a,b,t,top];const e=$('#say');e.style.top=top+'%';e.children[0].textContent=a;e.children[1].textContent=b;e.classList.add('on');sayT=t}
 const hush=()=>{$('#say').classList.remove('on');sayT=0};
 const seen={};const put=(id,v)=>{if(seen[id]!==v){seen[id]=v;$(id).textContent=v}};
 let harWas=1;
 function hud(){
-  put('#lightN',fmt(G.light));put('#sub',G.lesson?'First night':`${G.test?'Test, night':'Night'} ${G.night}`+(G.winter>1?`, winter ${G.winter}`:'')+`, wall ${Math.max(0,Math.ceil(G.flame))}`);put('#harN','×'+G.harmony.toFixed(1));
+  put('#lightN',fmt(G.light));put('#sub',G.lesson?'First night':`${G.test?'Test, night':G.daily?'Daily, night':'Night'} ${G.night}`+(G.winter>1?`, winter ${G.winter}`:'')+`, wall ${Math.max(0,Math.ceil(G.flame))}`);put('#harN','×'+G.harmony.toFixed(1));
   if(G.harmony>harWas+.09){const h=$('#har');h.classList.remove('up');void h.offsetWidth;h.classList.add('up');harWas=G.harmony}if(G.harmony<harWas)harWas=G.harmony;
+  const g=G.lesson?null:G.goal,past=g?.at!==undefined?T-g.at:0;$('#goal').classList.toggle('gone',!g||past>4.5);
+  if(g)put('#goal',g.done?`Goal met, ${fmt(g.pay)} light`:g.fail?'Goal missed, the wall was touched':`${GOALS[g.id].text(g)}${g.need>1?`, ${g.n} of ${g.need}`:''}`);$('#goal').classList.toggle('done',!!g?.done);
   const u=G.flame/G.max,b=$('#flame i');b.style.transform=`scaleX(${u})`;b.style.background=u<.3?'#ff8a62':'#f0dcc0';$('#flame').setAttribute('aria-label',`Town wall ${Math.ceil(G.flame)} of ${G.max}`);
 }
 
@@ -1645,7 +1796,7 @@ const icon=d=>`<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" 
 const runesRow=k=>`<div class="gl">${[...k].map(x=>`<i>${x==='?'?'?':glyphSvg(x)}</i>`).join('')}</div>`;
 
 /* ---------- moving between screens ---------- */
-const SHEETS=['hearth','pause','over','runs','keepers','lab','book','how','opts','tree'];let stackS=[];
+const SHEETS=['day','hearth','pause','over','runs','keepers','lab','book','how','opts','tree'];let stackS=[];
 function show(id,back){
   if(back&&stackS[stackS.length-1]!==back)stackS.push(back);if(!back)stackS=[];
   for(const s of SHEETS)$('#'+s).hidden=s!==id;
@@ -1659,10 +1810,16 @@ function showTitle(){
   const n=purse();$('#bTree').textContent=n>0?`Town (${n})`:'Town';if(phase==='title'){land.now=null;land.was=null}$('#bTree').classList.toggle('due',n>0);
 }
 function home(){phase='title';show(null);hush();$('#title').hidden=false;$('#hud').hidden=true;land.now=null;setLand(true);land.f=1;showTitle()}
-function begin(cp,test){
-  wake();show(null);pen=null;scratch(false);$('#title').hidden=true;$('#hud').hidden=false;harWas=1;fresh(cp,test&&{...test,seen:{}});G.opened=0;
+/* fly: open with the flight over the town */
+/* a vigil left behind still counts: its light comes home, and an unfinished daily sets that day's mark */
+function bank(q){
+  if(!q||!(q.light>0))return;const n=q.at==='hearth'?q.night:q.night-1,d=Math.floor(q.light);save.total=(save.total||0)+d;
+  if(q.daily)scoreDaily(q.daily,d,n,q.time);else if(n>0)save.runs=topRuns([...save.runs,{id:Date.now().toString(36)+'x',d,n,k:q.keeper,w:q.winter,at:Date.now(),t:Math.round(q.time||0)}]);
+}
+function begin(cp,test,fly,daily){
+  wake();show(null);pen=null;scratch(false);$('#title').hidden=true;$('#hud').hidden=false;harWas=1;if(!cp&&!test){const slot=daily?'cpD':'cp';bank(save[slot]);save[slot]=null;push()}fresh(cp,test&&{...test,seen:{}},cp?.daily||daily);G.opened=0;
   if(cp?.at==='hearth'){setLand();phase='hearth';openHearth(cp.offers);return}
-  if(!cp&&!test)save.cp=null;startNight();checkpoint('night');hud();
+  startNight();checkpoint('night');hud();if(fly)takeOff();
 }
 function pauseRun(){if(phase!=='play')return;phase='pause';pen=null;scratch(false);
   const l=[...rimsOf(G.nodes).map(k=>`<span style="color:var(--gold)">${NODE[k].name}</span>`),...G.runes.map(k=>`<span>${glyphSvg(k)}${RUNES[k].name}${G.lv[k]?' '+(G.lv[k]+1):''}</span>`),...Object.entries(G.gifts).map(([k,n])=>`<span>${GIFTS[k].name}${n>1?' ×'+n:''}</span>`),...Object.entries(G.etch).map(([k,n])=>`<span>${SPELLS[k][0]}, etched${n>1?' ×'+n:''}</span>`)];
@@ -1671,7 +1828,8 @@ function unpause(){show(null);phase='play';G.slow=.35;last=0}
 
 /* ---------- the hearth: one gift, then the way on ---------- */
 const offerKey=o=>o.t+(o.k||o.id);
-function makeOffers(){
+const makeOffers=()=>fair(`gifts ${G.night} ${G.rolls}`,drawOffers), makeWays=()=>fair('ways '+G.night,drawWays);
+function drawOffers(){
   const out=[],put=o=>{if(o&&!out.some(p=>offerKey(p)===offerKey(o)))out.push(o)},unknown=mix(ORDER.split('').filter(k=>!G.runes.includes(k)));
   if(unknown.length&&([1,2,3,5,7,9].includes(G.night)||R()<.35))put({t:'rune',k:unknown[0]});
   const ok=k=>(G.gifts[k]||0)<GIFTS[k].max&&(!GIFTS[k].ok||GIFTS[k].ok()),gifts=mix(Object.keys(GIFTS).filter(k=>ok(k)&&!GIFTS[k].rare)),rares=mix(Object.keys(GIFTS).filter(k=>ok(k)&&GIFTS[k].rare));
@@ -1681,26 +1839,27 @@ function makeOffers(){
   let i=R()*4|0,g=0;const want=pk.fourth?4:3;while(out.length<want&&g++<40)put(rest[i++%4]());
   return out;
 }
-function makeWays(){const l=mix(Object.keys(PATHS).filter(k=>k!=='moor'&&k!==G.path&&(k!=='ruins'||G.runes.length>2)));if(G.flame<G.max*.45&&!l.slice(0,2).includes('glade'))l[0]='glade';return['moor',...l.filter((k,i)=>l.indexOf(k)===i).slice(0,2)]}
-let offers=[],ways=[],chosen=[],picks=1;
+function drawWays(){const l=mix(Object.keys(PATHS).filter(k=>k!=='moor'&&k!==G.path&&(k!=='ruins'||G.runes.length>2)));if(G.flame<G.max*.45&&!l.slice(0,2).includes('glade'))l[0]='glade';return['moor',...l.filter((k,i)=>l.indexOf(k)===i).slice(0,2)]}
+let offers=[],ways=[],chosen=[],picks=1,see=null;
 function offerCard(o,i){
-  const n=chosen.includes(i)?' sel':'';
-  if(o.t==='rune'){const r=RUNES[o.k],w=G.runes.map(k=>SPELLS[keyOf([k,o.k])][0]);return`<button class="card${n}" data-i="${i}"><i class="ic">${glyphSvg(o.k)}</i><div><b>Learn ${r.name}</b><span>Drawn as ${r.how}. ${r.text}</span><em>Every spell 8% stronger. Opens ${w.slice(0,3).join(', ')}${w.length>3?' and more':''}</em></div></button>`}
-  if(o.t==='master'){const r=RUNES[o.k],lv=G.lv[o.k]||0;return`<button class="card${n}" data-i="${i}"><i class="ic">${glyphSvg(o.k)}</i><div><b>${r.name} ${lv+2}</b><span>Every ${r.name} in a spell makes it 16% stronger${lv?`, on top of ${lv*16}%`:''}</span></div></button>`}
+  const n=chosen.includes(i)?' sel':'',b=(o.t==='rune'||o.t==='master')&&see?see.bitten(o.k):0,bite=b>=Math.max(4,see?.n*.3)?`<em class="b">Bites ${b} of the ${see.n} foes ahead</em>`:'';
+  if(o.t==='rune'){const r=RUNES[o.k],w=G.runes.map(k=>SPELLS[keyOf([k,o.k])][0]);return`<button class="card${n}" data-i="${i}"><i class="ic">${glyphSvg(o.k)}</i><div><b>Learn ${r.name}</b><span>Drawn as ${r.how}. ${r.text}</span><em>Every spell 8% stronger. Opens ${w.slice(0,3).join(', ')}${w.length>3?' and more':''}</em>${bite}</div></button>`}
+  if(o.t==='master'){const r=RUNES[o.k],lv=G.lv[o.k]||0;return`<button class="card${n}" data-i="${i}"><i class="ic">${glyphSvg(o.k)}</i><div><b>${r.name} ${lv+2}</b><span>Every ${r.name} in a spell makes it 16% stronger${lv?`, on top of ${lv*16}%`:''}</span>${bite}</div></button>`}
   if(o.t==='etch'){const s=SPELLS[o.k],lv=G.etch[o.k]||0;return`<button class="card${n}" data-i="${i}"><i class="ic" style="font:600 25px var(--head);font-style:normal">${o.k.length}</i><div><b>${lv?'Etch '+s[0]+' deeper':'Etch '+s[0]}</b><span>${s[0]} is 50% stronger for this vigil</span><em>${[...o.k].map(k=>RUNES[k].name).join(' + ')}</em></div></button>`}
   const g=GIFTS[o.id],lv=has(o.id);return`<button class="card${n}" data-i="${i}"><i class="ic">${icon(g.d)}</i><div><b>${g.name}${lv?' '+(lv+1):''}</b><span>${g.text}</span>${g.rare?'<em>Rare</em>':''}</div></button>`;
 }
 function openHearth(kept){
-  phase='hearth';hush();offers=kept?.offers||makeOffers();ways=kept?.ways||makeWays();picks=kept?.picks||1+(G.path==='road'?1:0)+(G.elderDown?1:0)+(pk.tinker?1:0);chosen=[];G.next=kept?.next||'moor';
+  phase='hearth';hush();offers=kept?.offers||makeOffers();ways=kept?.ways||makeWays();picks=kept?.picks||1+(G.path==='road'?1:0)+(G.elderDown?1:0)+(pk.tinker?1:0);chosen=[];G.next=kept?.next||'moor';if(G.goal?.night!==G.night+1)G.goal=makeGoal(G.night+1,bossNight(G.night+1)?['moor']:ways);
   G.offers={offers,ways,picks};checkpoint('hearth');hearth();show('hearth');
 }
 function hearth(){
   const nx=G.night+1,boss=bossNight(nx);$('#heH').textContent=`Night ${G.night} is kept`;const fix=G.mended>0?`The masons mend ${G.mended} of the wall.`:'The town sleeps.';$('#heP').textContent=picks>1?`${fix} Take up to ${picks} gifts, or none.`:`${fix} Take a gift, or walk on without one.`;
   const gr=$('#grew');gr.hidden=!(bossNight(G.night)&&G.grew);if(!gr.hidden)gr.innerHTML=G.night<=8&&G.cap<=5?`<b>Your chain now holds ${G.cap}</b>${G.cap===4?'Eight spells of four runes are waiting. Any other four still cast what is inside them.':G.cap===5?'Three spells of five runes are waiting.':'Three runes in one spell.'}`:'';if(G.night>8)gr.hidden=true;
-  $('#offers').innerHTML=offers.map(offerCard).join('');
-  $('#wayH').hidden=$('#ways').hidden=$('#wayT').hidden=boss;$('#ahead').hidden=!boss;
-  if(boss){const b=FOES[G.bosses[(nx/4-1)%4]];$('#ahead').innerHTML=`<b>Ahead: ${b.name}</b>${b.hint}.`}
-  else{$('#ways').innerHTML=ways.map(k=>`<button class="way${G.next===k?' sel':''}" data-k="${k}">${icon(PATHS[k].d)}${PATHS[k].name}</button>`).join('');$('#wayT').textContent=PATHS[G.next].text}
+  see=foresee(nx,boss?'moor':G.next);$('#offers').innerHTML=offers.map(offerCard).join('');
+  $('#wayH').hidden=$('#ways').hidden=boss;
+  const b=boss?FOES[G.bosses[(nx/4-1)%4]]:null,who=Object.entries(see.kinds).sort((a,b)=>b[1]-a[1]),sum=see.fly>see.walk*1.6?'Mostly flyers':see.walk>see.fly*1.6?'Mostly on foot':'Some fly, some walk';
+  $('#ahead').innerHTML=`<b>${b?`Ahead: ${b.name}`:`Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b?b.hint+'. First':PATHS[G.next].text.replace(/\.$/,'')+'.'} ${see.fly} fly, ${see.walk} walk${see.sealed?`, ${see.sealed} wear seals`:''}.</p><div class="who">${(boss?[[G.bosses[(nx/4-1)%4],0],...who]:who).slice(0,5).map(([k,n])=>`<span><img src="${foePic(k)}" alt="${FOES[k].name}">${n||''}</span>`).join('')}</div><p class="goal">${GOALS[G.goal.id].text(G.goal)}: <i>${fmt(G.goal.pay)} light</i></p>`;
+  if(!boss){$('#ways').innerHTML=ways.map(k=>`<button class="way${G.next===k?' sel':''}" data-k="${k}">${icon(PATHS[k].d)}${PATHS[k].name}</button>`).join('')}
   $('#bRoll').textContent=`Redraw, ${G.rolls} left`;$('#bRoll').disabled=!G.rolls;const go=$('#bGo');go.textContent=chosen.length?'Walk on':'Walk on without';go.className=chosen.length?'pill':'pill tonal';
 }
 $('#offers').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;if(chosen.includes(i))chosen=chosen.filter(q=>q!==i);else{chosen.push(i);if(chosen.length>picks)chosen.shift()}tone(SCALE[3+i],.07,.7,'triangle');hearth()};
@@ -1717,7 +1876,7 @@ const townCall=()=>purse()>0?`Build with ${folk(purse())}`:'See your town';
 const runRow=(r,me)=>`<div class="${me?'me':''}"><b>${fmt(r.d)}</b><span>${KEEPERS[r.k]?.name||''}${r.w>1?', winter '+r.w:''}</span><span>${r.n} ${r.n===1?'night':'nights'}</span></div>`;
 function finish(){
   const T0=G.test,stat=l=>$('#oS').innerHTML=l.map(([n,t])=>`<div><b class="num">${n}</b>${t}</div>`).join('');
-  $('#bAgain').textContent=T0?'Test again':'Stand watch again';$('#bKeep2').textContent=T0?'Change the test':'Change keeper or winter';$('#oRh').hidden=$('#oR').hidden=!!T0;
+  $('#bAgain').textContent=T0?'Test again':G.daily?'Practice it again':'Stand watch again';$('#bKeep2').textContent=T0?'Change the test':'Change keeper or winter';$('#oRh').hidden=$('#oR').hidden=!!T0;
   if(T0){
     phase='over';$('#oH').textContent='The test is over';$('#oD').innerHTML=`${fmt(G.light)}<small>light</small>`;
     stat([[G.night,'night reached'],[G.casts,'spells cast'],[G.kills,'foes felled'],[G.seals,'seals broken']]);
@@ -1725,17 +1884,47 @@ function finish(){
     $('#oT').innerHTML='';$('#oN').innerHTML='<div class="note"><b>Nothing was saved</b>Your vigils, light, town and grimoire are as you left them.</div>'+(l.length?`<h3>Harm to the wall</h3><div class="chips">${l.map(([k,n])=>`<span>${FOES[k].name} ${Math.round(n)}</span>`).join('')}</div>`:'')+(G.casts&&u.length?`<h3>Most cast</h3><div class="chips">${u.map(([k,n])=>`<span>${SPELLS[k][0]} ${n}</span>`).join('')}</div>`:'');
     return show('over');
   }
-  phase='over';save.cp=null;const kept=G.night-1,run={id:Date.now().toString(36),d:Math.floor(G.light),n:kept,k:G.keeper,w:G.winter,at:Date.now(),t:Math.round(G.time)},best=!save.runs.length||run.d>save.runs[0].d;
-  save.runs=topRuns([...save.runs,run]);save.total=(save.total||0)+run.d;
+  phase='over';const date=G.daily,first=date?scoreDaily(date,G.light,G.night-1,G.time):false;save[date?'cpD':'cp']=null;const kept=G.night-1,run={id:Date.now().toString(36),d:Math.floor(G.light),n:kept,k:G.keeper,w:G.winter,at:Date.now(),t:Math.round(G.time)},best=!date&&(!save.runs.length||run.d>save.runs[0].d);
+  if(!date)save.runs=topRuns([...save.runs,run]);save.total=(save.total||0)+run.d;
   /* a short private note on each vigil, for tuning from real play */
-  if(G.casts>3)save.log=lastRuns([...(save.log||[]),{...run,s:G.casts,hurt:Object.fromEntries(Object.entries(G.hurt).map(([k,v])=>[k,Math.round(v)])),top:Object.entries(G.used).sort((a,b)=>b[1]-a[1]).slice(0,8),rim:rimsOf(G.nodes),pts:priceOf(G.nodes),trace:G.trace.slice(-24)}]);
+  if(G.casts>3)save.log=lastRuns([...(save.log||[]),{...run,s:G.casts,hurt:Object.fromEntries(Object.entries(G.hurt).map(([k,v])=>[k,Math.round(v)])),top:Object.entries(G.used).sort((a,b)=>b[1]-a[1]).slice(0,8),rim:rimsOf(G.nodes),pts:priceOf(G.nodes),trace:G.trace.slice(-24),...(date?{dy:date}:{})}]);
   push();
-  $('#oH').textContent=best&&kept?'Your longest vigil':'The wall has fallen';$('#oD').innerHTML=`${fmt(run.d)}<small>light</small>`;
+  $('#oH').textContent=date?(first?'Today\u2019s mark is set':'Daily practice'):best&&kept?'Your longest vigil':'The wall has fallen';$('#oD').innerHTML=`${fmt(run.d)}<small>light</small>`;
   $('#oS').innerHTML=[[kept,kept===1?'night kept':'nights kept'],[G.casts,'spells cast'],[G.seals,'seals broken'],[G.drawn?Math.round(G.clean/G.drawn*100)+'%':'0%','clean runes']].map(([n,t])=>`<div><b class="num">${n}</b>${t}</div>`).join('');
   const nw=G.found.filter(k=>k.length>1),by=Object.entries(G.hurt).sort((a,b)=>b[1]-a[1])[0];
   $('#oN').innerHTML=(G.opened?`<div class="note"><b>Winter ${Math.min(10,save.beat+1)} is open</b>${WINTERS[Math.min(9,save.beat)][1]}</div>`:'')+(nw.length?`<h3>${nw.length} new in your grimoire</h3><div class="chips">${nw.map(k=>`<span>${[...k].map(x=>glyphSvg(x)).join('')}${SPELLS[k][0]}</span>`).join('')}</div>`:'')+(by?`<p style="padding:10px 4px 0;color:var(--dim)">${FOES[by[0]].name}s did the most harm to the wall.</p>`.replace('Facess','Faces').replace('witchs','witches'):'');
   const n=points(save.total),a=pointAt(n),b=pointAt(n+1);$('#oT').innerHTML=`<div class="bar"><i style="width:${((save.total-a)/(b-a)*100).toFixed(1)}%"></i></div><p>${fmt(b-save.total)} light until the next settler comes to town</p><button class="pill tonal" data-tree>${townCall()}</button>`;
-  $('#oR').innerHTML=save.runs.slice(0,5).map(r=>runRow(r,r.id===run.id)).join('');show('over');
+  $('#oRh').textContent=date?dayName(date):'Best vigils';if(date)board($('#oR'),date);else $('#oR').innerHTML=save.runs.slice(0,5).map(r=>runRow(r,r.id===run.id)).join('');show('over');
+}
+
+/* ---------- the daily: the first vigil of a day sets its mark ---------- */
+function scoreDaily(date,d,n,t){
+  if(!date||save.daily[date])return false;
+  save.daily[date]={d:Math.floor(d),n,t:Math.round(t||0)};for(const k of Object.keys(save.daily).sort().slice(0,-30))delete save.daily[k];
+  postDaily();return true;
+}
+function postDaily(){
+  if(!store0||!me)return;const days=Object.fromEntries(Object.entries(save.daily).sort().slice(-14));
+  store0.doc('daily/'+me).set({name:(save.nick||'Guest').slice(0,16),days}).catch(()=>{});
+}
+async function board(el,date){
+  const own=save.daily[date],rows=own?[{id:me||'me',who:save.nick||'Guest',...own}]:[];
+  const paintBoard=()=>{el.innerHTML=rows.length?rows.sort((a,b)=>b.d-a.d).slice(0,20).map((r,i)=>`<div class="d ${r.id===(me||'me')?'me':''}"><span>${i+1}</span><b>${esc(r.who)}</b><span>${+r.n||0} ${+r.n===1?'night':'nights'}</span><span>${fmt(r.d)}</span></div>`).join(''):'<p style="padding:4px;color:var(--dim)">No one has kept watch today yet.</p>'};
+  paintBoard();if(!store0)return;
+  try{
+    const q=await Promise.race([store0.collection('daily').limit(300).get(),new Promise((_,no)=>setTimeout(no,8000))]);
+    for(const x of q.docs){if(x.id===me)continue;const v=x.data(),e=v?.days?.[date];if(e&&Number.isFinite(e.d))rows.push({id:x.id,who:typeof v.name==='string'&&v.name?v.name.slice(0,16):'Guest',d:e.d,n:e.n})}
+    paintBoard();
+  }catch{}
+}
+function openDay(){
+  const d=today();if(save.cpD&&save.cpD.daily!==d){bank(save.cpD);save.cpD=null;push()}
+  const k=dayKit(d),own=save.daily[d],on=save.cpD,q=KEEPERS[k.keeper];$('#dP').textContent=dayName(d);
+  $('#dK').innerHTML=`<img src="${keeperPic(k.keeper)}" alt=""><div><b>${q.name}, winter ${k.winter}</b><span>${q.text} Begins with ${GIFTS[k.gift].name}. The same foes, gifts and bosses for everyone, so your town\u2019s help sits out.</span></div>`;
+  $('#nick').value=save.nick||'';$('#bDaily').textContent=on?`Resume at night ${on.at==='hearth'?on.night+1:on.night}`:own?'Practice it again':'Begin today\u2019s vigil';
+  const past=Object.entries(save.daily).filter(([q])=>q!==d).sort().reverse().slice(0,6);
+  $('#dW').innerHTML=past.length?'<h3>Your past days</h3><div class="runs num">'+past.map(([q,e])=>`<div><b>${dayName(q).replace(/^\w+, /,'')}</b><span>${+e.n||0} ${+e.n===1?'night':'nights'}</span><span>${fmt(+e.d||0)}</span></div>`).join('')+'</div>':'';
+  board($('#dB'),d);
 }
 
 /* ---------- grimoire, help, keepers ---------- */
@@ -1752,7 +1941,7 @@ function openHow(){
   const s=(p,w)=>`<svg viewBox="0 0 48 48" fill="none" stroke="#fbf1de" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const rows=[[s('<path d="M8 36 24 10l16 26"/><circle cx="40" cy="36" r="4" fill="#ffe08a" stroke="none"/>'),'Draw a rune','One stroke, any size, anywhere. Time slows while you draw. It joins the chain above your keeper.'],[s('<circle cx="24" cy="24" r="5" fill="#ffe08a" stroke="none"/><circle cx="24" cy="24" r="16"/>'),'Tap to cast','The whole chain goes at once, where you tap. Order never matters. More runes make much bigger spells. Any mix works, and many mixes have a spell of their own.'],
     [s('<circle cx="24" cy="24" r="17"/><path d="M16 31l8-14 8 14" stroke="#ff9670"/>'),'Match the mark','The rune on a foe is what hurts it: twice as much. It lights up when your chain holds it.'],[s('<rect x="5" y="14" width="38" height="20" rx="10"/><path d="M12 27l4-7 4 7" stroke="#ff9670"/><path d="M28 20l4 7 4-7" stroke="#8fd8f7"/>'),'Break the seal','A row of runes is a seal. Only one spell that holds all of them opens it.'],
-    [s('<path d="M14 14l20 20M34 14 14 34"/>'),'Take one back','Tap a rune in the chain, or your keeper, to let it go. Tap one in the bottom row to see how it is drawn.'],[s('<path d="M18 34V12l18-4v22"/><circle cx="13" cy="34" r="5"/><circle cx="31" cy="30" r="5"/>'),'Build harmony','Change spells and harmony climbs. It multiplies your light. Damage to the wall breaks it.'],[s('<path d="M8 38V24l10-9 10 9v14zM28 38V28l7-6 7 6v10zM16 38v-7h4v7"/>'),'Build the town','The light you keep draws settlers. They build, and every building helps each vigil after. Finish a building and the town wall grows to take it in. In a vigil that wall is what you hold: it crumbles as foes reach it, and stands taller as you strengthen it.'],[s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),'Mix your runes','Every different rune in a spell makes it stronger. The same spell again and again wears out, down to 40%, and comes back as you cast others.'],[s('<path d="M6 18h26a6 6 0 1 0-6-6M6 26h34M6 34h20a5 5 0 1 1-5 5"/>'),'Push back once','Spells that throw foes back share one strength. The second in a row throws half as far, the third not at all, until you cast something else or wait a few seconds. A foe thrown far enough digs in for good. Foes that walk ignore spells made only of Gale.'],[s('<path d="M8 40V20h6v5h6v-5h8v5h6v-5h6v20zM18 40v-8h12v8"/><path d="M24 14V4M19 9h10"/>'),'Mend by day','Nothing mends the wall during a night. The masons work between nights, so what you lose stays lost until morning.']];
+    [s('<path d="M14 14l20 20M34 14 14 34"/>'),'Take one back','Tap a rune in the chain, or your keeper, to let it go. Tap one in the bottom row to see how it is drawn.'],[s('<path d="M18 34V12l18-4v22"/><circle cx="13" cy="34" r="5"/><circle cx="31" cy="30" r="5"/>'),'Build harmony','Change spells and harmony climbs. It multiplies your light. Damage to the wall breaks it.'],[s('<path d="M12 42V8M12 10h22l-6 8 6 8H12"/>'),'Meet the goal','Each night has one small goal, under the wall\u2019s bar. Meeting it brings extra light, missing it costs nothing. The gift screen shows the next one, and who is coming.'],[s('<path d="M8 38V24l10-9 10 9v14zM28 38V28l7-6 7 6v10zM16 38v-7h4v7"/>'),'Build the town','The light you keep draws settlers. They build, and every building helps each vigil after. The town wall moves out to take each one in. In a vigil that wall is what you hold: it crumbles as foes reach it, and stands taller as you strengthen it.'],[s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),'Mix your runes','Every different rune in a spell makes it stronger. The same spell again and again wears out, down to 40%, and comes back as you cast others.'],[s('<path d="M6 18h26a6 6 0 1 0-6-6M6 26h34M6 34h20a5 5 0 1 1-5 5"/>'),'Push back once','Spells that throw foes back share one strength. The second in a row throws half as far, the third not at all, until you cast something else or wait a few seconds. A foe thrown far enough digs in for good. Foes that walk ignore spells made only of Gale.'],[s('<path d="M8 40V20h6v5h6v-5h8v5h6v-5h6v20zM18 40v-8h12v8"/><path d="M24 14V4M19 9h10"/>'),'Mend by day','Nothing mends the wall during a night. The masons work between nights, so what you lose stays lost until morning.']];
   $('#hL').innerHTML=rows.map(([i,b,t])=>`<div class="g">${i}<div><b>${b}</b><span>${t}</span></div></div>`).join('')+'<h3>Runes</h3>'+ORDER.split('').map(k=>`<div class="g">${glyphSvg(k)}<div><b>${RUNES[k].name}</b><span>${RUNES[k].how[0].toUpperCase()+RUNES[k].how.slice(1)}. ${RUNES[k].text}</span></div></div>`).join('')+`<h3>Foes that fly</h3><p class="tiny">They pass over walls, pools and quakes. Only a wall of light stops them. ${bites('GZ','S')}</p>`+FOE_LIST.filter(k=>FOES[k].air).map(foeRow).join('')+'<h3>Foes that walk</h3><p class="tiny">Walls hold them, and pools and quakes hurt them.</p>'+FOE_LIST.filter(k=>!FOES[k].air).map(foeRow).join('')+'<h3>Bosses, every fourth night</h3>'+['stag','bell','wyrm','mask'].map(k=>foeRow(k)).join('');
 }
 function openKeepers(){
@@ -1775,7 +1964,7 @@ const KIND=['Hall','House','Shop','Workshop','Landmark','Square','Tower'], folk=
 const tell=(n,k,next)=>{let i=0;return n.text.replace(/\{[^}]+\}/g,()=>{const v=n.vals[i++],a=v[Math.max(0,k-1)],b=v[k];return next&&k>0&&k<n.max&&a!==b?`<b>${a}</b><i>\u2192${b}</i>`:`<b>${a}</b>`})};
 const buildRow=()=>save.builds.map((b,i)=>`<button data-b="${i}" class="${i===save.build?'sel':''}" aria-pressed="${i===save.build}">${buildName(b)}<span>${folk(priceOf(b.r))}</span></button>`).join('');
 /* the view: near by default, about a thumb's width for each node. far shows the whole tree without icons; closer still adds names */
-const TV={R:455,Ry:392,near:1.320,max:2.600};
+const TV={R:510,Ry:440,near:1.320,max:2.600};
 const viewZ=()=>{const e=$('#tS');return Math.min((e.clientWidth||390)/(2*TV.R),(e.clientHeight||400)/(2*TV.Ry+30))}, isFar=()=>viewZ()*eyeT.k<.8;
 function lookT(){const e=$('#tS'),w=e.clientWidth||390,h=e.clientHeight||400,z=viewZ()*eyeT.k;eyeT.w=w/z;eyeT.h=h/z;
   const mx=Math.max(0,TV.R+36-eyeT.w/2),my=Math.max(0,TV.Ry+36-eyeT.h/2);eyeT.x=clamp(eyeT.x,-mx,mx);eyeT.y=clamp(eyeT.y,-my,my);
@@ -1807,7 +1996,7 @@ function tree(){
     d.way.forEach((id,i)=>{const from=i?[d.way[i-1]]:root(id)?['']:NODE[id].to.filter(t=>b.r[t]);const r=l.find(r=>r.a===id&&from.includes(r.b)||r.b===id&&from.includes(r.a));if(r)chain.push(r)});MAP.wayP=roadPath(chain)}
   if(popped&&!calm)MAP.pop={id:popped,t:performance.now()/1000};popped='';mapPlan();
   const node=q=>`<g class="nd ${b.r[q.id]?'got':''}" data-n="${q.id}" tabindex="0" role="button" aria-label="${q.name}, level ${b.r[q.id]||0} of ${q.max}"><ellipse class="hit" cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" rx="26" ry="20"/>${q.id==='twin'?'':`<text class="nm" x="${q.x.toFixed(1)}" y="${(q.y+(q.tier===4?36:30)).toFixed(1)}">${q.name}</text>`}</g>`;
-  const lab=BRANCH.map((q,i)=>{const l=q.n.map(t=>NODE[t[0]]),x=l.reduce((n,t)=>n+t.x,0)/15,y=l.reduce((n,t)=>n+t.y,0)/15,k=hyp(x,y/.86)||1,X=clamp(x/k*468,-444,444),side=Math.abs(X)>300;return`<text class="lb" x="${X.toFixed(0)}" y="${clamp(y/k*448+5,-386,392).toFixed(0)}" style="fill:${q.c};text-anchor:${side?X>0?'end':'start':'middle'}">${q.name}</text>`}).join('');
+  const lab=BRANCH.map((q,i)=>{const l=q.n.map(t=>NODE[t[0]]),x=l.reduce((n,t)=>n+t.x,0)/15,y=l.reduce((n,t)=>n+t.y,0)/15,k=hyp(x,y/.86)||1,X=clamp(x/k*510,-488,488),side=Math.abs(X)>300;return`<text class="lb" x="${X.toFixed(0)}" y="${clamp(y/k*486+5,-420,426).toFixed(0)}" style="fill:${q.c};text-anchor:${side?X>0?'end':'start':'middle'}">${q.name}</text>`}).join('');
   $('#tS').innerHTML=lab+Object.values(NODE).map(node).join('');
   $('#tZ').innerHTML=`<svg viewBox="-480 -480 960 960" aria-hidden="true">${BRANCH.map((q,i)=>{const a=(-90+i*60)*Math.PI/180,n=Object.values(NODE).filter(t=>t.b===i&&t.kit===undefined),k=n.reduce((m,t)=>m+(b.r[t.id]||0),0)/n.reduce((m,t)=>m+t.max,0);return`<circle cx="${(Math.cos(a)*245).toFixed(0)}" cy="${(Math.sin(a)*245).toFixed(0)}" r="112" fill="${q.c}" opacity="${(.3+.7*Math.min(1,k*1.800)).toFixed(2)}"/>`}).join('')}<circle r="60" fill="var(--ink)"/><rect id="tF" fill="none" stroke="var(--ink)" stroke-width="34" rx="40"/></svg>`;
   const kind=star==='twin'?'Town center':n.kit!==undefined?'Storehouse':`${BRANCH[n.b].name}, ${KIND[n.tier].toLowerCase()}`,lose=k?idsOf(b.r).length-idsOf(less(b.r,star)).length-(k===1?1:0):0,next=rankCost(star,k+1);
@@ -1858,10 +2047,12 @@ const openTree=from=>{under=from;wipe=false;show('tree');eyeT.k=nearK();eyeT.x=N
 const go=(id,fn,to)=>$(id).onclick=()=>{wake();fn?.();show(to,open()||undefined);if(!stackS.length)stackS=[]};
 go('#bBook',openBook,'book');go('#bBook2',openBook,'book');go('#bHow',openHow,'how');go('#bHow2',openHow,'how');go('#bOpt',openOpts,'opts');go('#bOpt2',openOpts,'opts');go('#bKeep',openKeepers,'keepers');
 $('#bTree').onclick=()=>{wake();openTree(null)};$('#oT').onclick=e=>{if(e.target.closest('[data-tree]'))openTree('over')};$('#kB').onclick=e=>{if(swapBuild(e))openKeepers()};
+go('#bDay',openDay,'day');$('#bDaily').onclick=()=>save.cpD?begin(save.cpD,null,true):begin(null,null,true,today());
+$('#nick').oninput=e=>{save.nick=e.target.value.replace(/\s+/g,' ').slice(0,16);keep()};$('#nick').onchange=()=>{push();if(Object.keys(save.daily).length)postDaily();board($('#dB'),today())};
 go('#bRuns',()=>{$('#rL').innerHTML=save.runs.length?save.runs.map(r=>runRow(r)).join(''):'<p style="padding:4px;color:var(--dim)">Your vigils will be kept here.</p>'},'runs');
 $('#bKeep2').onclick=()=>{const t=G?.test;home();openKeepers();show('keepers');if(t)show('lab','keepers')};
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=shut;
-$('#bPlay').onclick=()=>begin();$('#bStart').onclick=()=>begin();$('#bAgain').onclick=()=>begin(null,G?.test||undefined);$('#bResume').onclick=()=>begin(save.cp);$('#bHome').onclick=home;
+$('#bPlay').onclick=()=>begin(null,null,true);$('#bStart').onclick=()=>begin(null,null,true);$('#bAgain').onclick=()=>begin(null,G?.test||undefined,true,G?.daily||undefined);$('#bResume').onclick=()=>begin(save.cp,null,true);$('#bHome').onclick=home;
 $('#bPause').onclick=pauseRun;$('#bBack').onclick=unpause;$('#bQuit').onclick=()=>{show(null);finish()};
 /* ---------- the test vigil ---------- */
 {const opt=(id,l)=>{$(id).innerHTML=l.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')},fly=Object.entries(FOES).filter(([,f])=>f.w);
@@ -1871,7 +2062,7 @@ opt('#labFoe',[['','Mixed'],['air','Only those that fly'],['land','Only those th
 opt('#labWay',Object.entries(PATHS).map(([k,q])=>[k,q.name]));opt('#labBoss',[['','Shuffled'],...Object.entries(FOES).filter(([,f])=>f.boss===1).map(([k,f])=>[k,f.name])]);opt('#labMark',[['','From my town'],['none','None'],...Object.values(NODE).filter(n=>n.tier===4).map(n=>[n.id,n.name])])}
 let labSet=false;
 go('#bLab',()=>{if(labSet)return;labSet=true;$('#labKeeper').value=save.keeper;$('#labWinter').value=save.winter;$('#labRunes').value='all'},'lab');
-$('#bTest').onclick=()=>{const v=id=>$('#lab'+id).value;begin(null,{keeper:v('Keeper'),winter:+v('Winter'),night:+v('Night'),runes:v('Runes'),chain:+v('Chain'),foe:v('Foe'),path:v('Way'),boss:v('Boss'),mark:v('Mark'),safe:$('#labSafe').checked,town:$('#labTown').checked,nums:$('#labNums').checked})};
+$('#bTest').onclick=()=>{const v=id=>$('#lab'+id).value;begin(null,{keeper:v('Keeper'),winter:+v('Winter'),night:+v('Night'),runes:v('Runes'),chain:+v('Chain'),foe:v('Foe'),path:v('Way'),boss:v('Boss'),mark:v('Mark'),safe:$('#labSafe').checked,town:$('#labTown').checked,nums:$('#labNums').checked},true)};
 $('#labT').onclick=e=>{const k=e.target.closest('[data-t]')?.dataset.t;if(!k||!G?.test)return;
   if(k==='skip'){Object.assign(G,{plan:[],foes:[],shots:[],zones:[],falls:[],lesson:0});G.clock=Math.max(G.clock,G.len)}
   if(k==='fell')for(const f of[...G.foes])if(!f.dead)fell(f,{k:'O',p:1,push:0});
@@ -1898,7 +2089,7 @@ function lift(){
   addRune(r.k,r.q,{p,g:matchWay(p,r.k),cx,cy,s});
 }
 cv.addEventListener('pointerdown',e=>{
-  if(phase!=='play')return;wake();const p=spot(e);
+  if(phase==='fly')return hurry();if(phase!=='play')return;wake();const p=spot(e);
   /* a second finger casts while the first is still drawing. A first finger always starts afresh, so a stroke whose end was lost can never block the next one */
   if(pen&&!e.isPrimary){tapAt(p);return}
   pen={id:e.pointerId,p:[p],t:performance.now(),far:0,guess:null};try{cv.setPointerCapture(e.pointerId)}catch{}
@@ -1914,7 +2105,7 @@ for(const t of['pointerup','pointercancel'])cv.addEventListener(t,e=>{
 });
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(e.repeat)return;
   if(k==='escape'||k==='p'){if(phase==='play')pauseRun();else if(phase==='pause'&&open()==='pause')unpause();else if(open()&&!['hearth','over'].includes(open()))shut();return}
-  if(phase!=='play')return;const l=ORDER.split('').filter(q=>G.runes.includes(q));
+  if(phase==='fly')return hurry();if(phase!=='play'||e.target.closest?.('input,select'))return;const l=ORDER.split('').filter(q=>G.runes.includes(q));
   if(+k>=1&&+k<=l.length)addRune(l[+k-1],0);if(k==='backspace'){dropRune();e.preventDefault()}
   if(k===' '){const f=[...G.foes].filter(f=>!f.dead).sort((a,b)=>b.y-a.y)[0];if(f)castAt(f.x,f.y);e.preventDefault()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseRun();au.x?.suspend?.()}else au.x?.resume?.()});
@@ -1930,7 +2121,7 @@ function tick(dt){
     G.slow=lerp(G.slow,on?Math.max(.15,(.45-.1*more)*(1-pp('quick')-(G.harmony>=3?pp('lull'):0))):1,Math.min(1,dt*(on?14:5)));step(dt*G.slow);if(phase!=='over')hud();
   }else if(phase==='clear'){step(dt);hud();G.end+=dt;if(G.end>2.300)openHearth()}
   else if(phase==='dying'){step(dt*.5);hud();G.end+=dt;if(G.end>2.600)finish()}
-  else T+=dt;
+  else{T+=dt;if(phase==='fly'&&(FLY.t+=dt)>=FLY.D)touchDown()}
 }
 function frame(n){
   const dt=clamp((n-last)/1000||0,0,.034);last=n;tick(dt);

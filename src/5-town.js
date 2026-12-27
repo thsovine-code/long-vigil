@@ -106,56 +106,76 @@ const gateRanks=m=>idsOf(m).reduce((n,id)=>n+(NODE[id]?.b===4&&NODE[id].kit===un
 const planMax=m=>m.ember?100:(100+(m.f1?NODE.f1.vals[0][m.f1-1]:0))*(1+(m.bonfire?NODE.bonfire.vals[0][m.bonfire-1]/100:0));
 const tallness=(max,m)=>clamp((max+gateRanks(m)*1.100-55)/215,0,1);
 
-/* Streets first: a town grows along them. The tree's own links decide who is joined to whom.
-   Each district leans and bends a little differently, then plots that crowd each other are eased apart */
+/* Plots first, then streets. The tree's own links decide which places are joined.
+   Each district leans and bends a little differently, and plots that crowd each other are eased apart.
+   Then every place gets a spot beside its plot where the street passes, and each street finds its own way between those spots,
+   around the plots and never through one. A way already worn is cheaper to follow, so streets run together and branch */
+const PLOT=[27,22,22,24,35,0,23], STEPS=24;
 const TOWN=(()=>{
-  const r=seedR(4177),lean=[-5,4,-3,6,-6,3],size=[.98,1.040,.95,1.050,.97,1.030],all=Object.values(NODE);
-  for(const n of all){if(n.id==='twin')continue;const a0=Math.atan2(n.y,n.x)*180/Math.PI,q=hyp(n.x,n.y),mid=-90+n.b*60,off=((a0-mid+540)%360)-180,far=q/407;
-    const a=(mid+lean[n.b]*(n.kit!==undefined?.4:1)+off*(1+(r()-.5)*.14)+17*far**1.300)*Math.PI/180,d=q*(n.kit!==undefined?1:size[n.b])+(r()-.5)*(n.tier?20:6);n.x=Math.cos(a)*d*1.030;n.y=Math.sin(a)*d*.86}
-  for(let k=0;k<90;k++)for(const a of all)for(const b of all){if(a===b)continue;const wide=a.tier===4||b.tier===4?1.240:1,dx=(b.x-a.x)/(62*wide),dy=(b.y-a.y)/(52*wide),d=hyp(dx,dy);if(d<1&&d>0){const s=(1-d)*7;if(b.id!=='twin'){b.x+=dx/d*s;b.y+=dy/d*s*.84}if(a.id!=='twin'){a.x-=dx/d*s;a.y-=dy/d*s*.84}}}
+  const r=seedR(4177),lean=[-5,4,-3,6,-6,3],size=[.98,1.040,.95,1.050,.97,1.030],all=Object.values(NODE),plots=all.filter(n=>n.id!=='twin');
+  for(const n of plots){const a0=Math.atan2(n.y,n.x)*180/Math.PI,q=hyp(n.x,n.y),mid=-90+n.b*60,off=((a0-mid+540)%360)-180,far=q/407;
+    const a=(mid+lean[n.b]*(n.kit!==undefined?.4:1)+off*(1+(r()-.5)*.14)+17*far**1.300)*Math.PI/180,d=(q*(n.kit!==undefined?1:size[n.b])+(r()-.5)*(n.tier?20:6))*1.130;n.x=Math.cos(a)*d*1.030;n.y=Math.sin(a)*d*.88}
+  for(let k=0;k<110;k++)for(const a of all)for(const b of all){if(a===b)continue;const wide=a.id==='twin'||b.id==='twin'?1.350:a.tier===4||b.tier===4?1.220:1,dx=(b.x-a.x)/(73*wide),dy=(b.y-a.y)/(63*wide),d=hyp(dx,dy);if(d<1&&d>0){const s=(1-d)*7;if(b.id!=='twin'){b.x+=dx/d*s;b.y+=dy/d*s*.84}if(a.id!=='twin'){a.x-=dx/d*s;a.y-=dy/d*s*.84}}}
+  /* the ground, as a grid of how hard each step is to cross */
+  const G0=8,X0=-600,Y0=-520,nx=151,ny=131,hard=new Float32Array(nx*ny).fill(1),worn=new Float32Array(nx*ny).fill(1),cell=(x,y)=>clamp(Math.round((y-Y0)/G0),0,ny-1)*nx+clamp(Math.round((x-X0)/G0),0,nx-1);
+  for(const n of plots){const rx=PLOT[n.tier]+6,ry=PLOT[n.tier]*.6+6,i0=Math.floor((n.x-70-X0)/G0),j0=Math.floor((n.y-70-Y0)/G0);
+    for(let j=Math.max(0,j0);j<Math.min(ny,j0+19);j++)for(let i=Math.max(0,i0);i<Math.min(nx,i0+19);i++){const dx=X0+i*G0-n.x,dy=Y0+j*G0-n.y,e=hyp(dx/rx,dy/ry),k=j*nx+i;
+      if(e<1)hard[k]+=40;else if(e<1.350)hard[k]+=(1.350-e)*6;/* out of sight behind a roof */if(e>=1&&dy<0&&dy>-ry-24&&Math.abs(dx)<rx*.8)hard[k]+=1.300}}
+  /* where the street passes each place */
+  const twin={id:'',x:0,y:4,door:[0,4]},near1=n=>[...n.to.map(t=>NODE[t]).filter(t=>t&&t.id!=='twin'),...(n.tier===0?[twin]:[])];
+  for(const n of plots){let best=1e9;const rx=PLOT[n.tier]+10,ry=PLOT[n.tier]*.6+10,l=near1(n);for(let k=0;k<16;k++){const a=k*TAU/16,x=n.x+Math.cos(a)*rx,y=n.y+Math.sin(a)*ry,s=(hard[cell(x,y)]-1)*14+l.reduce((q,t)=>q+hyp(t.x-x,t.y-y),0)/l.length*.9+(Math.sin(a)<-.2?34:Math.sin(a)<.3?8:0);if(s<best){best=s;n.door=[x,y]}}}
+  /* the cheapest way across the grid */
+  const cost=new Float32Array(nx*ny),from=new Int32Array(nx*ny),heap=[],up=(k,c1)=>{let i=heap.length;heap.push([c1,k]);while(i){const p=(i-1)>>1;if(heap[p][0]<=c1)break;heap[i]=heap[p];i=p}heap[i]=[c1,k]},down=()=>{const top=heap[0],q=heap.pop();if(heap.length){let i=0;for(;;){let j=2*i+1;if(j>=heap.length)break;if(j+1<heap.length&&heap[j+1][0]<heap[j][0])j++;if(heap[j][0]>=q[0])break;heap[i]=heap[j];i=j}heap[i]=q}return top[1]};
+  const way=(a,b)=>{const s=cell(...a),e=cell(...b),ex=e%nx,ey=e/nx|0;cost.fill(1e9);heap.length=0;cost[s]=0;from[s]=-1;up(s,0);
+    while(heap.length){const k=down();if(k===e)break;const i=k%nx,j=k/nx|0,here=cost[k];for(let v=-1;v<2;v++)for(let u=-1;u<2;u++){if(!u&&!v)continue;const I=i+u,J=j+v;if(I<0||J<0||I>=nx||J>=ny)continue;const q=J*nx+I,c1=here+(u&&v?1.414:1)*hard[q]*worn[q];if(c1<cost[q]-1e-4){cost[q]=c1;from[q]=k;up(q,c1+hyp(I-ex,J-ey)*.5)}}}
+    const l=[];for(let k=e;k>=0;k=from[k])l.push([X0+k%nx*G0,Y0+(k/nx|0)*G0]);l.reverse();l[0]=a;l[l.length-1]=b;return l};
+  const soft1=l=>{for(let k=0;k<4;k++)l=l.map((p,i)=>i&&i<l.length-1?[(l[i-1][0]+2*p[0]+l[i+1][0])/4,(l[i-1][1]+2*p[1]+l[i+1][1])/4]:p);return l};
   /* main streets carry each district outward; the rest are footpaths */
-  const MAIN=['0,1','0,2','1,3','2,5','2,4','4,8','3,6','5,9','6,10','8,11','9,12','10,13','12,14'],roads=[],seen=new Set;
-  const road=(a,b,main,i)=>{const dx=b.x-a.x,dy=b.y-a.y,l=hyp(dx,dy)||1,bow=(r()-.5)*Math.min(26,l*.3),mx=(a.x+b.x)/2-dy/l*bow,my=(a.y+b.y)/2+dx/l*bow,p=[];for(let k=0;k<=12;k++){const u=k/12,v=1-u;p.push([v*v*a.x+2*v*u*mx+u*u*b.x,v*v*(a.y+5)+2*v*u*(my+5)+u*u*(b.y+5)])}roads.push({a:a.id,b:b.id,main,i,p})};
-  BRANCH.forEach((b,i)=>{const id=b.n.map(q=>q[0]);road({id:'',x:0,y:0},NODE[id[0]],2,i);id.forEach((q,k)=>{for(const t of NODE[q].to){const j=id.indexOf(t),w=[q,t].sort().join();if(j<0||seen.has(w))continue;seen.add(w);road(NODE[q],NODE[t],MAIN.includes([Math.min(k,j),Math.max(k,j)].join())?1:0,i)}});
-    const k='k'+i;for(const t of NODE[k].to)road(NODE[k],NODE[t],1,NODE[t].b)});
+  const MAIN=['0,1','0,2','1,3','2,5','2,4','4,8','3,6','5,9','6,10','8,11','9,12','10,13','12,14'],roads=[],seen=new Set,want=[];
+  BRANCH.forEach((b,i)=>{const id=b.n.map(q=>q[0]);want.push([twin,NODE[id[0]],2,i]);id.forEach((q,k)=>{for(const t of NODE[q].to){const j=id.indexOf(t),w=[q,t].sort().join();if(j<0||seen.has(w))continue;seen.add(w);want.push([NODE[q],NODE[t],MAIN.includes([Math.min(k,j),Math.max(k,j)].join())?1:0,i])}});
+    const k='k'+i;for(const t of NODE[k].to)want.push([NODE[k],NODE[t],1,NODE[t].b])});
+  for(const[a,b,main,i]of want.sort((p,q)=>q[2]-p[2])){const l=way(a.door,b.door);for(const[x,y]of l)worn[cell(x,y)]=.55;roads.push({a:a.id,b:b.id,main,i,p:resample(soft1(l),STEPS+1).slice(0,STEPS+1)})}
   /* room for decorations: beside the streets, clear of plots and of each other */
   const near=(x,y,d)=>roads.some(q=>q.p.some(([a,b])=>hyp(a-x,b-y)<d)),decor=[];
-  for(let k=0;k<3000&&decor.length<150;k++){const q=roads[r()*roads.length|0],t=2+(r()*9|0),[x0,y0]=q.p[t],[x1,y1]=q.p[t-1],l=hyp(x0-x1,y0-y1)||1,s=(r()<.5?-1:1)*(12+r()*7),x=x0-(y0-y1)/l*s,y=y0+(x0-x1)/l*s*.9;
-    if(all.some(n=>hyp(n.x-x,(n.y-y)*1.150)<(n.tier===4?36:27))||near(x,y,10)||decor.some(d=>hyp(d.x-x,d.y-y)<17))continue;decor.push({x,y,i:q.i,a:q.a,b:q.b,k:r()*4|0,d:hyp(x,y)})}
+  for(let k=0;k<4000&&decor.length<150;k++){const q=roads[r()*roads.length|0],t=3+(r()*(STEPS-5)|0),[x0,y0]=q.p[t],[x1,y1]=q.p[t-1],l=hyp(x0-x1,y0-y1)||1,s=(r()<.5?-1:1)*(12+r()*7),x=x0-(y0-y1)/l*s,y=y0+(x0-x1)/l*s*.9;
+    if(hyp(x,y*1.500)<56||plots.some(n=>hyp(n.x-x,(n.y-y)*1.250)<PLOT[n.tier]+7)||near(x,y,10)||decor.some(d=>hyp(d.x-x,d.y-y)<17))continue;decor.push({x,y,i:q.i,a:q.a,b:q.b,k:r()*4|0,d:hyp(x,y)})}
   for(let i=0;i<6;i++)decor.filter(d=>d.i===i).sort((a,b)=>a.d-b.d).forEach((d,k)=>{d.need=2+k*1.700;d.k=k%4});
   /* woods and fields all around */
-  const woods=[],fields=[];for(let k=0;k<2600&&woods.length<150;k++){const a=r()*TAU,d=70+Math.sqrt(r())*520,x=Math.cos(a)*d,y=Math.sin(a)*d*.88;if(all.some(n=>hyp(n.x-x,n.y-y)<36)||near(x,y,13)||decor.some(q=>hyp(q.x-x,q.y-y)<15))continue;woods.push([x,y,7+r()*9])}
-  for(let k=0;k<400&&fields.length<9;k++){const a=r()*TAU,d=400+r()*130,x=Math.cos(a)*d,y=Math.sin(a)*d*.88;if(all.some(n=>hyp(n.x-x,n.y-y)<74)||fields.some(f=>hyp(f[0]-x,f[1]-y)<110))continue;fields.push([x,y,34+r()*22,26+r()*14])}
+  const woods=[],fields=[];for(let k=0;k<2600&&woods.length<170;k++){const a=r()*TAU,d=70+Math.sqrt(r())*580,x=Math.cos(a)*d,y=Math.sin(a)*d*.88;if(plots.some(n=>hyp(n.x-x,n.y-y)<36)||near(x,y,13)||decor.some(q=>hyp(q.x-x,q.y-y)<15))continue;woods.push([x,y,7+r()*9])}
+  for(let k=0;k<400&&fields.length<9;k++){const a=r()*TAU,d=440+r()*140,x=Math.cos(a)*d,y=Math.sin(a)*d*.88;if(plots.some(n=>hyp(n.x-x,n.y-y)<74)||fields.some(f=>hyp(f[0]-x,f[1]-y)<110))continue;fields.push([x,y,34+r()*22,26+r()*14])}
   return{roads,decor,woods:woods.sort((a,b)=>a[1]-b[1]),fields};
 })();
+const roadOf=(a,b)=>TOWN.roads.find(r=>r.a===a&&r.b===b||r.a===b&&r.b===a);
 
-/* The wall takes in the square, every finished building, and the streets that lead to them. Everything else stays outside,
-   and the wall keeps a step away from open plots so it never hides one.
-   It is the edge of a soft field around those places, so it bends the way an old wall does */
+/* The wall takes in the square, everything that has been built, and the streets between. Open plots stay outside,
+   unless the streets already run around one, and then it waits inside as an empty lot.
+   The wall is the edge of a soft field around those places, so it bends the way an old wall does */
 function wallLine(m,tall=14){
-  const done=idsOf(m).filter(id=>NODE[id]&&id!=='twin'&&m[id]>=NODE[id].max),src=[[0,2,58]],keep=new Set(['']);
-  /* the way home from each finished building, along built streets */
-  const from={},q=[];for(const id of idsOf(m))if(NODE[id]&&root(id)){from[id]='';q.push(id)}
+  const src=[[0,2,66]],keep=new Set(['']),built=idsOf(m).filter(id=>NODE[id]&&id!=='twin'),from={},q=[],legs=[];
+  for(const id of built)if(root(id)){from[id]='';q.push(id)}
   while(q.length){const id=q.shift();for(const t of NODE[id].to)if(m[t]&&from[t]===undefined){from[t]=id;q.push(t)}}
-  const legs=[];for(const id of done){const n=NODE[id];src.push([n.x,n.y-4,n.tier===4?56:44]);keep.add(id);let a=id;while(a&&from[a]!==undefined){const b=from[a],k=TOWN.roads.find(r=>r.a===a&&r.b===b||r.a===b&&r.b===a);if(k&&!legs.includes(k))legs.push(k);keep.add(b);a=b}}
-  for(const k of legs)for(let i=0;i<k.p.length;i+=2)src.push([k.p[i][0],k.p[i][1],31]);
-  const out=Object.values(NODE).filter(n=>!keep.has(n.id)&&n.id!=='twin');
-  const S0=13,X0=-520,Y0=-460,nx=81,ny=72,F=new Float32Array(nx*ny).fill(-1);
+  for(const id of built){const n=NODE[id];src.push([n.x,n.y-4,PLOT[n.tier]+27]);keep.add(id);const k=from[id]===undefined?null:roadOf(id,from[id]);if(k)legs.push(k)}
+  for(const k of legs)for(let i=0;i<k.p.length;i+=2)src.push([k.p[i][0],k.p[i][1],34]);
+  const out=[];for(const n of Object.values(NODE)){if(keep.has(n.id)||n.id==='twin')continue;
+    /* how much of the ring around this plot is taken already */
+    let hit=0;for(let k=0;k<12;k++){const x=n.x+Math.cos(k*TAU/12)*(PLOT[n.tier]+12),y=n.y+Math.sin(k*TAU/12)*(PLOT[n.tier]*.6+12);if(src.some(([a,b,r])=>hyp(a-x,b-y)<r*.8))hit++}
+    if(hit>5){src.push([n.x,n.y-2,PLOT[n.tier]+22]);keep.add(n.id)}else out.push(n)}
+  const S0=13,X0=-598,Y0=-520,nx=94,ny=84,F=new Float32Array(nx*ny).fill(-1);
   /* visit only the cells a place can reach */
   const near=(a,b,r,f)=>{const i0=Math.max(0,Math.floor((a-r-X0)/S0)),i1=Math.min(nx-1,Math.ceil((a+r-X0)/S0)),j0=Math.max(0,Math.floor((b-r-Y0)/S0)),j1=Math.min(ny-1,Math.ceil((b+r-Y0)/S0));for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)F[j*nx+i]=f(F[j*nx+i],hyp(X0+i*S0-a,(Y0+j*S0-b)*1.12))};
-  for(const[a,b,r]of src)near(a,b,r*1.4,(v,d)=>Math.max(v,1-d/r));
-  for(const n of out)near(n.x,n.y+tall*.45,60+tall*.4,(v,d)=>Math.min(v,(d-30-tall*.4)/30));
-  /* whatever the plots around them do, the square, the finished buildings and the way between them stay in */
-  for(const[a,b,r]of src){const q=r>50&&!a?44:r>31?27:18;near(a,b,q*1.4,(v,d)=>Math.max(v,1-d/q))}
+  for(const[a,b,r]of src)near(a,b,r*1.5,(v,d)=>Math.max(v,1-d/r));
+  for(const n of out)near(n.x,n.y+tall*.5,66+tall*.4,(v,d)=>Math.min(v,(d-PLOT[n.tier]*.86-4-tall*.45)/26));
+  /* whatever the plots around them do, what is built and the way between stay in */
+  for(const[a,b,r]of src){const q=r===34?16:r===66?50:r-19;near(a,b,q*1.4,(v,d)=>Math.max(v,1-d/q))}
   /* walk the edge of the field: each cell gives one or two short pieces, joined end to end */
   const next=new Map,cut=(a,b)=>clamp(a/(a-b||1),.02,.98);for(let i=0;i<nx;i++)F[i]=F[(ny-1)*nx+i]=-1;for(let j=0;j<ny;j++)F[j*nx]=F[j*nx+nx-1]=-1;
   for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const a=F[j*nx+i],b=F[j*nx+i+1],d=F[(j+1)*nx+i],c1=F[(j+1)*nx+i+1],k=(a>0)|(b>0)<<1|(c1>0)<<2|(d>0)<<3;if(!k||k===15)continue;/* each crossing is named by the grid edge it sits on */const x=X0+i*S0,y=Y0+j*S0,T1=[x+S0*cut(a,b),y,'h'+i+','+j],R1=[x+S0,y+S0*cut(b,c1),'v'+(i+1)+','+j],B1=[x+S0*cut(d,c1),y+S0,'h'+i+','+(j+1)],L1=[x,y+S0*cut(a,d),'v'+i+','+j];
     const put=(p,q1)=>next.set(p[2],[p,q1]);({1:[[L1,T1]],2:[[T1,R1]],3:[[L1,R1]],4:[[R1,B1]],5:[[L1,T1],[R1,B1]],6:[[T1,B1]],7:[[L1,B1]],8:[[B1,L1]],9:[[B1,T1]],10:[[T1,R1],[B1,L1]],11:[[B1,R1]],12:[[R1,L1]],13:[[R1,T1]],14:[[T1,L1]]})[k].forEach(q1=>put(...q1))}
   let best=[],area=0;while(next.size){const[k0,[p0]]=next.entries().next().value,l=[];let k=k0;while(next.has(k)){const[p,q1]=next.get(k);next.delete(k);l.push([p[0],p[1]]);k=q1[2]}let A=0;l.forEach((p,i)=>{const q1=l[(i+1)%l.length];A+=p[0]*q1[1]-q1[0]*p[1]});if(Math.abs(A)>area){area=Math.abs(A);best=l}}
-  if(best.length<6)return{pts:[],keep,done};
+  if(best.length<6)return{pts:[],keep,built};
   for(let k=0;k<3;k++)best=best.map((p,i)=>{const a=best[(i+best.length-1)%best.length],b=best[(i+1)%best.length];return[(a[0]+2*p[0]+b[0])/4,(a[1]+2*p[1]+b[1])/4]});
   /* even stretches of wall, a tower at every third corner */
   let len=0;for(let i=0;i<best.length;i++){const b=best[(i+1)%best.length];len+=hyp(best[i][0]-b[0],best[i][1]-b[1])}
   const n=Math.max(9,Math.round(len/21/3)*3),pts=resample([...best,best[0]],n+1).slice(0,n);
-  return{pts,keep,done};
+  return{pts,keep,built};
 }

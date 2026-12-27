@@ -1,10 +1,17 @@
 /* ---------- small helpers ---------- */
-const $=s=>document.querySelector(s), TAU=Math.PI*2, R=Math.random;
+const $=s=>document.querySelector(s), TAU=Math.PI*2;
+let R=Math.random; /* swapped for a seeded source while a night is laid out, so it can be foretold and shared */
+const withSeed=(s,fn)=>{const was=R;R=seedR(s);try{return fn()}finally{R=was}};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, hyp=Math.hypot, pick=a=>a[R()*a.length|0];
 const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=R()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const fmt=n=>Math.floor(n).toLocaleString('en-US'), mmss=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
 const seedR=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+const hashOf=s=>{let h=2166136261;for(const q of String(s))h=Math.imul(h^q.charCodeAt(0),16777619);return h|0};
+const esc=t=>String(t).replace(/[&<>"']/g,m=>`&#${m.charCodeAt(0)};`);
+const today=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const dayName=d=>{const[y,m,n]=d.split('-').map(Number);return new Date(y,m-1,n).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})};
 
 /* one palette a night, from first dusk on. Foes are always the pale opposite of the ground */
 const PAL=[
