@@ -5,9 +5,9 @@ const hush=()=>{$('#say').classList.remove('on');sayT=0};
 const seen={};const put=(id,v)=>{if(seen[id]!==v){seen[id]=v;$(id).textContent=v}};
 let harWas=1;
 function hud(){
-  put('#lightN',fmt(G.light));put('#sub',G.lesson?'First night':`Night ${G.night}`+(G.winter>1?`, winter ${G.winter}`:''));put('#harN','×'+G.harmony.toFixed(1));
+  put('#lightN',fmt(G.light));put('#sub',G.lesson?'First night':`Night ${G.night}`+(G.winter>1?`, winter ${G.winter}`:'')+`, wall ${Math.max(0,Math.ceil(G.flame))}`);put('#harN','×'+G.harmony.toFixed(1));
   if(G.harmony>harWas+.09){const h=$('#har');h.classList.remove('up');void h.offsetWidth;h.classList.add('up');harWas=G.harmony}if(G.harmony<harWas)harWas=G.harmony;
-  const u=G.flame/G.max,b=$('#flame i');b.style.transform=`scaleX(${u})`;b.style.background=u<.3?'#ff8a62':'#ffc98a';$('#flame').setAttribute('aria-label',`Flame ${Math.ceil(G.flame)} of ${G.max}`);
+  const u=G.flame/G.max,b=$('#flame i');b.style.transform=`scaleX(${u})`;b.style.background=u<.3?'#ff8a62':'#f0dcc0';$('#flame').setAttribute('aria-label',`Town wall ${Math.ceil(G.flame)} of ${G.max}`);
 }
 
 /* ---------- small pictures for the sheets, drawn by the same code as the game ---------- */
@@ -29,7 +29,7 @@ const open=()=>SHEETS.find(s=>!$('#'+s).hidden)||null;
 function shut(){const b=stackS.pop();for(const s of SHEETS)$('#'+s).hidden=s!==b;if(!b&&phase==='title')showTitle()}
 function showTitle(){
   const k=KEEPERS[save.keeper],b=save.runs[0];$('#bKeep').innerHTML=`<img src="${keeperPic(save.keeper)}" alt=""><b style="font:600 23px/1 var(--head)">${k.name}</b><span>Winter ${save.winter}</span>`;
-  $('#best').textContent=b?`Best ${fmt(b.d)} light, ${b.n} ${b.n===1?'night':'nights'}`:'Draw runes. Keep the flame.';$('#bResume').hidden=!save.cp;$('#bPlay').textContent=save.cp?'Begin anew':'Begin the vigil';
+  $('#best').textContent=b?`Best ${fmt(b.d)} light, ${b.n} ${b.n===1?'night':'nights'}`:'Draw runes. Hold the wall.';$('#bResume').hidden=!save.cp;$('#bPlay').textContent=save.cp?'Begin anew':'Begin the vigil';
   const n=purse();$('#bTree').textContent=n>0?`Town (${n})`:'Town';if(phase==='title'){land.now=null;land.was=null}$('#bTree').classList.toggle('due',n>0);
 }
 function home(){phase='title';show(null);hush();$('#title').hidden=false;$('#hud').hidden=true;land.now=null;setLand(true);land.f=1;showTitle()}
@@ -95,10 +95,10 @@ function finish(){
   /* a short private note on each vigil, for tuning from real play */
   if(G.casts>3)save.log=lastRuns([...(save.log||[]),{...run,s:G.casts,hurt:Object.fromEntries(Object.entries(G.hurt).map(([k,v])=>[k,Math.round(v)])),top:Object.entries(G.used).sort((a,b)=>b[1]-a[1]).slice(0,8),rim:rimsOf(G.nodes),pts:priceOf(G.nodes),trace:G.trace.slice(-24)}]);
   push();
-  $('#oH').textContent=best&&kept?'Your longest vigil':'The flame is out';$('#oD').innerHTML=`${fmt(run.d)}<small>light</small>`;
+  $('#oH').textContent=best&&kept?'Your longest vigil':'The wall has fallen';$('#oD').innerHTML=`${fmt(run.d)}<small>light</small>`;
   $('#oS').innerHTML=[[kept,kept===1?'night kept':'nights kept'],[G.casts,'spells cast'],[G.seals,'seals broken'],[G.drawn?Math.round(G.clean/G.drawn*100)+'%':'0%','clean runes']].map(([n,t])=>`<div><b class="num">${n}</b>${t}</div>`).join('');
   const nw=G.found.filter(k=>k.length>1),by=Object.entries(G.hurt).sort((a,b)=>b[1]-a[1])[0];
-  $('#oN').innerHTML=(G.opened?`<div class="note"><b>Winter ${Math.min(10,save.beat+1)} is open</b>${WINTERS[Math.min(9,save.beat)][1]}</div>`:'')+(nw.length?`<h3>${nw.length} new in your grimoire</h3><div class="chips">${nw.map(k=>`<span>${[...k].map(x=>glyphSvg(x)).join('')}${SPELLS[k][0]}</span>`).join('')}</div>`:'')+(by?`<p style="padding:10px 4px 0;color:var(--dim)">${FOES[by[0]].name}s cost you the most flame.</p>`.replace('Facess','Faces').replace('witchs','witches'):'');
+  $('#oN').innerHTML=(G.opened?`<div class="note"><b>Winter ${Math.min(10,save.beat+1)} is open</b>${WINTERS[Math.min(9,save.beat)][1]}</div>`:'')+(nw.length?`<h3>${nw.length} new in your grimoire</h3><div class="chips">${nw.map(k=>`<span>${[...k].map(x=>glyphSvg(x)).join('')}${SPELLS[k][0]}</span>`).join('')}</div>`:'')+(by?`<p style="padding:10px 4px 0;color:var(--dim)">${FOES[by[0]].name}s did the most harm to the wall.</p>`.replace('Facess','Faces').replace('witchs','witches'):'');
   const n=points(save.total),a=pointAt(n),b=pointAt(n+1);$('#oT').innerHTML=`<div class="bar"><i style="width:${((save.total-a)/(b-a)*100).toFixed(1)}%"></i></div><p>${fmt(b-save.total)} light until the next settler comes to town</p><button class="pill tonal" data-tree>${townCall()}</button>`;
   $('#oR').innerHTML=save.runs.slice(0,5).map(r=>runRow(r,r.id===run.id)).join('');show('over');
 }
@@ -117,7 +117,7 @@ function openHow(){
   const s=(p,w)=>`<svg viewBox="0 0 48 48" fill="none" stroke="#fbf1de" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const rows=[[s('<path d="M8 36 24 10l16 26"/><circle cx="40" cy="36" r="4" fill="#ffe08a" stroke="none"/>'),'Draw a rune','One stroke, any size, anywhere. Time slows while you draw. It joins the chain above your keeper.'],[s('<circle cx="24" cy="24" r="5" fill="#ffe08a" stroke="none"/><circle cx="24" cy="24" r="16"/>'),'Tap to cast','The whole chain goes at once, where you tap. Order never matters. More runes make much bigger spells. Any mix works, and many mixes have a spell of their own.'],
     [s('<circle cx="24" cy="24" r="17"/><path d="M16 31l8-14 8 14" stroke="#ff9670"/>'),'Match the mark','The rune on a foe is what hurts it: twice as much. It lights up when your chain holds it.'],[s('<rect x="5" y="14" width="38" height="20" rx="10"/><path d="M12 27l4-7 4 7" stroke="#ff9670"/><path d="M28 20l4 7 4-7" stroke="#8fd8f7"/>'),'Break the seal','A row of runes is a seal. Only one spell that holds all of them opens it.'],
-    [s('<path d="M14 14l20 20M34 14 14 34"/>'),'Take one back','Tap a rune in the chain, or your keeper, to let it go. Tap one in the bottom row to see how it is drawn.'],[s('<path d="M18 34V12l18-4v22"/><circle cx="13" cy="34" r="5"/><circle cx="31" cy="30" r="5"/>'),'Build harmony','Change spells and harmony climbs. It multiplies your light. Losing flame breaks it.'],[s('<path d="M8 38V24l10-9 10 9v14zM28 38V28l7-6 7 6v10zM16 38v-7h4v7"/>'),'Build the town','The light you keep draws settlers. They build, and every building helps each vigil after. It is there behind you: its windows go dark as your flame falls.'],[s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),'Mix your runes','Every different rune in a spell makes it stronger. The same spell again and again wears out, down to 40%, and comes back as you cast others.']];
+    [s('<path d="M14 14l20 20M34 14 14 34"/>'),'Take one back','Tap a rune in the chain, or your keeper, to let it go. Tap one in the bottom row to see how it is drawn.'],[s('<path d="M18 34V12l18-4v22"/><circle cx="13" cy="34" r="5"/><circle cx="31" cy="30" r="5"/>'),'Build harmony','Change spells and harmony climbs. It multiplies your light. Damage to the wall breaks it.'],[s('<path d="M8 38V24l10-9 10 9v14zM28 38V28l7-6 7 6v10zM16 38v-7h4v7"/>'),'Build the town','The light you keep draws settlers. They build, and every building helps each vigil after. Finish a building and the town wall grows to take it in. In a vigil that wall is what you hold: it crumbles as foes reach it, and stands taller as you strengthen it.'],[s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),'Mix your runes','Every different rune in a spell makes it stronger. The same spell again and again wears out, down to 40%, and comes back as you cast others.']];
   $('#hL').innerHTML=rows.map(([i,b,t])=>`<div class="g">${i}<div><b>${b}</b><span>${t}</span></div></div>`).join('')+'<h3>Runes</h3>'+ORDER.split('').map(k=>`<div class="g">${glyphSvg(k)}<div><b>${RUNES[k].name}</b><span>${RUNES[k].how[0].toUpperCase()+RUNES[k].how.slice(1)}. ${RUNES[k].text}</span></div></div>`).join('')+`<h3>Foes that fly</h3><p class="tiny">They pass over walls, pools and quakes. Only a wall of light stops them. ${bites('GZ','S')}</p>`+FOE_LIST.filter(k=>FOES[k].air).map(foeRow).join('')+'<h3>Foes that walk</h3><p class="tiny">Walls hold them, and pools and quakes hurt them.</p>'+FOE_LIST.filter(k=>!FOES[k].air).map(foeRow).join('')+'<h3>Bosses, every fourth night</h3>'+['stag','bell','wyrm','mask'].map(k=>foeRow(k)).join('');
 }
 function openKeepers(){
@@ -140,10 +140,10 @@ const KIND=['Hall','House','Shop','Workshop','Landmark','Square','Tower'], folk=
 const tell=(n,k,next)=>{let i=0;return n.text.replace(/\{[^}]+\}/g,()=>{const v=n.vals[i++],a=v[Math.max(0,k-1)],b=v[k];return next&&k>0&&k<n.max&&a!==b?`<b>${a}</b><i>\u2192${b}</i>`:`<b>${a}</b>`})};
 const buildRow=()=>save.builds.map((b,i)=>`<button data-b="${i}" class="${i===save.build?'sel':''}" aria-pressed="${i===save.build}">${buildName(b)}<span>${folk(priceOf(b.r))}</span></button>`).join('');
 /* the view: near by default, about a thumb's width for each node. far shows the whole tree without icons; closer still adds names */
-const TV={R:440,near:1.320,max:2.300};
-const viewZ=()=>{const e=$('#tS');return Math.min(e.clientWidth||390,e.clientHeight||400)/(2*TV.R)}, isFar=()=>viewZ()*eyeT.k<.8;
+const TV={R:455,Ry:392,near:1.320,max:2.600};
+const viewZ=()=>{const e=$('#tS');return Math.min((e.clientWidth||390)/(2*TV.R),(e.clientHeight||400)/(2*TV.Ry+30))}, isFar=()=>viewZ()*eyeT.k<.8;
 function lookT(){const e=$('#tS'),w=e.clientWidth||390,h=e.clientHeight||400,z=viewZ()*eyeT.k;eyeT.w=w/z;eyeT.h=h/z;
-  const mx=Math.max(0,TV.R+36-eyeT.w/2),my=Math.max(0,TV.R+36-eyeT.h/2);eyeT.x=clamp(eyeT.x,-mx,mx);eyeT.y=clamp(eyeT.y,-my,my);
+  const mx=Math.max(0,TV.R+36-eyeT.w/2),my=Math.max(0,TV.Ry+36-eyeT.h/2);eyeT.x=clamp(eyeT.x,-mx,mx);eyeT.y=clamp(eyeT.y,-my,my);
   e.setAttribute('viewBox',`${(eyeT.x-eyeT.w/2).toFixed(2)} ${(eyeT.y-eyeT.h/2).toFixed(2)} ${eyeT.w.toFixed(2)} ${eyeT.h.toFixed(2)}`);
   const far=z<.8;e.classList.toggle('far',far);e.classList.toggle('named',z>1.850);e.style.setProperty('--lf',(14/z).toFixed(2)+'px');
   const f=$('#tF');if(f){f.setAttribute('x',eyeT.x-eyeT.w/2);f.setAttribute('y',eyeT.y-eyeT.h/2);f.setAttribute('width',eyeT.w);f.setAttribute('height',eyeT.h);f.style.display=far?'none':''}
@@ -161,35 +161,20 @@ function deal2(id){
   if(rim(id)){const r0=rimsOf(b.r),n=b.r.twin?2:1,same=r0.find(q=>NODE[q].b===NODE[id].b);if(same)drop=[same];else if(r0.length>=n)drop=[r0[r0.length-1]]}
   return{way,drop,cost:way.reduce((n,q)=>n+rankCost(q,1),0)-drop.reduce((n,q)=>n+costAt(q,b.r[q]),0)};
 }
-let popped='';const FOUNTAIN='<g pointer-events="none"><ellipse cx="0" cy="24" rx="17" ry="6" fill="#8fd8f7"/><ellipse cx="0" cy="23" rx="12" ry="3.6" fill="#d6f2ff"/></g>';
+let popped='';
 const less=(m,id)=>{const c={...m};c[id]>1?c[id]--:delete c[id];return rooted(c)};
 function tree(){
   const b=build(),p=purse(),n=NODE[star],k=b.r[star]||0,d=k?null:deal2(star),way=new Set(d?d.way:[]);
   $('#tP').innerHTML=`<b class="num">${p?folk(p)+' free':'All settled'}</b><span>next in ${fmt(pointAt(points(save.total)+1)-Math.floor(save.total))} light</span><button class="text" data-act="wipe" ${idsOf(b.r).length?'':'disabled'}>${wipe?'Clear all?':'Clear'}</button>`;
   $('#tB').innerHTML=buildRow();
-  const seen=new Set,lines=[],ico=(q,z)=>`<path class="ic" d="${q.d}" fill-rule="evenodd" transform="translate(${(q.x-12*z).toFixed(1)} ${(q.y-12*z).toFixed(1)}) scale(${z})"/>`;
-  for(const q of Object.values(NODE)){if(q.tier===0)lines.push([{id:'',x:0,y:0},q]);for(const t of q.to){const w=[q.id,t].sort().join();if(!seen.has(w)){seen.add(w);lines.push([q,NODE[t]])}}}
-  const on=q=>!q.id||b.r[q.id],pl=q=>on(q)||way.has(q.id);
-  const sides=q=>q.tier===4?[4,6]:q.kit!==undefined?[0,0]:q.tier===3?[6,1]:q.tier===6?[8,1]:[0,0];
-  const shape=(q,z,a)=>{const[k,m]=sides(q);if(k)return`<polygon points="${Array.from({length:k},(_,i)=>{const t=i*TAU/k-Math.PI/2;return`${(q.x+Math.cos(t)*(z+m)).toFixed(1)},${(q.y+Math.sin(t)*(z+m)).toFixed(1)}`}).join(' ')}" ${a}/>`;
-    return q.kit!==undefined?`<rect x="${(q.x-z).toFixed(1)}" y="${(q.y-z).toFixed(1)}" width="${2*z}" height="${2*z}" rx="6" ${a}/>`:`<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${z}" transform="rotate(-90 ${q.x.toFixed(1)} ${q.y.toFixed(1)})" ${a}/>`};
-  /* the outline is cut into one piece for each rank; learned pieces are lit, and a full node closes and fills */
-  const rim0=(q,z,h)=>{const[k,m]=sides(q),per=k?k*2*(z+m)*Math.sin(Math.PI/k):TAU*z,one=per/q.max,gap=q.max>1?Math.min(7,one*.3):0,a=(one-gap).toFixed(2),g=gap.toFixed(2),off=`stroke-dashoffset="${(-gap/2).toFixed(2)}"`;
-    if(q.max<2)return shape(q,z,`class="${h?'sg':'sg0'}" stroke-linejoin="round"`);
-    if(h>=q.max)return shape(q,z,'class="sg" stroke-linejoin="round"');
-    return shape(q,z,`class="sg0" stroke-dasharray="${a} ${g}" ${off}`)+(h?shape(q,z,`class="sg" stroke-dasharray="${Array.from({length:h},(_,i)=>`${a} ${i===h-1?per.toFixed(2):g}`).join(' ')}" ${off}`):'')};
-  const next1=q=>!b.r[q.id]&&(root(q.id)||q.to.some(t=>b.r[t]&&!rim(t)));
-  const node=q=>{const h=b.r[q.id]||0,z=[19,18,18,19,23,22,18][q.tier]-(q.kit!==undefined?1:0),sel=q.id===star,full=h>=q.max;
-    return`<g class="nd ${h?'got':way.has(q.id)?'way':next1(q)?'nx':''} ${full?'full':''} ${popped===q.id?'pop':''}" data-n="${q.id}" tabindex="0" role="button" aria-label="${q.name}, level ${h} of ${q.max}" style="--c:${q.c}">${sel?shape(q,z+8,'fill="none" stroke="var(--ink)" stroke-width="2.500" stroke-linejoin="round"'):''}${shape(q,z,'class="hit"')}${h?shape(q,z,`class="in ${full?'full':''}"`):''}${rim0(q,z,h)}${q.id==='twin'?`${h?FOUNTAIN:''}<image href="${keeperPic(save.keeper)}" x="-16" y="-24" width="34" height="40" pointer-events="none"/>`:h?bld(q,z,h):ico(q,q.tier===4?.95:.8)}<text class="nm" x="${q.x.toFixed(1)}" y="${(q.y+z+(q.tier===4?17:13)).toFixed(1)}">${q.name}</text></g>`};
-  /* a finished plot carries its building, with the skill's sign beside the door */
-  const bld=(q,z,h)=>{const k=[1.15,1.05,1.05,1.02,1.18,1,1.05][q.tier]*(q.kit!==undefined?.95:1),x=q.x+z*.84,y=q.y+z*.7;return`<g transform="translate(${q.x.toFixed(1)} ${(q.y+z*.42).toFixed(1)}) scale(${k})">${artSvg(q.id,h)}</g><g class="sign"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8"/><path d="${q.d}" fill-rule="evenodd" transform="translate(${(x-5.4).toFixed(1)} ${(y-5.4).toFixed(1)}) scale(.45)"/></g>`};
-  /* each district's ground warms as it fills */
-  const full=i=>{const l=Object.values(NODE).filter(t=>t.b===i&&t.kit===undefined);return l.reduce((m,t)=>m+(b.r[t.id]||0),0)/l.reduce((m,t)=>m+t.max,0)};
-  const ground=BRANCH.map((q,i)=>{const a=(-120+i*60)*Math.PI/180,e=a+Math.PI/3,r=452;return`<path d="M0 0L${(Math.cos(a)*r).toFixed(0)} ${(Math.sin(a)*r).toFixed(0)}A${r} ${r} 0 0 1 ${(Math.cos(e)*r).toFixed(0)} ${(Math.sin(e)*r).toFixed(0)}z" fill="${q.c}" opacity="${(.05+.3*Math.min(.6,full(i))).toFixed(3)}"/>`}).join('')+GROVE+'<circle class="plaza" r="38"/><circle class="plaza2" r="30"/>';
-  const lab=BRANCH.map((q,i)=>{const a=(-90+i*60)*Math.PI/180;return`<text x="${(Math.cos(a)*468).toFixed(0)}" y="${(Math.sin(a)*(i%3?424:443)+5).toFixed(0)}" style="fill:${q.c};text-anchor:${i%3?i<3?'end':'start':'middle'}">${q.name}</text>`}).join('');
-  const road=([a,q])=>{const at=`x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${q.x.toFixed(1)}" y2="${q.y.toFixed(1)}"`,k=on(a)&&on(q);return`<line ${at} class="edge ${k?'on':pl(a)&&pl(q)?'way':''}"/>`+(k?`<line ${at} class="cob"/>`:'')};
-  $('#tS').innerHTML=ground+lines.sort((a,b)=>(on(a[0])&&on(a[1]))-(on(b[0])&&on(b[1]))).map(road).join('')+lab+Object.values(NODE).sort((a,b)=>a.y-b.y).map(node).join('');
-  $('#tZ').innerHTML=`<svg viewBox="-480 -480 960 960" aria-hidden="true">${BRANCH.map((q,i)=>{const a=(-90+i*60)*Math.PI/180,n=Object.values(NODE).filter(t=>t.b===i&&t.kit===undefined),k=n.reduce((m,t)=>m+(b.r[t.id]||0),0)/n.reduce((m,t)=>m+t.max,0);return`<circle cx="${(Math.cos(a)*245).toFixed(0)}" cy="${(Math.sin(a)*245).toFixed(0)}" r="112" fill="${q.c}" opacity="${(.3+.7*Math.min(1,k*1.800)).toFixed(2)}"/>`}).join('')}<circle r="60" fill="var(--ink)"/><rect id="tF" fill="none" stroke="var(--ink)" stroke-width="34" rx="40"/></svg>`;popped='';
+  MAP.way=way;MAP.wayP=null;if(way.size){const on=q=>q===''||b.r[q]||way.has(q),l=TOWN.roads.filter(r=>(way.has(r.a)||way.has(r.b))&&on(r.a)&&on(r.b)&&(d.way.length<2||[...d.way,''].includes(r.a)||b.r[r.a])),chain=[];
+    /* only the streets the settlers would lay, in order */
+    d.way.forEach((id,i)=>{const from=i?[d.way[i-1]]:root(id)?['']:NODE[id].to.filter(t=>b.r[t]);const r=l.find(r=>r.a===id&&from.includes(r.b)||r.b===id&&from.includes(r.a));if(r)chain.push(r)});MAP.wayP=roadPath(chain)}
+  if(popped&&!calm)MAP.pop={id:popped,t:performance.now()/1000};popped='';mapPlan();
+  const node=q=>`<g class="nd ${b.r[q.id]?'got':''}" data-n="${q.id}" tabindex="0" role="button" aria-label="${q.name}, level ${b.r[q.id]||0} of ${q.max}"><ellipse class="hit" cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" rx="26" ry="20"/>${q.id==='twin'?'':`<text class="nm" x="${q.x.toFixed(1)}" y="${(q.y+(q.tier===4?36:30)).toFixed(1)}">${q.name}</text>`}</g>`;
+  const lab=BRANCH.map((q,i)=>{const l=q.n.map(t=>NODE[t[0]]),x=l.reduce((n,t)=>n+t.x,0)/15,y=l.reduce((n,t)=>n+t.y,0)/15,k=hyp(x,y/.86)||1,X=clamp(x/k*468,-444,444),side=Math.abs(X)>300;return`<text class="lb" x="${X.toFixed(0)}" y="${clamp(y/k*448+5,-386,392).toFixed(0)}" style="fill:${q.c};text-anchor:${side?X>0?'end':'start':'middle'}">${q.name}</text>`}).join('');
+  $('#tS').innerHTML=lab+Object.values(NODE).map(node).join('');
+  $('#tZ').innerHTML=`<svg viewBox="-480 -480 960 960" aria-hidden="true">${BRANCH.map((q,i)=>{const a=(-90+i*60)*Math.PI/180,n=Object.values(NODE).filter(t=>t.b===i&&t.kit===undefined),k=n.reduce((m,t)=>m+(b.r[t.id]||0),0)/n.reduce((m,t)=>m+t.max,0);return`<circle cx="${(Math.cos(a)*245).toFixed(0)}" cy="${(Math.sin(a)*245).toFixed(0)}" r="112" fill="${q.c}" opacity="${(.3+.7*Math.min(1,k*1.800)).toFixed(2)}"/>`}).join('')}<circle r="60" fill="var(--ink)"/><rect id="tF" fill="none" stroke="var(--ink)" stroke-width="34" rx="40"/></svg>`;
   const kind=star==='twin'?'Town center':n.kit!==undefined?'Storehouse':`${BRANCH[n.b].name}, ${KIND[n.tier].toLowerCase()}`,lose=k?idsOf(b.r).length-idsOf(less(b.r,star)).length-(k===1?1:0):0,next=rankCost(star,k+1);
   let act='',why='';
   if(k){
@@ -234,7 +219,7 @@ $('#tZ').onclick=()=>isFar()?goTo(NODE[star]):glide(0,0,1);
   e.addEventListener('keydown',v=>{const g=v.target.closest('[data-n]');if(g&&(v.key==='Enter'||v.key===' ')){v.preventDefault();star=g.dataset.n;tree();$(`#tS [data-n="${star}"]`)?.focus()}});
   e.addEventListener('focusin',v=>{const g=v.target.closest('[data-n]');if(g&&!on.size&&g.matches(':focus-visible')){$('#tM').scrollTo(0,0);nudge(NODE[g.dataset.n])}});
 }
-const openTree=from=>{under=from;wipe=false;show('tree');eyeT.k=nearK();eyeT.x=NODE[star].x*.6;eyeT.y=NODE[star].y*.6;tree()};
+const openTree=from=>{under=from;wipe=false;show('tree');eyeT.k=nearK();eyeT.x=NODE[star].x*.6;eyeT.y=NODE[star].y*.6;MAP.key='';tree()};
 const go=(id,fn,to)=>$(id).onclick=()=>{wake();fn?.();show(to,open()||undefined);if(!stackS.length)stackS=[]};
 go('#bBook',openBook,'book');go('#bBook2',openBook,'book');go('#bHow',openHow,'how');go('#bHow2',openHow,'how');go('#bOpt',openOpts,'opts');go('#bOpt2',openOpts,'opts');go('#bKeep',openKeepers,'keepers');
 $('#bTree').onclick=()=>{wake();openTree(null)};$('#oT').onclick=e=>{if(e.target.closest('[data-tree]'))openTree('over')};$('#kB').onclick=e=>{if(swapBuild(e))openKeepers()};

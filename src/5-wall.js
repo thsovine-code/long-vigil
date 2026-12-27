@@ -1,0 +1,132 @@
+/* ---------- the town, 4: the map ---------- */
+const MAP={key:'',pal:'',m:{},got:[],walk:[],guard:[],still:[],spr:{},way:new Set,pop:null,wall:{pts:[]},hw:12};
+/* a drawing kept as a picture, sharp enough for the closest view */
+function sprite(key,list,col,w=30,up=54,dn=18){
+  const s=MAP.spr[key];if(s)return s;const K=3,q=document.createElement('canvas');q.width=w*2*K;q.height=(up+dn)*K;const g=q.getContext('2d');g.scale(K,K);g.translate(w,up);paint(g,list,col);return MAP.spr[key]={q,w,up,dn};
+}
+const stamp=(g,s,x,y,k=1,ky=k)=>g.drawImage(s.q,x-s.w*k,y-s.up*ky,s.w*2*k,(s.up+s.dn)*ky);
+const TOWER=h=>{const o=[];drum(o,0,0,0,6.500,h,'o','b','s');const[X,Y]=P3(0,0,h);o.push(['t',`M${X-7.500} ${Y}a7.500 4 0 0 0 15 0v-2.500a7.500 4 0 0 1-15 0z`]);for(const x of[-6.500,-2.200,2.200,6.500]){const y=Y+3.700*Math.sqrt(Math.max(0,1-(x/7.500)**2));o.push([x>1?'s':'b',pg([X+x-1.200,y-2],[X+x+1.200,y-2],[X+x+1.200,y-5.500],[X+x-1.200,y-5.500])])}return o.map(([k,d])=>[k,new Path2D(d)])};
+const GATE=h=>{const o=[],b=(x,w,t,k)=>o.push([k,pg([x-w/2,3],[x+w/2,3],[x+w/2,-t],[x-w/2,-t])]);b(0,17,h+2,'b');b(4.500,8,h+2,'s');o.push(['o',`M-5 3V${-h*.45}a5 5 0 0 1 10 0V3z`]);for(const x of[-11,11]){b(x,8,h+7,'b');b(x+2,4,h+7,'s');for(const d of[-2.800,0,2.800])b(x+d,1.800,h+9.500,d>1?'s':'b')}for(const x of[-5,0,5])b(x,2.400,h+4.600,x>1?'s':'b');return o.map(([k,d])=>[k,new Path2D(d)])};
+const roadPath=l=>{const q=new Path2D;for(const r of l)r.p.forEach(([x,y],i)=>i?q.lineTo(x,y):q.moveTo(x,y));return q};
+const done1=(m,a)=>a===''||!!m[a];
+/* everything that depends on the plan, worked out again only when it changes */
+function mapPlan(){
+  const m=build().r,p=land.p,key=JSON.stringify(m);if(key===MAP.key)return;const fresh1=!MAP.key;MAP.key=key;MAP.m={...m};
+  const got=MAP.got=BRANCH.map((_,i)=>idsOf(m).reduce((n,id)=>n+(NODE[id]?.b===i&&NODE[id].kit===undefined?m[id]:0),0));
+  const on=TOWN.roads.filter(r=>done1(m,r.a)&&done1(m,r.b)),off=TOWN.roads.filter(r=>!on.includes(r));
+  MAP.roads={main:roadPath(on.filter(r=>r.main)),wide:roadPath(on.filter(r=>r.main===2)),foot:roadPath(on.filter(r=>!r.main)),dim:roadPath(off.filter(r=>r.main)),dimF:roadPath(off.filter(r=>!r.main)),on};
+  MAP.tint=BRANCH.map((_,i)=>{const q=new Path2D;for(const id of idsOf(m)){const n=NODE[id];if(n.b===i&&n.id!=='twin'){q.moveTo(n.x+50,n.y);q.ellipse(n.x,n.y,50,36,0,0,TAU)}}return q});
+  MAP.hw=9+18*tallness(planMax(m),m);const w=MAP.wall=wallLine(m,MAP.hw),still=[];
+  const h=MAP.hw,n=w.pts.length,gates=[];
+  for(const r of on)for(let i=1;i<r.p.length;i++)for(let j=0;j<n;j++){const a=r.p[i-1],b=r.p[i],c1=w.pts[j],d=w.pts[(j+1)%n],D=(b[0]-a[0])*(d[1]-c1[1])-(b[1]-a[1])*(d[0]-c1[0]);if(!D)continue;const t=((c1[0]-a[0])*(d[1]-c1[1])-(c1[1]-a[1])*(d[0]-c1[0]))/D,u=((c1[0]-a[0])*(b[1]-a[1])-(c1[1]-a[1])*(b[0]-a[0]))/D;if(t>=0&&t<=1&&u>=0&&u<=1){const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;if(!gates.some(g=>hyp(g[0]-x,g[1]-y)<30))gates.push([x,y])}}
+  const hk=Math.round(h),stone=paints('#e9dcc6');sprite('tw'+hk,TOWER(hk),stone,12,44,8);sprite('gt'+hk,GATE(hk),stone,18,46,8);
+  for(let i=0;i<n;i++){const a=w.pts[i],b=w.pts[(i+1)%n];still.push({y:Math.max(a[1],b[1])-(b[0]<a[0]?6:0),f:g=>wallPiece(g,a,b,h)});
+    if(i%3===0&&!gates.some(q=>hyp(q[0]-a[0],q[1]-a[1])<20))still.push({y:a[1]+1,f:g=>{stamp(g,MAP.spr['tw'+hk],a[0],a[1]);if(got[4]>4)torch(g,a[0],a[1]-hk-6,i);if(got[4]>11&&i%2===0)pennant(g,a[0],a[1]-hk-5,i,BRANCH[4].c)}})}
+  for(const[x,y]of gates)still.push({y:y+2,f:g=>stamp(g,MAP.spr['gt'+hk],x,y)});
+  /* buildings: larger with each level, and a little larger again as their whole district grows */
+  for(const id of idsOf(m)){const q=NODE[id];if(!q||id==='twin')continue;const full=m[id]>=q.max,mark=q.tier===4,k=[1.080,1.040,1.030,1,.94,1,1.040][q.tier]*(q.kit!==undefined?.95:1)*(.84+.2*m[id]/q.max)*(1+.0032*got[q.b]),s=stageOf(id,m[id]),sp=sprite(id+s,art(id,m[id]),paints(q.c),mark?52:32,mark?78:60,mark?30:20);
+    still.push({id,y:q.y+3,f:(g,t)=>{let ky=k;if(MAP.pop?.id===id){const u=Math.min(1,(t-MAP.pop.t)/.55);ky=k*(1+(1-u)**2*-.8+Math.sin(u*Math.PI)*.1);if(u>=1)MAP.pop=null}stamp(g,sp,q.x,q.y-2,k,ky);if(!full&&!mark){g.save();g.translate(q.x,q.y-1);g.scale(k,k);paint(g,SCAF,paints(q.c));g.restore()}if(q.b===1&&(m[id]>1||mark))smoke(g,q.x-3*k,q.y-(mark?48:24+s*3)*k,t,q.x)}})}
+  for(const d of TOWN.decor)if(done1(m,d.a)&&done1(m,d.b)&&got[d.i]>=d.need){const sp=sprite('d'+d.i+d.k,decorArt(d.i,d.k),paints(BRANCH[d.i].c),16,26,9);still.push({y:d.y,f:g=>stamp(g,sp,d.x,d.y,1.050)})}
+  MAP.still=still;
+  /* people: more of them as a district fills, in its colors, on its streets */
+  const walk=[];BRANCH.forEach((_,i)=>{const l=on.filter(r=>r.i===i),k=Math.min(8,got[i]?1+Math.floor(got[i]/5):0);for(let j=0;j<k&&l.length;j++){const was=MAP.walk.filter(q=>q.b===i)[j];walk.push(was&&on.includes(was.r)?was:{b:i,r:pick(l),t:R(),d:R()<.5?-1:1,v:7+R()*7,o:(R()-.5)*5,ph:R()*9,wait:R()*3})}});
+  MAP.walk=walk;MAP.guard=Array.from({length:n>8?Math.min(7,Math.floor(got[4]/4)):0},(_,i)=>({t:(i+R()*.5)/7*n,v:(i%2?-1:1)*(.24+R()*.12),ph:R()*9}));
+}
+const torch=(g,x,y,i)=>{const s=1+.2*Math.sin(T*9+i*2);g.fillStyle='#ff8a5c55';g.beginPath();g.arc(x,y,5*s,0,7);g.fill();g.fillStyle='#ffd98a';g.beginPath();g.arc(x,y,1.900*s,0,7);g.fill()};
+const pennant=(g,x,y,i,col)=>{const f=Math.sin(T*3+i)*1.500;g.fillStyle='#6b4a35';g.fillRect(x-.5,y-13,1,13);g.fillStyle=col;g.beginPath();g.moveTo(x+.5,y-13);g.quadraticCurveTo(x+5,y-13+f,x+10,y-10.500);g.quadraticCurveTo(x+5,y-9+f,x+.5,y-8);g.fill()};
+const smoke=(g,x,y,t,i)=>{for(let k=0;k<3;k++){const u=(t*.22+k/3+Math.abs(i)*.013)%1;g.globalAlpha=.34*(1-u);g.fillStyle='#f3e2d6';g.beginPath();g.arc(x+Math.sin(u*5+i)*3+u*7,y-u*26,2+u*4.500,0,7);g.fill()}g.globalAlpha=1};
+/* one stretch of town wall. Facing you it shows its outside; on the far side of town, its walkway and inside */
+function wallPiece(g,a,b,h){
+  const dx=b[0]-a[0],dy=b[1]-a[1],l=hyp(dx,dy)||1,ix=dy/l*5,iy=-dx/l*3.600,face=dx>0,left=dy<0;
+  const quad=(p,q,r,s,col)=>{g.fillStyle=col;g.beginPath();g.moveTo(...p);g.lineTo(...q);g.lineTo(...r);g.lineTo(...s);g.fill()};
+  const merl=()=>{for(let k=0;k<3;k++){const u=(k+.2)/3,v=(k+.72)/3,X=a[0]+dx*u,Y=a[1]+dy*u-h,X2=a[0]+dx*v,Y2=a[1]+dy*v-h;quad([X,Y+.6],[X2,Y2+.6],[X2,Y2-3.600],[X,Y-3.600],face?(left?'#cdbda6':'#b09c86'):'#8f7a6b')}};
+  if(!face){merl();quad([a[0],a[1]-h],[b[0],b[1]-h],[b[0]+ix,b[1]-h+iy],[a[0]+ix,a[1]-h+iy],'#e4d6c0');quad([a[0]+ix,a[1]-h+iy],[b[0]+ix,b[1]-h+iy],[b[0]+ix,b[1]+iy],[a[0]+ix,a[1]+iy],left?'#a08c79':'#8b7767')}
+  else{quad([a[0],a[1]-h],[b[0],b[1]-h],[b[0]+ix,b[1]-h+iy],[a[0]+ix,a[1]-h+iy],'#efe2cd');quad([a[0],a[1]-h],[b[0],b[1]-h],[b[0],b[1]+1],[a[0],a[1]+1],left?'#cdbda6':'#b09c86');
+    g.fillStyle='#4a2036';g.globalAlpha=.16;for(let k=1;k*5<h;k++)for(let q=0;q<2;q++){const u=(q+.15+(k%2)*.3)/2,X=a[0]+dx*u,Y=a[1]+dy*u-h+k*5;g.fillRect(X,Y,Math.abs(dx)*.24+1.500,1)}g.globalAlpha=1;merl()}
+}
+/* which way to look: shared with the invisible buttons laid over the map */
+function townMap(dt){
+  const e=$('#tC'),w=e.clientWidth,h=e.clientHeight;if(!w||!eyeT.w)return;mapPlan();const d=Math.min(devicePixelRatio||1,2);if(e.width!==Math.round(w*d)||e.height!==Math.round(h*d)){e.width=Math.round(w*d);e.height=Math.round(h*d)}
+  const g=e.getContext('2d'),z=w/eyeT.w,p=land.p,m=MAP.m,far=z<.8,ground=blend(p.near,p.mid,.4),t=performance.now()/1000,L0=eyeT.x-eyeT.w/2-60,L1=eyeT.x+eyeT.w/2+60,U0=eyeT.y-eyeT.h/2-60,U1=eyeT.y+eyeT.h/2+90,vis=(x,y)=>x>L0&&x<L1&&y>U0&&y<U1;
+  g.setTransform(1,0,0,1,0,0);g.fillStyle=ground;g.fillRect(0,0,e.width,e.height);g.setTransform(z*d,0,0,z*d,(w/2-eyeT.x*z)*d,(h/2-eyeT.y*z)*d);g.lineCap=g.lineJoin='round';
+  /* fields, a river past the edge of town, woods */
+  for(const[x,y,a,b]of TOWN.fields)for(let i=0;i<5;i++){g.fillStyle=i%2?blend(ground,p.foe,.1):blend(ground,p.moon,.17);const q=(u,v)=>[x+(u-v)*a*IX,y+(u+v)*b*.7];g.beginPath();g.moveTo(...q(-1+i*.4,-1));g.lineTo(...q(-.6+i*.4,-1));g.lineTo(...q(-.6+i*.4,1));g.lineTo(...q(-1+i*.4,1));g.fill()}
+  for(const[lw,col]of[[46,blend(ground,p.deep,.3)],[36,blend('#6fa9c4',ground,.55)],[3,blend('#cfeaf5',ground,.55)]]){g.strokeStyle=col;g.lineWidth=lw;g.beginPath();g.moveTo(-640,150);g.bezierCurveTo(-470,230,-480,350,-330,400);g.bezierCurveTo(-190,450,-120,420,40,520);g.stroke()}
+  BRANCH.forEach((b,i)=>{g.fillStyle=b.c;g.globalAlpha=.07+.002*Math.min(50,MAP.got[i]);g.fill(MAP.tint[i])});g.globalAlpha=1;
+  for(const[x,y,s]of TOWN.woods)if(vis(x,y)){g.fillStyle='#0003';g.beginPath();g.ellipse(x+2,y,s*.42,s*.16,0,0,7);g.fill();g.fillStyle=blend(p.near,p.deep,.12);g.beginPath();g.moveTo(x-s*.4,y);g.lineTo(x,y-s*1.300);g.lineTo(x+s*.4,y);g.fill();g.fillStyle=blend(p.near,p.deep,.5);g.beginPath();g.moveTo(x+s*.06,y);g.lineTo(x,y-s*1.300);g.lineTo(x+s*.4,y);g.fill()}
+  /* streets and footpaths: a worn track until both ends are built */
+  const q=MAP.roads,line=(path,lw,col,dash)=>{g.strokeStyle=col;g.lineWidth=lw;g.setLineDash(dash||[]);g.stroke(path)},dirt=blend(ground,p.foe,.2),edge=blend(ground,p.deep,.55),cob='#b99772';
+  line(q.dim,4,dirt,[1,7]);line(q.dimF,2.400,dirt,[1,7]);line(q.foot,7,edge);line(q.main,14,edge);line(q.wide,18,edge);line(q.foot,4.600,'#a5845f');line(q.main,10.500,'#a5845f');line(q.wide,14,'#a5845f');line(q.main,6.500,cob,[4,3.400]);line(q.wide,9,cob,[4,3.400]);line(q.foot,2.200,cob,[2.400,4.500]);
+  if(MAP.wayP)line(MAP.wayP,3.400,'#ffe08a',[6,7]);g.setLineDash([]);
+  /* the square */
+  for(const[r,col]of[[47,edge],[44,'#a5845f'],[34,cob],[24,'#cdae88']]){g.fillStyle=col;g.beginPath();g.ellipse(0,4,r,r*.6,0,0,7);g.fill()}
+  /* plots: the rim is cut into one piece for each level */
+  for(const n of Object.values(NODE)){if(n.id==='twin'||!vis(n.x,n.y))continue;const k=m[n.id]||0,rx=[27,22,22,24,35,0,23][n.tier],ry=rx*.6,way=MAP.way.has(n.id),nx=!k&&(root(n.id)||n.to.some(a=>m[a]&&!rim(a)));
+    g.fillStyle=k?blend(ground,n.c,.3):blend(ground,p.deep,.5);g.beginPath();g.ellipse(n.x,n.y,rx,ry,0,0,7);g.fill();
+    for(let i=0;i<n.max;i++){const a=-Math.PI/2+i*TAU/n.max,gap=n.max>1?.13:0;g.strokeStyle=i<k?n.c:way?'#ffe08a':nx?blend(n.c,ground,.42):blend(n.c,ground,.78);g.lineWidth=i<k?3.600:2.800;g.beginPath();g.ellipse(n.x,n.y,rx,ry,0,a+gap,a+TAU/n.max-gap);g.stroke()}
+    if(!k&&!far){g.fillStyle=n.c;g.globalAlpha=nx||way?1:.5;g.save();g.translate(n.x-10,n.y-11);g.scale(.83,.83);g.fill(n.ic||(n.ic=new Path2D(n.d)),'evenodd');g.restore();g.globalAlpha=1}}
+  const sel=NODE[star];if(sel){const rx=(sel.id==='twin'?46:[27,22,22,24,35,0,23][sel.tier])+7+Math.sin(t*3)*.8;g.strokeStyle=INK;g.lineWidth=2.600;g.beginPath();g.ellipse(sel.x,sel.y+(sel.id==='twin'?4:0),rx,rx*.6,0,0,7);g.stroke()}
+  /* everything that stands, back to front, with people between the houses */
+  const items=[];for(const s of MAP.still)items.push([s.y,s.f]);
+  if(!far||z>.36)for(const a of MAP.walk){if(!calm){if(a.wait>0)a.wait-=dt;else{const L=a.r.L||(a.r.L=a.r.p.reduce((s,v,i,l)=>i?s+hyp(v[0]-l[i-1][0],v[1]-l[i-1][1]):0,0)||1);a.t+=a.d*a.v*dt/L;if(a.t<0||a.t>1){const end=a.t<0?a.r.a:a.r.b,l=q.on.filter(r=>(r.a===end||r.b===end)&&(r.i===a.b||end===''));const nr=pick(l)||a.r;a.r=nr;a.d=nr.a===end?1:-1;a.t=nr.a===end?0:1;if(R()<.3)a.wait=1+R()*4}}}
+    const u=clamp(a.t,0,1)*12,i=Math.min(11,u|0),P=a.r.p[i],Q=a.r.p[i+1],x=lerp(P[0],Q[0],u-i)+a.o,y=lerp(P[1],Q[1],u-i)+a.o*.4;if(vis(x,y))items.push([y+1,()=>person(g,x,y,1.120,a.b,(Q[0]-P[0])*a.d<0?-1:1,t*8+a.ph,a.wait<=0&&!calm)])}
+  const wp=MAP.wall.pts,wn=wp.length;for(const a of MAP.guard){if(!calm)a.t=(a.t+a.v*dt+wn)%wn;const i=a.t|0,P=wp[i],Q=wp[(i+1)%wn],x=lerp(P[0],Q[0],a.t-i),y=lerp(P[1],Q[1],a.t-i);items.push([y+3,()=>person(g,x,y-MAP.hw-1,.95,4,(Q[0]-P[0])*a.v<0?-1:1,t*7+a.ph,!calm)])}
+  items.push([6,()=>{if(m.twin){g.fillStyle='#8fd8f7';g.beginPath();g.ellipse(0,17,22,8,0,0,7);g.fill();g.fillStyle='#d6f2ff';g.beginPath();g.ellipse(0,16,15,5,0,0,7);g.fill();for(const s of[-1,1]){g.strokeStyle='#d6f2ff';g.lineWidth=1.500;g.beginPath();g.moveTo(0,8);g.quadraticCurveTo(s*(8+Math.sin(t*5)),-2,s*14,15);g.stroke()}}
+    const was=c;c=g;try{keeperDraw(0,8,.5,save.keeper,1,.1+.1*Math.sin(t*1.300))}finally{c=was}}]);
+  items.sort((a,b)=>a[0]-b[0]);for(const i of items)i[1](g,t);
+  /* signs: what each building is for */
+  if(!far)for(const id of idsOf(m)){const n=NODE[id];if(id==='twin'||!vis(n.x,n.y))continue;const x=n.x+[22,17,18,20,30,0,18][n.tier],y=n.y+[9,8,8,9,14,0,9][n.tier];g.fillStyle=p.deep;g.strokeStyle=n.c;g.lineWidth=1.400;g.beginPath();g.arc(x,y,7.800,0,7);g.fill();g.stroke();g.fillStyle=n.c;g.save();g.translate(x-5.300,y-5.300);g.scale(.44,.44);g.fill(n.ic||(n.ic=new Path2D(n.d)),'evenodd');g.restore()}
+}
+
+/* ---------- the town, 5: in the field and on the title hill ---------- */
+/* what stands in the town, grandest first. An empty plan still has a few huts to protect */
+const HUTS=['hut a','hut b','hut c'];
+const townOf=m=>{const w=id=>[3,1,1.5,1.7,6,0,4][NODE[id].tier]+m[id]/NODE[id].max;const l=idsOf(m).filter(id=>NODE[id]&&id!=='twin').sort((a,b)=>w(b)-w(a));return l.length<3?[...l,...HUTS.slice(l.length)]:l};
+function raise(g,id,lv,x,y,s,ground,moonC,wins){const col=paints(NODE[id]?.c||'#e6c79a',ground),l=art(id,lv);g.save();g.translate(x,y);g.scale(s,s);paint(g,l,moonC?{...col,n:moonC}:col);g.restore();if(wins)for(const[k,q]of l)if(k==='n')wins.push({q,x,y,s})}
+/* rooftops along the foot of the screen, on their own layer so the wall can stand behind them */
+const TOWN_UP=136;
+function townField(p){
+  const m=G.nodes||{},l=townOf(m),wins=[],half=VW/2,slots=[],q=document.createElement('canvas');q.width=cv.width;q.height=TOWN_UP*S;const g=q.getContext('2d');g.setTransform(S,0,0,S,OX*S,-(H-TOWN_UP)*S);
+  g.fillStyle=p.front;g.beginPath();g.moveTo(-OX,H);for(let x=-OX;x<=VW-OX+8;x+=8)g.lineTo(x,H-86+Math.sin(x/47)*2.500);g.lineTo(VW-OX+8,H);g.fill();
+  for(let k=0;k<14;k++)for(const d of[-1,1])if(52+k*43<half+4)slots.push([W/2+d*(52+k*43),H-79,.82,1]);
+  for(let k=0;k<14;k++)for(const d of[1,-1])if(30+k*42<half+8)slots.push([W/2+d*(30+k*42),H-63,.84,0]);
+  const order=[...slots.slice(2,6),...slots.slice(0,2),...slots.slice(6)];
+  l.slice(0,order.length).map((id,i)=>[id,...order[i]]).sort((a,b)=>a[2]-b[2]).forEach(([id,x,y,s,back])=>raise(g,id,m[id]||1,x,y,s,back?p.near:p.front,null,wins));
+  land.town=q;land.wins=wins.map((w,i)=>({...w,o:(i*7919)%101})).sort((a,b)=>a.o-b.o);
+}
+function townFront(){
+  if(!land.town)return;c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=land.f;c.drawImage(land.town,0,(H-TOWN_UP)*S);c.restore();c.globalAlpha=1;if(land.f<.6)return;
+  const n=Math.ceil(land.wins.length*clamp(G.flame/G.max,0,1));c.fillStyle=land.p.moon;for(let i=0;i<n;i++){const w=land.wins[i];c.globalAlpha=.8+.2*Math.sin(T*2.1+w.o);c.save();c.translate(w.x,w.y);c.scale(w.s,w.s);c.fill(w.q);c.restore()}c.globalAlpha=1;
+}
+/* the wall you hold. Each stone falls at its own share of damage and is set back as the wall mends */
+const RAMP={n:0,b:[],guard:[]};
+function rampart(dt){
+  const p=land.p,base=H-94,y=G.y,ember=G.max<=1,hi=Math.max(22,base-y-20),tall=ember?6:lerp(17,hi,tallness(G.max,G.nodes||{})),bw=16,n=Math.ceil(VW/bw)+1,frac=ember?1:clamp(G.flame/G.max,0,1);
+  if(RAMP.n!==n||RAMP.g!==G){const r=seedR(n*31+7);RAMP.n=n;RAMP.g=G;RAMP.b=Array.from({length:n},(_,i)=>({r:r()*.72+Math.abs(i/n-.5)*.9,j:r(),k:r(),cur:1}));[...RAMP.b].sort((a,b)=>a.r-b.r).forEach((b,i)=>b.o=(i+.5)/n);RAMP.guard=Array.from({length:2+Math.min(4,Math.floor(gateRanks(G.nodes||{})/6))},(_,i)=>({x:-OX+VW*(.08+R()*.84),d:i%2?1:-1,v:5+R()*4,ph:R()*9}))}
+  const st=blend(p.near,p.foe,.36),li=blend(p.near,p.foe,.54),sh=blend(p.near,p.foe,.22),dk=blend(p.front,p.deep,.4);
+  RAMP.tall=RAMP.tall===undefined||RAMP.g2!==G?tall:lerp(RAMP.tall,tall,Math.min(1,dt*2));RAMP.g2=G;const h=RAMP.tall;
+  RAMP.b.forEach((b,i)=>{const gone=1-frac>b.o*.96+.02,to=gone?.16+.34*b.j:1,x=-OX+i*bw,was=b.cur;b.cur+=clamp(to-b.cur,-dt*3.500,dt*.9);if(gone&&was>.98&&b.cur<=.98&&G.fx.length<150)bits(x+bw/2,base-h,4,li);
+    const t=base-h*b.cur,whole=b.cur>.94;
+    if(whole&&i%2===0){c.fillStyle=sh;c.fillRect(x+1,t-7,bw-2,8);c.fillStyle=st;c.fillRect(x+1,t-7,bw-2,2)}
+    c.fillStyle=st;if(whole){c.fillRect(x,t+4,bw+.6,base-t+8);c.fillStyle=li;c.fillRect(x,t,bw+.6,5)}
+    else{c.beginPath();c.moveTo(x,base+10);c.lineTo(x,t+4*b.k);c.lineTo(x+bw*.3,t-3+6*b.j);c.lineTo(x+bw*.55,t+5*b.k);c.lineTo(x+bw*.8,t-1);c.lineTo(x+bw+.6,t+6*b.j);c.lineTo(x+bw+.6,base+10);c.fill();c.fillStyle=li;for(let k=0;k<2;k++){const X=x+bw*(.25+k*.45),s=2.500+b.j*2;c.beginPath();c.moveTo(X-s,base-1);c.lineTo(X-s*.3,base-1-s*1.300);c.lineTo(X+s,base-1);c.fill()}}
+    c.fillStyle=sh;c.globalAlpha=.75;for(let k=0,q=t+10;q<base-1;q+=7,k++)c.fillRect(x+(k+i)%2*7+1,q,8,1.200);c.globalAlpha=1;
+    /* cracks run before stones fall */
+    if(whole&&1-frac>b.o*.6){c.strokeStyle=dk;c.lineWidth=1.200;c.beginPath();c.moveTo(x+bw*.5,t+5);c.lineTo(x+bw*.35,t+5+h*.3);c.lineTo(x+bw*.6,t+5+h*.5);c.stroke()}});
+  for(const a of RAMP.guard){if(!calm&&phase!=='pause')a.x+=a.d*a.v*dt;if(a.x<-OX+8||a.x>VW-OX-8)a.d*=-1;if(Math.abs(a.x-W/2)<56)continue;const b=RAMP.b[Math.floor((a.x+OX)/bw)];if(!b||b.cur<.9)continue;person(c,a.x,base-h*b.cur+3,1.150,4,a.d,T*7+a.ph,!calm)}
+  /* the keeper's tower */
+  const tx=W/2,rx=50,ty=y+15,ry=12,body=(q,col)=>{c.fillStyle=col;c.beginPath();c.moveTo(tx-rx,ty);c.lineTo(tx-rx-3,base+10);c.quadraticCurveTo(tx,base+24,tx+rx+3,base+10);c.lineTo(tx+rx,ty);c.fill()};body(0,st);c.save();c.beginPath();c.rect(tx+8,ty-20,rx+10,200);c.clip();body(0,sh);c.restore();
+  c.fillStyle=dk;for(const x of[-28,0,28]){c.beginPath();c.roundRect(tx+x-2,ty+ry+9,4,10,2);c.fill()}
+  c.fillStyle=sh;c.beginPath();c.ellipse(tx,ty+3,rx+4,ry+3,0,0,TAU);c.fill();c.fillStyle=li;c.beginPath();c.ellipse(tx,ty,rx+4,ry+3,0,0,TAU);c.fill();c.fillStyle=blend(p.near,p.foe,.3);c.beginPath();c.ellipse(tx,ty,rx-3,ry-1,0,0,TAU);c.fill();
+}
+/* low stones along the near rim of the tower, in front of the keeper */
+function rampRim(){const p=land.p,tx=W/2,ty=G.y+15;for(let i=0;i<7;i++){const a=Math.PI*(.1+.8*i/6),x=tx+Math.cos(a)*52,y=ty+Math.sin(a)*14;c.fillStyle=blend(p.near,p.foe,x>tx+8?.3:.46);c.fillRect(x-5,y-5,10,8);c.fillStyle=blend(p.near,p.foe,.62);c.fillRect(x-5,y-6.500,10,2.500)}}
+/* on the title: the same town behind the same wall, at rest */
+function townTitle(g,p,i,ground,cols){
+  if(i!==1)return;const m=build()?.r||{},l=townOf(m),slots=[],h=lerp(13,27,tallness(planMax(m),m)),far=VW/2,g0=cols[1],y0=x=>ground(x)+26;
+  for(let k=0;k<4;k++)for(const d of[-1,1])if(76+k*40<far+4)slots.push([W/2+d*(76+k*40),0]);for(let k=0;k<4;k++)for(const d of[1,-1])if(96+k*42<far+4)slots.push([W/2+d*(96+k*42),1]);
+  l.slice(0,slots.length).map((id,j)=>[id,...slots[j]]).sort((a,b)=>a[2]-b[2]).forEach(([id,x,row])=>raise(g,id,m[id]||1,x,ground(x)+(row?12:1),row?1.050:.98,g0,p.moon));
+  const st=blend(p.mid,p.foe,.3),li=blend(p.mid,p.foe,.46),sh=blend(p.mid,p.foe,.16),end=Math.min(far+10,232);
+  for(let x=W/2-end,k=0;x<W/2+end;x+=9,k++){const y=y0(x)-h;g.fillStyle=st;g.fillRect(x,y,9.600,h+5);g.fillStyle=li;g.fillRect(x,y,9.600,2.500);if(k%2===0)g.fillRect(x+1,y-4.500,7,5);g.fillStyle=sh;for(let q=6;q<h;q+=6)g.fillRect(x+(k+q/6)%2*4,y+q,4.500,1)}
+  if(end<far)for(const d of[-1,1]){const x=W/2+d*end,y=y0(x);g.fillStyle=st;g.fillRect(x-11,y-h-12,22,h+18);g.fillStyle=sh;g.fillRect(x+3,y-h-12,8,h+18);g.fillStyle=li;for(const q of[-11,-2.500,6])g.fillRect(x+q,y-h-17,5,6)}
+}

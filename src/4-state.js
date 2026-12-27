@@ -36,9 +36,10 @@ function fit(){
   if(G){G.y=homeY();for(const l of[G.foes,G.zones,G.falls,G.walls])for(const f of l){if(f.x!==undefined)f.x*=W/ow;f.y*=H/oh}}
   land.now=null;
 }
-const homeY=()=>H-Math.max(126,H*.185), horizon=()=>H*(phase==='title'?.54:.235);
+const homeY=()=>H-Math.max(146,H*.207), horizon=()=>H*(phase==='title'?.54:.235);
 
 /* ---------- run state ---------- */
+/* G.flame and G.max are how much the town wall holds, now and at most. The names are from the first version, and saved runs still use them */
 let G=null,phase='title',T=0,uid=0,shake=0;
 const has=k=>G.gifts[k]||0, keeper=()=>KEEPERS[G?.keeper]||KEEPERS.hazel;
 const mend=n=>{n*=(WI(5)?.5:1)*(1+pp('mendT'));G.flame=Math.min(G.max,G.flame+n);if(n>=1.5)fx('text',W/2+34,G.y-40,{s:'+'+Math.round(n),c:RUNES.O.c,l:.9})};
@@ -263,7 +264,7 @@ const LESSON={
   1:{say:['Draw a peak','Anywhere, in one stroke. It is the rune Ember'],ghost:'E',add(){const f=spawn('wisp',W/2,horizon()+60,{weak:'E',hold:1})}},
   3:{say:['Now draw two','A peak and a valley together make Steam'],ghost:'EF',add(){spawn('wisp',W*.4,horizon()+60,{weak:'E',hold:1});spawn('wisp',W*.6,horizon()+70,{weak:'F',hold:1})}},
   5:{say:['A seal','One spell with all of its runes opens it'],ghost:'FS',add(){spawn('husk',W/2,horizon()+70,{seal:['F','S'],hold:1})}}};
-function lesson(n){G.lesson=n;const l=LESSON[n];if(!l){G.lesson=0;G.ghost=null;save.seen.lesson=1;keep();G.plan=planNight(1);G.clock=0;say('Night 1','Keep the flame until the moon sets',3);return}
+function lesson(n){G.lesson=n;const l=LESSON[n];if(!l){G.lesson=0;G.ghost=null;save.seen.lesson=1;keep();G.plan=planNight(1);G.clock=0;say('Night 1','Hold the wall until the moon sets',3);return}
   G.chain=[];l.add();say(...l.say,99,24);G.ghost={k:l.ghost,t:0,wait:0}}
 function lessonRune(){const l=LESSON[G.lesson];if(!l)return;const k=chainKey();if(opensAll(k,l.ghost)){G.ghost=null;say(G.lesson===1?'Tap the wisp':'Tap to cast','',99,24)}}
 const opensAll=(k,need)=>!lacks(k,[...need]);
@@ -371,8 +372,8 @@ function hurt(n,by){
   if(pk.back)for(const f of G.foes)f.kb=Math.max(f.kb,pv('back')*(f.boss?.3:1));
   if(pk.bonfire){disc2(W/2,G.y-30,H*.45,.7,RUNES.E.c);for(const f of G.foes)if(!f.seal.length&&!f.shut)f.burn=Math.max(f.burn,14*hpAt(G.night))}
   G.flame-=n;G.hurt[by]=(G.hurt[by]||0)+n;G.harmony=pk.cresc&&n?1:Math.max(1,1+(G.harmony-1)*(1-.32*(1-pp('keep'))));if(pk.wind&&!G.windy&&G.flame>0&&G.flame<G.max*.3){G.windy=1;mend(pv('wind'))}shake=Math.max(shake,soft()?.2:.55);fx('text',W/2,G.y-78,{s:'−'+Math.round(n),c:'#ff9670',l:.8});thud(60);
-  if(G.flame<=0){if(has('save')&&!G.spare){G.spare=1;G.flame=G.max*.5;disc2(W/2,G.y-30,H*.6,.9,RUNES.O.c);for(const f of G.foes)f.kb=Math.max(f.kb,150);say('The spare flame catches','',2);chime(3,5,7);return}
-    G.flame=0;phase='dying';G.end=0;say('The flame goes out','',2.2);bell(73.4,.25,4)}
+  if(G.flame<=0){if(has('save')&&!G.spare){G.spare=1;G.flame=G.max*.5;disc2(W/2,G.y-30,H*.6,.9,RUNES.O.c);for(const f of G.foes)f.kb=Math.max(f.kb,150);say('The inner wall holds','',2);chime(3,5,7);return}
+    G.flame=0;phase='dying';G.end=0;say('The wall falls','',2.2);bell(73.4,.25,4)}
 }
 function endNight(){phase='clear';G.end=0;G.zones=[];G.walls=[];G.chain=[];const b=bossNight(G.night);
   if(b)G.cap=Math.min(5,G.cap+(G.cap<5?1:0)),G.grew=G.cap;

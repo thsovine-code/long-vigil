@@ -11,8 +11,8 @@ const BRANCH=[
   {name:'Scribes’ Row',c:'#ffe08a',n:[
     ['r1','Scribes’ hall',5,'Every spell hits {4}% harder',tg('chisel')],
     ['clean','Inkmaker',4,'Clean runes add {7}% more power',ti.spark],['quick','Water clock',4,'Time slows {6}% more while you draw',tg('slow')],
-    ['easy','Sand yard',3,'A rune can be {5}% rougher and still count as clean',ti.ring],['first','Dawn bell',3,'The first spell of each night hits {40}% harder',tg('opener')],['warm','Glove maker',3,'Each clean rune mends {0.2} flame',tg('rush')],
-    ['hold','Quiet room',3,'Each second you hold a full chain adds {5}%, up to 4 seconds',ti.wake],['flick','Quill shop',3,'Spells of one rune hit {25}% harder',ti.one],['stay','Print shop',3,'After a cast, the last rune has a {9}% chance to stay',tg('linger')],['calmH','Walled garden',3,'While no foe is close to your hearth, spells hit {8}% harder',ti.moon],
+    ['easy','Sand yard',3,'A rune can be {5}% rougher and still count as clean',ti.ring],['first','Dawn bell',3,'The first spell of each night hits {40}% harder',tg('opener')],['warm','Glove maker',3,'Each clean rune mends the wall by {0.2}',tg('rush')],
+    ['hold','Quiet room',3,'Each second you hold a full chain adds {5}%, up to 4 seconds',ti.wake],['flick','Quill shop',3,'Spells of one rune hit {25}% harder',ti.one],['stay','Print shop',3,'After a cast, the last rune has a {9}% chance to stay',tg('linger')],['calmH','Walled garden',3,'While no foe is close to the wall, spells hit {8}% harder',ti.moon],
     ['twice','Mirror tower',3,'A chain of only clean runes has a {12}% chance to cast twice',tg('echo')],['wide','Signal tower',3,'Spells reach {6}% farther',ti.fan],['deft','Messenger roost',3,'Spells cast within 2 seconds of the last hit {9}% harder',ti.bolt],
     ['callig','The Scriptorium',3,'Only clean runes join the chain. Every spell hits {1.6/1.75/1.9} times as hard',tg('chisel')],['auto','The Clockworks',3,'A full chain casts itself at the nearest foe, and hits {1.4/1.5/1.6} times as hard',ti.bolt]]},
   {name:'Kiln Street',c:'#ff9a80',n:[
@@ -32,17 +32,17 @@ const BRANCH=[
   {name:'Song Green',c:'#a5e8c2',n:[
     ['h1','Song hall',5,'Harmony builds {8}% faster',tg('harmony')],
     ['song','Fiddle maker',4,'Each whole step of harmony adds {1}% damage',ti.up],['far','Lamplighter',4,'You keep {4}% more light',ti.spark],
-    ['keep','Tuning house',3,'Losing flame breaks {14}% less harmony',ti.plate],['start','Bandstand',3,'Vigils begin with {0.2} more harmony',tg('opener')],['many','Choir school',3,'A spell that fells three foes adds {0.04} harmony',ti.dots],
+    ['keep','Tuning house',3,'Damage to the wall breaks {14}% less harmony',ti.plate],['start','Bandstand',3,'Vigils begin with {0.2} more harmony',tg('opener')],['many','Choir school',3,'A spell that fells three foes adds {0.04} harmony',ti.dots],
     ['top','Belfry',3,'Harmony can climb {0.4} higher',ti.peak],['sealL','Glazier',3,'Broken seals give {40}% more light',tg('burst')],['lull','Lullaby house',3,'At harmony 3 or more, time slows {8}% more while you draw',tg('slow')],['mendH','Tea garden',3,'Every sixth different spell in a row mends {2}',tg('mending')],
     ['high','Horn tower',3,'At harmony 4 or more, every spell hits {11}% harder',ti.crown],['bigL','Trophy tower',3,'Elders and bosses give {30}% more light',ti.crown],['wayL','Road lantern',3,'Every way but the glade gives {8}% more light',ti.up],
-    ['cresc','The Grand Carillon',3,'Harmony builds twice as fast and can reach 9, and each step adds {3/4/5}% damage. Any flame lost breaks all of it',ti.peak],['round','The Carousel',3,'Five different spells in a row, and the fifth brings back the four before it at {30/38/46}% strength',ti.roll]]},
+    ['cresc','The Grand Carillon',3,'Harmony builds twice as fast and can reach 9, and each step adds {3/4/5}% damage. Any damage to the wall breaks all of it',ti.peak],['round','The Carousel',3,'Five different spells in a row, and the fifth brings back the four before it at {30/38/46}% strength',ti.roll]]},
   {name:'Old Gate',c:'#a9d8f0',n:[
-    ['f1','Oil hall',5,'{6} more flame',tg('wick')],
-    ['mendT','Woodcutter',4,'Everything that mends, mends {10}% more',tg('mending')],['brace','Ring wall',4,'Foes that reach you cost {5}% less flame',ti.plate],
-    ['wards','Shieldwright',2,'Wards at the start of every boss night: {1/2}',ti.plate],['wind','Infirmary',3,'Once a night, falling below 30% flame mends {9}',tg('rush')],['walls','Stonemason',3,'Walls stand {1} seconds longer and hurt {20}% more',ti.wall],
-    ['back','Bellows house',3,'When a foe reaches you, the rest are thrown back {35} paces',tg('echo')],['dawn','Bakery',3,'Each night kept mends {4} more',tg('opener')],['coal','Coal cellar',3,'Your flame mends {0.1} each second',tg('mending')],['low','Night watch',3,'Below 40% flame, spells hit {13}% harder',tg('rush')],
-    ['fullF','Lighthouse',3,'While your flame is full, spells hit {8}% harder',tg('wick')],['wardB','Ward bell',3,'When a ward breaks, every foe is stunned for {0.7} seconds',ti.spark],['near','Moat tower',3,'Foes close to your hearth move {10}% slower',ti.foot],
-    ['ember','The Last Lamp',3,'Your flame is 1, but you carry three wards, and each comes back after {6/5/4} seconds. Spells hit {25/35/45}% harder',tg('save')],['bonfire','The Great Beacon',3,'{40/50/60}% more flame, and a foe that reaches you sets every other alight. Harmony stops at 3',tg('spread')]]},
+    ['f1','Masons’ hall',5,'The wall holds {6} more, and stands taller',tg('wick')],
+    ['mendT','Mortar works',4,'Everything that mends, mends {10}% more',tg('mending')],['brace','Buttress yard',4,'Foes that reach the wall do {5}% less harm',ti.wall],
+    ['wards','Shieldwright',2,'Wards at the start of every boss night: {1/2}',ti.plate],['wind','Muster yard',3,'Once a night, when the wall falls below 30%, it mends {9}',tg('rush')],['walls','Rune mason',3,'Walls you conjure stand {1} seconds longer and hurt {20}% more',ti.wall],
+    ['back','Bellows house',3,'When a foe reaches the wall, the rest are thrown back {35} paces',tg('echo')],['dawn','Bakery',3,'Each night kept mends the wall {4} more',tg('opener')],['coal','Night masons',3,'The wall mends {0.1} each second',tg('mending')],['low','Night watch',3,'While the wall is below 40%, spells hit {13}% harder',tg('rush')],
+    ['fullF','Lighthouse',3,'While the wall is whole, spells hit {8}% harder',tg('wick')],['wardB','Ward bell',3,'When a ward breaks, every foe is stunned for {0.7} seconds',ti.spark],['near','Moat tower',3,'Foes close to the wall move {10}% slower',ti.foot],
+    ['ember','The Last Lamp',3,'The wall holds only 1, but you carry three wards, and each comes back after {6/5/4} seconds. Spells hit {25/35/45}% harder',tg('save')],['bonfire','The Great Beacon',3,'The wall holds {40/50/60}% more, and a foe that reaches it sets every other alight. Harmony stops at 3',tg('spread')]]},
   {name:'The Market',c:'#e6c79a',n:[
     ['w1','Hunters’ hall',5,'Elders and bosses take {5}% more damage',ti.crown],
     ['roll','Dice house',3,'Redraws at the start of a vigil: {1} more',ti.roll],['bare','Armorer',4,'A foe whose seal is broken takes {7}% more damage',ti.x],
@@ -55,7 +55,7 @@ const KITS=[
   ['k0','Ember store','Begin with your keeper’s first rune raised twice',()=>{const k=keeper().runes[0];G.lv[k]=(G.lv[k]||0)+2}],
   ['k1','Storm cellar','Begin knowing Storm, or with it raised twice',()=>{if(G.runes.includes('Z'))G.lv.Z=(G.lv.Z||0)+2;else G.runes.push('Z')}],
   ['k2','Song library','Begin with the pair and the triple you have cast most, etched',()=>{for(const n of[2,3]){const s=SPELL_KEYS.filter(k=>k.length===n&&[...k].every(c=>G.runes.includes(c))).sort((a,b)=>(save.book[b]||0)-(save.book[a]||0))[0];if(s)G.etch[s]=1}}],
-  ['k3','Granary','Begin with Longer wick and Banked coals',()=>{G.gifts.wick=has('wick')+1;G.gifts.mending=has('mending')+1}],
+  ['k3','Quarry','Begin with Higher wall and Night masons',()=>{G.gifts.wick=has('wick')+1;G.gifts.mending=has('mending')+1}],
   ['k4','Cloak weaver','Begin with two wards and Loud seals',()=>{G.ward=Math.min(3,G.ward+2);G.gifts.burst=has('burst')+1}],
   ['k5','Reliquary','Begin with a random rare gift',()=>{const g=pick(['key','save']);G.gifts[g]=1}]];
 const NODE={},TIERS=[1,1,2,2,6,18,3],TWIN={at:120};

@@ -14,7 +14,7 @@ const SPELLS={
   EE:['Blaze','A wide burst with a long burn.',q=>blast(q,q.x,q.y,86,22,{burn:14})],
   EF:['Steam','A scalding cloud that hangs and slows.',q=>zone(q,'steam',q.x,q.y,80,4,6,{chill:.35})],
   ES:['Magma','A pool that burns whatever walks through it. Flyers pass over.',q=>zone(q,'lava',q.x,q.y,66,6,11,{burn:4,land:1})],
-  EG:['Wildfire','A line of fire sweeps up from your hearth.',q=>wave(q,'fire',15,{burn:9,kb:16})],
+  EG:['Wildfire','A line of fire sweeps up from the wall.',q=>wave(q,'fire',15,{burn:9,kb:16})],
   EZ:['Flare','A burst that throws lightning outward.',q=>{blast(q,q.x,q.y,56,14,{burn:3});arc(q,q.x,q.y,10,4,170)}],
   EM:['Witchfire','Six flames that find their own way.',q=>darts(q,6,9,{burn:3})],
   EO:['Sunfire','A broad beam that sets foes alight.',q=>beam(q,0,26,20,{burn:9})],
@@ -51,7 +51,7 @@ const SPELLS={
   FFF:['Winter','The whole field freezes.',q=>{for(const f of[...G.foes])hit(f,28,q,{stun:2.600,chill:1});ring(q.x,q.y,20,W*1.200,1,RUNES.F.c)}],
   SSS:['Mountain','It lands on everything.',q=>{drop(q,q.x,q.y,.6,135,82,{stun:1.400,kb:40,big:1})}],
   EGZ:['Firestorm','A burning whirlwind that throws lightning.',q=>zone(q,'fire',q.x,q.y,92,5,13,{pull:50,bolt:15,burn:4})],
-  EGO:['Phoenix','It rises from your hearth. Mends 8.',q=>{mend(8);wave(q,'phoenix',46,{burn:18})}],
+  EGO:['Phoenix','It rises from the wall. Mends 8.',q=>{mend(8);wave(q,'phoenix',46,{burn:18})}],
   ESG:['Ashfall','Hot ash over the whole field.',q=>{zone(q,'ash',W/2,H*.42,0,6,8,{h:H,burn:3})}],
   FGZ:['Thundersnow','A blizzard with lightning in it.',q=>zone(q,'snow',W/2,q.y,0,6,7,{chill:.5,h:110,bolt:17})],
   FMO:['Aurora','A curtain of light. Slows, harms and mends.',q=>zone(q,'aurora',W/2,q.y,0,7,9,{chill:.45,h:70,mend:1})],
@@ -94,7 +94,7 @@ const nameOf=k=>resolve(k).map(s=>SPELLS[s][0]).join(' + ');
 
 /* ---------- foes ---------- */
 const FOES={
-  wisp:{name:'Wisp',air:1,body:'spirit',hp:16,r:18,v:29,leak:6,light:4,from:1,w:9,text:'Drifts to your flame. They come in rows.'},
+  wisp:{name:'Wisp',air:1,body:'spirit',hp:16,r:18,v:29,leak:6,light:4,from:1,w:9,text:'Drifts toward the town. They come in rows.'},
   root:{name:'Rootling',body:'wood',hp:20,r:19,v:24,leak:7,light:5,from:1,w:8,text:'A stump that learned to walk. They come in rows.'},
   moth:{name:'Dust moth',air:1,body:'beast',hp:10,r:17,v:50,leak:5,light:5,from:1,w:4,text:'Quick, and flutters side to side.'},
   husk:{name:'Husk',body:'armor',hp:30,r:23,v:21,leak:10,light:9,from:2,w:5,seal:2,text:'Old armor, sealed. Break the seal to hurt it.'},
@@ -124,8 +124,8 @@ const BOSSES={stag:FOES.stag,bell:FOES.bell,wyrm:FOES.wyrm,mask:FOES.mask};
 
 /* ---------- gifts between nights ---------- */
 const GIFTS={
-  wick:{name:'Longer wick',text:'20 more flame, and mends 20 now',max:4,d:'M12 2c1 5 6 7 6 12a6 6 0 0 1-12 0c0-3 2-4 2.500-7 1.500 1 2 2 2.500 4C12 9 12.500 6 12 2zM10.800 20h2.400v3h-2.400z'},
-  mending:{name:'Banked coals',text:'Your flame mends 1 every 3 seconds',max:3,d:'M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z'},
+  wick:{name:'Higher wall',text:'The wall holds 20 more, and mends 20 now',max:4,d:'M3 6h3v2.500h3V6h6v2.500h3V6h3v5H3zM3 12.500h5v3H3zM9.500 12.500h5v3h-5zM16 12.500h5v3h-5zM3 17h8v3.500H3zM12.500 17H21v3.500h-8.500z'},
+  mending:{name:'Night masons',text:'The wall mends 1 every 3 seconds',max:3,d:'M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z'},
   chisel:{name:'Fine chisel',text:'Clean runes add twice as much power',max:2,d:'M15 2l7 7-3 3-7-7zM11 7l6 6-9 8-5 1 1-5z'},
   echo:{name:'Echoing stones',text:'One cast in five happens twice',max:3,d:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0-5a9 9 0 0 1 9 9h-2.500A6.500 6.500 0 0 0 12 5.500zM3 12h2.500A6.500 6.500 0 0 0 12 18.500V21a9 9 0 0 1-9-9z'},
   linger:{name:'Clinging rune',text:'One cast in three keeps a rune in the chain',max:2,d:'M7 8a4 4 0 0 0 0 8h4v-2.500H7.500a1.500 1.500 0 0 1 0-3H11V8zm6 0v2.500h3.500a1.500 1.500 0 0 1 0 3H13V16h4a4 4 0 0 0 0-8zM9 11h6v2H9z'},
@@ -138,15 +138,15 @@ const GIFTS={
   opener:{name:'First light',text:'The first two spells each night are twice as strong',max:2,d:'M4 17a8 8 0 0 1 16 0zM11 3h2v4h-2zM3.500 7l1.700-1.200 2.500 3L6 10zM20.500 7l-1.700-1.200-2.500 3L18 10zM2 19h20v2H2z'},
   slow:{name:'Slow hands',text:'Time slows more, and for longer, while you draw',max:2,d:'M6 2h12v4l-4.500 6 4.500 6v4H6v-4l4.500-6L6 6z'},
   harmony:{name:'Clear song',text:'Harmony builds 40% faster',max:2,d:'M9 4l11-2v13a3.500 3 0 1 1-2.500-2.900V6.500L11.500 7.700V17A3.500 3 0 1 1 9 14.100z'},
-  rush:{name:'Low embers',text:'Below 40% flame, spells are 40% stronger',max:2,d:'M12 21C5 15 3 12 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500C21 12 19 15 12 21z'},
+  rush:{name:'Backs to the wall',text:'While the wall is below 40%, spells are 40% stronger',max:2,d:'M12 21C5 15 3 12 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500C21 12 19 15 12 21z'},
   key:{name:'Skeleton key',text:'Seals of three or more open with one rune missing',max:1,rare:1,d:'M8 6a5 5 0 1 0 4.700 6.700H16V16h3v-3.300h2V10h-8.300A5 5 0 0 0 8 6zm0 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4z'},
-  save:{name:'Spare flame',text:'Once, when your flame would go out, it relights at half',max:1,rare:1,d:'M9 21h6v2H9zM8 18h8v2H8zM12 1c1 4 6 6 6 11a6 6 0 0 1-12 0c0-4 4-6 6-11z'},
+  save:{name:'Inner wall',text:'Once, when the wall would fall, it stands again at half',max:1,rare:1,d:'M9 21h6v2H9zM8 18h8v2H8zM12 1c1 4 6 6 6 11a6 6 0 0 1-12 0c0-4 4-6 6-11z'},
   weight:{name:'Old names',text:'Spells of four runes or more are 40% stronger',max:2,rare:1,ok:()=>G.cap>3,d:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'}};
 
 /* ---------- the way on: chosen each night except before a boss ---------- */
 const PATHS={
   moor:{name:'Open moor',text:'The night as usual.',scene:'moor',d:'M2 17c4-6 7-6 10-2 3-5 6-6 10-1v6H2z'},
-  glade:{name:'Quiet glade',text:'Mends your flame in full. Fewer foes, but 40% less light.',scene:'birch',d:'M12 2l6 9h-3l4 6h-5.500v5h-3v-5H5l4-6H6z'},
+  glade:{name:'Quiet glade',text:'Mends the wall in full. Fewer foes, but 40% less light.',scene:'birch',d:'M12 2l6 9h-3l4 6h-5.500v5h-3v-5H5l4-6H6z'},
   road:{name:'Crowded road',text:'Many more foes. Choose two gifts after it.',scene:'road',d:'M10 3h4l6 18h-6.500l-.7-5h-1.600l-.7 5H4z'},
   ruins:{name:'Sealed ruins',text:'Most foes wear seals. 60% more light.',scene:'ruins',d:'M3 21V9a4 4 0 0 1 8 0v12H8.500v-7h-3v7zM13 21V6h3v3h2V6h3v15z'},
   fog:{name:'Low fog',text:'Foes stay hidden until they are close. A rare gift after it.',scene:'fen',d:'M3 6h13v2.500H3zM8 10.700h13v2.500H8zM3 15.500h13V18H3z'},
@@ -158,20 +158,20 @@ const WINTERS=[
   ['Thicker dark','One foe in six brings another.'],
   ['Quick feet','Foes come 12% faster. Three Abysses in one place wake the Moonless, and no Moon rune can touch them.'],
   ['Strange seals','Many more foes wear seals.'],
-  ['Cold hearth','Everything that mends, mends half.'],
+  ['Cold mortar','Everything that mends, mends half.'],
   ['Shifting marks','Some foes keep changing the rune that hurts them.'],
   ['Last breath','Falling foes sometimes leave a mote behind.'],
   ['Kept company','Bosses are 50% tougher, and never alone.'],
-  ['Thin wick','30 less flame.'],
+  ['Old stones','The wall holds 30 less.'],
   ['The longest night','Foes toughen much faster.']];
 const WI=n=>(G?.winter||1)>=n;
 
 /* ---------- keepers: each knows different runes at the start ---------- */
 const KEEPERS={
   hazel:{name:'Hazel',need:0,runes:'EFS',text:'Knows Ember, Frost and Stone. Steady in every weather.',a:'#fbf1de',b:'#dcc7a4',trim:'#ff9670'},
-  rook:{name:'Rook',need:1,runes:'GZE',flame:80,slow:1,text:'Knows Gale, Storm and Ember. Time slows more while drawing, but the flame is 80.',a:'#9fb4d8',b:'#6d82ab',trim:'#ffd659'},
+  rook:{name:'Rook',need:1,runes:'GZE',flame:80,slow:1,text:'Knows Gale, Storm and Ember. Time slows more while drawing, but the wall holds only 80.',a:'#9fb4d8',b:'#6d82ab',trim:'#ffd659'},
   sorrel:{name:'Sorrel',need:3,runes:'MFO',start:['harmony'],text:'Knows Moon, Frost and Sun. Harmony builds 40% faster.',a:'#dcc6f5',b:'#ab90cf',trim:'#8fd8f7'},
-  bram:{name:'Bram',need:5,runes:'SO',flame:140,cap:4,text:'Knows only Stone and Sun, with a flame of 140. The chain holds four from the start.',a:'#c9d8b0',b:'#92a678',trim:'#fff0b4'},
+  bram:{name:'Bram',need:5,runes:'SO',flame:140,cap:4,text:'Knows only Stone and Sun, with a wall that holds 140. The chain holds four from the start.',a:'#c9d8b0',b:'#92a678',trim:'#fff0b4'},
   yarrow:{name:'Yarrow',need:7,runes:'EFSGZMO',cap:2,text:'Knows every rune. The chain holds two until the first boss falls.',a:'#f3b9a4',b:'#c98370',trim:'#a5e8c2'}};
 
 /* ---------- numbers to tune ---------- */

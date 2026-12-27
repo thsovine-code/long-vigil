@@ -51,10 +51,7 @@ function paintLand(kind,p,seed){
       if(kind==='road')for(const u of[.1,.9]){const x=L+VW*u,y=hills[3](x);g.fillStyle=cols[4];g.fillRect(x-3,y-88,6,100);g.fillRect(x-3,y-88,u<.5?24:-24,4);const q=x+(u<.5?20:-20);g.fillStyle=p.moon;g.globalAlpha=.16;g.beginPath();g.arc(q,y-72,34,0,TAU);g.fill();g.globalAlpha=1;g.fillRect(q-6,y-82,12,16)}}];
   deco[0]();for(let i=0;i<5;i++){hill(i,[9,12,14,13,9][i]);if(i<4)deco[i+1](i);
     if(kind==='road'&&i>0&&i<4){const w=[0,9,17,32][i],x=W/2+[0,-14,16,-4][i],y=hills[i](x);g.fillStyle=blend(cols[i],p.moon,.13);g.beginPath();g.moveTo(x-w,y+2);g.quadraticCurveTo(x+w,(y+yy(i+1))/2,x-w*2+[0,20,-22,6][i],yy(i+1)+20);g.lineTo(x+w*2+[0,20,-22,6][i],yy(i+1)+20);g.quadraticCurveTo(x+w*2.600,(y+yy(i+1))/2,x+w,y+2);g.fill()}}
-  if(phase==='title')return cvs;
-  townField(g,p);
-  /* the hearth stone */
-  const y=homeY();g.fillStyle=p.deep;g.beginPath();g.ellipse(W/2+3,y+21,78,17,0,0,TAU);g.fill();g.fillStyle=blend(p.near,p.foe,.16);g.beginPath();g.ellipse(W/2,y+15,74,15,0,0,TAU);g.fill();g.fillStyle=blend(p.near,p.foe,.28);g.beginPath();g.ellipse(W/2,y+12,66,11.500,0,0,TAU);g.fill();
+  if(phase==='title')land.town=null;else townField(p);
   return cvs;
 }
 function setLand(title){
@@ -264,7 +261,7 @@ function draw(dt){
   if(shake>0){shake=Math.max(0,shake-dt*2.600);if(!calm)c.translate(Math.sin(T*67)*5*shake,Math.cos(T*51)*4*shake)}
   sky(dt);
   if(phase==='title'){titleDraw();return}
-  hand=chainKey();townLights();
+  hand=chainKey();rampart(dt);townFront();
   for(const d of G.deep){const u=Math.min(1,(d.l-d.t)*2,d.t/2),n=G.deep.filter(e=>hyp(e.x-d.x,e.y-d.y)<d.r*1.150).length;c.globalAlpha=u*(n>1?.5:.3);c.fillStyle='#0b0510';c.beginPath();c.ellipse(d.x,d.y,d.r*.8,d.r*.52,0,0,TAU);c.fill();if(n>1){c.globalAlpha=u*(.5+.3*Math.sin(T*6));c.strokeStyle=land.p.foe;c.lineWidth=2;c.stroke();c.fillStyle='#ff7d6b';for(const s of[-1,1]){disc(d.x+s*7,d.y,2.400);c.fill()}}c.globalAlpha=1}
   for(const z of G.zones)if(z.k!=='cloud')zoneDraw(z);
   for(const d of G.falls){const u=d.t/d.d;c.fillStyle='#000';c.globalAlpha=.12+.25*u;c.beginPath();c.ellipse(d.x,d.y+6,d.r*(.3+.6*u),d.r*(.3+.6*u)*.5,0,0,TAU);c.fill();c.globalAlpha=1}
@@ -276,6 +273,7 @@ function draw(dt){
   for(const e of G.fx)if(e.k!=='page')fxDraw(e);
   if(G.ward)for(let i=0;i<G.ward;i++){c.strokeStyle=RUNES.S.c;c.globalAlpha=.8;c.lineWidth=2.500;c.beginPath();c.ellipse(W/2,G.y-18,44+i*7,50+i*7,0,Math.PI*1.080,Math.PI*1.920);c.stroke();c.globalAlpha=1}
   keeperDraw(W/2,G.y,1.120,G.keeper,phase==='over'?0:Math.max(.02,G.flame/G.max),G.cast);
+  rampRim();
   if(G.lesson&&!G.ghost&&G.chain.length){const f=G.foes[G.foes.length>1?0:0];if(f){const u=(T*1.300)%1;c.strokeStyle='#fff6df';c.lineWidth=3;c.globalAlpha=1-u;const m=G.foes.reduce((s,q)=>s+q.x,0)/G.foes.length;disc(m,f.y,22+u*36);c.stroke();c.globalAlpha=1}}
   ghostDraw();
   for(const s of G.shots){const u=(s.t/s.l)**1.300;s.list.forEach((k,i)=>{const n=s.list.length,a=(i-(n-1)/2)*.44,x0=W/2+Math.sin(a)*92,y0=G.y-18-Math.cos(a)*92,x=lerp(x0,s.x,u),y=lerp(y0,s.y,u);c.strokeStyle=RUNES[k].c;c.globalAlpha=.5;c.lineWidth=7;c.lineCap='round';c.beginPath();c.moveTo(lerp(x0,s.x,u*.6),lerp(y0,s.y,u*.6));c.lineTo(x,y);c.stroke();stone(x,y,10,k,true)})}
@@ -287,9 +285,11 @@ function draw(dt){
 }
 function titleDraw(){
   const y=Math.min(H*.69,$('#best').getBoundingClientRect().top/(cv.clientHeight||760)*H-52),s=1.750;
-  c.fillStyle=land.p.front;c.beginPath();c.ellipse(W/2,y+36,104,20,0,0,Math.PI);c.lineTo(W/2-104,y+22);c.lineTo(W/2+104,y+22);c.fill();
-  c.fillStyle=blend(land.p.near,land.p.foe,.18);c.beginPath();c.ellipse(W/2,y+22,104,20,0,0,TAU);c.fill();c.fillStyle=blend(land.p.near,land.p.foe,.3);c.beginPath();c.ellipse(W/2,y+19,94,16,0,0,TAU);c.fill();
+  /* the tower they keep watch from */
+  const p=land.p,st=blend(p.near,p.foe,.26),sh=blend(p.near,p.foe,.13),li=blend(p.near,p.foe,.42),ty=y+21,bot=$('#bKeep').getBoundingClientRect().bottom/(cv.clientHeight||760)*H-8;c.fillStyle=st;c.fillRect(W/2-92,ty,184,bot-ty);c.fillStyle=sh;c.fillRect(W/2+20,ty,72,bot-ty);c.globalAlpha=.6;for(let q=ty+44,k=0;q<bot-6;q+=15,k++)for(let x=-88+(k%2)*20;x<84;x+=42)c.fillRect(W/2+x,q,22,2);c.globalAlpha=1;
+  c.fillStyle=sh;c.beginPath();c.ellipse(W/2,ty+6,102,21,0,0,TAU);c.fill();c.fillStyle=li;c.beginPath();c.ellipse(W/2,ty,102,20,0,0,TAU);c.fill();c.fillStyle=blend(p.near,p.foe,.2);c.beginPath();c.ellipse(W/2,ty-1,90,16,0,0,TAU);c.fill();
   keeperDraw(W/2,y,s,save.keeper,1,.15+.15*Math.sin(T*1.300));
+  for(let i=0;i<9;i++){const a=Math.PI*(.06+.88*i/8),x=W/2+Math.cos(a)*99,q=ty+Math.sin(a)*20;c.fillStyle=x>W/2+22?blend(p.near,p.foe,.24):blend(p.near,p.foe,.38);c.fillRect(x-9,q-10,18,16);c.fillStyle=blend(p.near,p.foe,.54);c.fillRect(x-9,q-12,18,4)}
   /* the runes this keeper knows, circling the lantern */
   const l=[...KEEPERS[save.keeper].runes],q=H<720?108:142;l.forEach((k,i)=>{const a=-Math.PI/2+(i-(l.length-1)/2)*Math.min(.62,2.500/l.length)+Math.sin(T*.5)*.06,x=W/2+Math.cos(a)*q*(H<720?1.2:1),Y=y-34+Math.sin(a)*q+Math.sin(T*1.200+i*1.300)*5;stone(x,Y,l.length>5?15:19,k,true)});
 }

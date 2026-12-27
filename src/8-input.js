@@ -53,7 +53,8 @@ function tick(dt){
 }
 function frame(n){
   const dt=clamp((n-last)/1000||0,0,.034);last=n;tick(dt);
-  if(phase!=='pause'&&!(open()&&phase!=='title'&&phase!=='hearth'&&phase!=='over'))draw(dt);
+  if(!$('#tree').hidden)townMap(dt);
+  else if(phase!=='pause'&&!(open()&&phase!=='title'&&phase!=='hearth'&&phase!=='over'))draw(dt);
   pad();requestAnimationFrame(frame);
 }
 /*TEST*/
