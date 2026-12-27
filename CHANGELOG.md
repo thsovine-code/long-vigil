@@ -1,0 +1,42 @@
+# Changes
+
+Newest first. Versions 1 to 7 were all made on 27 December 2026.
+
+## 7. Aim, and harder nights
+
+- Most spells cover less ground, and hit hardest at the middle.
+- Gust, Squall and Hurricane are cones of wind instead of filling the field.
+- Double and triple seals, which take a spell for each layer.
+- Pure seals, which want their own runes and nothing more.
+- The Delver, which tunnels until Stone or a pulling spell brings it up.
+- Flyers and walkers often come together. Foes are tougher from winter 2 on.
+- Obsidian can hit one foe with only four shards.
+
+## 6. The town from above
+
+- A vigil opens with a flight over your own town, and the rooftops below the wall are the real ones.
+- Streets run around buildings, and the wall takes in whatever is built.
+- One goal a night, a look at who is coming on each path, and a daily vigil.
+
+## 5. Test vigil
+
+- A test mode that saves nothing.
+- Throwing foes back fades to nothing when repeated, and pure Gale cannot move walkers.
+- The wall mends only between nights. Sun dazzles instead.
+
+## 4. A walled town
+
+- Town walls, streets, citizens and decorations, seen at a slant. Health is the wall.
+
+## 3. The skill tree becomes a town
+
+- Upgrades are buildings in six districts. Gifts can be skipped.
+
+## 2. Flyers and elements
+
+- Flying and walking foes, what each is made of, and a skill tree with twelve end caps.
+- Repeating one spell wears it out, and mixing runes pays.
+
+## 1. First version
+
+- Seven runes, 73 spells, four bosses, five keepers and ten winters.

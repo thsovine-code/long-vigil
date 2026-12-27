@@ -1,0 +1,34 @@
+window.BOT=(o)=>{const V=window.V,R=Math.random;V.save.seen.lesson=1;V.save.keeper=o.keeper||'hazel';V.save.winter=o.winter||1;V.save.beat=9;V.save.total=o.pts?V.pointAt(o.pts)+1:0;V.save.builds=null;V.tidy();if(o.pts)V.save.builds[0]={r:BUILD(o.pts,o.rims||[],o.like),kit:o.kit||null};if(o.book===0)V.save.book={};V.begin();const G=()=>V.G;let real=0,busy=.8,plan=null,drawing=0;const dt=1/30,log=[];let f0=0,cnt={};window.Z=0;
+ const think=()=>{const g=G(),foes=g.foes.filter(f=>!f.dead&&f.born>.4&&!(f.type==='wraith'&&f.fade>.5)&&!f.shut&&!(f.deep&&!(g.runes.includes('S')||g.runes.includes('M')||V.digs('GGZ')&&g.runes.includes('G')&&g.runes.includes('Z')&&g.cap>2))&&!(g.path==='fog'&&f.y<V.H*.42));if(!foes.length){ // idle: preload
+     if(g.chain.length<Math.min(2,g.cap)&&R()<.5)return{add:g.runes[R()*g.runes.length|0]};return null}
+   if(o.spam&&[...o.spam].every(c=>g.runes.includes(c))){let b=foes[0],bn=-1;for(const f of foes){const n=foes.filter(q=>Math.hypot(q.x-f.x,q.y-f.y)<85).length+(f.y/V.H)*2;if(n>bn){bn=n;b=f}}return{t:b,need:[...o.spam].slice(0,g.cap),spam:1}}
+   const boss=foes.find(f=>f.boss),t=foes.filter(f=>f.type!=='mote'||f.y>V.H*.55).sort((a,b)=>(b.y+b.v*2.5+(b.type==='elder'?40:0))-(a.y+a.v*2.5))[0]||foes[0];
+   if(t.deep)return{t,need:g.runes.includes('S')?['S']:g.runes.includes('M')?['M']:['G','G','Z'],only:1};if(t.pure&&t.seal.length)return{t,need:[...t.seal],only:1};let need=t.seal.length?[...t.seal]:t.weak?[t.weak]:[g.runes[0]];const rush=t.y>V.H*.62;
+   const max=Math.min(g.cap,rush?Math.max(need.length,1):o.len||3);
+   if(boss&&t!==boss&&!rush){const n=boss.seal.length?boss.seal:boss.weak?[boss.weak]:[];for(const c of n)if(need.length<max&&!need.includes(c))need.push(c)}
+   for(const f of foes.filter(f=>f!==t&&Math.hypot(f.x-t.x,f.y-t.y)<75).sort((a,b)=>b.y-a.y))for(const c of(f.seal.length?f.seal:f.weak?[f.weak]:[]))if(need.length<max&&!need.includes(c))need.push(c);
+   while(need.length<max&&(need.length<2||R()<.55))need.push(R()<.5?need[0]:g.runes[R()*g.runes.length|0]);
+   return{t,need:need.slice(0,g.cap)}};
+ let steps=0;
+ let hs=0;while(V.phase!=='over'&&real<o.max&&steps++<4e5){real+=dt;const g=G();
+  if(V.phase==='hearth'){if(++hs>40){console.log('STALL hearth',JSON.stringify([V.offers,V.picks,g.gifts,g.runes.length,g.night,document.querySelector('#bGo').disabled]));break}log.push([g.night,Math.round(g.flame),Math.round(g.light),+g.harmony.toFixed(1)]);const os=V.offers,want=os.map((x,i)=>[x.t==='rune'?(g.runes.length<6?9:4):x.t==='master'?5+R()*3:x.t==='gift'?4+R()*4:5+R()*2,i]).sort((a,b)=>b[0]-a[0]).slice(0,V.picks).map(q=>q[1]);V.chosen=want;V.hearth();
+    const ws=g.offers.ways;g.next=g.flame<g.max*.45&&ws.includes('glade')?'glade':R()<.4?'moor':ws[R()*ws.length|0];const p=g.next;cnt[p]=(cnt[p]||0)+1;document.querySelector('#bGo').click();plan=null;busy=1.2;continue}
+  if(V.phase!=='play'){V.tick(dt);continue}if(g.clock>200&&!window.Z){window.Z=1;console.log('LONG',JSON.stringify({n:g.night,clock:g.clock|0,cap:g.cap,runes:g.runes.join(''),chain:V.chainKey(),path:g.path,plan:plan&&plan.need,foes:g.foes.map(f=>[f.type,f.x|0,f.y|0,+f.hp.toFixed(1),f.weak,f.seal.join(''),+f.stun.toFixed(1),f.age|0,f.dead,+f.fade.toFixed(1)])}))}
+  drawing=Math.max(0,drawing-dt);busy-=dt;
+  if(busy<=0){
+    if(!plan||(plan.t&&plan.t.dead)||(plan.t&&!plan.spam&&plan.t.seal.length&&V.lacks(plan.need.join(''),plan.t.seal)))plan=think();
+    if(!plan)busy=.3;
+    else if(plan.add){busy=o.draw*(.8+R()*.5);drawing=.45;V.addRune(plan.add,.7+R()*.3);plan=null}
+    else{const h=[...V.chainKey()],miss=[];for(const c of plan.need){const i=h.indexOf(c);if(i<0)miss.push(c);else h.splice(i,1)}
+      if(plan.only&&h.length&&plan.t.pure){busy=.22;V.dropRune();}
+      else if(miss.length&&g.chain.length<g.cap||miss.length&&plan.t.seal.length&&!plan.spam){busy=o.draw*(.8+R()*.5);drawing=.45;if(R()>o.err)V.addRune(miss[0],.6+R()*.42,{cx:0,cy:0,s:1,p:[],g:[]})}
+      else{V.castAt(plan.t.x+(R()-.5)*24,plan.t.y+(R()-.5)*24);busy=o.pause*(.7+R()*.6);plan=null}}}
+  V.step(dt*(drawing>0?.55:1));
+ }
+ const g=G();const r={n:g.night-1+(V.phase==='over'?0:0),light:Math.round(g.light),min:+(real/60).toFixed(1),casts:g.casts,seals:g.seals,hurt:g.hurt,log,found:g.found.length};V.home();return r};
+
+/* spend points: straight to the end caps wanted, then the cheapest useful ranks around them */
+window.BUILD=(pts,rims,like)=>{const V=window.V,m={};let left=pts;const cost=(id,k)=>V.rankCost(id,k);
+ for(const r of rims){const w=V.pathTo(r,m).filter(n=>!m[n]),c=w.reduce((n,q)=>n+cost(q,1),0);if(c<=left){for(const q of w)m[q]=1;left-=c}}
+ for(let g=0;g<600;g++){let best=null,bs=0;for(const id in V.NODE){const n=V.NODE[id];if(id==='twin'||n.kit!==undefined||(m[id]||0)>=n.max||(n.tier===4&&!m[id]))continue;if(!m[id]&&n.tier&&!n.to.some(t=>m[t]&&V.NODE[t].tier!==4))continue;const c=cost(id,(m[id]||0)+1);if(c>left)continue;const s=((like||'').includes(n.b)?3:1)*(m[id]?1.4:1)*(n.tier===4?3:1)/c*(.8+Math.random()*.4);if(s>bs){bs=s;best=id}}if(!best)break;left-=cost(best,(m[best]||0)+1);m[best]=(m[best]||0)+1}
+ return m};
