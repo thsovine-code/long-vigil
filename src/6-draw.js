@@ -34,11 +34,13 @@ function paintLand(kind,p,seed){
       else if(kind==='ruins'){tower(L+VW*.2,yy(0)+20,34,86,blend(p.sky,p.far,.75),p.far);tower(L+VW*.84,yy(0)+20,26,64,blend(p.sky,p.far,.75),p.far)}
       else if(kind!=='dead'){for(let i=0;i<3;i++){const x=L+VW*(.1+i*.38+r()*.1),w=90+r()*70;g.fillStyle=blend(p.sky,p.far,.55);g.beginPath();g.ellipse(x,yy(0)+22,w,38+r()*22,0,0,TAU);g.fill()}}},
     i=>{const n=kind==='pines'?17:kind==='dead'?0:7;for(let j=0;j<n;j++){const x=L+VW*(j+r())/n;pine(x,hills[0](x)+5,24+r()*24,cols[0],cols[1])}},
-    i=>{if(kind==='moor')for(const u of[.13,.2,.8,.9]){const x=L+VW*u;rock(x,hills[1](x)+8,14+r()*8,32+r()*20,cols[2],cols[3],p.far)}
+    i=>{if(phase==='title')return townTitle(g,p,1,hills[1],cols);
+      if(kind==='moor')for(const u of[.13,.2,.8,.9]){const x=L+VW*u;rock(x,hills[1](x)+8,14+r()*8,32+r()*20,cols[2],cols[3],p.far)}
       if(kind==='road')for(let j=0;j<6;j++){const x=L+VW*(j+.5)/6;if(Math.abs(x-W/2)<50)continue;g.fillStyle=cols[2];g.fillRect(x,hills[1](x)-12,4,20);g.fillRect(x-26,hills[1](x)-7,52,3)}
       if(kind==='pines'||kind==='pass')for(let j=0;j<8;j++){const x=side(.42);pine(x,hills[1](x)+8,44+r()*26,cols[2],cols[3])}
       if(kind==='birch')for(let j=0;j<9;j++){const x=side(.46);birch(x,hills[1](x)+10,H*(.1+r()*.05),6+r()*3,blend(p.foe,p.mid,.62),blend(p.foe,p.mid,.8),cols[1])}},
-    i=>{if(kind==='fen')for(let j=0;j<4;j++){g.fillStyle=j%2?blend(p.sky,p.mid,.35):blend(p.sky,p.mid,.55);g.beginPath();g.ellipse(L+VW*(.2+r()*.6),yy(2)+20+j*24,70+r()*70,7+r()*5,0,0,TAU);g.fill()}
+    i=>{if(phase==='title')return townTitle(g,p,2,hills[2],cols);
+      if(kind==='fen')for(let j=0;j<4;j++){g.fillStyle=j%2?blend(p.sky,p.mid,.35):blend(p.sky,p.mid,.55);g.beginPath();g.ellipse(L+VW*(.2+r()*.6),yy(2)+20+j*24,70+r()*70,7+r()*5,0,0,TAU);g.fill()}
       if(kind==='ruins'){arch(L+VW*.12,hills[2]?.(L+VW*.12)+14||yy(2),84,120,cols[3],cols[4]);arch(L+VW*.9,yy(2)+16,70,96,cols[3],cols[4])}
       if(kind==='dead'){dead(L+34,yy(2)+24,62,-1.350,11,cols[3]);dead(Q-30,yy(2)+36,70,-1.800,12,cols[3])}
       if(kind==='moor')for(let j=0;j<4;j++){const x=side(.3);rock(x,hills[2](x)+10,18+r()*12,44+r()*26,cols[3],cols[4],p.mid)}
@@ -49,8 +51,10 @@ function paintLand(kind,p,seed){
       if(kind==='road')for(const u of[.1,.9]){const x=L+VW*u,y=hills[3](x);g.fillStyle=cols[4];g.fillRect(x-3,y-88,6,100);g.fillRect(x-3,y-88,u<.5?24:-24,4);const q=x+(u<.5?20:-20);g.fillStyle=p.moon;g.globalAlpha=.16;g.beginPath();g.arc(q,y-72,34,0,TAU);g.fill();g.globalAlpha=1;g.fillRect(q-6,y-82,12,16)}}];
   deco[0]();for(let i=0;i<5;i++){hill(i,[9,12,14,13,9][i]);if(i<4)deco[i+1](i);
     if(kind==='road'&&i>0&&i<4){const w=[0,9,17,32][i],x=W/2+[0,-14,16,-4][i],y=hills[i](x);g.fillStyle=blend(cols[i],p.moon,.13);g.beginPath();g.moveTo(x-w,y+2);g.quadraticCurveTo(x+w,(y+yy(i+1))/2,x-w*2+[0,20,-22,6][i],yy(i+1)+20);g.lineTo(x+w*2+[0,20,-22,6][i],yy(i+1)+20);g.quadraticCurveTo(x+w*2.600,(y+yy(i+1))/2,x+w,y+2);g.fill()}}
+  if(phase==='title')return cvs;
+  townField(g,p);
   /* the hearth stone */
-  if(phase==='title')return cvs;const y=homeY();g.fillStyle=p.deep;g.beginPath();g.ellipse(W/2+3,y+21,78,17,0,0,TAU);g.fill();g.fillStyle=blend(p.near,p.foe,.16);g.beginPath();g.ellipse(W/2,y+15,74,15,0,0,TAU);g.fill();g.fillStyle=blend(p.near,p.foe,.28);g.beginPath();g.ellipse(W/2,y+12,66,11.500,0,0,TAU);g.fill();
+  const y=homeY();g.fillStyle=p.deep;g.beginPath();g.ellipse(W/2+3,y+21,78,17,0,0,TAU);g.fill();g.fillStyle=blend(p.near,p.foe,.16);g.beginPath();g.ellipse(W/2,y+15,74,15,0,0,TAU);g.fill();g.fillStyle=blend(p.near,p.foe,.28);g.beginPath();g.ellipse(W/2,y+12,66,11.500,0,0,TAU);g.fill();
   return cvs;
 }
 function setLand(title){
@@ -260,7 +264,7 @@ function draw(dt){
   if(shake>0){shake=Math.max(0,shake-dt*2.600);if(!calm)c.translate(Math.sin(T*67)*5*shake,Math.cos(T*51)*4*shake)}
   sky(dt);
   if(phase==='title'){titleDraw();return}
-  hand=chainKey();
+  hand=chainKey();townLights();
   for(const d of G.deep){const u=Math.min(1,(d.l-d.t)*2,d.t/2),n=G.deep.filter(e=>hyp(e.x-d.x,e.y-d.y)<d.r*1.150).length;c.globalAlpha=u*(n>1?.5:.3);c.fillStyle='#0b0510';c.beginPath();c.ellipse(d.x,d.y,d.r*.8,d.r*.52,0,0,TAU);c.fill();if(n>1){c.globalAlpha=u*(.5+.3*Math.sin(T*6));c.strokeStyle=land.p.foe;c.lineWidth=2;c.stroke();c.fillStyle='#ff7d6b';for(const s of[-1,1]){disc(d.x+s*7,d.y,2.400);c.fill()}}c.globalAlpha=1}
   for(const z of G.zones)if(z.k!=='cloud')zoneDraw(z);
   for(const d of G.falls){const u=d.t/d.d;c.fillStyle='#000';c.globalAlpha=.12+.25*u;c.beginPath();c.ellipse(d.x,d.y+6,d.r*(.3+.6*u),d.r*(.3+.6*u)*.5,0,0,TAU);c.fill();c.globalAlpha=1}

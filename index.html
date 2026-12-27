@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Long Vigil</title>
-<meta name="claude:search" content="A calm fantasy roguelike for phones about drawing runes. Draw one-stroke shapes anywhere to load a chain of runes, then tap a foe to cast them together: more runes make bigger spells, and sealed foes only open to a spell that holds every rune on their seal. Flying foes cross walls and fear wind and lightning. Seven runes, dozens of spells to find, four bosses, gifts and paths between nights, a radial skill tree with saved builds, five keepers and ten winters. An endless high-score defense game in paper-cut hills, moonlight and dusk colors.">
+<meta name="claude:search" content="A calm fantasy roguelike for phones about drawing runes. Draw one-stroke shapes anywhere to load a chain of runes, then tap a foe to cast them together: more runes make bigger spells, and sealed foes only open to a spell that holds every rune on their seal. Flying foes cross walls and fear wind and lightning. Seven runes, dozens of spells to find, four bosses, gifts and paths between nights, a town to build up, laid out as a radial skill tree with saved plans, five keepers and ten winters. An endless high-score defense game in paper-cut hills, moonlight and dusk colors.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Grenze+Gotisch:wght@400;500;600&display=swap">
 <style>
@@ -70,7 +70,7 @@ claude-share{--claude-background:var(--s1);--claude-color:var(--ink);--claude-ra
   <div class="go">
     <button id="bKeep" aria-label="Choose keeper and winter"></button>
     <div class="two"><button class="pill" id="bPlay">Begin the vigil</button><button class="pill tonal" id="bResume" hidden>Resume</button></div>
-    <div class="more"><button class="text" id="bTree">Skills</button><button class="text" id="bBook">Grimoire</button><button class="text" id="bHow">Guide</button><button class="text" id="bRuns">Runs</button></div>
+    <div class="more"><button class="text" id="bTree">Town</button><button class="text" id="bBook">Grimoire</button><button class="text" id="bHow">Guide</button><button class="text" id="bRuns">Runs</button></div>
   </div>
 </main>
 
@@ -129,7 +129,7 @@ claude-share{--claude-background:var(--s1);--claude-color:var(--ink);--claude-ra
 <div class="scrim" id="keepers" hidden><section class="sheet" tabindex="-1" aria-labelledby="kH">
   <h2 id="kH">Who keeps watch</h2><p>Fell the boss of night 8 to open the next winter.</p>
   <div id="kL"></div><div class="tell" id="kT" aria-live="polite"></div>
-  <h3>Skill build</h3><div class="builds" id="kB"></div>
+  <h3>Town plan</h3><div class="builds" id="kB"></div>
   <h3>Winter</h3><div id="wL"></div><div class="tell" id="wT" aria-live="polite"></div>
   <div class="stack"><button class="pill" id="bStart">Begin the vigil</button><button class="text" data-close>Back</button></div>
 </section></div>
@@ -147,7 +147,7 @@ claude-share{--claude-background:var(--s1);--claude-color:var(--ink);--claude-ra
   <h2 id="bkH">Grimoire</h2><p id="bkT"></p><div id="bkP"><i></i></div><div id="bkL"></div><div class="stack"><button class="pill tonal" data-close>Close</button></div>
 </section></div>
 <div class="scrim" id="how" hidden><section class="sheet" tabindex="-1" aria-labelledby="hH">
-  <h2 id="hH">How to play</h2><p>Foes of the dark drift toward your flame. Each night ends when the moon sets.</p><div id="hL"></div><div class="stack"><button class="pill tonal" data-close>Close</button></div>
+  <h2 id="hH">How to play</h2><p>Foes of the dark come for your town, and your flame is all that stands in the way. Each night ends when the moon sets.</p><div id="hL"></div><div class="stack"><button class="pill tonal" data-close>Close</button></div>
 </section></div>
 
 <style>
@@ -156,21 +156,24 @@ claude-share{--claude-background:var(--s1);--claude-color:var(--ink);--claude-ra
 #tP{display:flex;align-items:center;gap:12px;padding:0 4px;color:var(--dim);font-size:16px;min-height:40px}#tP b{font:600 22px/1 var(--head);color:var(--ink);white-space:nowrap}#tP span{flex:1}#tP .text{min-height:44px;margin:-4px -12px -4px 0;padding:0 12px;font-size:17px}
 .builds{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px}.builds button{min-height:50px;border-radius:14px;background:var(--s2);border:2px solid transparent;font-size:16px;line-height:1.1;padding:4px 8px}.builds .sel{border-color:var(--gold);background:var(--s3)}.builds span{display:block;font-size:14px;font-weight:400;color:var(--dim)}
 #tM{position:relative;flex:1;min-height:250px;margin:8px -16px 0}#tS{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
-#tS .edge{stroke:var(--s3);stroke-width:2;opacity:.6}#tS .edge.on{stroke:var(--ink);stroke-width:3.5;opacity:1}#tS .edge.way{stroke:var(--gold);stroke-width:3;stroke-dasharray:5 5;opacity:1}
+#tS .edge{stroke:var(--s3);stroke-width:2.6;opacity:.55;stroke-dasharray:1 6;stroke-linecap:round}#tS .edge.on{stroke:#b3906c;stroke-width:9;opacity:1;stroke-dasharray:none}#tS .cob{stroke:#dcbf95;stroke-width:4;stroke-dasharray:4 3.4}#tS .edge.way{stroke:var(--gold);stroke-width:3;stroke-dasharray:5 5;opacity:1}
 #tS .nd{cursor:pointer;outline:0}#tS .nd:focus-visible .hit{stroke:var(--gold);stroke-width:3}#tS text{font:500 var(--lf,14px) var(--body);fill:var(--dim);text-anchor:middle}
 /* each rank is one piece of a node's outline */
-#tS .hit{fill:var(--deep)}#tS .in{fill:var(--c);fill-opacity:.2}#tS .in.full{fill-opacity:1}#tS .sg0{fill:none;stroke:var(--s3);stroke-width:4}#tS .nx .sg0{stroke:color-mix(in srgb,var(--c) 48%,var(--s2))}#tS .way .sg0{stroke:var(--gold)}#tS .sg{fill:none;stroke:var(--c);stroke-width:4.5}
+#tS .hit{fill:var(--deep)}#tS .in{fill:var(--c);fill-opacity:.2}#tS .in.full{fill-opacity:.34}#tS .sg0{fill:none;stroke:var(--s3);stroke-width:4}#tS .nx .sg0{stroke:color-mix(in srgb,var(--c) 48%,var(--s2))}#tS .way .sg0{stroke:var(--gold)}#tS .sg{fill:none;stroke:var(--c);stroke-width:4.5}
+/* the buildings: pale walls, roofs in the color of their district, lit windows */
+#tS .bw{fill:#f7e8cf}#tS .bs{fill:#d3b896}#tS .br{fill:var(--c)}#tS .bq{fill:color-mix(in srgb,var(--c) 68%,#4a2036)}#tS .bn{fill:#ffcf73}#tS .bo{fill:#4a2036}#tS .bt{fill:color-mix(in srgb,var(--c) 45%,#fff6df)}#tS .bf{fill:#ff8a5c}#tS .bg{fill:#ffd08a}
+#tS .sign circle{fill:var(--deep);stroke:var(--c);stroke-width:1.4}#tS .sign path{fill:var(--c)}#tS.far .sign{display:none}#tS .tr{fill:var(--s2)}#tS .ts{fill:var(--deep);opacity:.35}#tS .plaza{fill:#8d6a55}#tS .plaza2{fill:#b3906c}
 #tS .ic{fill:var(--c);opacity:.42}#tS .nx .ic,#tS .way .ic{opacity:.9}#tS .got .ic{opacity:1}#tS .full .ic{fill:#2a1122}
 #tS .nm{display:none;font-size:calc(var(--lf)*.93);fill:var(--ink)}#tS.named .nm{display:block}#tS.named .nd:not(.got):not(.nx):not(.way) .nm{fill:var(--dim)}
-#tS.far .ic{display:none}#tS.far .got .in{fill-opacity:.9}#tS.far .edge{stroke-width:3}#tS.far .edge.on{stroke-width:5}
+#tS.far .ic{display:none}#tS.far .got .in{fill-opacity:.9}#tS.far .edge{stroke-width:3}#tS.far .edge.on{stroke-width:9}
 #tS .pop .sg{animation:sgp .5s ease-out}@keyframes sgp{0%{stroke-width:12;stroke-opacity:.3}}
 #tZ{position:absolute;right:12px;top:4px;width:60px;height:60px;background:var(--s2);box-shadow:0 2px 8px #0004}#tZ svg{width:46px;height:46px}
 #tN{margin:0 -16px;padding:14px 16px 16px;background:var(--deep);border-radius:20px 20px 0 0;box-shadow:0 -6px 18px #0004}
 #tN strong{font:600 24px/1 var(--head)}#tN p b{font-weight:700;color:var(--ink)}#tN p i{font-style:normal;color:var(--gold)}#tN .kind{font-size:15px;color:var(--dim)}#tN p{font-size:17px;line-height:1.3;min-height:66px;padding-top:4px}#tN .row{display:flex;gap:6px;margin-top:8px}#tN .pill{flex:1;min-height:50px;padding:0 12px;font-size:21px}
 </style>
 <div class="scrim" id="tree" hidden><section class="sheet" tabindex="-1" aria-labelledby="jH">
-  <div id="tH"><h2 id="jH">Skill tree</h2><button class="text" data-act="done">Done</button></div><div id="tP"></div><div class="builds" id="tB"></div>
-  <div id="tM"><svg id="tS" role="group" aria-label="Skill tree. Drag to move, pinch to zoom. Each piece of an outline is one rank."></svg><button class="round" id="tZ" aria-label="Show the whole tree"></button></div>
+  <div id="tH"><h2 id="jH">Your town</h2><button class="text" data-act="done">Done</button></div><div id="tP"></div><div class="builds" id="tB"></div>
+  <div id="tM"><svg id="tS" role="group" aria-label="Map of your town. Drag to move, pinch to zoom. Each piece of an outline is one level of a building."></svg><button class="round" id="tZ" aria-label="Show the whole town"></button></div>
   <div id="tN" aria-live="polite"></div>
 </section></div>
 
@@ -456,7 +459,8 @@ const TUNE={hp:1.17,hpAdd:.10,late:1.17,speed:.022,gap:[3.9,.2,2],gather:.24,men
   match:2,miss:.6,clean:.25,rune:.16,learn:.08,etch:.5,
   tough:[1,1.1,1.22,1.36,1.52,1.7,1.92,2.2,2.55,3] /* by winter */};
 const hpAt=n=>Math.pow(TUNE.hp,Math.min(n,8)-1)*(1+TUNE.hpAdd*(n-1))*Math.pow(TUNE.late,Math.max(0,n-8))*(WI(10)?1+.12*(n-1):1)*TUNE.tough[(G?.winter||1)-1];
-/* ---------- skill tree: six branches around the keeper. Points come from all the light ever kept, and every build may spend all of them ---------- */
+/* ---------- the town: six districts around the square, each a branch of the same skill tree. A building is a skill, its level is the skill's rank.
+   All the light ever kept draws settlers, who are the points. Each of the three plans may use every settler ---------- */
 const tg=k=>GIFTS[k].d, ti={
   one:'M10 3h4v13h3l-5 5.500L7 16h3z',ring:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 3.500a5.500 5.500 0 1 1 0 11 5.500 5.500 0 0 1 0-11z',dia:'M12 2l7 10-7 10-7-10z',bolt:'M13 2 5 13h5.500L9 22l10-12h-6z',spark:'M12 2l2.500 7.500L22 12l-7.500 2.500L12 22l-2.500-7.500L2 12l7.500-2.500z',
   wing:'M2 6c5 0 8 2 10 6 2-4 5-6 10-6-1 6-4 10-8 11l-2 4-2-4C6 16 3 12 2 6z',foot:'M7 3c2.500 0 4 2 4 5 0 2-1 3-1 5H5c0-2-1-3-1-5 0-3 1-5 3-5zM5 14.500h5V17a2.500 2.500 0 0 1-5 0zM17 6c2 0 3 2 3 5 0 2-1 3-1 5h-5c0-2-1-3-1-5 0-3 2-5 4-5zM14 17.500h5V20a2.500 2.500 0 0 1-5 0z',
@@ -465,56 +469,56 @@ const tg=k=>GIFTS[k].d, ti={
   moon:'M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z',peak:'M12 3l10 18h-5L12 11 7 21H2z',four:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM15.200 13h2.600v2.700h2.700v2.600h-2.700V21h-2.600v-2.700h-2.700v-2.600h2.700z',wake:'M4 6l8 5 8-5v4l-8 5-8-5zM4 13l8 5 8-5v3l-8 5-8-5z',fan:'M10.500 21h3V8h-3zM3 6l2.700-1.200L10 14l-2.700 1.200zM18.300 4.800 21 6l-4.300 9.200L14 14z'};
 /* {a} grows by a each rank; {a/b/c} gives each rank its own value */
 const BRANCH=[
-  {name:'Hand',c:'#ffe08a',n:[
-    ['r1','Steady hand',5,'Every spell hits {4}% harder',tg('chisel')],
-    ['clean','Fine lines',4,'Clean runes add {7}% more power',ti.spark],['quick','Long moment',4,'Time slows {6}% more while you draw',tg('slow')],
-    ['easy','Forgiving ink',3,'A rune can be {5}% rougher and still count as clean',ti.ring],['first','First stroke',3,'The first spell of each night hits {40}% harder',tg('opener')],['warm','Warm fingers',3,'Each clean rune mends {0.2} flame',tg('rush')],
-    ['hold','Held breath',3,'Each second you hold a full chain adds {5}%, up to 4 seconds',ti.wake],['flick','Flick',3,'Spells of one rune hit {25}% harder',ti.one],['stay','Afterimage',3,'After a cast, the last rune has a {9}% chance to stay',tg('linger')],['calmH','Quiet yard',3,'While no foe is close to your hearth, spells hit {8}% harder',ti.moon],
-    ['twice','Double stroke',3,'A chain of only clean runes has a {12}% chance to cast twice',tg('echo')],['wide','Broad brush',3,'Spells reach {6}% farther',ti.fan],['deft','Quick wrist',3,'Spells cast within 2 seconds of the last hit {9}% harder',ti.bolt],
-    ['callig','Calligrapher',3,'Only clean runes join the chain. Every spell hits {1.6/1.75/1.9} times as hard',tg('chisel')],['auto','Quickhand',3,'A full chain casts itself at the nearest foe, and hits {1.4/1.5/1.6} times as hard',ti.bolt]]},
-  {name:'Elements',c:'#ff9a80',n:[
-    ['e1','True marks',5,'Matching a foe’s mark hurts it {5}% more',tg('weak')],
-    ['burn','Slow burn',4,'Burns do {16}% more',tg('wick')],['cold','Brittle',4,'Chilled and frozen foes take {6}% more from everything',tg('cold')],
-    ['bolt','Long arcs',3,'Lightning jumps to {1} more foes',ti.bolt],['air','Skyward',3,'Flying foes take {9}% more damage',ti.wing],['land','Earthbound',3,'Walking foes take {8}% more damage',ti.foot],
-    ['kind','Old lore',3,'What a body is weak to hurts it {12}% more',ti.up],['pass','Wildfire',3,'A burning foe that falls passes {25}% of its burn to the nearest',tg('spread')],['froze','Black ice',3,'Freezes and stuns last {12}% longer',tg('cold')],['dusk','Long dusk',3,'Foes under Moon take {6}% more on top, for {1} seconds longer',ti.moon],
-    ['react','Fire and ice',3,'Foes both burning and chilled take {12}% more damage',ti.dia],['shock','Static',3,'Each hit from a Storm spell has a {6}% chance to stun for a second',ti.bolt],['thru','No shelter',3,'Bodies shrug off {18}% less',ti.x],
-    ['voice','One voice',3,'Spells of a single kind of rune hit {1.8/2/2.2} times as hard, and wear out half as fast. Mixed spells hit 40% softer',ti.crown],['tongue','Every tongue',3,'Any spell matches any mark, for {75/85/95}% of the usual harm. Seals still need their runes',tg('key')]]},
-  {name:'Chains',c:'#cdb2fa',n:[
-    ['c1','Linked runes',5,'Spells of two or more runes hit {4}% harder',tg('linger')],
-    ['vary','Patchwork',4,'Each different rune after the first adds {3}% more',tg('motley')],['long','Long words',4,'Spells of three or more runes hit {5}% harder',ti.dots],
-    ['fade','Fresh ink',3,'A repeated spell wears out {15}% slower',ti.roll],['pair','Couplets',3,'Spells of exactly two runes hit {10}% harder',ti.wake],['dup','Doubled runes',3,'Spells with a repeated rune hit {8}% harder',tg('kindred')],
-    ['open','Open door',3,'After you break a seal, your next spell hits {16}% harder',tg('key')],['inside','Loose pages',3,'Chains with no page of their own hit {12}% harder',ti.book],['lore','Well read',3,'Every ten spells in your grimoire add {1}% damage',ti.book],['new','Tonight’s song',3,'A spell you have not cast yet tonight hits {10}% harder',tg('harmony')],
-    ['quad','Old names',3,'Spells of four or more runes hit {12}% harder',ti.four],['third','Third verse',3,'Every third different spell in a row hits {22}% harder',ti.crown],['left','Unfinished word',3,'Spells of three or more runes have a {12}% chance to leave one behind',tg('linger')],
-    ['breath','Long breath',3,'Your chain holds one more rune from the start. Spells of one or two runes hit {45/35/25}% softer',ti.four],['chorus','Chorus',3,'Every spell of two or more also casts each different rune in it alone, at {60/75/90}% strength',ti.fan]]},
-  {name:'Harmony',c:'#a5e8c2',n:[
-    ['h1','Clear song',5,'Harmony builds {8}% faster',tg('harmony')],
-    ['song','In tune',4,'Each whole step of harmony adds {1}% damage',ti.up],['far','Bright flame',4,'You keep {4}% more light',ti.spark],
-    ['keep','Hold the note',3,'Losing flame breaks {14}% less harmony',ti.plate],['start','Opening bars',3,'Vigils begin with {0.2} more harmony',tg('opener')],['many','Full choir',3,'A spell that fells three foes adds {0.04} harmony',ti.dots],
-    ['top','High notes',3,'Harmony can climb {0.4} higher',ti.peak],['sealL','Bright seals',3,'Broken seals give {40}% more light',tg('burst')],['lull','Lullaby',3,'At harmony 3 or more, time slows {8}% more while you draw',tg('slow')],['mendH','Chorus of coals',3,'Every sixth different spell in a row mends {2}',tg('mending')],
-    ['high','Full voice',3,'At harmony 4 or more, every spell hits {11}% harder',ti.crown],['bigL','Great names',3,'Elders and bosses give {30}% more light',ti.crown],['wayL','Far roads',3,'Every way but the glade gives {8}% more light',ti.up],
-    ['cresc','Crescendo',3,'Harmony builds twice as fast and can reach 9, and each step adds {3/4/5}% damage. Any flame lost breaks all of it',ti.peak],['round','Round',3,'Five different spells in a row, and the fifth brings back the four before it at {30/38/46}% strength',ti.roll]]},
-  {name:'Hearth',c:'#a9d8f0',n:[
-    ['f1','Longer wick',5,'{6} more flame',tg('wick')],
-    ['mendT','Good kindling',4,'Everything that mends, mends {10}% more',tg('mending')],['brace','Stone ring',4,'Foes that reach you cost {5}% less flame',ti.plate],
-    ['wards','Warded door',2,'Wards at the start of every boss night: {1/2}',ti.plate],['wind','Second wind',3,'Once a night, falling below 30% flame mends {9}',tg('rush')],['walls','Mason',3,'Walls stand {1} seconds longer and hurt {20}% more',ti.wall],
-    ['back','Backdraft',3,'When a foe reaches you, the rest are thrown back {35} paces',tg('echo')],['dawn','Morning tea',3,'Each night kept mends {4} more',tg('opener')],['coal','Banked coals',3,'Your flame mends {0.1} each second',tg('mending')],['low','Low embers',3,'Below 40% flame, spells hit {13}% harder',tg('rush')],
-    ['fullF','Bright hearth',3,'While your flame is full, spells hit {8}% harder',tg('wick')],['wardB','Broken ward',3,'When a ward breaks, every foe is stunned for {0.7} seconds',ti.spark],['near','Warm ground',3,'Foes close to your hearth move {10}% slower',ti.foot],
-    ['ember','Last ember',3,'Your flame is 1, but you carry three wards, and each comes back after {6/5/4} seconds. Spells hit {25/35/45}% harder',tg('save')],['bonfire','Bonfire',3,'{40/50/60}% more flame, and a foe that reaches you sets every other alight. Harmony stops at 3',tg('spread')]]},
-  {name:'Wayfaring',c:'#e6c79a',n:[
-    ['w1','Giant killer',5,'Elders and bosses take {5}% more damage',ti.crown],
-    ['roll','Second look',3,'Redraws at the start of a vigil: {1} more',ti.roll],['bare','Bare skin',4,'A foe whose seal is broken takes {7}% more damage',ti.x],
-    ['lucky','Lucky find',3,'Each night has a {14}% chance to offer a rare gift',ti.spark],['raise','Deep study',3,'Each step you raise a rune counts {12}% more',ti.up],['elderN','Old enemies',3,'Elders come {15}% more often',tg('spread')],
-    ['known','Head start',1,'Begin with one more rune',ti.four],['etchM','Deep etching',3,'Etched spells are {12}% stronger',tg('chisel')],['burstS','Loud seals',3,'A broken seal hurts everything near it, at {70/85/100}% strength',tg('burst')],['shop','Traveler',3,'Each night after the first adds {0.7}% damage',ti.foot],
-    ['fourth','Wide table',1,'Four gifts to choose from',ti.bag],['agape','Hold it open',3,'Seals on elders and bosses stay broken {0.8} seconds longer',tg('key')],['cull','Finisher',3,'Foes below {5}% of their health fall at once. Elders and bosses do not',ti.x],
-    ['tinker','Two hands',3,'Choose one more gift after every night. Everything hits {20/14/8}% softer',ti.bag],['keyer','Key-bearer',3,'Seals open with one rune missing, and pay {2/3/4} times the light. Many more foes wear them',tg('key')]]}];
-/* a loadout sits between two branches and joins them. One at a time */
+  {name:'Scribes’ Row',c:'#ffe08a',n:[
+    ['r1','Scribes’ hall',5,'Every spell hits {4}% harder',tg('chisel')],
+    ['clean','Inkmaker',4,'Clean runes add {7}% more power',ti.spark],['quick','Water clock',4,'Time slows {6}% more while you draw',tg('slow')],
+    ['easy','Sand yard',3,'A rune can be {5}% rougher and still count as clean',ti.ring],['first','Dawn bell',3,'The first spell of each night hits {40}% harder',tg('opener')],['warm','Glove maker',3,'Each clean rune mends {0.2} flame',tg('rush')],
+    ['hold','Quiet room',3,'Each second you hold a full chain adds {5}%, up to 4 seconds',ti.wake],['flick','Quill shop',3,'Spells of one rune hit {25}% harder',ti.one],['stay','Print shop',3,'After a cast, the last rune has a {9}% chance to stay',tg('linger')],['calmH','Walled garden',3,'While no foe is close to your hearth, spells hit {8}% harder',ti.moon],
+    ['twice','Mirror tower',3,'A chain of only clean runes has a {12}% chance to cast twice',tg('echo')],['wide','Signal tower',3,'Spells reach {6}% farther',ti.fan],['deft','Messenger roost',3,'Spells cast within 2 seconds of the last hit {9}% harder',ti.bolt],
+    ['callig','The Scriptorium',3,'Only clean runes join the chain. Every spell hits {1.6/1.75/1.9} times as hard',tg('chisel')],['auto','The Clockworks',3,'A full chain casts itself at the nearest foe, and hits {1.4/1.5/1.6} times as hard',ti.bolt]]},
+  {name:'Kiln Street',c:'#ff9a80',n:[
+    ['e1','Assay hall',5,'Matching a foe’s mark hurts it {5}% more',tg('weak')],
+    ['burn','Charcoal yard',4,'Burns do {16}% more',tg('wick')],['cold','Ice house',4,'Chilled and frozen foes take {6}% more from everything',tg('cold')],
+    ['bolt','Coppersmith',3,'Lightning jumps to {1} more foes',ti.bolt],['air','Falconry',3,'Flying foes take {9}% more damage',ti.wing],['land','Trappers’ lodge',3,'Walking foes take {8}% more damage',ti.foot],
+    ['kind','Herbalist',3,'What a body is weak to hurts it {12}% more',ti.up],['pass','Tinder shed',3,'A burning foe that falls passes {25}% of its burn to the nearest',tg('spread')],['froze','Frost cellar',3,'Freezes and stuns last {12}% longer',tg('cold')],['dusk','Moon pool',3,'Foes under Moon take {6}% more on top, for {1} seconds longer',ti.moon],
+    ['react','Glassworks',3,'Foes both burning and chilled take {12}% more damage',ti.dia],['shock','Lightning tower',3,'Each hit from a Storm spell has a {6}% chance to stun for a second',ti.bolt],['thru','Whetstone mill',3,'Bodies shrug off {18}% less',ti.x],
+    ['voice','The Great Kiln',3,'Spells of a single kind of rune hit {1.8/2/2.2} times as hard, and wear out half as fast. Mixed spells hit 40% softer',ti.crown],['tongue','Tower of Tongues',3,'Any spell matches any mark, for {75/85/95}% of the usual harm. Seals still need their runes',tg('key')]]},
+  {name:'The College',c:'#cdb2fa',n:[
+    ['c1','Lecture hall',5,'Spells of two or more runes hit {4}% harder',tg('linger')],
+    ['vary','Quilt house',4,'Each different rune after the first adds {3}% more',tg('motley')],['long','Reading room',4,'Spells of three or more runes hit {5}% harder',ti.dots],
+    ['fade','Cool well',3,'A repeated spell wears out {15}% slower',ti.roll],['pair','Twin cottages',3,'Spells of exactly two runes hit {10}% harder',ti.wake],['dup','Echo court',3,'Spells with a repeated rune hit {8}% harder',tg('kindred')],
+    ['open','Locksmith',3,'After you break a seal, your next spell hits {16}% harder',tg('key')],['inside','Loose-leaf archive',3,'Chains with no page of their own hit {12}% harder',ti.book],['lore','Bookbinder',3,'Every ten spells in your grimoire add {1}% damage',ti.book],['new','Playhouse',3,'A spell you have not cast yet tonight hits {10}% harder',tg('harmony')],
+    ['quad','Tower of names',3,'Spells of four or more runes hit {12}% harder',ti.four],['third','Third bell',3,'Every third different spell in a row hits {22}% harder',ti.crown],['left','Scholars’ loft',3,'Spells of three or more runes have a {12}% chance to leave one behind',tg('linger')],
+    ['breath','The Long Hall',3,'Your chain holds one more rune from the start. Spells of one or two runes hit {45/35/25}% softer',ti.four],['chorus','Chapel of Voices',3,'Every spell of two or more also casts each different rune in it alone, at {60/75/90}% strength',ti.fan]]},
+  {name:'Song Green',c:'#a5e8c2',n:[
+    ['h1','Song hall',5,'Harmony builds {8}% faster',tg('harmony')],
+    ['song','Fiddle maker',4,'Each whole step of harmony adds {1}% damage',ti.up],['far','Lamplighter',4,'You keep {4}% more light',ti.spark],
+    ['keep','Tuning house',3,'Losing flame breaks {14}% less harmony',ti.plate],['start','Bandstand',3,'Vigils begin with {0.2} more harmony',tg('opener')],['many','Choir school',3,'A spell that fells three foes adds {0.04} harmony',ti.dots],
+    ['top','Belfry',3,'Harmony can climb {0.4} higher',ti.peak],['sealL','Glazier',3,'Broken seals give {40}% more light',tg('burst')],['lull','Lullaby house',3,'At harmony 3 or more, time slows {8}% more while you draw',tg('slow')],['mendH','Tea garden',3,'Every sixth different spell in a row mends {2}',tg('mending')],
+    ['high','Horn tower',3,'At harmony 4 or more, every spell hits {11}% harder',ti.crown],['bigL','Trophy tower',3,'Elders and bosses give {30}% more light',ti.crown],['wayL','Road lantern',3,'Every way but the glade gives {8}% more light',ti.up],
+    ['cresc','The Grand Carillon',3,'Harmony builds twice as fast and can reach 9, and each step adds {3/4/5}% damage. Any flame lost breaks all of it',ti.peak],['round','The Carousel',3,'Five different spells in a row, and the fifth brings back the four before it at {30/38/46}% strength',ti.roll]]},
+  {name:'Old Gate',c:'#a9d8f0',n:[
+    ['f1','Oil hall',5,'{6} more flame',tg('wick')],
+    ['mendT','Woodcutter',4,'Everything that mends, mends {10}% more',tg('mending')],['brace','Ring wall',4,'Foes that reach you cost {5}% less flame',ti.plate],
+    ['wards','Shieldwright',2,'Wards at the start of every boss night: {1/2}',ti.plate],['wind','Infirmary',3,'Once a night, falling below 30% flame mends {9}',tg('rush')],['walls','Stonemason',3,'Walls stand {1} seconds longer and hurt {20}% more',ti.wall],
+    ['back','Bellows house',3,'When a foe reaches you, the rest are thrown back {35} paces',tg('echo')],['dawn','Bakery',3,'Each night kept mends {4} more',tg('opener')],['coal','Coal cellar',3,'Your flame mends {0.1} each second',tg('mending')],['low','Night watch',3,'Below 40% flame, spells hit {13}% harder',tg('rush')],
+    ['fullF','Lighthouse',3,'While your flame is full, spells hit {8}% harder',tg('wick')],['wardB','Ward bell',3,'When a ward breaks, every foe is stunned for {0.7} seconds',ti.spark],['near','Moat tower',3,'Foes close to your hearth move {10}% slower',ti.foot],
+    ['ember','The Last Lamp',3,'Your flame is 1, but you carry three wards, and each comes back after {6/5/4} seconds. Spells hit {25/35/45}% harder',tg('save')],['bonfire','The Great Beacon',3,'{40/50/60}% more flame, and a foe that reaches you sets every other alight. Harmony stops at 3',tg('spread')]]},
+  {name:'The Market',c:'#e6c79a',n:[
+    ['w1','Hunters’ hall',5,'Elders and bosses take {5}% more damage',ti.crown],
+    ['roll','Dice house',3,'Redraws at the start of a vigil: {1} more',ti.roll],['bare','Armorer',4,'A foe whose seal is broken takes {7}% more damage',ti.x],
+    ['lucky','Curio shop',3,'Each night has a {14}% chance to offer a rare gift',ti.spark],['raise','Rune school',3,'Each step you raise a rune counts {12}% more',ti.up],['elderN','Old grove',3,'Elders come {15}% more often',tg('spread')],
+    ['known','Tutor’s house',1,'Begin with one more rune',ti.four],['etchM','Engraver',3,'Etched spells are {12}% stronger',tg('chisel')],['burstS','Fireworks maker',3,'A broken seal hurts everything near it, at {70/85/100}% strength',tg('burst')],['shop','Traveler’s inn',3,'Each night after the first adds {0.7}% damage',ti.foot],
+    ['fourth','Banquet tower',1,'Four gifts to choose from',ti.bag],['agape','Lockbreakers’ tower',3,'Seals on elders and bosses stay broken {0.8} seconds longer',tg('key')],['cull','Scythe mill',3,'Foes below {5}% of their health fall at once. Elders and bosses do not',ti.x],
+    ['tinker','The Grand Bazaar',3,'Choose one more gift after every night. Everything hits {20/14/8}% softer',ti.bag],['keyer','The Vault',3,'Seals open with one rune missing, and pay {2/3/4} times the light. Many more foes wear them',tg('key')]]}];
+/* a storehouse sits between two districts and joins them. One is open at a time */
 const KITS=[
-  ['k0','Kindled','Begin with your keeper’s first rune raised twice',()=>{const k=keeper().runes[0];G.lv[k]=(G.lv[k]||0)+2}],
-  ['k1','Bottled storm','Begin knowing Storm, or with it raised twice',()=>{if(G.runes.includes('Z'))G.lv.Z=(G.lv.Z||0)+2;else G.runes.push('Z')}],
-  ['k2','Old songbook','Begin with the pair and the triple you have cast most, etched',()=>{for(const n of[2,3]){const s=SPELL_KEYS.filter(k=>k.length===n&&[...k].every(c=>G.runes.includes(c))).sort((a,b)=>(save.book[b]||0)-(save.book[a]||0))[0];if(s)G.etch[s]=1}}],
-  ['k3','Full larder','Begin with Longer wick and Banked coals',()=>{G.gifts.wick=has('wick')+1;G.gifts.mending=has('mending')+1}],
-  ['k4','Warded cloak','Begin with two wards and Loud seals',()=>{G.ward=Math.min(3,G.ward+2);G.gifts.burst=has('burst')+1}],
-  ['k5','Heirloom','Begin with a random rare gift',()=>{const g=pick(['key','save']);G.gifts[g]=1}]];
+  ['k0','Ember store','Begin with your keeper’s first rune raised twice',()=>{const k=keeper().runes[0];G.lv[k]=(G.lv[k]||0)+2}],
+  ['k1','Storm cellar','Begin knowing Storm, or with it raised twice',()=>{if(G.runes.includes('Z'))G.lv.Z=(G.lv.Z||0)+2;else G.runes.push('Z')}],
+  ['k2','Song library','Begin with the pair and the triple you have cast most, etched',()=>{for(const n of[2,3]){const s=SPELL_KEYS.filter(k=>k.length===n&&[...k].every(c=>G.runes.includes(c))).sort((a,b)=>(save.book[b]||0)-(save.book[a]||0))[0];if(s)G.etch[s]=1}}],
+  ['k3','Granary','Begin with Longer wick and Banked coals',()=>{G.gifts.wick=has('wick')+1;G.gifts.mending=has('mending')+1}],
+  ['k4','Cloak weaver','Begin with two wards and Loud seals',()=>{G.ward=Math.min(3,G.ward+2);G.gifts.burst=has('burst')+1}],
+  ['k5','Reliquary','Begin with a random rare gift',()=>{const g=pick(['key','save']);G.gifts[g]=1}]];
 const NODE={},TIERS=[1,1,2,2,6,18,3],TWIN={at:120};
 const rankCost=(id,k)=>{const n=NODE[id];return n.kit!==undefined?4:id==='known'||id==='fourth'?4:n.tier===4&&k>1?5:TIERS[n.tier]};
 {const put=(a,d)=>({x:Math.cos(a*Math.PI/180)*d*1.42,y:Math.sin(a*Math.PI/180)*d*1.42}),join=(a,b)=>{NODE[a].to.push(b);NODE[b].to.push(a)};
@@ -524,7 +528,7 @@ const rankCost=(id,k)=>{const n=NODE[id];return n.kit!==undefined?4:id==='known'
   BRANCH.forEach((b,i)=>b.n.forEach(([id,name,max,text,d],k)=>{const[a,q,t]=spot[k];NODE[id]={id,name,max,text,vals:nums(text,max),d,b:i,tier:t,c:b.c,to:[],...put(-90+i*60+a,q)}}));
   KITS.forEach(([id,name,text],i)=>NODE[id]={id,name,max:1,text,vals:[],d:ti.bag,b:i,kit:i,tier:2,c:'#f5bfa8',to:[],...put(-60+i*60,232)});
   BRANCH.forEach((b,i)=>{const n=b.n.map(q=>q[0]);for(const[p,q]of[[0,1],[0,2],[1,3],[1,4],[2,4],[2,5],[3,6],[3,7],[4,7],[4,8],[5,8],[5,9],[6,10],[7,10],[7,11],[8,11],[8,12],[9,12],[10,13],[11,13],[11,14],[12,14]])join(n[p],n[q]);join(n[9],'k'+i);join('k'+i,BRANCH[(i+1)%6].n[6][0])});
-  NODE.twin={id:'twin',name:'Twin star',max:1,text:'Hold two end caps at once, from different branches',vals:[],d:ti.crown,b:-1,tier:5,c:'#ffe08a',to:[],x:0,y:0}}
+  NODE.twin={id:'twin',name:'Great square',max:1,text:'Room for two landmarks at once, from different districts',vals:[],d:ti.crown,b:-1,tier:5,c:'#ffe08a',to:[],x:0,y:0}}
 /* the numbers of a node at its rank in this vigil; 0 when it is not learned */
 let pk={};
 const pv=(id,i=0)=>pk[id]?NODE[id].vals[i][Math.min(pk[id],NODE[id].max)-1]:0, pp=(id,i=0)=>pv(id,i)/100;
@@ -545,7 +549,7 @@ function pathTo(id,m=build().r){
   const out=[];for(let n=id;n;n=from[n])out.unshift(n);return out;
 }
 const rimsOf=m=>idsOf(m).filter(id=>NODE[id]&&rim(id));
-const buildName=b=>{const q=rimsOf(b.r).map(id=>NODE[id].name);if(q.length)return q.join(' + ');const l=idsOf(b.r);if(!l.length)return'Empty';const n=BRANCH.map((_,i)=>l.reduce((t,id)=>t+(NODE[id].b===i&&NODE[id].kit===undefined?costAt(id,b.r[id]):0),0));return BRANCH[n.indexOf(Math.max(...n))].name};
+const buildName=b=>{const q=rimsOf(b.r).map(id=>NODE[id].name);if(q.length)return q.map(s=>s.replace(/^The /,'')).join(' + ');const l=idsOf(b.r);if(!l.length)return'Empty field';const n=BRANCH.map((_,i)=>l.reduce((t,id)=>t+(NODE[id].b===i&&NODE[id].kit===undefined?costAt(id,b.r[id]):0),0));return BRANCH[n.indexOf(Math.max(...n))].name};
 /* never more than the points allow: ranks come off from the last one learned */
 const cleanBuilds=l=>[0,1,2].map(i=>{
   const b=Array.isArray(l)?l[i]:null,have=points(save.total||0);let m={};if(b?.r)for(const[id,k]of Object.entries(b.r))if(NODE[id]&&k>0)m[id]=Math.min(NODE[id].max,k|0);
@@ -987,6 +991,90 @@ function setSound(){
   $('#bSound').innerHTML=`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-5v16l-5-5H4z"/>${on?'<path d="M16 8a5 5 0 0 1 0 8M18.500 5a9 9 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>':'<path d="M17 9.500l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg>`;
   $('#bSound').setAttribute('aria-label',on?'Turn sound off':'Turn sound on');
 }
+/* ---------- the town, drawn once and used three ways: on the map, on the title hill, and behind the keeper ----------
+   A building is a list of [part, path]. It stands on y = 0, about 26 wide, and grows in three stages as it is raised.
+   Parts: w wall, s wall in shade, r roof, q roof in shade, n window, o door, t trim, f fire, g the heart of a fire */
+const pg=(...a)=>'M'+a.map(p=>p.map(v=>Math.round(v*10)/10).join(' ')).join('L')+'z', box=(x,y,w,h)=>pg([x,y],[x+w,y],[x+w,y+h],[x,y+h]);
+const orb=(x,y,r)=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0z`, arched=(x,y,w,h)=>`M${x-w/2} ${y}v${-(h-w/2)}a${w/2} ${w/2} 0 0 1 ${w} 0v${h-w/2}z`;
+const blaze=(x,y,s)=>`M${x-6*s} ${y}C${x-8*s} ${y-8*s} ${x-1*s} ${y-9*s} ${x+1*s} ${y-19*s}C${x+3*s} ${y-12*s} ${x+9*s} ${y-9*s} ${x+6*s} ${y}z`;
+/* a gabled house: middle, width, wall height, roof height, windows across, storeys */
+function gable(o,x,w,h,rh,n=2,fl=1,ov=2){
+  o.push(['w',box(x-w/2,-h,w,h)],['s',box(x+w*.14,-h,w*.36,h)],['r',pg([x-w/2-ov,-h],[x,-h-rh],[x+w/2+ov,-h])],['q',pg([x,-h-rh],[x+w/2+ov,-h],[x+w*.14,-h])]);
+  for(let f=0;f<fl;f++)for(let i=0;i<n;i++)o.push(['n',box(x-w/2+w*(i+.5)/n-1.2,-h+2+f*(h-2)/fl,2.4,3.4)]);
+}
+const door=(o,x,w=3.4,h=5)=>o.push(['o',arched(x,0,w,h)]);
+/* a round tower with a pointed roof */
+function spire(o,x,w,h,rh,n=2){
+  o.push(['w',pg([x-w/2,0],[x-w*.42,-h],[x+w*.42,-h],[x+w/2,0])],['s',pg([x+w*.12,0],[x+w*.12,-h],[x+w*.42,-h],[x+w/2,0])],['r',pg([x-w*.62,-h],[x,-h-rh],[x+w*.62,-h])],['q',pg([x,-h-rh],[x+w*.62,-h],[x+w*.12,-h])]);
+  for(let i=0;i<n;i++)o.push(['n',arched(x-w*.12,-h+7+i*(h-6)/n,2.4,4)]);
+}
+const flag=(o,x,y,d=1)=>o.push(['s',box(x-.5,y-8,1,8)],['t',pg([x+.5*d,y-8],[x+7*d,y-6],[x+.5*d,y-3.8])]), stack=(o,x,y,h=7)=>o.push(['s',box(x-1.6,y-h,3.2,h)],['q',box(x-2.2,y-h-1.4,4.4,1.8)]);
+const stripes=(o,x,y,w,h,n)=>{for(let i=0;i<n;i++)o.push([i%2?'t':'r',pg([x-w/2+w*i/n,y],[x-w*.4+w*.8*i/n,y-h],[x-w*.4+w*.8*(i+1)/n,y-h],[x-w/2+w*(i+1)/n,y])])};
+const PLACE={
+  0(o,s){if(s>1){gable(o,-14,12,8,7,1);gable(o,14,12,8,7,1)}gable(o,0,21,13,11,3);door(o,0,4,6);if(s>2){o.push(['w',box(-3,-28,6,7)],['n',box(-1.2,-26.5,2.4,3.6)],['r',pg([-4.6,-28],[0,-35],[4.6,-28])]);flag(o,0,-34)}},
+  1(o,s,v){if(s>2)gable(o,v?-12:12,11,7,7,1);if(s>1){gable(o,v?10:-10,11,8,8,1);stack(o,v?3:-3,-13)}gable(o,0,14,9,9,2);door(o,0)},
+  2(o,s,v){const h=s>1?17:10;if(s>2)gable(o,v?13:-13,12,9,8,1);gable(o,0,16,h,8,2,s>1?2:1);stripes(o,0,-4.5,17,3,6);if(s>2)o.push(['t',orb(v?-10:10,-11,2.2)])},
+  3(o,s,v){const d=v?1:-1;if(s>2)gable(o,-14*d,10,7,6,1);o.push(['w',box(-10,-10,20,10)],['s',box(3,-10,7,10)],['r',pg([-12,-10],[-6*d,-19],[12,-12],[12,-10])],['q',pg([2,-14.5],[12,-12],[12,-10],[2,-10])],['n',box(-7,-7.5,3,3.6)],['n',box(-2.5,-7.5,3,3.6)]);door(o,6,4,6);if(s>1){stack(o,-7*d,-15,10);o.push(['t',orb(-6*d,-29,1.8)],['t',orb(-4*d,-33,2.6)])}if(s>2)o.push(['q',orb(13*d,-5,5)],['t',orb(13*d,-5,3)],['o',orb(13*d,-5,1.2)])},
+  6(o,s,v){if(s>1)gable(o,v?10:-10,13,8,8,1);spire(o,0,11,[17,24,31][s-1],11,s+1);door(o,-1,3.2,5);if(s>2)flag(o,0,-41,v?1:-1)},
+  kit(o){o.push(['w',box(-12,-10,24,10)],['s',box(4,-10,8,10)],['r',pg([-14,-10],[-9.5,-18],[0,-22],[9.5,-18],[14,-10])],['q',pg([0,-22],[9.5,-18],[14,-10],[4,-10])],['o',box(-5,-9,9,9)],['t',pg([-5,-9],[-3.8,-9],[4,0],[2.8,0])],['t',pg([4,-9],[2.8,-9],[-5,0],[-3.8,0])],['n',orb(-.5,-15,1.9)])}};
+/* the twelve landmarks */
+const flank=(o,s,x=20)=>{if(s>1){gable(o,-x,11,8,7,1);gable(o,x,11,8,7,1)}};
+const MARK={
+  callig(o,s){flank(o,s,21);gable(o,0,31,17,16,4);o.push(['t',orb(0,-22,4.6)],['n',orb(0,-22,3.4)],['t',pg([-.8,-32],[6,-50],[7,-43],[1.6,-32])]);door(o,0,5,8);for(const x of[-15.5,14])o.push(['t',box(x,-17,1.6,17)])},
+  auto(o,s){if(s>1)o.push(['q',orb(-15,-6,6.5)],['t',orb(-15,-6,4)],['q',orb(15,-5,5.5)],['t',orb(15,-5,3.2)]);o.push(['w',box(-9,-37,18,37)],['s',box(3,-37,6,37)],['r',pg([-12,-37],[0,-51],[12,-37])],['q',pg([0,-51],[12,-37],[3,-37])],['t',orb(0,-28,7)],['n',orb(0,-28,5.6)],['o',box(-.7,-32.4,1.4,5)],['o',box(-.7,-28.7,4.4,1.4)],['n',box(-5,-15,3,4)],['n',box(1,-15,3,4)]);door(o,0,5,8);if(s>2)flag(o,0,-50)},
+  voice(o,s){flank(o,s,21);o.push(['w','M-17 0C-17-28-9-38 0-38S17-28 17 0z'],['s','M5 0C7-14 6-30 3-37.800C11-36 17-26 17 0z'],['r','M-15.800-13C-15.400-15-15-17-14.500-19H14.500C15-17 15.400-15 15.800-13z'],['q',box(-5,-46,10,9)],['f',arched(0,0,13,14)],['n',orb(0,-26,2.4)]);if(s>2)o.push(['t',orb(1,-51,2.6)],['t',orb(5,-56,3.6)])},
+  tongue(o,s){for(let i=0;i<4;i++){const w=26-i*5.5,y=-i*11;o.push(['w',box(-w/2,y-11,w,11)],['s',box(w*.12,y-11,w*.38,11)],[i%2?'t':'r',box(-w/2-1,y-12,w+2,2.4)]);for(let j=0;j<4-i;j++)o.push(['n',arched(-w/2+w*(j+.5)/(4-i),y-2.5,2.4,5)])}o.push(['r',pg([-6.5,-45],[0,-57],[6.5,-45])],['q',pg([0,-57],[6.5,-45],[1.5,-45])]);if(s>1){flag(o,-12,-11,-1);flag(o,12,-11)}if(s>2){flag(o,-7,-33,-1);flag(o,7,-33)}},
+  breath(o,s){o.push(['w',box(-25,-12,50,12)],['s',box(8,-12,17,12)],['r',pg([-28,-12],[-21,-27],[21,-27],[28,-12])],['q',pg([8,-27],[21,-27],[28,-12],[8,-12])]);for(let i=0;i<7;i++)if(i!==3)o.push(['n',arched(-21.500+i*7.200,-3.500,2.600,5.400)]);door(o,0,5,8);if(s>1){stack(o,-13,-26);stack(o,13,-26)}if(s>2)for(const d of[-1,1])o.push(['t',pg([d*20,-27],[d*27,-34],[d*24,-27])])},
+  chorus(o,s){if(s>1)gable(o,21,12,9,8,1);gable(o,5,24,17,15,0);for(const x of[-2,5,12])o.push(['n',arched(x,-3,3.4,9)]);o.push(['t',orb(5,-20,4)],['n',orb(5,-20,3)]);spire(o,-14,11,29,20,2);door(o,-14,3.6,6);if(s>2)o.push(['t',orb(-14,-50.5,2.2)],['t',orb(-14,-54.5,1.2)])},
+  cresc(o,s){flank(o,s,20);for(const x of[-13,9])o.push(['w',box(x,-42,4,42)]);o.push(['s',box(11,-42,2,42)]);for(const y of[-16,-29,-42])o.push(['r',box(-15,y,30,2.6)]);for(const[y,k]of[[-13,1],[-26,.85]])for(const x of k===1?[0]:[-4,4])o.push(['t',`M${x-5*k} ${y+9*k}C${x-3*k} ${y+6*k} ${x-3.5*k} ${y} ${x} ${y}S${x+3*k} ${y+6*k} ${x+5*k} ${y+9*k}z`]);o.push(['r',pg([-17,-42],[0,-57],[17,-42])],['q',pg([0,-57],[17,-42],[5,-42])]);if(s>2)o.push(['n',orb(0,-47,2.4)])},
+  round(o,s){o.push(['s',box(-20,-3,40,3)],['w',box(-18,-5,36,2.4)]);for(const x of[-15,-5,5,15])o.push(['t',box(x-.7,-20,1.4,16)]);for(const[x,y]of[[-10,-9],[0,-12],[10,-9]])o.push(['w',`M${x-4} ${y}q4-3 6 0l1-4 2 1-1 5h-8z`]);for(let i=0;i<8;i++)o.push([i%2?'t':i>4?'q':'r',pg([-22+i*5.5,-19],[0,-37],[-22+(i+1)*5.5,-19])]);if(s>1)for(let i=0;i<7;i++)o.push(['n',orb(-18+i*6,-18,1.300)]);flag(o,0,-36);if(s>2)flank(o,2,27)},
+  ember(o,s){flank(o,s,17);o.push(['s',box(-10,-4,20,4)],['w',box(-7,-8,14,4)],['w',pg([-3.6,-8],[-2.6,-35],[2.6,-35],[3.6,-8])],['s',pg([.6,-8],[.6,-35],[2.6,-35],[3.6,-8])],['q',box(-8.500,-37,17,2.600)],['n',box(-7,-50,14,13)],['f',blaze(0,-38,.56)],['r',pg([-10,-50],[0,-58],[10,-50])]);for(const x of[-7.500,-.6,6.300])o.push(['q',box(x,-50,1.200,13)]);if(s>2)for(const x of[-15,15])o.push(['q',box(x-.5,-12,1,12)],['n',orb(x,-13.500,2.200)])},
+  bonfire(o,s){for(const[w,y]of[[42,0],[32,-8],[22,-16]])o.push(['w',box(-w/2,y-8,w,8)],['s',box(w*.14,y-8,w*.36,8)]);o.push(['o',arched(0,0,6,7)],['q',pg([-11,-29],[11,-29],[7,-24],[-7,-24])],['f',blaze(0,-28,1.300)],['g',blaze(.5,-28,.72)]);if(s>1)for(const x of[-17,17])o.push(['f',blaze(x,-8,.36)]);if(s>2)for(const x of[-13,13])o.push(['f',blaze(x,-16,.36)])},
+  tinker(o,s){if(s>1){stripes(o,-22,-7,14,7,5);stripes(o,22,-7,14,7,5);o.push(['w',box(-28,-7,12,7)],['w',box(16,-7,12,7)])}o.push(['w',box(-13,-17,26,17)],['s',box(4,-17,9,17)],['r','M-13-17A13 14 0 0 1 13-17z'],['q','M3-30.600A13 14 0 0 1 13-17H4z'],['t',box(-15,-18.500,30,2.400)],['t',orb(0,-33.500,2.200)],['o',arched(0,0,7,11)]);for(const x of[-9,9])o.push(['n',arched(x,-5,3.200,7)]);if(s>2){flag(o,-13,-18,-1);flag(o,13,-18)}},
+  keyer(o,s){if(s>1)flank(o,s,24);o.push(['s',box(-19,-3,38,3)],['w',box(-16,-5.500,32,2.600)],['s',box(-14,-20,28,15)]);for(const x of[-13,-6.500,3.500,10])o.push(['w',box(x,-20,3.200,15)]);o.push(['r',pg([-18,-20],[0,-30],[18,-20])],['q',pg([0,-30],[18,-20],[4,-20])],['w','M-9-27A9 11 0 0 1 9-27z'],['t',orb(0,-25,2.200)],['o',orb(0,-13.500,2.400)],['o',pg([-1.200,-13],[1.200,-13],[2,-6],[-2,-6])]);if(s>2)o.push(['t',orb(0,-39,1.800)],['n',orb(-5,-31,1.300)],['n',orb(5,-31,1.300)])}};
+const stageOf=(id,lv)=>NODE[id]?Math.max(1,Math.ceil(lv/NODE[id].max*3)):1, artS={};
+function art(id,lv=1){
+  const s=stageOf(id,lv),key=id+s;if(artS[key])return artS[key];
+  const o=[],n=NODE[id],v=[...id].reduce((t,ch)=>t+ch.charCodeAt(0),0)%2;
+  if(MARK[id])MARK[id](o,s);else PLACE[n?(n.kit!==undefined?'kit':n.tier):1]?.(o,s,v);
+  return artS[key]=o;
+}
+const artSvg=(id,lv)=>art(id,lv).map(([k,d])=>`<path class="b${k}" d="${d}"/>`).join('');
+
+/* what stands in the town, grandest first. An empty plan still has a few huts to protect */
+const HUTS=['hut a','hut b','hut c'];
+const townOf=m=>{const w=id=>[3,1,1.5,1.7,6,0,4][NODE[id].tier]+m[id]/NODE[id].max;const l=idsOf(m).filter(id=>NODE[id]&&id!=='twin').sort((a,b)=>w(b)-w(a));return l.length<3?[...l,...HUTS.slice(l.length)]:l};
+/* one building on a canvas, tinted into the land around it. Windows are kept apart, so they can go dark */
+function raise(g,id,lv,x,y,s,p,ground,wins){
+  const tint=NODE[id]?NODE[id].c:'#e6c79a',col={w:blend(ground,p.foe,.42),s:blend(ground,p.foe,.24),r:blend(tint,ground,.45),q:blend(tint,ground,.68),n:p.deep,o:p.deep,t:blend(tint,p.foe,.35),f:'#ff9670',g:'#ffd08a'};
+  g.save();g.translate(x,y);g.scale(s,s);
+  for(const[k,d]of art(id,lv)){const q=new Path2D(d);if(k==='n'){if(wins)wins.push({q,x,y,s});else col.n=p.moon}g.fillStyle=col[k];g.fill(q)}
+  g.restore();
+}
+/* the town behind the keeper: two rows on each side, always below the line you defend */
+function townField(g,p){
+  const m=G.nodes||{},l=townOf(m),wins=[],half=VW/2,slots=[];
+  for(let k=0;k<12;k++)for(const d of[-1,1])if(104+k*41<half-6)slots.push([W/2+d*(104+k*41),H-84,1.15,1]);
+  for(let k=0;k<12;k++)for(const d of[1,-1])if(88+k*39<half+4)slots.push([W/2+d*(88+k*39),H-62,1.05,0]);
+  const put=l.slice(0,slots.length).map((id,i)=>[id,...slots[i]]).sort((a,b)=>a[2]-b[2]);
+  for(const[id,x,y,s,back]of put)raise(g,id,m[id]||1,x,y,s,p,back?p.near:p.front,wins);
+  land.wins=wins.map((w,i)=>({...w,o:(i*7919)%101})).sort((a,b)=>a.o-b.o);
+}
+/* its windows burn while your flame does */
+function townLights(){
+  if(!land.wins?.length||land.f<.6)return;const n=Math.ceil(land.wins.length*clamp(G.flame/G.max,0,1));
+  c.fillStyle=land.p.moon;for(let i=0;i<n;i++){const w=land.wins[i];c.globalAlpha=.8+.2*Math.sin(T*2.1+w.o);c.save();c.translate(w.x,w.y);c.scale(w.s,w.s);c.fill(w.q);c.restore()}c.globalAlpha=1;
+}
+/* the same town on the title hill, all lit */
+function townTitle(g,p,i,ground,cols){
+  const m=build()?.r||{},l=townOf(m),near=[];
+  for(let k=0;k<3;k++)for(const d of[-1,1])near.push([W/2+d*(84+k*40),0]);const far=[];for(const d of[1,-1])far.push([W/2+d*180,1]); /* clear of the words between them */
+  const slots=[...near.slice(0,2),far[0],far[1],...near.slice(2)];
+  l.slice(0,slots.length).forEach((id,j)=>{const[x,row]=slots[j];if(row===(i===2?1:0))raise(g,id,m[id]||1,x,ground(x)+9,row?1.5:1.18,p,cols[row?2:1])});
+}
+/* little trees between the plots of the map */
+const GROVE=(()=>{const r=seedR(77),a=[],b=[],l=Object.values(NODE);let n=0;for(let i=0;i<1500&&n<95;i++){const t=r()*TAU,d=60+Math.sqrt(r())*430,x=Math.cos(t)*d,y=Math.sin(t)*d;if(l.some(q=>hyp(q.x-x,q.y-y)<33))continue;let near=false;for(const q of l){for(const id of q.to){const z=NODE[id],u=clamp(((x-q.x)*(z.x-q.x)+(y-q.y)*(z.y-q.y))/((z.x-q.x)**2+(z.y-q.y)**2),0,1);if(hyp(q.x+(z.x-q.x)*u-x,q.y+(z.y-q.y)*u-y)<13){near=true;break}}if(near)break}if(near)continue;
+    const h=9+r()*9;n++;a.push(pg([x-h*.36,y],[x,y-h],[x+h*.36,y]));b.push(pg([x+h*.05,y],[x,y-h],[x+h*.36,y]))}return`<path class="tr" d="${a.join('')}"/><path class="ts" d="${b.join('')}"/>`})();
 /* ---------- drawing: paper shapes, light from the upper left, a flat shadow under each ---------- */
 const INK='#fbf1de', DARK='#1b0f1c';
 const disc=(x,y,r)=>{c.beginPath();c.arc(x,y,Math.max(0,r),0,TAU)};
@@ -1023,11 +1111,13 @@ function paintLand(kind,p,seed){
       else if(kind==='ruins'){tower(L+VW*.2,yy(0)+20,34,86,blend(p.sky,p.far,.75),p.far);tower(L+VW*.84,yy(0)+20,26,64,blend(p.sky,p.far,.75),p.far)}
       else if(kind!=='dead'){for(let i=0;i<3;i++){const x=L+VW*(.1+i*.38+r()*.1),w=90+r()*70;g.fillStyle=blend(p.sky,p.far,.55);g.beginPath();g.ellipse(x,yy(0)+22,w,38+r()*22,0,0,TAU);g.fill()}}},
     i=>{const n=kind==='pines'?17:kind==='dead'?0:7;for(let j=0;j<n;j++){const x=L+VW*(j+r())/n;pine(x,hills[0](x)+5,24+r()*24,cols[0],cols[1])}},
-    i=>{if(kind==='moor')for(const u of[.13,.2,.8,.9]){const x=L+VW*u;rock(x,hills[1](x)+8,14+r()*8,32+r()*20,cols[2],cols[3],p.far)}
+    i=>{if(phase==='title')return townTitle(g,p,1,hills[1],cols);
+      if(kind==='moor')for(const u of[.13,.2,.8,.9]){const x=L+VW*u;rock(x,hills[1](x)+8,14+r()*8,32+r()*20,cols[2],cols[3],p.far)}
       if(kind==='road')for(let j=0;j<6;j++){const x=L+VW*(j+.5)/6;if(Math.abs(x-W/2)<50)continue;g.fillStyle=cols[2];g.fillRect(x,hills[1](x)-12,4,20);g.fillRect(x-26,hills[1](x)-7,52,3)}
       if(kind==='pines'||kind==='pass')for(let j=0;j<8;j++){const x=side(.42);pine(x,hills[1](x)+8,44+r()*26,cols[2],cols[3])}
       if(kind==='birch')for(let j=0;j<9;j++){const x=side(.46);birch(x,hills[1](x)+10,H*(.1+r()*.05),6+r()*3,blend(p.foe,p.mid,.62),blend(p.foe,p.mid,.8),cols[1])}},
-    i=>{if(kind==='fen')for(let j=0;j<4;j++){g.fillStyle=j%2?blend(p.sky,p.mid,.35):blend(p.sky,p.mid,.55);g.beginPath();g.ellipse(L+VW*(.2+r()*.6),yy(2)+20+j*24,70+r()*70,7+r()*5,0,0,TAU);g.fill()}
+    i=>{if(phase==='title')return townTitle(g,p,2,hills[2],cols);
+      if(kind==='fen')for(let j=0;j<4;j++){g.fillStyle=j%2?blend(p.sky,p.mid,.35):blend(p.sky,p.mid,.55);g.beginPath();g.ellipse(L+VW*(.2+r()*.6),yy(2)+20+j*24,70+r()*70,7+r()*5,0,0,TAU);g.fill()}
       if(kind==='ruins'){arch(L+VW*.12,hills[2]?.(L+VW*.12)+14||yy(2),84,120,cols[3],cols[4]);arch(L+VW*.9,yy(2)+16,70,96,cols[3],cols[4])}
       if(kind==='dead'){dead(L+34,yy(2)+24,62,-1.350,11,cols[3]);dead(Q-30,yy(2)+36,70,-1.800,12,cols[3])}
       if(kind==='moor')for(let j=0;j<4;j++){const x=side(.3);rock(x,hills[2](x)+10,18+r()*12,44+r()*26,cols[3],cols[4],p.mid)}
@@ -1038,8 +1128,10 @@ function paintLand(kind,p,seed){
       if(kind==='road')for(const u of[.1,.9]){const x=L+VW*u,y=hills[3](x);g.fillStyle=cols[4];g.fillRect(x-3,y-88,6,100);g.fillRect(x-3,y-88,u<.5?24:-24,4);const q=x+(u<.5?20:-20);g.fillStyle=p.moon;g.globalAlpha=.16;g.beginPath();g.arc(q,y-72,34,0,TAU);g.fill();g.globalAlpha=1;g.fillRect(q-6,y-82,12,16)}}];
   deco[0]();for(let i=0;i<5;i++){hill(i,[9,12,14,13,9][i]);if(i<4)deco[i+1](i);
     if(kind==='road'&&i>0&&i<4){const w=[0,9,17,32][i],x=W/2+[0,-14,16,-4][i],y=hills[i](x);g.fillStyle=blend(cols[i],p.moon,.13);g.beginPath();g.moveTo(x-w,y+2);g.quadraticCurveTo(x+w,(y+yy(i+1))/2,x-w*2+[0,20,-22,6][i],yy(i+1)+20);g.lineTo(x+w*2+[0,20,-22,6][i],yy(i+1)+20);g.quadraticCurveTo(x+w*2.600,(y+yy(i+1))/2,x+w,y+2);g.fill()}}
+  if(phase==='title')return cvs;
+  townField(g,p);
   /* the hearth stone */
-  if(phase==='title')return cvs;const y=homeY();g.fillStyle=p.deep;g.beginPath();g.ellipse(W/2+3,y+21,78,17,0,0,TAU);g.fill();g.fillStyle=blend(p.near,p.foe,.16);g.beginPath();g.ellipse(W/2,y+15,74,15,0,0,TAU);g.fill();g.fillStyle=blend(p.near,p.foe,.28);g.beginPath();g.ellipse(W/2,y+12,66,11.500,0,0,TAU);g.fill();
+  const y=homeY();g.fillStyle=p.deep;g.beginPath();g.ellipse(W/2+3,y+21,78,17,0,0,TAU);g.fill();g.fillStyle=blend(p.near,p.foe,.16);g.beginPath();g.ellipse(W/2,y+15,74,15,0,0,TAU);g.fill();g.fillStyle=blend(p.near,p.foe,.28);g.beginPath();g.ellipse(W/2,y+12,66,11.500,0,0,TAU);g.fill();
   return cvs;
 }
 function setLand(title){
@@ -1249,7 +1341,7 @@ function draw(dt){
   if(shake>0){shake=Math.max(0,shake-dt*2.600);if(!calm)c.translate(Math.sin(T*67)*5*shake,Math.cos(T*51)*4*shake)}
   sky(dt);
   if(phase==='title'){titleDraw();return}
-  hand=chainKey();
+  hand=chainKey();townLights();
   for(const d of G.deep){const u=Math.min(1,(d.l-d.t)*2,d.t/2),n=G.deep.filter(e=>hyp(e.x-d.x,e.y-d.y)<d.r*1.150).length;c.globalAlpha=u*(n>1?.5:.3);c.fillStyle='#0b0510';c.beginPath();c.ellipse(d.x,d.y,d.r*.8,d.r*.52,0,0,TAU);c.fill();if(n>1){c.globalAlpha=u*(.5+.3*Math.sin(T*6));c.strokeStyle=land.p.foe;c.lineWidth=2;c.stroke();c.fillStyle='#ff7d6b';for(const s of[-1,1]){disc(d.x+s*7,d.y,2.400);c.fill()}}c.globalAlpha=1}
   for(const z of G.zones)if(z.k!=='cloud')zoneDraw(z);
   for(const d of G.falls){const u=d.t/d.d;c.fillStyle='#000';c.globalAlpha=.12+.25*u;c.beginPath();c.ellipse(d.x,d.y+6,d.r*(.3+.6*u),d.r*(.3+.6*u)*.5,0,0,TAU);c.fill();c.globalAlpha=1}
@@ -1310,7 +1402,7 @@ function shut(){const b=stackS.pop();for(const s of SHEETS)$('#'+s).hidden=s!==b
 function showTitle(){
   const k=KEEPERS[save.keeper],b=save.runs[0];$('#bKeep').innerHTML=`<img src="${keeperPic(save.keeper)}" alt=""><b style="font:600 23px/1 var(--head)">${k.name}</b><span>Winter ${save.winter}</span>`;
   $('#best').textContent=b?`Best ${fmt(b.d)} light, ${b.n} ${b.n===1?'night':'nights'}`:'Draw runes. Keep the flame.';$('#bResume').hidden=!save.cp;$('#bPlay').textContent=save.cp?'Begin anew':'Begin the vigil';
-  const n=purse();$('#bTree').textContent=n>0?`Skills (${n})`:'Skills';$('#bTree').classList.toggle('due',n>0);
+  const n=purse();$('#bTree').textContent=n>0?`Town (${n})`:'Town';if(phase==='title'){land.now=null;land.was=null}$('#bTree').classList.toggle('due',n>0);
 }
 function home(){phase='title';show(null);hush();$('#title').hidden=false;$('#hud').hidden=true;land.now=null;setLand(true);land.f=1;showTitle()}
 function begin(cp){
@@ -1349,13 +1441,13 @@ function openHearth(kept){
   G.offers={offers,ways,picks};checkpoint('hearth');hearth();show('hearth');
 }
 function hearth(){
-  const nx=G.night+1,boss=bossNight(nx);$('#heH').textContent=`Night ${G.night} is kept`;$('#heP').textContent=picks>1?`Choose ${picks} gifts by the fire.`:'Choose a gift by the fire.';
+  const nx=G.night+1,boss=bossNight(nx);$('#heH').textContent=`Night ${G.night} is kept`;$('#heP').textContent=picks>1?`The town sleeps. Take up to ${picks} gifts, or none.`:'The town sleeps. Take a gift, or walk on without one.';
   const gr=$('#grew');gr.hidden=!(bossNight(G.night)&&G.grew);if(!gr.hidden)gr.innerHTML=G.night<=8&&G.cap<=5?`<b>Your chain now holds ${G.cap}</b>${G.cap===4?'Eight spells of four runes are waiting. Any other four still cast what is inside them.':G.cap===5?'Three spells of five runes are waiting.':'Three runes in one spell.'}`:'';if(G.night>8)gr.hidden=true;
   $('#offers').innerHTML=offers.map(offerCard).join('');
   $('#wayH').hidden=$('#ways').hidden=$('#wayT').hidden=boss;$('#ahead').hidden=!boss;
   if(boss){const b=FOES[G.bosses[(nx/4-1)%4]];$('#ahead').innerHTML=`<b>Ahead: ${b.name}</b>${b.hint}.`}
   else{$('#ways').innerHTML=ways.map(k=>`<button class="way${G.next===k?' sel':''}" data-k="${k}">${icon(PATHS[k].d)}${PATHS[k].name}</button>`).join('');$('#wayT').textContent=PATHS[G.next].text}
-  $('#bRoll').textContent=`Redraw, ${G.rolls} left`;$('#bRoll').disabled=!G.rolls;$('#bGo').disabled=chosen.length<Math.min(picks,offers.length);
+  $('#bRoll').textContent=`Redraw, ${G.rolls} left`;$('#bRoll').disabled=!G.rolls;const go=$('#bGo');go.textContent=chosen.length?'Walk on':'Walk on without';go.className=chosen.length?'pill':'pill tonal';
 }
 $('#offers').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;if(chosen.includes(i))chosen=chosen.filter(q=>q!==i);else{chosen.push(i);if(chosen.length>picks)chosen.shift()}tone(SCALE[3+i],.07,.7,'triangle');hearth()};
 $('#ways').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;G.next=b.dataset.k;tone(SCALE[2],.05,.5,'triangle');hearth()};
@@ -1364,9 +1456,10 @@ function take(o){
   if(o.t==='rune'){G.runes.push(o.k);G.fresh=o.k}if(o.t==='master')G.lv[o.k]=(G.lv[o.k]||0)+1;if(o.t==='etch')G.etch[o.k]=(G.etch[o.k]||0)+1;
   if(o.t==='gift'){G.gifts[o.id]=has(o.id)+1;if(o.id==='wick'){G.max=maxFlame();G.flame=Math.min(G.max,G.flame+20)}}
 }
-$('#bGo').onclick=()=>{if($('#bGo').disabled)return;for(const i of chosen)take(offers[i]);G.rare=0;G.trace.push([G.night,Math.round(G.flame),Math.round(G.light),G.path]);G.night++;show(null);chime(2,4,7);if(bossNight(G.night))G.next='moor';if(G.next==='fog')G.rare=1;if(bossNight(G.night))G.rare=1;startNight();checkpoint('night');hud()};
+$('#bGo').onclick=()=>{for(const i of chosen)take(offers[i]);G.rare=0;G.trace.push([G.night,Math.round(G.flame),Math.round(G.light),G.path]);G.night++;show(null);chime(2,4,7);if(bossNight(G.night))G.next='moor';if(G.next==='fog')G.rare=1;if(bossNight(G.night))G.rare=1;startNight();checkpoint('night');hud()};
 
 /* ---------- the end of a vigil ---------- */
+const townCall=()=>purse()>0?`Build with ${folk(purse())}`:'See your town';
 const runRow=(r,me)=>`<div class="${me?'me':''}"><b>${fmt(r.d)}</b><span>${KEEPERS[r.k]?.name||''}${r.w>1?', winter '+r.w:''}</span><span>${r.n} ${r.n===1?'night':'nights'}</span></div>`;
 function finish(){
   phase='over';save.cp=null;const kept=G.night-1,run={id:Date.now().toString(36),d:Math.floor(G.light),n:kept,k:G.keeper,w:G.winter,at:Date.now(),t:Math.round(G.time)},best=!save.runs.length||run.d>save.runs[0].d;
@@ -1378,7 +1471,7 @@ function finish(){
   $('#oS').innerHTML=[[kept,kept===1?'night kept':'nights kept'],[G.casts,'spells cast'],[G.seals,'seals broken'],[G.drawn?Math.round(G.clean/G.drawn*100)+'%':'0%','clean runes']].map(([n,t])=>`<div><b class="num">${n}</b>${t}</div>`).join('');
   const nw=G.found.filter(k=>k.length>1),by=Object.entries(G.hurt).sort((a,b)=>b[1]-a[1])[0];
   $('#oN').innerHTML=(G.opened?`<div class="note"><b>Winter ${Math.min(10,save.beat+1)} is open</b>${WINTERS[Math.min(9,save.beat)][1]}</div>`:'')+(nw.length?`<h3>${nw.length} new in your grimoire</h3><div class="chips">${nw.map(k=>`<span>${[...k].map(x=>glyphSvg(x)).join('')}${SPELLS[k][0]}</span>`).join('')}</div>`:'')+(by?`<p style="padding:10px 4px 0;color:var(--dim)">${FOES[by[0]].name}s cost you the most flame.</p>`.replace('Facess','Faces').replace('witchs','witches'):'');
-  const n=points(save.total),a=pointAt(n),b=pointAt(n+1),pr=purse();$('#oT').innerHTML=`<div class="bar"><i style="width:${((save.total-a)/(b-a)*100).toFixed(1)}%"></i></div><p>${fmt(b-save.total)} light to your next skill point</p><button class="pill tonal" data-tree>${pr>0?`Spend ${pr} skill point${pr===1?'':'s'}`:'Skill tree'}</button>`;
+  const n=points(save.total),a=pointAt(n),b=pointAt(n+1);$('#oT').innerHTML=`<div class="bar"><i style="width:${((save.total-a)/(b-a)*100).toFixed(1)}%"></i></div><p>${fmt(b-save.total)} light until the next settler comes to town</p><button class="pill tonal" data-tree>${townCall()}</button>`;
   $('#oR').innerHTML=save.runs.slice(0,5).map(r=>runRow(r,r.id===run.id)).join('');show('over');
 }
 
@@ -1396,7 +1489,7 @@ function openHow(){
   const s=(p,w)=>`<svg viewBox="0 0 48 48" fill="none" stroke="#fbf1de" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const rows=[[s('<path d="M8 36 24 10l16 26"/><circle cx="40" cy="36" r="4" fill="#ffe08a" stroke="none"/>'),'Draw a rune','One stroke, any size, anywhere. Time slows while you draw. It joins the chain above your keeper.'],[s('<circle cx="24" cy="24" r="5" fill="#ffe08a" stroke="none"/><circle cx="24" cy="24" r="16"/>'),'Tap to cast','The whole chain goes at once, where you tap. Order never matters. More runes make much bigger spells. Any mix works, and many mixes have a spell of their own.'],
     [s('<circle cx="24" cy="24" r="17"/><path d="M16 31l8-14 8 14" stroke="#ff9670"/>'),'Match the mark','The rune on a foe is what hurts it: twice as much. It lights up when your chain holds it.'],[s('<rect x="5" y="14" width="38" height="20" rx="10"/><path d="M12 27l4-7 4 7" stroke="#ff9670"/><path d="M28 20l4 7 4-7" stroke="#8fd8f7"/>'),'Break the seal','A row of runes is a seal. Only one spell that holds all of them opens it.'],
-    [s('<path d="M14 14l20 20M34 14 14 34"/>'),'Take one back','Tap a rune in the chain, or your keeper, to let it go. Tap one in the bottom row to see how it is drawn.'],[s('<path d="M18 34V12l18-4v22"/><circle cx="13" cy="34" r="5"/><circle cx="31" cy="30" r="5"/>'),'Build harmony','Change spells and harmony climbs. It multiplies your light. Losing flame breaks it.'],[s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),'Mix your runes','Every different rune in a spell makes it stronger. The same spell again and again wears out, down to 40%, and comes back as you cast others.']];
+    [s('<path d="M14 14l20 20M34 14 14 34"/>'),'Take one back','Tap a rune in the chain, or your keeper, to let it go. Tap one in the bottom row to see how it is drawn.'],[s('<path d="M18 34V12l18-4v22"/><circle cx="13" cy="34" r="5"/><circle cx="31" cy="30" r="5"/>'),'Build harmony','Change spells and harmony climbs. It multiplies your light. Losing flame breaks it.'],[s('<path d="M8 38V24l10-9 10 9v14zM28 38V28l7-6 7 6v10zM16 38v-7h4v7"/>'),'Build the town','The light you keep draws settlers. They build, and every building helps each vigil after. It is there behind you: its windows go dark as your flame falls.'],[s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),'Mix your runes','Every different rune in a spell makes it stronger. The same spell again and again wears out, down to 40%, and comes back as you cast others.']];
   $('#hL').innerHTML=rows.map(([i,b,t])=>`<div class="g">${i}<div><b>${b}</b><span>${t}</span></div></div>`).join('')+'<h3>Runes</h3>'+ORDER.split('').map(k=>`<div class="g">${glyphSvg(k)}<div><b>${RUNES[k].name}</b><span>${RUNES[k].how[0].toUpperCase()+RUNES[k].how.slice(1)}. ${RUNES[k].text}</span></div></div>`).join('')+`<h3>Foes that fly</h3><p class="tiny">They pass over walls, pools and quakes. Only a wall of light stops them. ${bites('GZ','S')}</p>`+FOE_LIST.filter(k=>FOES[k].air).map(foeRow).join('')+'<h3>Foes that walk</h3><p class="tiny">Walls hold them, and pools and quakes hurt them.</p>'+FOE_LIST.filter(k=>!FOES[k].air).map(foeRow).join('')+'<h3>Bosses, every fourth night</h3>'+['stag','bell','wyrm','mask'].map(k=>foeRow(k)).join('');
 }
 function openKeepers(){
@@ -1412,12 +1505,12 @@ function openOpts(){$('#oMus').value=save.opt.mus;$('#oFx').value=save.opt.fx;$(
 for(const[id,k]of[['#oMus','mus'],['#oFx','fx']])$(id).oninput=e=>{save.opt[k]=+e.target.value;if(au[k])au[k].gain.value=save.opt[k]/.8;keep()};
 for(const[id,k]of[['#oNames','names'],['#oTap','tap'],['#oSoft','soft']])$(id).onchange=e=>{save.opt[k]=e.target.checked;keep()};
 
-/* ---------- skill tree screen ---------- */
+/* ---------- the town map ---------- */
 let star='r1',wipe=false,under=null;const eyeT={x:0,y:0,k:1};
-const KIND=['First step','Step','Skill','Major skill','End cap','Center','Mastery'];
+const KIND=['Hall','House','Shop','Workshop','Landmark','Square','Tower'], folk=n=>`${n} settler${n===1?'':'s'}`;
 /* a node's text at a rank, with the next rank beside it */
 const tell=(n,k,next)=>{let i=0;return n.text.replace(/\{[^}]+\}/g,()=>{const v=n.vals[i++],a=v[Math.max(0,k-1)],b=v[k];return next&&k>0&&k<n.max&&a!==b?`<b>${a}</b><i>\u2192${b}</i>`:`<b>${a}</b>`})};
-const buildRow=()=>save.builds.map((b,i)=>`<button data-b="${i}" class="${i===save.build?'sel':''}" aria-pressed="${i===save.build}">${buildName(b)}<span>${priceOf(b.r)} point${priceOf(b.r)===1?'':'s'}</span></button>`).join('');
+const buildRow=()=>save.builds.map((b,i)=>`<button data-b="${i}" class="${i===save.build?'sel':''}" aria-pressed="${i===save.build}">${buildName(b)}<span>${folk(priceOf(b.r))}</span></button>`).join('');
 /* the view: near by default, about a thumb's width for each node. far shows the whole tree without icons; closer still adds names */
 const TV={R:440,near:1.320,max:2.300};
 const viewZ=()=>{const e=$('#tS');return Math.min(e.clientWidth||390,e.clientHeight||400)/(2*TV.R)}, isFar=()=>viewZ()*eyeT.k<.8;
@@ -1440,11 +1533,11 @@ function deal2(id){
   if(rim(id)){const r0=rimsOf(b.r),n=b.r.twin?2:1,same=r0.find(q=>NODE[q].b===NODE[id].b);if(same)drop=[same];else if(r0.length>=n)drop=[r0[r0.length-1]]}
   return{way,drop,cost:way.reduce((n,q)=>n+rankCost(q,1),0)-drop.reduce((n,q)=>n+costAt(q,b.r[q]),0)};
 }
-let popped='';
+let popped='';const FOUNTAIN='<g pointer-events="none"><ellipse cx="0" cy="24" rx="17" ry="6" fill="#8fd8f7"/><ellipse cx="0" cy="23" rx="12" ry="3.6" fill="#d6f2ff"/></g>';
 const less=(m,id)=>{const c={...m};c[id]>1?c[id]--:delete c[id];return rooted(c)};
 function tree(){
   const b=build(),p=purse(),n=NODE[star],k=b.r[star]||0,d=k?null:deal2(star),way=new Set(d?d.way:[]);
-  $('#tP').innerHTML=`<b class="num">${p} point${p===1?'':'s'} left</b><span>${fmt(pointAt(points(save.total)+1)-Math.floor(save.total))} light to next</span><button class="text" data-act="wipe" ${idsOf(b.r).length?'':'disabled'}>${wipe?'Clear all?':'Clear'}</button>`;
+  $('#tP').innerHTML=`<b class="num">${p?folk(p)+' free':'All settled'}</b><span>next in ${fmt(pointAt(points(save.total)+1)-Math.floor(save.total))} light</span><button class="text" data-act="wipe" ${idsOf(b.r).length?'':'disabled'}>${wipe?'Clear all?':'Clear'}</button>`;
   $('#tB').innerHTML=buildRow();
   const seen=new Set,lines=[],ico=(q,z)=>`<path class="ic" d="${q.d}" fill-rule="evenodd" transform="translate(${(q.x-12*z).toFixed(1)} ${(q.y-12*z).toFixed(1)}) scale(${z})"/>`;
   for(const q of Object.values(NODE)){if(q.tier===0)lines.push([{id:'',x:0,y:0},q]);for(const t of q.to){const w=[q.id,t].sort().join();if(!seen.has(w)){seen.add(w);lines.push([q,NODE[t]])}}}
@@ -1459,20 +1552,26 @@ function tree(){
     return shape(q,z,`class="sg0" stroke-dasharray="${a} ${g}" ${off}`)+(h?shape(q,z,`class="sg" stroke-dasharray="${Array.from({length:h},(_,i)=>`${a} ${i===h-1?per.toFixed(2):g}`).join(' ')}" ${off}`):'')};
   const next1=q=>!b.r[q.id]&&(root(q.id)||q.to.some(t=>b.r[t]&&!rim(t)));
   const node=q=>{const h=b.r[q.id]||0,z=[19,18,18,19,23,22,18][q.tier]-(q.kit!==undefined?1:0),sel=q.id===star,full=h>=q.max;
-    return`<g class="nd ${h?'got':way.has(q.id)?'way':next1(q)?'nx':''} ${full?'full':''} ${popped===q.id?'pop':''}" data-n="${q.id}" tabindex="0" role="button" aria-label="${q.name}, rank ${h} of ${q.max}" style="--c:${q.c}">${sel?shape(q,z+8,'fill="none" stroke="var(--ink)" stroke-width="2.500" stroke-linejoin="round"'):''}${shape(q,z,'class="hit"')}${h?shape(q,z,`class="in ${full?'full':''}"`):''}${rim0(q,z,h)}${q.id==='twin'?'':ico(q,q.tier===4?.95:.8)}<text class="nm" x="${q.x.toFixed(1)}" y="${(q.y+z+(q.tier===4?17:13)).toFixed(1)}">${q.name}</text></g>`};
+    return`<g class="nd ${h?'got':way.has(q.id)?'way':next1(q)?'nx':''} ${full?'full':''} ${popped===q.id?'pop':''}" data-n="${q.id}" tabindex="0" role="button" aria-label="${q.name}, level ${h} of ${q.max}" style="--c:${q.c}">${sel?shape(q,z+8,'fill="none" stroke="var(--ink)" stroke-width="2.500" stroke-linejoin="round"'):''}${shape(q,z,'class="hit"')}${h?shape(q,z,`class="in ${full?'full':''}"`):''}${rim0(q,z,h)}${q.id==='twin'?`${h?FOUNTAIN:''}<image href="${keeperPic(save.keeper)}" x="-16" y="-24" width="34" height="40" pointer-events="none"/>`:h?bld(q,z,h):ico(q,q.tier===4?.95:.8)}<text class="nm" x="${q.x.toFixed(1)}" y="${(q.y+z+(q.tier===4?17:13)).toFixed(1)}">${q.name}</text></g>`};
+  /* a finished plot carries its building, with the skill's sign beside the door */
+  const bld=(q,z,h)=>{const k=[1.15,1.05,1.05,1.02,1.18,1,1.05][q.tier]*(q.kit!==undefined?.95:1),x=q.x+z*.84,y=q.y+z*.7;return`<g transform="translate(${q.x.toFixed(1)} ${(q.y+z*.42).toFixed(1)}) scale(${k})">${artSvg(q.id,h)}</g><g class="sign"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8"/><path d="${q.d}" fill-rule="evenodd" transform="translate(${(x-5.4).toFixed(1)} ${(y-5.4).toFixed(1)}) scale(.45)"/></g>`};
+  /* each district's ground warms as it fills */
+  const full=i=>{const l=Object.values(NODE).filter(t=>t.b===i&&t.kit===undefined);return l.reduce((m,t)=>m+(b.r[t.id]||0),0)/l.reduce((m,t)=>m+t.max,0)};
+  const ground=BRANCH.map((q,i)=>{const a=(-120+i*60)*Math.PI/180,e=a+Math.PI/3,r=452;return`<path d="M0 0L${(Math.cos(a)*r).toFixed(0)} ${(Math.sin(a)*r).toFixed(0)}A${r} ${r} 0 0 1 ${(Math.cos(e)*r).toFixed(0)} ${(Math.sin(e)*r).toFixed(0)}z" fill="${q.c}" opacity="${(.05+.3*Math.min(.6,full(i))).toFixed(3)}"/>`}).join('')+GROVE+'<circle class="plaza" r="38"/><circle class="plaza2" r="30"/>';
   const lab=BRANCH.map((q,i)=>{const a=(-90+i*60)*Math.PI/180;return`<text x="${(Math.cos(a)*468).toFixed(0)}" y="${(Math.sin(a)*(i%3?424:443)+5).toFixed(0)}" style="fill:${q.c};text-anchor:${i%3?i<3?'end':'start':'middle'}">${q.name}</text>`}).join('');
-  $('#tS').innerHTML=lines.map(([a,q])=>`<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${q.x.toFixed(1)}" y2="${q.y.toFixed(1)}" class="edge ${on(a)&&on(q)?'on':pl(a)&&pl(q)?'way':''}"/>`).join('')+lab+Object.values(NODE).map(node).join('')+`<image href="${keeperPic(save.keeper)}" x="-16" y="-21" width="34" height="40" pointer-events="none"/>`;
+  const road=([a,q])=>{const at=`x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${q.x.toFixed(1)}" y2="${q.y.toFixed(1)}"`,k=on(a)&&on(q);return`<line ${at} class="edge ${k?'on':pl(a)&&pl(q)?'way':''}"/>`+(k?`<line ${at} class="cob"/>`:'')};
+  $('#tS').innerHTML=ground+lines.sort((a,b)=>(on(a[0])&&on(a[1]))-(on(b[0])&&on(b[1]))).map(road).join('')+lab+Object.values(NODE).sort((a,b)=>a.y-b.y).map(node).join('');
   $('#tZ').innerHTML=`<svg viewBox="-480 -480 960 960" aria-hidden="true">${BRANCH.map((q,i)=>{const a=(-90+i*60)*Math.PI/180,n=Object.values(NODE).filter(t=>t.b===i&&t.kit===undefined),k=n.reduce((m,t)=>m+(b.r[t.id]||0),0)/n.reduce((m,t)=>m+t.max,0);return`<circle cx="${(Math.cos(a)*245).toFixed(0)}" cy="${(Math.sin(a)*245).toFixed(0)}" r="112" fill="${q.c}" opacity="${(.3+.7*Math.min(1,k*1.800)).toFixed(2)}"/>`}).join('')}<circle r="60" fill="var(--ink)"/><rect id="tF" fill="none" stroke="var(--ink)" stroke-width="34" rx="40"/></svg>`;popped='';
-  const kind=star==='twin'?'Center':n.kit!==undefined?'Loadout':`${BRANCH[n.b].name}, ${KIND[n.tier].toLowerCase()}`,lose=k?idsOf(b.r).length-idsOf(less(b.r,star)).length-(k===1?1:0):0,next=rankCost(star,k+1);
+  const kind=star==='twin'?'Town center':n.kit!==undefined?'Storehouse':`${BRANCH[n.b].name}, ${KIND[n.tier].toLowerCase()}`,lose=k?idsOf(b.r).length-idsOf(less(b.r,star)).length-(k===1?1:0):0,next=rankCost(star,k+1);
   let act='',why='';
   if(k){
-    if(n.kit!==undefined&&b.kit!==star)act='<button class="pill" data-act="kit">Start with this</button>';
-    else if(k<n.max)act=`<button class="pill" data-act="up" ${next>p?'disabled':''}>Add for ${next}</button>`;
-    else if(n.max>1)act='<button class="pill" disabled>Full</button>';
-    act+=`<button class="pill tonal" data-act="off">${lose>0?`Remove ${lose+1} skills`:'Remove'}</button>`;
-  }else if(star==='twin'&&!twinOpen()){why=` Opens at ${TWIN.at} points earned, ${fmt(pointAt(TWIN.at))} light kept.`;act='<button class="pill" disabled>Not open yet</button>'}
-  else act=`<button class="pill" data-act="on" ${d.cost>p?'disabled':''}>${d.drop.length?`Swap for ${NODE[d.drop[0]].name}`:d.way.length>1?`Learn ${d.way.length} steps`:'Learn'} for ${d.cost}</button>`;
-  $('#tN').innerHTML=`<strong>${n.name}</strong> <span class="kind">${kind}${n.max>1?`, rank ${k} of ${n.max}`:k?', learned':''}${b.kit===star?', in use':''}</span><p>${tell(n,k,true)}.${why}${n.tier===4&&!k?' '+(b.r.twin?'A build holds two of these, from different branches.':'A build holds one of these.'):''}</p>
+    if(n.kit!==undefined&&b.kit!==star)act='<button class="pill" data-act="kit">Open this one</button>';
+    else if(k<n.max)act=`<button class="pill" data-act="up" ${next>p?'disabled':''}>Raise for ${next}</button>`;
+    else if(n.max>1)act='<button class="pill" disabled>Finished</button>';
+    act+=`<button class="pill tonal" data-act="off">${lose>0?`Take down ${lose+1}`:'Take down'}</button>`;
+  }else if(star==='twin'&&!twinOpen()){why=` Opens with ${TWIN.at} settlers, at ${fmt(pointAt(TWIN.at))} light kept.`;act='<button class="pill" disabled>Not open yet</button>'}
+  else act=`<button class="pill" data-act="on" ${d.cost>p?'disabled':''}>${d.drop.length?'Replace landmark':d.way.length>1?`Build ${d.way.length} places`:'Build'} for ${d.cost}</button>`;
+  $('#tN').innerHTML=`<strong>${n.name}</strong> <span class="kind">${kind}${n.max>1?`, level ${k} of ${n.max}`:k?', built':''}${b.kit===star?', open':''}</span><p>${tell(n,k,true)}.${why}${n.tier===4&&!k?' '+(d.drop.length?`It would replace ${NODE[d.drop[0]].name}.`:b.r.twin?'This town has room for two landmarks, from different districts.':'A town has room for one landmark.'):''}</p>
     <div class="row">${act}</div>`;
   lookT();
 }
@@ -1484,7 +1583,7 @@ $('#tN').onclick=$('#tP').onclick=$('#tH').onclick=e=>{
   if(k==='off'){b.r=less(b.r,star);for(let l=rimsOf(b.r);l.length>(b.r.twin?2:1);l=rimsOf(b.r))delete b.r[l[l.length-1]];if(!b.r[b.kit])b.kit=null;saveTree();tone(330,.05,.4,'triangle')}
   if(k==='kit'){b.kit=star;saveTree();wake();chime(2,4)}
   if(k==='wipe'){if(wipe){b.r={};b.kit=null;saveTree();wipe=false}else{wipe=true;return tree()}}
-  wipe=false;if(k==='done'){if(under==='over'){const q=$('#oT [data-tree]');if(q)q.textContent=purse()>0?`Spend ${purse()} skill point${purse()===1?'':'s'}`:'Skill tree';return show('over')}show(null);return showTitle()}
+  wipe=false;if(k==='done'){if(under==='over'){const q=$('#oT [data-tree]');if(q)q.textContent=townCall();return show('over')}show(null);return showTitle()}
   tree();
 };
 const swapBuild=e=>{const b=e.target.closest('[data-b]');if(!b)return false;save.build=+b.dataset.b;saveTree();tone(440,.05,.4,'triangle');return true};
