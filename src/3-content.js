@@ -1,6 +1,6 @@
 /* ---------- spells: tune the game here ----------
    Order never matters: Ember + Frost is Frost + Ember. Any chain without a page of its own casts the spells inside it.
-   Each spell gets q = {x, y, p, k}: where, how strong, and every rune in the chain. */
+   Each spell gets q = {x, y, p, k}: where, how strong, and every rune in the chain. land:1 means it only touches foes that walk. */
 const SPELLS={
   /* one rune */
   E:['Spark','A small burst that burns.',q=>blast(q,q.x,q.y,50,9,{burn:4})],
@@ -13,23 +13,23 @@ const SPELLS={
   /* two runes */
   EE:['Blaze','A wide burst with a long burn.',q=>blast(q,q.x,q.y,86,22,{burn:14})],
   EF:['Steam','A scalding cloud that hangs and slows.',q=>zone(q,'steam',q.x,q.y,80,4,6,{chill:.35})],
-  ES:['Magma','A pool that burns whatever crosses it.',q=>zone(q,'lava',q.x,q.y,62,6,9,{burn:3})],
+  ES:['Magma','A pool that burns whatever walks through it. Flyers pass over.',q=>zone(q,'lava',q.x,q.y,66,6,11,{burn:4,land:1})],
   EG:['Wildfire','A line of fire sweeps up from your hearth.',q=>wave(q,'fire',15,{burn:9,kb:16})],
   EZ:['Flare','A burst that throws lightning outward.',q=>{blast(q,q.x,q.y,56,14,{burn:3});arc(q,q.x,q.y,10,4,170)}],
   EM:['Witchfire','Six flames that find their own way.',q=>darts(q,6,9,{burn:3})],
   EO:['Sunfire','A broad beam that sets foes alight.',q=>beam(q,0,26,20,{burn:9})],
   FF:['Freeze','Stops everything near it cold.',q=>blast(q,q.x,q.y,94,14,{stun:2.200,chill:1})],
-  FS:['Glacier','A wall of ice holds foes back.',q=>wall(q,'ice',q.y,5,5,{chill:.5})],
+  FS:['Glacier','A wall of ice holds back foes that walk.',q=>wall(q,'ice',q.y,5,5,{chill:.5})],
   FG:['Blizzard','Snow across the whole field. Slows and stings.',q=>zone(q,'snow',W/2,q.y,0,5,4,{chill:.4,h:86})],
   FZ:['Shatter','Jumps to five. Chilled foes take double.',q=>arc(q,q.x,q.y,13,5,150,{crack:2,chill:.5})],
   FM:['Stillness','Every foe slows for 4 seconds.',q=>{G.still=Math.max(G.still,4);blast(q,q.x,q.y,90,14,{chill:.6});ring(q.x,q.y,20,W,.9,RUNES.F.c)}],
   FO:['Prism','Light splits into five beams.',q=>{for(let i=-2;i<=2;i++)beam(q,i*.24,9,12,{chill:.3})}],
   SS:['Crag','A great stone falls.',q=>drop(q,q.x,q.y,.35,54,46,{kb:34,stun:.5})],
   SG:['Rockfall','Seven stones rain around the spot.',q=>{for(let i=0;i<7;i++){const a=i*2.4,d=Math.sqrt(i)*34;drop(q,q.x+Math.cos(a)*d,q.y+Math.sin(a)*d,.12+i*.1,34,13)}}],
-  SZ:['Quake','Shakes every foe on the field.',q=>{shake=1;for(const f of[...G.foes])hit(f,11,q,{stun:.7});ring(W/2,G.y,30,W,.7,RUNES.S.c)}],
+  SZ:['Quake','Shakes every foe that walks.',q=>{shake=1;for(const f of[...G.foes])hit(f,17,q,{stun:.9,land:1});ring(W/2,G.y,30,W,.7,RUNES.S.c)}],
   SM:['Tomb','Crushes one foe. Takes a fifth of what is left.',q=>{const f=closest(q.x,q.y,130);if(f){drop(q,f.x,f.y,.25,30,34,{share:.2,stun:1,on:f})}else drop(q,q.x,q.y,.25,30,34)}],
   SO:['Ward','A shell that takes one hit for you.',q=>{ward(1);blast(q,q.x,q.y,52,12)}],
-  GG:['Squall','Throws the whole field back.',q=>band(q,H*.5,H,W,9,{kb:130})],
+  GG:['Squall','Throws the whole field back, flyers most of all.',q=>band(q,H*.5,H,W,9,{kb:130})],
   GZ:['Tempest','A cloud that keeps striking.',q=>zone(q,'cloud',q.x,q.y,88,4.500,0,{bolt:13})],
   GM:['Whirl','A spinning wind that carries foes away.',q=>zone(q,'whirl',q.x,q.y,84,2.800,7,{pull:90,vy:-46,kb:13})],
   GO:['Zephyr','Mends 6, and clears the ground in front of you.',q=>{mend(6);band(q,G.y-100,170,W,10,{kb:150})}],
@@ -41,13 +41,13 @@ const SPELLS={
   OO:['Dawnlight','Mends 9, and strikes all that is close.',q=>{mend(9);blast(q,W/2,G.y-70,170,22)}],
   /* three runes */
   EEE:['Inferno','A burst as wide as the field.',q=>{blast(q,q.x,q.y,150,52,{burn:30});shake=.6}],
-  EES:['Volcano','Bursts open and throws fire for 4 seconds.',q=>{zone(q,'lava',q.x,q.y,54,5,10,{burn:4});for(let i=0;i<10;i++){const a=R()*TAU,d=50+R()*100;drop(q,q.x+Math.cos(a)*d,q.y+Math.sin(a)*d*.8,.4+i*.35,42,20,{burn:4,fire:1})}}],
+  EES:['Volcano','A pool for those that walk, and thrown fire for the rest.',q=>{zone(q,'lava',q.x,q.y,60,5,12,{burn:4,land:1});for(let i=0;i<10;i++){const a=R()*TAU,d=50+R()*100;drop(q,q.x+Math.cos(a)*d,q.y+Math.sin(a)*d*.8,.4+i*.35,42,20,{burn:4,fire:1})}}],
   EEF:['Geyser','A column of steam throws foes far back.',q=>{blast(q,q.x,q.y,92,44,{kb:210,burn:8,chill:.5});zone(q,'steam',q.x,q.y,70,3,6)}],
   EFF:['Rimefire','Cold flame. Freezes and burns at once.',q=>blast(q,q.x,q.y,118,40,{burn:22,stun:1.800,chill:1})],
   EFS:['Obsidian','Glass bursts out in every direction.',q=>{blast(q,q.x,q.y,50,24);shards(q,16,19)}],
   ESS:['Meteor','Slow to land. Very little is left.',q=>{drop(q,q.x,q.y,.9,112,96,{burn:14,stun:.6,fire:1,big:1})}],
-  FFS:['Avalanche','Snow rolls up the field and buries it.',q=>wave(q,'snow',42,{chill:1,kb:60,stun:.5})],
-  FSS:['Menhir','A standing stone. Nothing passes for 8 seconds.',q=>wall(q,'stone',q.y,8,9,{chill:.4})],
+  FFS:['Avalanche','Snow rolls up the field and buries all that walk.',q=>wave(q,'snow',56,{chill:1,kb:80,stun:.8,land:1})],
+  FSS:['Menhir','Standing stones. Nothing walks past for 8 seconds.',q=>wall(q,'stone',q.y,8,9,{chill:.4})],
   FFF:['Winter','The whole field freezes.',q=>{for(const f of[...G.foes])hit(f,28,q,{stun:2.600,chill:1});ring(q.x,q.y,20,W*1.200,1,RUNES.F.c)}],
   SSS:['Mountain','It lands on everything.',q=>{drop(q,q.x,q.y,.6,135,82,{stun:1.400,kb:40,big:1})}],
   EGZ:['Firestorm','A burning whirlwind that throws lightning.',q=>zone(q,'fire',q.x,q.y,92,5,13,{pull:50,bolt:15,burn:4})],
@@ -56,16 +56,16 @@ const SPELLS={
   FGZ:['Thundersnow','A blizzard with lightning in it.',q=>zone(q,'snow',W/2,q.y,0,6,7,{chill:.5,h:110,bolt:17})],
   FMO:['Aurora','A curtain of light. Slows, harms and mends.',q=>zone(q,'aurora',W/2,q.y,0,7,9,{chill:.45,h:70,mend:1})],
   FSM:['Deep Ice','Seals foes in ice. Takes a quarter of what is left.',q=>{for(const f of[...G.foes])if(hyp(f.x-q.x,f.y-q.y)<150)hit(f,24,q,{share:.25,stun:3,chill:1});disc2(q.x,q.y,150,.6,RUNES.F.c)}],
-  SZM:['Rift','The ground opens and swallows the weak.',q=>zone(q,'rift',q.x,q.y,104,3,13,{pull:110,cull:.3})],
-  SOO:['Bastion','Two wards, a wall of light, and mends 6.',q=>{ward(2);mend(6);wall(q,'light',q.y,6,9)}],
+  SZM:['Rift','The ground opens under all that walk, and swallows the weak.',q=>zone(q,'rift',q.x,q.y,112,3.5,17,{pull:120,cull:.35,land:1})],
+  SOO:['Bastion','Two wards, mends 6, and a wall of light even flyers cannot cross.',q=>{ward(2);mend(6);wall(q,'light',q.y,6,9)}],
   GGZ:['Cyclone','Moves up the field, pulling and striking.',q=>zone(q,'cloud',q.x,q.y,104,5,8,{pull:70,vy:-24,bolt:20})],
-  GGG:['Hurricane','Throws everything to the far edge.',q=>band(q,H*.5,H,W,30,{kb:340,stun:.8})],
+  GGG:['Hurricane','Throws flyers to the far edge, and staggers the rest.',q=>band(q,H*.5,H,W,28,{kb:280,stun:.6})],
   ZZZ:['Stormcall','Sixteen strikes, wherever foes stand.',q=>{for(let i=0;i<16;i++)G.later.push({t:.1+i*.13,f:()=>{const f=pick(G.foes);if(f)smite(q,f.x,f.y,21,f,1)}})}],
   ZOO:['Judgment','Three pillars fall on the three strongest.',q=>{[...G.foes].sort((a,b)=>b.hp-a.hp).slice(0,3).forEach((f,i)=>G.later.push({t:.1+i*.18,f:()=>smite(q,f.x,f.y,84,f)}))}],
   EMM:['Balefire','Fourteen flames that never miss.',q=>darts(q,14,15,{burn:6})],
   EOO:['Noon','A beam as wide as a road.',q=>{beam(q,0,58,62,{burn:14});mend(4)}],
   EMO:['Corona','A ring of fire goes out, and comes back.',q=>{ringWave(q,q.x,q.y,26,{burn:6})}],
-  MMM:['Abyss','A dark that takes everything in reach.',q=>zone(q,'well',q.x,q.y,170,4,17,{pull:190,hush:2})],
+  MMM:['Abyss','A deep dark that drags foes in and grinds them.',q=>{zone(q,'well',q.x,q.y,122,3.5,16,{pull:150,hush:2});stain(q)}],
   OOO:['Sunrise','Mends 24. The whole field feels it.',q=>{mend(24);for(const f of[...G.foes])hit(f,30,q);ring(W/2,G.y,30,H,1,RUNES.O.c)}],
   /* four runes */
   EFGS:['Four Winds','Fire, ice, stone and air, all at once.',q=>{wave(q,'fire',34,{burn:12});G.later.push({t:.5,f:()=>wave(q,'snow',34,{chill:1,kb:50})});shards(q,12,26);for(let i=0;i<6;i++)drop(q,W*(i+.5)/6,q.y+(i%2)*50,.5+i*.1,46,34)}],
@@ -73,7 +73,7 @@ const SPELLS={
   EEFF:['Equinox','Half fire, half ice. Nothing between.',q=>{blast(q,q.x,q.y,190,120,{burn:34,stun:2.200,chill:1});shake=.8}],
   FFMM:['Long Night','Every foe sleeps for 5 seconds.',q=>{for(const f of[...G.foes])hit(f,36,q,{stun:5,hush:7,chill:1});ring(q.x,q.y,20,H,1.200,RUNES.M.c)}],
   GGZZ:['Worldstorm','A storm over all of it.',q=>{band(q,H*.5,H,W,24,{kb:150});zone(q,'cloud',W/2,H*.4,W,7,9,{bolt:34})}],
-  OOSS:['Sanctuary','Three wards, a wall, and mends 30.',q=>{ward(3);mend(30);wall(q,'light',Math.min(q.y,G.y-90),10,16)}],
+  OOSS:['Sanctuary','Three wards, a wall of light, and mends 30.',q=>{ward(3);mend(30);wall(q,'light',Math.min(q.y,G.y-90),10,16)}],
   EEOO:['Sun Wyrm','A dragon of light crosses the field.',q=>{mend(6);wave(q,'wyrm',104,{burn:40,stun:.5})}],
   ZMMO:['Unmaking','Links every foe, then pulls the thread.',q=>{for(const f of[...G.foes])hit(f,30,q,{hex:8,hush:8});G.later.push({t:.6,f:()=>arc(q,q.x,q.y,60,12,400)})}],
   /* five runes */
@@ -94,21 +94,32 @@ const nameOf=k=>resolve(k).map(s=>SPELLS[s][0]).join(' + ');
 
 /* ---------- foes ---------- */
 const FOES={
-  wisp:{name:'Wisp',hp:16,r:18,v:29,leak:6,light:4,from:1,w:10,text:'Drifts to your flame. They come in rows.'},
-  moth:{name:'Dust moth',hp:10,r:17,v:50,leak:5,light:5,from:1,w:4,text:'Quick, and flutters side to side.'},
-  husk:{name:'Husk',hp:30,r:23,v:21,leak:10,light:9,from:2,w:5,seal:2,text:'Old armor, sealed. Break the seal to hurt it.'},
-  puff:{name:'Puffcap',hp:24,r:21,v:26,leak:8,light:6,from:3,w:4,text:'Bursts into three spores.'},
+  wisp:{name:'Wisp',air:1,body:'spirit',hp:16,r:18,v:29,leak:6,light:4,from:1,w:9,text:'Drifts to your flame. They come in rows.'},
+  root:{name:'Rootling',body:'wood',hp:20,r:19,v:24,leak:7,light:5,from:1,w:8,text:'A stump that learned to walk. They come in rows.'},
+  moth:{name:'Dust moth',air:1,body:'beast',hp:10,r:17,v:50,leak:5,light:5,from:1,w:4,text:'Quick, and flutters side to side.'},
+  husk:{name:'Husk',body:'armor',hp:30,r:23,v:21,leak:10,light:9,from:2,w:5,seal:2,text:'Old armor, sealed. Break the seal to hurt it.'},
+  puff:{name:'Puffcap',body:'wood',hp:24,r:21,v:26,leak:8,light:6,from:3,w:4,text:'Bursts into three spores, and those fly.'},
   hexer:{name:'Hedge witch',hp:28,r:21,v:24,leak:9,light:9,from:4,w:3,text:'Stops halfway and sends motes at you.'},
-  hound:{name:'Hound',hp:20,r:20,v:34,leak:8,light:7,from:5,w:4,text:'Waits, then runs.'},
-  wraith:{name:'Wraith',hp:26,r:21,v:30,leak:8,light:8,from:6,w:3.500,text:'Nothing touches it while it fades.'},
-  spore:{name:'Spore',hp:6,r:9,v:40,leak:2,light:1,w:0},
-  mote:{name:'Mote',hp:3,r:8,v:66,leak:3,light:1,w:0,text:'Small, dark and quick. Any spell breaks one.'},
-  elder:{name:'Grove elder',hp:150,r:32,v:13,leak:26,light:40,seal:3,w:0,text:'Seals itself again. Fell one for an extra gift.'},
-  stag:{name:'Hollow Stag',hp:620,r:42,v:6,leak:45,light:160,w:0,boss:1,hint:'Match its seals, then strike while it is open'},
-  bell:{name:'Drowned Bell',hp:700,r:42,v:6,leak:45,light:160,w:0,boss:1,hint:'Its toll shakes loose a rune. Cast before it rings'},
-  wyrm:{name:'Moon-Eater',hp:500,r:27,v:6,leak:45,light:160,w:0,boss:1,hint:'Break every coil to reach the head'},
-  coil:{name:'Coil',hp:70,r:18,v:0,leak:0,light:12,w:0,boss:2},
-  mask:{name:'The Two Faces',hp:400,r:33,v:6,leak:35,light:90,w:0,boss:1,hint:'Each wears its own seal. One spell can hold both'}};
+  owl:{name:'Hollow owl',air:1,body:'beast',hp:24,r:21,v:26,leak:9,light:8,from:4,w:3,text:'Glides in wide arcs, then dives.'},
+  hound:{name:'Hound',body:'beast',hp:20,r:20,v:34,leak:8,light:7,from:5,w:4,text:'Waits, then runs.'},
+  wraith:{name:'Wraith',air:1,body:'spirit',hp:26,r:21,v:30,leak:8,light:8,from:6,w:3.500,text:'Nothing touches it while it fades.'},
+  garg:{name:'Gargoyle',air:1,body:'armor',hp:46,r:25,v:21,leak:12,light:12,from:6,w:3,text:'Stone that flies. Lightning finds it.'},
+  spore:{name:'Spore',air:1,body:'wood',hp:6,r:9,v:40,leak:2,light:1,w:0},
+  mote:{name:'Mote',air:1,hp:3,r:8,v:66,leak:3,light:1,w:0,text:'Small, dark and quick. Any spell breaks one.'},
+  moonless:{name:'Moonless',body:'void',hp:72,r:24,v:30,leak:14,light:10,w:0,text:'Woken by too much dark in one place. No Moon rune can hurt or hold it.'},
+  elder:{name:'Grove elder',body:'wood',hp:150,r:32,v:13,leak:26,light:40,seal:3,w:0,text:'Seals itself again. Fell one for an extra gift.'},
+  stag:{name:'Hollow Stag',body:'beast',hp:620,r:42,v:6,leak:45,light:160,w:0,boss:1,hint:'Match its seals, then strike while it is open'},
+  bell:{name:'Drowned Bell',body:'armor',hp:700,r:42,v:6,leak:45,light:160,w:0,boss:1,hint:'Its toll shakes loose a rune. Cast before it rings'},
+  wyrm:{name:'Moon-Eater',air:1,body:'beast',hp:500,r:27,v:6,leak:45,light:160,w:0,boss:1,hint:'Break every coil to reach the head'},
+  coil:{name:'Coil',air:1,body:'beast',hp:70,r:18,v:0,leak:0,light:12,w:0,boss:2},
+  mask:{name:'The Two Faces',air:1,body:'spirit',hp:400,r:33,v:6,leak:35,light:90,w:0,boss:1,hint:'Each wears its own seal. One spell can hold both'}};
+/* what a foe is made of: one rune bites deeper, one barely bites. Flyers add their own: Gale and Storm bite, Stone does not */
+const BODIES={spirit:{name:'Spirit',up:'O',down:'S'},wood:{name:'Wood',up:'E',down:'Z'},armor:{name:'Armor',up:'Z',down:'E'},beast:{name:'Beast',up:'F',down:'M'},void:{name:'Void',up:'O',none:'M'}};
+const runeOn=(t,r)=>{const d=FOES[t],b=BODIES[d.body]||{};if(b.none===r)return 0;const up=TUNE.bite*(1+pp('kind')),dn=1-TUNE.dull*(1-pp('thru'));return(b.up===r?up:b.down===r?dn:1)*(d.air?(r==='G'||r==='Z'?up:r==='S'?dn:1):1)};
+/* a spell counts as the average of its runes, so a mix softens both the good and the bad */
+const bodyMul=(t,k)=>{let s=0;for(const r of k)s+=runeOn(t,r);return s/k.length};
+/* marks never ask for a rune the body shrugs off, and lean toward one that bites */
+const markFor=t=>{const l=G.runes.filter(r=>runeOn(t,r)>=1);if(!l.length)return pick(G.runes);const best=l.filter(r=>runeOn(t,r)>1);return pick(best.length&&R()<.45?best:l)};
 const BOSSES={stag:FOES.stag,bell:FOES.bell,wyrm:FOES.wyrm,mask:FOES.mask};
 
 /* ---------- gifts between nights ---------- */
@@ -145,7 +156,7 @@ const PATHS={
 const WINTERS=[
   ['First watch','The vigil as you know it.'],
   ['Thicker dark','One foe in six brings another.'],
-  ['Quick feet','Foes come 12% faster.'],
+  ['Quick feet','Foes come 12% faster. Three Abysses in one place wake the Moonless, and no Moon rune can touch them.'],
   ['Strange seals','Many more foes wear seals.'],
   ['Cold hearth','Everything that mends, mends half.'],
   ['Shifting marks','Some foes keep changing the rune that hurts them.'],
@@ -164,7 +175,11 @@ const KEEPERS={
   yarrow:{name:'Yarrow',need:7,runes:'EFSGZMO',cap:2,text:'Knows every rune. The chain holds two until the first boss falls.',a:'#f3b9a4',b:'#c98370',trim:'#a5e8c2'}};
 
 /* ---------- numbers to tune ---------- */
-const TUNE={hp:1.17,hpAdd:.10,late:1.17,speed:.022,gap:[4.2,.22,2.1],gather:.24,mend:8,
+const TUNE={hp:1.17,hpAdd:.10,late:1.17,speed:.022,gap:[3.9,.2,2],gather:.24,mend:8,
   power:[0,1,1.15,1.25,1.35,1.5], /* by runes in the chain, on top of what the spells do themselves */
-  match:2,miss:.6,clean:.25,rune:.16,learn:.08,etch:.5};
-const hpAt=n=>Math.pow(TUNE.hp,Math.min(n,8)-1)*(1+TUNE.hpAdd*(n-1))*Math.pow(TUNE.late,Math.max(0,n-8))*(WI(10)?1+.12*(n-1):1);
+  variety:[0,1,1.1,1.22,1.35,1.5], /* by how many different runes the spell holds */
+  wear:.15,rest:8, /* each repeat costs a spell this much, down to 40%. Any other cast gives one step back, and so do this many seconds */
+  bite:1.4,dull:.35,
+  match:2,miss:.6,clean:.25,rune:.16,learn:.08,etch:.5,
+  tough:[1,1.1,1.22,1.36,1.52,1.7,1.92,2.2,2.55,3] /* by winter */};
+const hpAt=n=>Math.pow(TUNE.hp,Math.min(n,8)-1)*(1+TUNE.hpAdd*(n-1))*Math.pow(TUNE.late,Math.max(0,n-8))*(WI(10)?1+.12*(n-1):1)*TUNE.tough[(G?.winter||1)-1];

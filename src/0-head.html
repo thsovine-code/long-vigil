@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Long Vigil</title>
-<meta name="claude:search" content="A calm fantasy roguelike for phones about drawing runes. Draw one-stroke shapes anywhere to load a chain of runes, then tap a foe to cast them together: more runes make bigger spells, and sealed foes only open to a spell that holds every rune on their seal. Seven runes, dozens of spells to discover in a grimoire, four bosses, gifts and paths between nights, five keepers and ten winters. An endless high-score defense game in paper-cut hills, moonlight and dusk colors.">
+<meta name="claude:search" content="A calm fantasy roguelike for phones about drawing runes. Draw one-stroke shapes anywhere to load a chain of runes, then tap a foe to cast them together: more runes make bigger spells, and sealed foes only open to a spell that holds every rune on their seal. Flying foes cross walls and fear wind and lightning. Seven runes, dozens of spells to find, four bosses, gifts and paths between nights, a radial skill tree with saved builds, five keepers and ten winters. An endless high-score defense game in paper-cut hills, moonlight and dusk colors.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Grenze+Gotisch:wght@400;500;600&display=swap">
 <style>
@@ -57,7 +57,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 #title .gap{flex:1;pointer-events:none}
 #best{font-size:19px;font-weight:500;text-align:center;margin-bottom:14px;min-height:26px;pointer-events:none!important}
 #title .go{display:grid;gap:10px}#title .two{display:grid;grid-template-columns:1fr auto;gap:10px}#title .two:has([hidden]){grid-template-columns:1fr}
-#title .more{display:flex;justify-content:center}
+#title .more{display:flex;justify-content:center}#title .more .text{padding:0 11px;white-space:nowrap}#bTree.due{color:var(--gold)}
+#oT{padding:12px 4px 0}#oT p{font-size:16px;color:var(--dim);padding:4px 0 10px}#oT .pill{width:100%}.bar{height:8px;border-radius:4px;background:#0004;overflow:hidden}.bar i{display:block;height:100%;border-radius:4px;background:var(--gold)}
 #bKeep{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;text-align:left;min-height:58px;padding:4px 20px 4px 12px;border-radius:29px;background:var(--s2);font-size:19px;box-shadow:0 2px 10px #0004}#bKeep img{width:44px;height:50px;object-fit:contain}#bKeep span{font-weight:400;color:var(--dim);font-size:16px}
 claude-share{--claude-background:var(--s1);--claude-color:var(--ink);--claude-radius:24px;--claude-height:48px}
 </style>
@@ -69,7 +70,7 @@ claude-share{--claude-background:var(--s1);--claude-color:var(--ink);--claude-ra
   <div class="go">
     <button id="bKeep" aria-label="Choose keeper and winter"></button>
     <div class="two"><button class="pill" id="bPlay">Begin the vigil</button><button class="pill tonal" id="bResume" hidden>Resume</button></div>
-    <div class="more"><button class="text" id="bBook">Grimoire</button><button class="text" id="bHow">How to play</button><button class="text" id="bRuns">Runs</button></div>
+    <div class="more"><button class="text" id="bTree">Skills</button><button class="text" id="bBook">Grimoire</button><button class="text" id="bHow">Guide</button><button class="text" id="bRuns">Runs</button></div>
   </div>
 </main>
 
@@ -114,7 +115,7 @@ claude-share{--claude-background:var(--s1);--claude-color:var(--ink);--claude-ra
 </style>
 <div class="scrim" id="over" hidden><section class="sheet" tabindex="-1" aria-labelledby="oH">
   <h2 id="oH">The flame is out</h2><div class="big num" id="oD"></div>
-  <div class="stats" id="oS"></div><div id="oN"></div><h3>Best vigils</h3><div class="runs num" id="oR"></div>
+  <div class="stats" id="oS"></div><div id="oT"></div><div id="oN"></div><h3>Best vigils</h3><div class="runs num" id="oR"></div>
   <div class="stack"><button class="pill" id="bAgain">Light it again</button><button class="pill tonal" id="bKeep2">Change keeper or winter</button><button class="text" id="bHome">Title screen</button></div>
 </section></div>
 <div class="scrim" id="runs" hidden><section class="sheet" tabindex="-1" aria-labelledby="rH"><h2 id="rH">Best vigils</h2><div class="runs num" id="rL"></div><div class="stack"><button class="pill tonal" data-close>Close</button></div></section></div>
@@ -128,6 +129,7 @@ claude-share{--claude-background:var(--s1);--claude-color:var(--ink);--claude-ra
 <div class="scrim" id="keepers" hidden><section class="sheet" tabindex="-1" aria-labelledby="kH">
   <h2 id="kH">Who keeps watch</h2><p>Fell the boss of night 8 to open the next winter.</p>
   <div id="kL"></div><div class="tell" id="kT" aria-live="polite"></div>
+  <h3>Skill build</h3><div class="builds" id="kB"></div>
   <h3>Winter</h3><div id="wL"></div><div class="tell" id="wT" aria-live="polite"></div>
   <div class="stack"><button class="pill" id="bStart">Begin the vigil</button><button class="text" data-close>Back</button></div>
 </section></div>
@@ -138,13 +140,38 @@ claude-share{--claude-background:var(--s1);--claude-color:var(--ink);--claude-ra
 #bkL b{font:600 21px/1.05 var(--head)}#bkL .sp span{display:block;font-size:16px;line-height:1.25;color:var(--dim)}
 .lost{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0}.lost .gl{background:var(--s2);border-radius:18px;padding:4px 6px;flex-wrap:nowrap}.lost .near{background:var(--s3);outline:2px solid var(--gold)}
 #bkP{height:8px;border-radius:4px;background:#0004;overflow:hidden;margin:10px 4px 0}#bkP i{display:block;height:100%;background:var(--gold);border-radius:4px}
-.g{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;padding:8px 4px}.g>svg,.g>img{width:44px;height:44px;margin:auto;object-fit:contain}.g b{font:600 21px/1.05 var(--head)}.g span{color:var(--dim);display:block;font-size:16px;line-height:1.28}
+.g{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;padding:8px 4px}.tiny{font-size:16px;line-height:1.3;color:var(--dim);padding:0 4px 4px}.bite{display:flex!important;flex-wrap:wrap;gap:4px 12px;font-size:15px!important;margin-top:1px}.bite i{font-style:normal;display:inline-flex;align-items:center;gap:3px}.bite .up{color:var(--gold)}.bite .no{opacity:.75}.bite svg{width:18px;height:18px}
+.g>svg,.g>img{width:44px;height:44px;margin:auto;object-fit:contain}.g b{font:600 21px/1.05 var(--head)}.g span{color:var(--dim);display:block;font-size:16px;line-height:1.28}
 </style>
 <div class="scrim" id="book" hidden><section class="sheet" tabindex="-1" aria-labelledby="bkH">
   <h2 id="bkH">Grimoire</h2><p id="bkT"></p><div id="bkP"><i></i></div><div id="bkL"></div><div class="stack"><button class="pill tonal" data-close>Close</button></div>
 </section></div>
 <div class="scrim" id="how" hidden><section class="sheet" tabindex="-1" aria-labelledby="hH">
   <h2 id="hH">How to play</h2><p>Foes of the dark drift toward your flame. Each night ends when the moon sets.</p><div id="hL"></div><div class="stack"><button class="pill tonal" data-close>Close</button></div>
+</section></div>
+
+<style>
+#tree .sheet{padding-bottom:0;height:100%;display:flex;flex-direction:column;border-radius:0}
+#tH{display:flex;justify-content:space-between;align-items:center}#tH .text{margin:-6px -10px -6px 0}
+#tP{display:flex;align-items:center;gap:12px;padding:0 4px;color:var(--dim);font-size:16px;min-height:40px}#tP b{font:600 22px/1 var(--head);color:var(--ink);white-space:nowrap}#tP span{flex:1}#tP .text{min-height:44px;margin:-4px -12px -4px 0;padding:0 12px;font-size:17px}
+.builds{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px}.builds button{min-height:50px;border-radius:14px;background:var(--s2);border:2px solid transparent;font-size:16px;line-height:1.1;padding:4px 8px}.builds .sel{border-color:var(--gold);background:var(--s3)}.builds span{display:block;font-size:14px;font-weight:400;color:var(--dim)}
+#tM{position:relative;flex:1;min-height:250px;margin:8px -16px 0}#tS{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
+#tS .edge{stroke:var(--s3);stroke-width:2;opacity:.6}#tS .edge.on{stroke:var(--ink);stroke-width:3.5;opacity:1}#tS .edge.way{stroke:var(--gold);stroke-width:3;stroke-dasharray:5 5;opacity:1}
+#tS .nd{cursor:pointer;outline:0}#tS .nd:focus-visible .hit{stroke:var(--gold);stroke-width:3}#tS text{font:500 var(--lf,14px) var(--body);fill:var(--dim);text-anchor:middle}
+/* each rank is one piece of a node's outline */
+#tS .hit{fill:var(--deep)}#tS .in{fill:var(--c);fill-opacity:.2}#tS .in.full{fill-opacity:1}#tS .sg0{fill:none;stroke:var(--s3);stroke-width:4}#tS .nx .sg0{stroke:color-mix(in srgb,var(--c) 48%,var(--s2))}#tS .way .sg0{stroke:var(--gold)}#tS .sg{fill:none;stroke:var(--c);stroke-width:4.5}
+#tS .ic{fill:var(--c);opacity:.42}#tS .nx .ic,#tS .way .ic{opacity:.9}#tS .got .ic{opacity:1}#tS .full .ic{fill:#2a1122}
+#tS .nm{display:none;font-size:calc(var(--lf)*.93);fill:var(--ink)}#tS.named .nm{display:block}#tS.named .nd:not(.got):not(.nx):not(.way) .nm{fill:var(--dim)}
+#tS.far .ic{display:none}#tS.far .got .in{fill-opacity:.9}#tS.far .edge{stroke-width:3}#tS.far .edge.on{stroke-width:5}
+#tS .pop .sg{animation:sgp .5s ease-out}@keyframes sgp{0%{stroke-width:12;stroke-opacity:.3}}
+#tZ{position:absolute;right:12px;top:4px;width:60px;height:60px;background:var(--s2);box-shadow:0 2px 8px #0004}#tZ svg{width:46px;height:46px}
+#tN{margin:0 -16px;padding:14px 16px 16px;background:var(--deep);border-radius:20px 20px 0 0;box-shadow:0 -6px 18px #0004}
+#tN strong{font:600 24px/1 var(--head)}#tN p b{font-weight:700;color:var(--ink)}#tN p i{font-style:normal;color:var(--gold)}#tN .kind{font-size:15px;color:var(--dim)}#tN p{font-size:17px;line-height:1.3;min-height:66px;padding-top:4px}#tN .row{display:flex;gap:6px;margin-top:8px}#tN .pill{flex:1;min-height:50px;padding:0 12px;font-size:21px}
+</style>
+<div class="scrim" id="tree" hidden><section class="sheet" tabindex="-1" aria-labelledby="jH">
+  <div id="tH"><h2 id="jH">Skill tree</h2><button class="text" data-act="done">Done</button></div><div id="tP"></div><div class="builds" id="tB"></div>
+  <div id="tM"><svg id="tS" role="group" aria-label="Skill tree. Drag to move, pinch to zoom. Each piece of an outline is one rank."></svg><button class="round" id="tZ" aria-label="Show the whole tree"></button></div>
+  <div id="tN" aria-live="polite"></div>
 </section></div>
 
 <style>

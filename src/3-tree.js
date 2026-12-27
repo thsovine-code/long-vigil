@@ -20,7 +20,7 @@ const BRANCH=[
     ['bolt','Long arcs',3,'Lightning jumps to {1} more foes',ti.bolt],['air','Skyward',3,'Flying foes take {9}% more damage',ti.wing],['land','Earthbound',3,'Walking foes take {8}% more damage',ti.foot],
     ['kind','Old lore',3,'What a body is weak to hurts it {12}% more',ti.up],['pass','Wildfire',3,'A burning foe that falls passes {25}% of its burn to the nearest',tg('spread')],['froze','Black ice',3,'Freezes and stuns last {12}% longer',tg('cold')],['dusk','Long dusk',3,'Foes under Moon take {6}% more on top, for {1} seconds longer',ti.moon],
     ['react','Fire and ice',3,'Foes both burning and chilled take {12}% more damage',ti.dia],['shock','Static',3,'Each hit from a Storm spell has a {6}% chance to stun for a second',ti.bolt],['thru','No shelter',3,'Bodies shrug off {18}% less',ti.x],
-    ['voice','One voice',3,'Spells of a single kind of rune hit {1.7/1.9/2.1} times as hard, and wear out half as fast. Mixed spells hit 40% softer',ti.crown],['tongue','Every tongue',3,'Any spell matches any mark, for {75/85/95}% of the usual harm. Seals still need their runes',tg('key')]]},
+    ['voice','One voice',3,'Spells of a single kind of rune hit {1.8/2/2.2} times as hard, and wear out half as fast. Mixed spells hit 40% softer',ti.crown],['tongue','Every tongue',3,'Any spell matches any mark, for {75/85/95}% of the usual harm. Seals still need their runes',tg('key')]]},
   {name:'Chains',c:'#cdb2fa',n:[
     ['c1','Linked runes',5,'Spells of two or more runes hit {4}% harder',tg('linger')],
     ['vary','Patchwork',4,'Each different rune after the first adds {3}% more',tg('motley')],['long','Long words',4,'Spells of three or more runes hit {5}% harder',ti.dots],
@@ -41,7 +41,7 @@ const BRANCH=[
     ['wards','Warded door',2,'Wards at the start of every boss night: {1/2}',ti.plate],['wind','Second wind',3,'Once a night, falling below 30% flame mends {9}',tg('rush')],['walls','Mason',3,'Walls stand {1} seconds longer and hurt {20}% more',ti.wall],
     ['back','Backdraft',3,'When a foe reaches you, the rest are thrown back {35} paces',tg('echo')],['dawn','Morning tea',3,'Each night kept mends {4} more',tg('opener')],['coal','Banked coals',3,'Your flame mends {0.1} each second',tg('mending')],['low','Low embers',3,'Below 40% flame, spells hit {13}% harder',tg('rush')],
     ['fullF','Bright hearth',3,'While your flame is full, spells hit {8}% harder',tg('wick')],['wardB','Broken ward',3,'When a ward breaks, every foe is stunned for {0.7} seconds',ti.spark],['near','Warm ground',3,'Foes close to your hearth move {10}% slower',ti.foot],
-    ['ember','Last ember',3,'Your flame is 1, but you carry three wards, and each comes back after {9/8/7} seconds',tg('save')],['bonfire','Bonfire',3,'{70/85/100}% more flame, and a foe that reaches you sets every other alight. Harmony stops at 3',tg('spread')]]},
+    ['ember','Last ember',3,'Your flame is 1, but you carry three wards, and each comes back after {6/5/4} seconds. Spells hit {25/35/45}% harder',tg('save')],['bonfire','Bonfire',3,'{40/50/60}% more flame, and a foe that reaches you sets every other alight. Harmony stops at 3',tg('spread')]]},
   {name:'Wayfaring',c:'#e6c79a',n:[
     ['w1','Giant killer',5,'Elders and bosses take {5}% more damage',ti.crown],
     ['roll','Second look',3,'Redraws at the start of a vigil: {1} more',ti.roll],['bare','Bare skin',4,'A foe whose seal is broken takes {7}% more damage',ti.x],
@@ -72,7 +72,7 @@ let pk={};
 const pv=(id,i=0)=>pk[id]?NODE[id].vals[i][Math.min(pk[id],NODE[id].max)-1]:0, pp=(id,i=0)=>pv(id,i)/100;
 const rim=id=>NODE[id].tier===4, root=id=>NODE[id].tier===0;
 /* the total light at which the nth point arrives */
-const pointAt=n=>1200*n+95*n*(n-1), points=t=>{let n=0;while(pointAt(n+1)<=t)n++;return n};
+const pointAt=n=>Math.round(1200*n+95*n*(n-1)+.6*n*(n-1)*(n-2)), points=t=>{let n=0;while(pointAt(n+1)<=t)n++;return n};
 /* a build is a map of node to rank */
 const build=()=>save.builds[save.build]||save.builds[0], costAt=(id,k)=>{let n=0;for(let i=1;i<=k;i++)n+=rankCost(id,i);return n}, idsOf=m=>Object.keys(m||{}), priceOf=m=>idsOf(m).reduce((n,id)=>n+(NODE[id]?costAt(id,m[id]):0),0);
 const purse=(b=build())=>points(save.total||0)-priceOf(b.r), twinOpen=()=>points(save.total||0)>=TWIN.at;
