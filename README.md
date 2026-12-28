@@ -47,6 +47,13 @@ sh tools/build.sh
 | `5-sound.js`, `5-town.js`, `5-wall.js` | Sound, the town's art, layout, map and wall |
 | `6-draw.js`, `6-fly.js` | The field, foes and spells, and the opening flight |
 | `7-screens.js`, `8-input.js` | Menus, touch, and the main loop |
+| `9-end.html` | Closes the page |
+
+The code is laid out by [Prettier](https://prettier.io), with its settings in `.prettierrc`. Run it before you build:
+
+```sh
+npx prettier --write "src/*.js" "tools/*.js"
+```
 
 To see how a change moves the difficulty, build first, then let a simulated player try it:
 

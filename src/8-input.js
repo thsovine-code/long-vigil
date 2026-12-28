@@ -1,67 +1,206 @@
 /* ---------- one finger: a stroke is a rune, a tap is a cast ---------- */
-let pen=null;
-const spot=e=>{const b=cv.getBoundingClientRect(),k=b.width/VW;return[(e.clientX-b.left)/k-OX,(e.clientY-b.top)/k]};
-function tapAt([x,y]){
-  if(phase!=='play')return;
-  if(y>H-66){const l=ORDER.split('').filter(k=>G.runes.includes(k));let i=-1;l.forEach((k,j)=>{const[a,,w]=shelfAt(j);if(Math.abs(x-a)<w/2)i=j});if(i<0)return;if(save.opt.tap)addRune(l[i],0);else{G.ghost={k:l[i],t:0,life:2.6};hand='';tone(RUNES[l[i]].note,.05,.6,'triangle')}return}
-  for(let i=0;i<G.chain.length;i++){const[a,b]=socket(i);if(hyp(x-a,y-b)<19){const r=G.chain.splice(i,1)[0];G.chain.push(r);dropRune();return}}
-  if(y>G.y-72&&Math.abs(x-W/2)<34){dropRune();return}
-  if(!castAt(x,y)&&!G.lesson){ring(x,y,4,20,.35,INK);if(once('empty')){say('Draw a rune first','',1.8)}}
+let pen = null;
+const spot = e => {
+  const b = cv.getBoundingClientRect(),
+    k = b.width / VW;
+  return [(e.clientX - b.left) / k - OX, (e.clientY - b.top) / k];
+};
+function tapAt([x, y]) {
+  if (phase !== 'play') return;
+  if (y > H - 66) {
+    const l = ORDER.split('').filter(k => G.runes.includes(k));
+    let i = -1;
+    l.forEach((k, j) => {
+      const [a, , w] = shelfAt(j);
+      if (Math.abs(x - a) < w / 2) i = j;
+    });
+    if (i < 0) return;
+    if (save.opt.tap) addRune(l[i], 0);
+    else {
+      G.ghost = { k: l[i], t: 0, life: 2.6 };
+      hand = '';
+      tone(RUNES[l[i]].note, 0.05, 0.6, 'triangle');
+    }
+    return;
+  }
+  for (let i = 0; i < G.chain.length; i++) {
+    const [a, b] = socket(i);
+    if (hyp(x - a, y - b) < 19) {
+      const r = G.chain.splice(i, 1)[0];
+      G.chain.push(r);
+      dropRune();
+      return;
+    }
+  }
+  if (y > G.y - 72 && Math.abs(x - W / 2) < 34) {
+    dropRune();
+    return;
+  }
+  if (!castAt(x, y) && !G.lesson) {
+    ring(x, y, 4, 20, 0.35, INK);
+    if (once('empty')) {
+      say('Draw a rune first', '', 1.8);
+    }
+  }
 }
-function lift(){
-  const q=pen;pen=null;scratch(false);if(!q||phase!=='play')return;
-  const r=readRune(q.p);
-  if(!r||!G.runes.includes(r.k)){for(let i=0;i<q.p.length;i+=3)fx('bit',q.p[i][0],q.p[i][1],{vx:(R()-.5)*30,vy:20,l:.6,c:INK,r:2.5,rot:R()*6});tone(196,.03,.25,'triangle');if(r&&once('no'+r.k)){say(`You do not know ${RUNES[r.k].name} yet`,'',2)}return}
+function lift() {
+  const q = pen;
+  pen = null;
+  scratch(false);
+  if (!q || phase !== 'play') return;
+  const r = readRune(q.p);
+  if (!r || !G.runes.includes(r.k)) {
+    for (let i = 0; i < q.p.length; i += 3)
+      fx('bit', q.p[i][0], q.p[i][1], { vx: (R() - 0.5) * 30, vy: 20, l: 0.6, c: INK, r: 2.5, rot: R() * 6 });
+    tone(196, 0.03, 0.25, 'triangle');
+    if (r && once('no' + r.k)) {
+      say(`You do not know ${RUNES[r.k].name} yet`, '', 2);
+    }
+    return;
+  }
   /* where the stroke was, so it can fold itself into the finished rune */
-  const p=resample(q.p,40),xs=p.map(a=>a[0]),ys=p.map(a=>a[1]),cx=(Math.max(...xs)+Math.min(...xs))/2,cy=(Math.max(...ys)+Math.min(...ys))/2,s=Math.max(18,(Math.max(...xs)-Math.min(...xs))/2,(Math.max(...ys)-Math.min(...ys))/2);
-  addRune(r.k,r.q,{p,g:matchWay(p,r.k),cx,cy,s});
+  const p = resample(q.p, 40),
+    xs = p.map(a => a[0]),
+    ys = p.map(a => a[1]),
+    cx = (Math.max(...xs) + Math.min(...xs)) / 2,
+    cy = (Math.max(...ys) + Math.min(...ys)) / 2,
+    s = Math.max(18, (Math.max(...xs) - Math.min(...xs)) / 2, (Math.max(...ys) - Math.min(...ys)) / 2);
+  addRune(r.k, r.q, { p, g: matchWay(p, r.k), cx, cy, s });
 }
-cv.addEventListener('pointerdown',e=>{
-  if(phase==='fly')return hurry();if(phase!=='play')return;wake();const p=spot(e);
+cv.addEventListener('pointerdown', e => {
+  if (phase === 'fly') return hurry();
+  if (phase !== 'play') return;
+  wake();
+  const p = spot(e);
   /* a second finger casts while the first is still drawing. A first finger always starts afresh, so a stroke whose end was lost can never block the next one */
-  if(pen&&!e.isPrimary){tapAt(p);return}
-  pen={id:e.pointerId,p:[p],t:performance.now(),far:0,guess:null};try{cv.setPointerCapture(e.pointerId)}catch{}
+  if (pen && !e.isPrimary) {
+    tapAt(p);
+    return;
+  }
+  pen = { id: e.pointerId, p: [p], t: performance.now(), far: 0, guess: null };
+  try {
+    cv.setPointerCapture(e.pointerId);
+  } catch {}
 });
-cv.addEventListener('pointermove',e=>{
-  if(pen?.id!==e.pointerId)return;
-  for(const v of e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e]){const p=spot(v),q=pen.p[pen.p.length-1];if(hyp(p[0]-q[0],p[1]-q[1])>1.6)pen.p.push(p);pen.far=Math.max(pen.far,hyp(p[0]-pen.p[0][0],p[1]-pen.p[0][1]))}
-  if(pen.far>14){scratch(true);if(pen.p.length>6)pen.guess=readRune(pen.p)?.k||null}
+cv.addEventListener('pointermove', e => {
+  if (pen?.id !== e.pointerId) return;
+  for (const v of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) {
+    const p = spot(v),
+      q = pen.p[pen.p.length - 1];
+    if (hyp(p[0] - q[0], p[1] - q[1]) > 1.6) pen.p.push(p);
+    pen.far = Math.max(pen.far, hyp(p[0] - pen.p[0][0], p[1] - pen.p[0][1]));
+  }
+  if (pen.far > 14) {
+    scratch(true);
+    if (pen.p.length > 6) pen.guess = readRune(pen.p)?.k || null;
+  }
 });
-for(const t of['pointerup','pointercancel'])cv.addEventListener(t,e=>{
-  if(pen?.id!==e.pointerId)return;if(t==='pointercancel'){pen=null;scratch(false);return}
-  if(pen.far<14){const p=pen.p[0];pen=null;scratch(false);tapAt(p)}else lift();
+for (const t of ['pointerup', 'pointercancel'])
+  cv.addEventListener(t, e => {
+    if (pen?.id !== e.pointerId) return;
+    if (t === 'pointercancel') {
+      pen = null;
+      scratch(false);
+      return;
+    }
+    if (pen.far < 14) {
+      const p = pen.p[0];
+      pen = null;
+      scratch(false);
+      tapAt(p);
+    } else lift();
+  });
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase(),
+    typing = e.target.closest?.('input,select,textarea');
+  if (e.repeat) return;
+  if (k === 'escape' || (k === 'p' && !typing)) {
+    if (phase === 'play') pauseRun();
+    else leave();
+    return;
+  }
+  if (phase === 'fly') return hurry();
+  if (phase !== 'play' || typing) return;
+  const l = ORDER.split('').filter(q => G.runes.includes(q));
+  if (+k >= 1 && +k <= l.length) addRune(l[+k - 1], 0);
+  if (k === 'backspace') {
+    dropRune();
+    e.preventDefault();
+  }
+  if (k === ' ') {
+    const f = [...G.foes].filter(f => !f.dead).sort((a, b) => b.y - a.y)[0];
+    if (f) castAt(f.x, f.y);
+    e.preventDefault();
+  }
 });
-addEventListener('keydown',e=>{const k=e.key.toLowerCase(),typing=e.target.closest?.('input,select,textarea');if(e.repeat)return;
-  if(k==='escape'||k==='p'&&!typing){if(phase==='play')pauseRun();else leave();return}
-  if(phase==='fly')return hurry();if(phase!=='play'||typing)return;const l=ORDER.split('').filter(q=>G.runes.includes(q));
-  if(+k>=1&&+k<=l.length)addRune(l[+k-1],0);if(k==='backspace'){dropRune();e.preventDefault()}
-  if(k===' '){const f=[...G.foes].filter(f=>!f.dead).sort((a,b)=>b.y-a.y)[0];if(f)castAt(f.x,f.y);e.preventDefault()}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseRun();au.x?.suspend?.()}else{au.x?.resume?.();askNewer()}});
-addEventListener('resize',()=>{fit();if(!$('#tree').hidden)lookT()});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    pauseRun();
+    au.x?.suspend?.();
+  } else {
+    au.x?.resume?.();
+    askNewer();
+  }
+});
+addEventListener('resize', () => {
+  fit();
+  if (!$('#tree').hidden) lookT();
+});
 
 /* ---------- loop ---------- */
-let last=0;
-function tick(dt){
-  if(sayT>0&&sayT<50){sayT-=dt;if(sayT<=0)hush()}
-  if(phase==='play'){
+let last = 0;
+function tick(dt) {
+  if (sayT > 0 && sayT < 50) {
+    sayT -= dt;
+    if (sayT <= 0) hush();
+  }
+  if (phase === 'play') {
     /* time softens while a rune is being drawn, for a second or so */
-    const more=has('slow')+(keeper().slow||0),lim=(1100+450*more)*(1+pp('quick')),on=pen&&pen.far>14&&performance.now()-pen.t<lim;
-    G.slow=lerp(G.slow,on?Math.max(.15,(.45-.1*more)*(1-pp('quick')-(G.harmony>=3?pp('lull'):0))):1,Math.min(1,dt*(on?14:5)));step(dt*G.slow);if(phase!=='over')hud();
-  }else if(phase==='clear'){step(dt);hud();G.end+=dt;if(G.end>2.300)G.night%8===0&&!G.daily?victory():openHearth()}
-  else if(phase==='dying'){step(dt*.5);hud();G.end+=dt;if(G.end>2.600)finish()}
-  else{T+=dt;if(phase==='fly'&&(FLY.t+=dt)>=FLY.D)touchDown()}
+    const more = has('slow') + (keeper().slow || 0),
+      lim = (1100 + 450 * more) * (1 + pp('quick')),
+      on = pen && pen.far > 14 && performance.now() - pen.t < lim;
+    G.slow = lerp(
+      G.slow,
+      on ? Math.max(0.15, (0.45 - 0.1 * more) * (1 - pp('quick') - (G.harmony >= 3 ? pp('lull') : 0))) : 1,
+      Math.min(1, dt * (on ? 14 : 5)),
+    );
+    step(dt * G.slow);
+    if (phase !== 'over') hud();
+  } else if (phase === 'clear') {
+    step(dt);
+    hud();
+    G.end += dt;
+    if (G.end > 2.3) G.night % 8 === 0 && !G.daily ? victory() : openHearth();
+  } else if (phase === 'dying') {
+    step(dt * 0.5);
+    hud();
+    G.end += dt;
+    if (G.end > 2.6) finish();
+  } else {
+    T += dt;
+    if (phase === 'fly' && (FLY.t += dt) >= FLY.D) touchDown();
+  }
 }
-function frame(n){
-  const dt=clamp((n-last)/1000||0,0,.034);last=n;tick(dt);
-  if(!$('#tree').hidden)townMap(dt);
-  else if(phase!=='pause'&&!(open()&&phase!=='title'&&phase!=='hearth'&&phase!=='over'))draw(dt);
-  pad();requestAnimationFrame(frame);
+function frame(n) {
+  const dt = clamp((n - last) / 1000 || 0, 0, 0.034);
+  last = n;
+  tick(dt);
+  if (!$('#tree').hidden) townMap(dt);
+  else if (phase !== 'pause' && !(open() && phase !== 'title' && phase !== 'hearth' && phase !== 'over')) draw(dt);
+  pad();
+  requestAnimationFrame(frame);
 }
 /*TEST*/
-function start(d){if(d?.cp&&!save.cp)save.cp=d.cp;tidy();fit();setSound();home();sendMarks();requestAnimationFrame(frame)}
-try{window.claude?.hot?.snapshot?.(()=>({cp:save.cp}))}catch{}
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+function start(d) {
+  if (d?.cp && !save.cp) save.cp = d.cp;
+  tidy();
+  fit();
+  setSound();
+  home();
+  sendMarks();
+  requestAnimationFrame(frame);
 }
-</script>
-</body>
-</html>
+try {
+  window.claude?.hot?.snapshot?.(() => ({ cp: save.cp }));
+} catch {}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});

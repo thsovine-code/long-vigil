@@ -1,96 +1,514 @@
 /* ---------- the town: six districts around the square, each a branch of the same skill tree. A building is a skill, its level is the skill's rank.
    All the light ever kept draws settlers, who are the points. Each of the three plans may use every settler ---------- */
-const tg=k=>GIFTS[k].d, ti={
-  one:'M10 3h4v13h3l-5 5.500L7 16h3z',ring:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 3.500a5.500 5.500 0 1 1 0 11 5.500 5.500 0 0 1 0-11z',dia:'M12 2l7 10-7 10-7-10z',bolt:'M13 2 5 13h5.500L9 22l10-12h-6z',spark:'M12 2l2.500 7.500L22 12l-7.500 2.500L12 22l-2.500-7.500L2 12l7.500-2.500z',
-  wing:'M2 6c5 0 8 2 10 6 2-4 5-6 10-6-1 6-4 10-8 11l-2 4-2-4C6 16 3 12 2 6z',foot:'M7 3c2.500 0 4 2 4 5 0 2-1 3-1 5H5c0-2-1-3-1-5 0-3 1-5 3-5zM5 14.500h5V17a2.500 2.500 0 0 1-5 0zM17 6c2 0 3 2 3 5 0 2-1 3-1 5h-5c0-2-1-3-1-5 0-3 2-5 4-5zM14 17.500h5V20a2.500 2.500 0 0 1-5 0z',
-  wall:'M3 5h8v6H3zM13 5h8v6h-8zM3 13h4v6H3zM9 13h7v6H9zM18 13h3v6h-3z',up:'M12 3l8 8h-5v4H9v-4H4zM9 17h6v4H9z',x:'M5 3l7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z',plate:'M12 3l8 4v6c0 4-4 7-8 8-4-1-8-4-8-8V7z',crown:'M3 7l5 4 4-7 4 7 5-4-2 12H5z',
-  book:'M4 4h7v16H4zM13 4h7v16h-7zM5.500 7h4v1.500h-4zM14.500 7h4v1.500h-4z',dots:'M5 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',roll:'M12 5a7 7 0 0 1 6.300 4H15v2.500h7V4.500h-2.500v2.700A9.500 9.500 0 1 0 21.500 13H19a7 7 0 1 1-7-8z',bag:'M8 8V6a4 4 0 0 1 8 0v2h4v12H4V8zM10 8h4V6a2 2 0 0 0-4 0z',
-  moon:'M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z',peak:'M12 3l10 18h-5L12 11 7 21H2z',four:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM15.200 13h2.600v2.700h2.700v2.600h-2.700V21h-2.600v-2.700h-2.700v-2.600h2.700z',wake:'M4 6l8 5 8-5v4l-8 5-8-5zM4 13l8 5 8-5v3l-8 5-8-5z',fan:'M10.500 21h3V8h-3zM3 6l2.700-1.200L10 14l-2.700 1.200zM18.300 4.800 21 6l-4.300 9.200L14 14z'};
+const tg = k => GIFTS[k].d,
+  ti = {
+    one: 'M10 3h4v13h3l-5 5.500L7 16h3z',
+    ring: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 3.500a5.500 5.500 0 1 1 0 11 5.500 5.500 0 0 1 0-11z',
+    dia: 'M12 2l7 10-7 10-7-10z',
+    bolt: 'M13 2 5 13h5.500L9 22l10-12h-6z',
+    spark: 'M12 2l2.500 7.500L22 12l-7.500 2.500L12 22l-2.500-7.500L2 12l7.500-2.500z',
+    wing: 'M2 6c5 0 8 2 10 6 2-4 5-6 10-6-1 6-4 10-8 11l-2 4-2-4C6 16 3 12 2 6z',
+    foot: 'M7 3c2.500 0 4 2 4 5 0 2-1 3-1 5H5c0-2-1-3-1-5 0-3 1-5 3-5zM5 14.500h5V17a2.500 2.500 0 0 1-5 0zM17 6c2 0 3 2 3 5 0 2-1 3-1 5h-5c0-2-1-3-1-5 0-3 2-5 4-5zM14 17.500h5V20a2.500 2.500 0 0 1-5 0z',
+    wall: 'M3 5h8v6H3zM13 5h8v6h-8zM3 13h4v6H3zM9 13h7v6H9zM18 13h3v6h-3z',
+    up: 'M12 3l8 8h-5v4H9v-4H4zM9 17h6v4H9z',
+    x: 'M5 3l7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z',
+    plate: 'M12 3l8 4v6c0 4-4 7-8 8-4-1-8-4-8-8V7z',
+    crown: 'M3 7l5 4 4-7 4 7 5-4-2 12H5z',
+    book: 'M4 4h7v16H4zM13 4h7v16h-7zM5.500 7h4v1.500h-4zM14.500 7h4v1.500h-4z',
+    dots: 'M5 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+    roll: 'M12 5a7 7 0 0 1 6.300 4H15v2.500h7V4.500h-2.500v2.700A9.500 9.500 0 1 0 21.500 13H19a7 7 0 1 1-7-8z',
+    bag: 'M8 8V6a4 4 0 0 1 8 0v2h4v12H4V8zM10 8h4V6a2 2 0 0 0-4 0z',
+    moon: 'M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z',
+    peak: 'M12 3l10 18h-5L12 11 7 21H2z',
+    four: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM15.200 13h2.600v2.700h2.700v2.600h-2.700V21h-2.600v-2.700h-2.700v-2.600h2.700z',
+    wake: 'M4 6l8 5 8-5v4l-8 5-8-5zM4 13l8 5 8-5v3l-8 5-8-5z',
+    fan: 'M10.500 21h3V8h-3zM3 6l2.700-1.200L10 14l-2.700 1.200zM18.300 4.800 21 6l-4.300 9.200L14 14z',
+  };
 /* {a} grows by a each rank; {a/b/c} gives each rank its own value */
-const BRANCH=[
-  {name:'Scribes’ Row',c:'#ffe08a',n:[
-    ['r1','Scribes’ hall',5,'Every spell hits {4}% harder',tg('chisel')],
-    ['clean','Inkmaker',4,'Clean runes add {7}% more power',ti.spark],['quick','Water clock',4,'Time slows {6}% more while you draw',tg('slow')],
-    ['easy','Sand yard',3,'A rune can be {5}% rougher and still count as clean',ti.ring],['first','Dawn bell',3,'The first spell of each night hits {40}% harder',tg('opener')],['warm','Glove maker',3,'Each clean rune adds {0.12} to what the wall mends at dawn',tg('rush')],
-    ['hold','Quiet room',3,'Each second you hold a full chain adds {5}%, up to 4 seconds',ti.wake],['flick','Quill shop',3,'Spells of one rune hit {25}% harder',ti.one],['stay','Print shop',3,'After a cast, the last rune has a {9}% chance to stay',tg('linger')],['calmH','Walled garden',3,'While no foe is close to the wall, spells hit {8}% harder',ti.moon],
-    ['twice','Mirror tower',3,'A chain of only clean runes has a {12}% chance to cast twice',tg('echo')],['wide','Signal tower',3,'Spells reach {6}% farther',ti.fan],['deft','Messenger roost',3,'Spells cast within 2 seconds of the last hit {9}% harder',ti.bolt],
-    ['callig','The Scriptorium',3,'Only clean runes join the chain. Every spell hits {1.6/1.75/1.9} times as hard',tg('chisel')],['auto','The Clockworks',3,'A full chain casts itself at the nearest foe, and hits {1.4/1.5/1.6} times as hard',ti.bolt]]},
-  {name:'Kiln Street',c:'#ff9a80',n:[
-    ['e1','Assay hall',5,'Matching a foe’s mark hurts it {5}% more',tg('weak')],
-    ['burn','Charcoal yard',4,'Burns do {16}% more',tg('wick')],['cold','Ice house',4,'Chilled and frozen foes take {6}% more from everything',tg('cold')],
-    ['bolt','Coppersmith',3,'Lightning jumps to {1} more foes',ti.bolt],['air','Falconry',3,'Flying foes take {9}% more damage',ti.wing],['land','Trappers’ lodge',3,'Walking foes take {8}% more damage',ti.foot],
-    ['kind','Herbalist',3,'What a body is weak to hurts it {12}% more',ti.up],['pass','Tinder shed',3,'A burning foe that falls passes {25}% of its burn to the nearest',tg('spread')],['froze','Frost cellar',3,'Freezes and stuns last {12}% longer',tg('cold')],['dusk','Moon pool',3,'Foes under Moon take {6}% more on top, for {1} seconds longer',ti.moon],
-    ['react','Glassworks',3,'Foes both burning and chilled take {12}% more damage',ti.dia],['shock','Lightning tower',3,'Each hit from a Storm spell has a {6}% chance to stun for a second',ti.bolt],['thru','Whetstone mill',3,'Bodies shrug off {18}% less',ti.x],
-    ['voice','The Great Kiln',3,'Spells of a single kind of rune hit {1.8/2/2.2} times as hard, and wear out half as fast. Mixed spells hit 40% softer',ti.crown],['tongue','Tower of Tongues',3,'Any spell matches any mark, for {75/85/95}% of the usual harm. Seals still need their runes',tg('key')]]},
-  {name:'The College',c:'#cdb2fa',n:[
-    ['c1','Lecture hall',5,'Spells of two or more runes hit {4}% harder',tg('linger')],
-    ['vary','Quilt house',4,'Each different rune after the first adds {3}% more',tg('motley')],['long','Reading room',4,'Spells of three or more runes hit {5}% harder',ti.dots],
-    ['fade','Cool well',3,'A repeated spell wears out {15}% slower',ti.roll],['pair','Twin cottages',3,'Spells of exactly two runes hit {10}% harder',ti.wake],['dup','Echo court',3,'Spells with a repeated rune hit {8}% harder',tg('kindred')],
-    ['open','Locksmith',3,'After you break a seal, your next spell hits {16}% harder',tg('key')],['inside','Loose-leaf archive',3,'Chains with no page of their own hit {12}% harder',ti.book],['lore','Bookbinder',3,'Every ten spells in your grimoire add {1}% damage',ti.book],['new','Playhouse',3,'A spell you have not cast yet tonight hits {10}% harder',tg('harmony')],
-    ['quad','Tower of names',3,'Spells of four or more runes hit {12}% harder',ti.four],['third','Third bell',3,'Every third different spell in a row hits {22}% harder',ti.crown],['left','Scholars’ loft',3,'Spells of three or more runes have a {12}% chance to leave one behind',tg('linger')],
-    ['breath','The Long Hall',3,'Your chain holds one more rune from the start. Spells of one or two runes hit {45/35/25}% softer',ti.four],['chorus','Chapel of Voices',3,'Every spell of two or more also casts each different rune in it alone, at {60/75/90}% strength',ti.fan]]},
-  {name:'Song Green',c:'#a5e8c2',n:[
-    ['h1','Song hall',5,'Harmony builds {8}% faster',tg('harmony')],
-    ['song','Fiddle maker',4,'Each whole step of harmony adds {1}% damage',ti.up],['far','Lamplighter',4,'You keep {4}% more light',ti.spark],
-    ['keep','Tuning house',3,'Damage to the wall breaks {14}% less harmony',ti.plate],['start','Bandstand',3,'Vigils begin with {0.2} more harmony',tg('opener')],['many','Choir school',3,'A spell that fells three foes adds {0.04} harmony',ti.dots],
-    ['top','Belfry',3,'Harmony can climb {0.4} higher',ti.peak],['sealL','Glazier',3,'Broken seals give {40}% more light',tg('burst')],['lull','Lullaby house',3,'At harmony 3 or more, time slows {8}% more while you draw',tg('slow')],['mendH','Tea garden',3,'Every six different spells in a row add {2} to what the wall mends at dawn',tg('mending')],
-    ['high','Horn tower',3,'At harmony 4 or more, every spell hits {11}% harder',ti.crown],['bigL','Trophy tower',3,'Elders and bosses give {30}% more light',ti.crown],['wayL','Road lantern',3,'Every way but the glade gives {8}% more light',ti.up],
-    ['cresc','The Grand Carillon',3,'Harmony builds twice as fast and can reach 9, and each step adds {3/4/5}% damage. Any damage to the wall breaks all of it',ti.peak],['round','The Carousel',3,'Five different spells in a row, and the fifth brings back the four before it at {30/38/46}% strength',ti.roll]]},
-  {name:'Old Gate',c:'#a9d8f0',n:[
-    ['f1','Masons’ hall',5,'The wall holds {6} more, and stands taller',tg('wick')],
-    ['mendT','Mortar works',4,'The wall mends {10}% more at each dawn',tg('mending')],['brace','Buttress yard',4,'Foes that reach the wall do {5}% less harm',ti.wall],
-    ['wards','Shieldwright',2,'Wards at the start of every boss night: {1/2}',ti.plate],['wind','Muster yard',3,'Once a night, when the wall falls below 30%, every foe is stunned for {1.2} seconds',tg('rush')],['walls','Rune mason',3,'Walls you conjure stand {1} seconds longer and hurt {20}% more',ti.wall],
-    ['back','Bellows house',3,'When a foe reaches the wall, the rest are thrown back {35} paces',tg('echo')],['dawn','Bakery',3,'The wall mends {4} more at each dawn',tg('opener')],['coal','Master builder',3,'Each dawn also mends {7}% of what the wall has lost',tg('mending')],['low','Night watch',3,'While the wall is below 40%, spells hit {13}% harder',tg('rush')],
-    ['fullF','Lighthouse',3,'While the wall is whole, spells hit {8}% harder',tg('wick')],['wardB','Ward bell',3,'When a ward breaks, every foe is stunned for {0.7} seconds',ti.spark],['near','Moat tower',3,'Foes close to the wall move {10}% slower',ti.foot],
-    ['ember','The Last Lamp',3,'The wall holds only 1, but you carry three wards, and each comes back after {6/5/4} seconds. Spells hit {25/35/45}% harder',tg('save')],['bonfire','The Great Beacon',3,'The wall holds {40/50/60}% more, and a foe that reaches it sets every other alight. Harmony stops at 3',tg('spread')]]},
-  {name:'The Market',c:'#e6c79a',n:[
-    ['w1','Hunters’ hall',5,'Elders and bosses take {5}% more damage',ti.crown],
-    ['roll','Dice house',3,'Redraws at the start of a vigil: {1} more',ti.roll],['bare','Armorer',4,'A foe whose seal is broken takes {7}% more damage',ti.x],
-    ['lucky','Curio shop',3,'Each night has a {14}% chance to offer a rare gift',ti.spark],['raise','Rune school',3,'Each step you raise a rune counts {12}% more',ti.up],['elderN','Old grove',3,'Elders come {15}% more often',tg('spread')],
-    ['known','Tutor’s house',1,'Begin with one more rune',ti.four],['etchM','Engraver',3,'Etched spells are {12}% stronger',tg('chisel')],['burstS','Fireworks maker',3,'A broken seal hurts everything near it, at {70/85/100}% strength',tg('burst')],['shop','Traveler’s inn',3,'Each night after the first adds {0.7}% damage',ti.foot],
-    ['fourth','Banquet tower',1,'Four gifts to choose from',ti.bag],['agape','Lockbreakers’ tower',3,'Seals on elders and bosses stay broken {0.8} seconds longer',tg('key')],['cull','Scythe mill',3,'Foes below {5}% of their health fall at once. Elders and bosses do not',ti.x],
-    ['tinker','The Grand Bazaar',3,'Choose one more gift after every night. Everything hits {20/14/8}% softer',ti.bag],['keyer','The Vault',3,'Seals open with one rune missing, and pay {2/3/4} times the light. Many more foes wear them',tg('key')]]}];
+const BRANCH = [
+  {
+    name: 'Scribes’ Row',
+    c: '#ffe08a',
+    n: [
+      ['r1', 'Scribes’ hall', 5, 'Every spell hits {4}% harder', tg('chisel')],
+      ['clean', 'Inkmaker', 4, 'Clean runes add {7}% more power', ti.spark],
+      ['quick', 'Water clock', 4, 'Time slows {6}% more while you draw', tg('slow')],
+      ['easy', 'Sand yard', 3, 'A rune can be {5}% rougher and still count as clean', ti.ring],
+      ['first', 'Dawn bell', 3, 'The first spell of each night hits {40}% harder', tg('opener')],
+      ['warm', 'Glove maker', 3, 'Each clean rune adds {0.12} to what the wall mends at dawn', tg('rush')],
+      ['hold', 'Quiet room', 3, 'Each second you hold a full chain adds {5}%, up to 4 seconds', ti.wake],
+      ['flick', 'Quill shop', 3, 'Spells of one rune hit {25}% harder', ti.one],
+      ['stay', 'Print shop', 3, 'After a cast, the last rune has a {9}% chance to stay', tg('linger')],
+      ['calmH', 'Walled garden', 3, 'While no foe is close to the wall, spells hit {8}% harder', ti.moon],
+      ['twice', 'Mirror tower', 3, 'A chain of only clean runes has a {12}% chance to cast twice', tg('echo')],
+      ['wide', 'Signal tower', 3, 'Spells reach {6}% farther', ti.fan],
+      ['deft', 'Messenger roost', 3, 'Spells cast within 2 seconds of the last hit {9}% harder', ti.bolt],
+      [
+        'callig',
+        'The Scriptorium',
+        3,
+        'Only clean runes join the chain. Every spell hits {1.6/1.75/1.9} times as hard',
+        tg('chisel'),
+      ],
+      [
+        'auto',
+        'The Clockworks',
+        3,
+        'A full chain casts itself at the nearest foe, and hits {1.4/1.5/1.6} times as hard',
+        ti.bolt,
+      ],
+    ],
+  },
+  {
+    name: 'Kiln Street',
+    c: '#ff9a80',
+    n: [
+      ['e1', 'Assay hall', 5, 'Matching a foe’s mark hurts it {5}% more', tg('weak')],
+      ['burn', 'Charcoal yard', 4, 'Burns do {16}% more', tg('wick')],
+      ['cold', 'Ice house', 4, 'Chilled and frozen foes take {6}% more from everything', tg('cold')],
+      ['bolt', 'Coppersmith', 3, 'Lightning jumps to {1} more foes', ti.bolt],
+      ['air', 'Falconry', 3, 'Flying foes take {9}% more damage', ti.wing],
+      ['land', 'Trappers’ lodge', 3, 'Walking foes take {8}% more damage', ti.foot],
+      ['kind', 'Herbalist', 3, 'What a body is weak to hurts it {12}% more', ti.up],
+      ['pass', 'Tinder shed', 3, 'A burning foe that falls passes {25}% of its burn to the nearest', tg('spread')],
+      ['froze', 'Frost cellar', 3, 'Freezes and stuns last {12}% longer', tg('cold')],
+      ['dusk', 'Moon pool', 3, 'Foes under Moon take {6}% more on top, for {1} seconds longer', ti.moon],
+      ['react', 'Glassworks', 3, 'Foes both burning and chilled take {12}% more damage', ti.dia],
+      ['shock', 'Lightning tower', 3, 'Each hit from a Storm spell has a {6}% chance to stun for a second', ti.bolt],
+      ['thru', 'Whetstone mill', 3, 'Bodies shrug off {18}% less', ti.x],
+      [
+        'voice',
+        'The Great Kiln',
+        3,
+        'Spells of a single kind of rune hit {1.8/2/2.2} times as hard, and wear out half as fast. Mixed spells hit 40% softer',
+        ti.crown,
+      ],
+      [
+        'tongue',
+        'Tower of Tongues',
+        3,
+        'Any spell matches any mark, for {75/85/95}% of the usual harm. Seals still need their runes',
+        tg('key'),
+      ],
+    ],
+  },
+  {
+    name: 'The College',
+    c: '#cdb2fa',
+    n: [
+      ['c1', 'Lecture hall', 5, 'Spells of two or more runes hit {4}% harder', tg('linger')],
+      ['vary', 'Quilt house', 4, 'Each different rune after the first adds {3}% more', tg('motley')],
+      ['long', 'Reading room', 4, 'Spells of three or more runes hit {5}% harder', ti.dots],
+      ['fade', 'Cool well', 3, 'A repeated spell wears out {15}% slower', ti.roll],
+      ['pair', 'Twin cottages', 3, 'Spells of exactly two runes hit {10}% harder', ti.wake],
+      ['dup', 'Echo court', 3, 'Spells with a repeated rune hit {8}% harder', tg('kindred')],
+      ['open', 'Locksmith', 3, 'After you break a seal, your next spell hits {16}% harder', tg('key')],
+      ['inside', 'Loose-leaf archive', 3, 'Chains with no page of their own hit {12}% harder', ti.book],
+      ['lore', 'Bookbinder', 3, 'Every ten spells in your grimoire add {1}% damage', ti.book],
+      ['new', 'Playhouse', 3, 'A spell you have not cast yet tonight hits {10}% harder', tg('harmony')],
+      ['quad', 'Tower of names', 3, 'Spells of four or more runes hit {12}% harder', ti.four],
+      ['third', 'Third bell', 3, 'Every third different spell in a row hits {22}% harder', ti.crown],
+      [
+        'left',
+        'Scholars’ loft',
+        3,
+        'Spells of three or more runes have a {12}% chance to leave one behind',
+        tg('linger'),
+      ],
+      [
+        'breath',
+        'The Long Hall',
+        3,
+        'Your chain holds one more rune from the start. Spells of one or two runes hit {45/35/25}% softer',
+        ti.four,
+      ],
+      [
+        'chorus',
+        'Chapel of Voices',
+        3,
+        'Every spell of two or more also casts each different rune in it alone, at {60/75/90}% strength',
+        ti.fan,
+      ],
+    ],
+  },
+  {
+    name: 'Song Green',
+    c: '#a5e8c2',
+    n: [
+      ['h1', 'Song hall', 5, 'Harmony builds {8}% faster', tg('harmony')],
+      ['song', 'Fiddle maker', 4, 'Each whole step of harmony adds {1}% damage', ti.up],
+      ['far', 'Lamplighter', 4, 'You keep {4}% more light', ti.spark],
+      ['keep', 'Tuning house', 3, 'Damage to the wall breaks {14}% less harmony', ti.plate],
+      ['start', 'Bandstand', 3, 'Vigils begin with {0.2} more harmony', tg('opener')],
+      ['many', 'Choir school', 3, 'A spell that fells three foes adds {0.04} harmony', ti.dots],
+      ['top', 'Belfry', 3, 'Harmony can climb {0.4} higher', ti.peak],
+      ['sealL', 'Glazier', 3, 'Broken seals give {40}% more light', tg('burst')],
+      ['lull', 'Lullaby house', 3, 'At harmony 3 or more, time slows {8}% more while you draw', tg('slow')],
+      [
+        'mendH',
+        'Tea garden',
+        3,
+        'Every six different spells in a row add {2} to what the wall mends at dawn',
+        tg('mending'),
+      ],
+      ['high', 'Horn tower', 3, 'At harmony 4 or more, every spell hits {11}% harder', ti.crown],
+      ['bigL', 'Trophy tower', 3, 'Elders and bosses give {30}% more light', ti.crown],
+      ['wayL', 'Road lantern', 3, 'Every way but the glade gives {8}% more light', ti.up],
+      [
+        'cresc',
+        'The Grand Carillon',
+        3,
+        'Harmony builds twice as fast and can reach 9, and each step adds {3/4/5}% damage. Any damage to the wall breaks all of it',
+        ti.peak,
+      ],
+      [
+        'round',
+        'The Carousel',
+        3,
+        'Five different spells in a row, and the fifth brings back the four before it at {30/38/46}% strength',
+        ti.roll,
+      ],
+    ],
+  },
+  {
+    name: 'Old Gate',
+    c: '#a9d8f0',
+    n: [
+      ['f1', 'Masons’ hall', 5, 'The wall holds {6} more, and stands taller', tg('wick')],
+      ['mendT', 'Mortar works', 4, 'The wall mends {10}% more at each dawn', tg('mending')],
+      ['brace', 'Buttress yard', 4, 'Foes that reach the wall do {5}% less harm', ti.wall],
+      ['wards', 'Shieldwright', 2, 'Wards at the start of every boss night: {1/2}', ti.plate],
+      [
+        'wind',
+        'Muster yard',
+        3,
+        'Once a night, when the wall falls below 30%, every foe is stunned for {1.2} seconds',
+        tg('rush'),
+      ],
+      ['walls', 'Rune mason', 3, 'Walls you conjure stand {1} seconds longer and hurt {20}% more', ti.wall],
+      ['back', 'Bellows house', 3, 'When a foe reaches the wall, the rest are thrown back {35} paces', tg('echo')],
+      ['dawn', 'Bakery', 3, 'The wall mends {4} more at each dawn', tg('opener')],
+      ['coal', 'Master builder', 3, 'Each dawn also mends {7}% of what the wall has lost', tg('mending')],
+      ['low', 'Night watch', 3, 'While the wall is below 40%, spells hit {13}% harder', tg('rush')],
+      ['fullF', 'Lighthouse', 3, 'While the wall is whole, spells hit {8}% harder', tg('wick')],
+      ['wardB', 'Ward bell', 3, 'When a ward breaks, every foe is stunned for {0.7} seconds', ti.spark],
+      ['near', 'Moat tower', 3, 'Foes close to the wall move {10}% slower', ti.foot],
+      [
+        'ember',
+        'The Last Lamp',
+        3,
+        'The wall holds only 1, but you carry three wards, and each comes back after {6/5/4} seconds. Spells hit {25/35/45}% harder',
+        tg('save'),
+      ],
+      [
+        'bonfire',
+        'The Great Beacon',
+        3,
+        'The wall holds {40/50/60}% more, and a foe that reaches it sets every other alight. Harmony stops at 3',
+        tg('spread'),
+      ],
+    ],
+  },
+  {
+    name: 'The Market',
+    c: '#e6c79a',
+    n: [
+      ['w1', 'Hunters’ hall', 5, 'Elders and bosses take {5}% more damage', ti.crown],
+      ['roll', 'Dice house', 3, 'Redraws at the start of a vigil: {1} more', ti.roll],
+      ['bare', 'Armorer', 4, 'A foe whose seal is broken takes {7}% more damage', ti.x],
+      ['lucky', 'Curio shop', 3, 'Each night has a {14}% chance to offer a rare gift', ti.spark],
+      ['raise', 'Rune school', 3, 'Each step you raise a rune counts {12}% more', ti.up],
+      ['elderN', 'Old grove', 3, 'Elders come {15}% more often', tg('spread')],
+      ['known', 'Tutor’s house', 1, 'Begin with one more rune', ti.four],
+      ['etchM', 'Engraver', 3, 'Etched spells are {12}% stronger', tg('chisel')],
+      ['burstS', 'Fireworks maker', 3, 'A broken seal hurts everything near it, at {70/85/100}% strength', tg('burst')],
+      ['shop', 'Traveler’s inn', 3, 'Each night after the first adds {0.7}% damage', ti.foot],
+      ['fourth', 'Banquet tower', 1, 'Four gifts to choose from', ti.bag],
+      ['agape', 'Lockbreakers’ tower', 3, 'Seals on elders and bosses stay broken {0.8} seconds longer', tg('key')],
+      ['cull', 'Scythe mill', 3, 'Foes below {5}% of their health fall at once. Elders and bosses do not', ti.x],
+      [
+        'tinker',
+        'The Grand Bazaar',
+        3,
+        'Choose one more gift after every night. Everything hits {20/14/8}% softer',
+        ti.bag,
+      ],
+      [
+        'keyer',
+        'The Vault',
+        3,
+        'Seals open with one rune missing, and pay {2/3/4} times the light. Many more foes wear them',
+        tg('key'),
+      ],
+    ],
+  },
+];
 /* a storehouse sits between two districts and joins them. One is open at a time */
-const KITS=[
-  ['k0','Ember store','Begin with your keeper’s first rune raised twice',()=>{const k=keeper().runes[0];G.lv[k]=(G.lv[k]||0)+2}],
-  ['k1','Storm cellar','Begin knowing Storm, or with it raised twice',()=>{if(G.runes.includes('Z'))G.lv.Z=(G.lv.Z||0)+2;else G.runes.push('Z')}],
-  ['k2','Song library','Begin with the pair and the triple you have cast most, etched',()=>{for(const n of[2,3]){const s=SPELL_KEYS.filter(k=>k.length===n&&[...k].every(c=>G.runes.includes(c))).sort((a,b)=>(save.book[b]||0)-(save.book[a]||0))[0];if(s)G.etch[s]=1}}],
-  ['k3','Quarry','Begin with Higher wall and Night masons',()=>{G.gifts.wick=has('wick')+1;G.gifts.mending=has('mending')+1}],
-  ['k4','Cloak weaver','Begin with two wards and Loud seals',()=>{G.ward=Math.min(3,G.ward+2);G.gifts.burst=has('burst')+1}],
-  ['k5','Reliquary','Begin with a random rare gift',()=>{const g=pick(['key','save']);G.gifts[g]=1}]];
-const NODE={},TIERS=[1,1,2,2,6,18,3],TWIN={at:120};
-const rankCost=(id,k)=>{const n=NODE[id];return n.kit!==undefined?4:id==='known'||id==='fourth'?4:n.tier===4&&k>1?5:TIERS[n.tier]};
-{const put=(a,d)=>({x:Math.cos(a*Math.PI/180)*d*1.42,y:Math.sin(a*Math.PI/180)*d*1.42}),join=(a,b)=>{NODE[a].to.push(b);NODE[b].to.push(a)};
+const KITS = [
+  [
+    'k0',
+    'Ember store',
+    'Begin with your keeper’s first rune raised twice',
+    () => {
+      const k = keeper().runes[0];
+      G.lv[k] = (G.lv[k] || 0) + 2;
+    },
+  ],
+  [
+    'k1',
+    'Storm cellar',
+    'Begin knowing Storm, or with it raised twice',
+    () => {
+      if (G.runes.includes('Z')) G.lv.Z = (G.lv.Z || 0) + 2;
+      else G.runes.push('Z');
+    },
+  ],
+  [
+    'k2',
+    'Song library',
+    'Begin with the pair and the triple you have cast most, etched',
+    () => {
+      for (const n of [2, 3]) {
+        const s = SPELL_KEYS.filter(k => k.length === n && [...k].every(c => G.runes.includes(c))).sort(
+          (a, b) => (save.book[b] || 0) - (save.book[a] || 0),
+        )[0];
+        if (s) G.etch[s] = 1;
+      }
+    },
+  ],
+  [
+    'k3',
+    'Quarry',
+    'Begin with Higher wall and Night masons',
+    () => {
+      G.gifts.wick = has('wick') + 1;
+      G.gifts.mending = has('mending') + 1;
+    },
+  ],
+  [
+    'k4',
+    'Cloak weaver',
+    'Begin with two wards and Loud seals',
+    () => {
+      G.ward = Math.min(3, G.ward + 2);
+      G.gifts.burst = has('burst') + 1;
+    },
+  ],
+  [
+    'k5',
+    'Reliquary',
+    'Begin with a random rare gift',
+    () => {
+      const g = pick(['key', 'save']);
+      G.gifts[g] = 1;
+    },
+  ],
+];
+const NODE = {},
+  TIERS = [1, 1, 2, 2, 6, 18, 3],
+  TWIN = { at: 120 };
+const rankCost = (id, k) => {
+  const n = NODE[id];
+  return n.kit !== undefined ? 4 : id === 'known' || id === 'fourth' ? 4 : n.tier === 4 && k > 1 ? 5 : TIERS[n.tier];
+};
+{
+  const put = (a, d) => ({ x: Math.cos((a * Math.PI) / 180) * d * 1.42, y: Math.sin((a * Math.PI) / 180) * d * 1.42 }),
+    join = (a, b) => {
+      NODE[a].to.push(b);
+      NODE[b].to.push(a);
+    };
   /* angle from the branch's middle, distance out, tier */
-  const spot=[[0,54,0],[-15,96,1],[15,96,1],[-20,140,2],[0,140,2],[20,140,2],[-21.5,187,3],[-7.2,187,3],[7.2,187,3],[21.5,187,3],[-14.5,236,6],[0,236,6],[14.5,236,6],[-8.5,287,4],[8.5,287,4]];
-  const nums=(t,m)=>[...t.matchAll(/\{([^}]+)\}/g)].map(q=>q[1].includes('/')?q[1].split('/').map(Number):Array.from({length:m},(_,i)=>Math.round(+q[1]*(i+1)*100)/100));
-  BRANCH.forEach((b,i)=>b.n.forEach(([id,name,max,text,d],k)=>{const[a,q,t]=spot[k];NODE[id]={id,name,max,text,vals:nums(text,max),d,b:i,tier:t,c:b.c,to:[],...put(-90+i*60+a,q)}}));
-  KITS.forEach(([id,name,text],i)=>NODE[id]={id,name,max:1,text,vals:[],d:ti.bag,b:i,kit:i,tier:2,c:'#f5bfa8',to:[],...put(-60+i*60,232)});
-  BRANCH.forEach((b,i)=>{const n=b.n.map(q=>q[0]);for(const[p,q]of[[0,1],[0,2],[1,3],[1,4],[2,4],[2,5],[3,6],[3,7],[4,7],[4,8],[5,8],[5,9],[6,10],[7,10],[7,11],[8,11],[8,12],[9,12],[10,13],[11,13],[11,14],[12,14]])join(n[p],n[q]);join(n[9],'k'+i);join('k'+i,BRANCH[(i+1)%6].n[6][0])});
-  NODE.twin={id:'twin',name:'Great square',max:1,text:'Room for two landmarks at once, from different districts',vals:[],d:ti.crown,b:-1,tier:5,c:'#ffe08a',to:[],x:0,y:0}}
-/* the numbers of a node at its rank in this vigil; 0 when it is not learned */
-let pk={};
-const pv=(id,i=0)=>pk[id]?NODE[id].vals[i][Math.min(pk[id],NODE[id].max)-1]:0, pp=(id,i=0)=>pv(id,i)/100;
-const rim=id=>NODE[id].tier===4, root=id=>NODE[id].tier===0;
-/* the total light at which the nth point arrives */
-const pointAt=n=>Math.round(1200*n+95*n*(n-1)+.6*n*(n-1)*(n-2)), points=t=>{let n=0;while(pointAt(n+1)<=t)n++;return n};
-/* a build is a map of node to rank */
-const build=()=>save.builds[save.build]||save.builds[0], costAt=(id,k)=>{let n=0;for(let i=1;i<=k;i++)n+=rankCost(id,i);return n}, idsOf=m=>Object.keys(m||{}), priceOf=m=>idsOf(m).reduce((n,id)=>n+(NODE[id]?costAt(id,m[id]):0),0);
-const purse=(b=build())=>points(save.total||0)-priceOf(b.r), twinOpen=()=>points(save.total||0)>=TWIN.at;
-/* keep only what still hangs together from the center */
-const rooted=m=>{const ok=new Set(idsOf(m).filter(root)),q=[...ok];while(q.length)for(const t of NODE[q.pop()].to)if(m[t]&&!ok.has(t)){ok.add(t);if(!rim(t))q.push(t)}if(m.twin)ok.add('twin');return Object.fromEntries(Object.entries(m).filter(([id])=>ok.has(id)))};
-/* the cheapest way to reach a node from what is already learned */
-function pathTo(id,m=build().r){
-  if(id==='twin')return[id];
-  const best={},from={},open=new Set,see=(n,c,f)=>{if(best[n]===undefined||c<best[n]){best[n]=c;from[n]=f;open.add(n)}};
-  for(const n in NODE)if(n!=='twin'&&!m[n]&&(root(n)||NODE[n].to.some(t=>m[t]&&!rim(t))))see(n,rankCost(n,1),null);
-  while(open.size){let n=null;for(const q of open)if(n===null||best[q]<best[n])n=q;open.delete(n);if(n===id)break;if(rim(n))continue;for(const t of NODE[n].to)if(!m[t])see(t,best[n]+rankCost(t,1),n)}
-  const out=[];for(let n=id;n;n=from[n])out.unshift(n);return out;
+  const spot = [
+    [0, 54, 0],
+    [-15, 96, 1],
+    [15, 96, 1],
+    [-20, 140, 2],
+    [0, 140, 2],
+    [20, 140, 2],
+    [-21.5, 187, 3],
+    [-7.2, 187, 3],
+    [7.2, 187, 3],
+    [21.5, 187, 3],
+    [-14.5, 236, 6],
+    [0, 236, 6],
+    [14.5, 236, 6],
+    [-8.5, 287, 4],
+    [8.5, 287, 4],
+  ];
+  const nums = (t, m) =>
+    [...t.matchAll(/\{([^}]+)\}/g)].map(q =>
+      q[1].includes('/')
+        ? q[1].split('/').map(Number)
+        : Array.from({ length: m }, (_, i) => Math.round(+q[1] * (i + 1) * 100) / 100),
+    );
+  BRANCH.forEach((b, i) =>
+    b.n.forEach(([id, name, max, text, d], k) => {
+      const [a, q, t] = spot[k];
+      NODE[id] = {
+        id,
+        name,
+        max,
+        text,
+        vals: nums(text, max),
+        d,
+        b: i,
+        tier: t,
+        c: b.c,
+        to: [],
+        ...put(-90 + i * 60 + a, q),
+      };
+    }),
+  );
+  KITS.forEach(
+    ([id, name, text], i) =>
+      (NODE[id] = {
+        id,
+        name,
+        max: 1,
+        text,
+        vals: [],
+        d: ti.bag,
+        b: i,
+        kit: i,
+        tier: 2,
+        c: '#f5bfa8',
+        to: [],
+        ...put(-60 + i * 60, 232),
+      }),
+  );
+  BRANCH.forEach((b, i) => {
+    const n = b.n.map(q => q[0]);
+    for (const [p, q] of [
+      [0, 1],
+      [0, 2],
+      [1, 3],
+      [1, 4],
+      [2, 4],
+      [2, 5],
+      [3, 6],
+      [3, 7],
+      [4, 7],
+      [4, 8],
+      [5, 8],
+      [5, 9],
+      [6, 10],
+      [7, 10],
+      [7, 11],
+      [8, 11],
+      [8, 12],
+      [9, 12],
+      [10, 13],
+      [11, 13],
+      [11, 14],
+      [12, 14],
+    ])
+      join(n[p], n[q]);
+    join(n[9], 'k' + i);
+    join('k' + i, BRANCH[(i + 1) % 6].n[6][0]);
+  });
+  NODE.twin = {
+    id: 'twin',
+    name: 'Great square',
+    max: 1,
+    text: 'Room for two landmarks at once, from different districts',
+    vals: [],
+    d: ti.crown,
+    b: -1,
+    tier: 5,
+    c: '#ffe08a',
+    to: [],
+    x: 0,
+    y: 0,
+  };
 }
-const rimsOf=m=>idsOf(m).filter(id=>NODE[id]&&rim(id));
-const buildName=b=>{const q=rimsOf(b.r).map(id=>NODE[id].name);if(q.length)return q.map(s=>s.replace(/^The /,'')).join(' + ');const l=idsOf(b.r);if(!l.length)return'Empty field';const n=BRANCH.map((_,i)=>l.reduce((t,id)=>t+(NODE[id].b===i&&NODE[id].kit===undefined?costAt(id,b.r[id]):0),0));return BRANCH[n.indexOf(Math.max(...n))].name};
+/* the numbers of a node at its rank in this vigil; 0 when it is not learned */
+let pk = {};
+const pv = (id, i = 0) => (pk[id] ? NODE[id].vals[i][Math.min(pk[id], NODE[id].max) - 1] : 0),
+  pp = (id, i = 0) => pv(id, i) / 100;
+const rim = id => NODE[id].tier === 4,
+  root = id => NODE[id].tier === 0;
+/* the total light at which the nth point arrives */
+const pointAt = n => Math.round(1200 * n + 95 * n * (n - 1) + 0.6 * n * (n - 1) * (n - 2)),
+  points = t => {
+    let n = 0;
+    while (pointAt(n + 1) <= t) n++;
+    return n;
+  };
+/* a build is a map of node to rank */
+const build = () => save.builds[save.build] || save.builds[0],
+  costAt = (id, k) => {
+    let n = 0;
+    for (let i = 1; i <= k; i++) n += rankCost(id, i);
+    return n;
+  },
+  idsOf = m => Object.keys(m || {}),
+  priceOf = m => idsOf(m).reduce((n, id) => n + (NODE[id] ? costAt(id, m[id]) : 0), 0);
+const purse = (b = build()) => points(save.total || 0) - priceOf(b.r),
+  twinOpen = () => points(save.total || 0) >= TWIN.at;
+/* keep only what still hangs together from the center */
+const rooted = m => {
+  const ok = new Set(idsOf(m).filter(root)),
+    q = [...ok];
+  while (q.length)
+    for (const t of NODE[q.pop()].to)
+      if (m[t] && !ok.has(t)) {
+        ok.add(t);
+        if (!rim(t)) q.push(t);
+      }
+  if (m.twin) ok.add('twin');
+  return Object.fromEntries(Object.entries(m).filter(([id]) => ok.has(id)));
+};
+/* the cheapest way to reach a node from what is already learned */
+function pathTo(id, m = build().r) {
+  if (id === 'twin') return [id];
+  const best = {},
+    from = {},
+    open = new Set(),
+    see = (n, c, f) => {
+      if (best[n] === undefined || c < best[n]) {
+        best[n] = c;
+        from[n] = f;
+        open.add(n);
+      }
+    };
+  for (const n in NODE)
+    if (n !== 'twin' && !m[n] && (root(n) || NODE[n].to.some(t => m[t] && !rim(t)))) see(n, rankCost(n, 1), null);
+  while (open.size) {
+    let n = null;
+    for (const q of open) if (n === null || best[q] < best[n]) n = q;
+    open.delete(n);
+    if (n === id) break;
+    if (rim(n)) continue;
+    for (const t of NODE[n].to) if (!m[t]) see(t, best[n] + rankCost(t, 1), n);
+  }
+  const out = [];
+  for (let n = id; n; n = from[n]) out.unshift(n);
+  return out;
+}
+const rimsOf = m => idsOf(m).filter(id => NODE[id] && rim(id));
+const buildName = b => {
+  const q = rimsOf(b.r).map(id => NODE[id].name);
+  if (q.length) return q.map(s => s.replace(/^The /, '')).join(' + ');
+  const l = idsOf(b.r);
+  if (!l.length) return 'Empty field';
+  const n = BRANCH.map((_, i) =>
+    l.reduce((t, id) => t + (NODE[id].b === i && NODE[id].kit === undefined ? costAt(id, b.r[id]) : 0), 0),
+  );
+  return BRANCH[n.indexOf(Math.max(...n))].name;
+};
 /* never more than the points allow: ranks come off from the last one learned */
-const cleanBuilds=l=>[0,1,2].map(i=>{
-  const b=Array.isArray(l)?l[i]:null,have=points(save.total||0);let m={};if(b?.r)for(const[id,k]of Object.entries(b.r))if(NODE[id]&&k>0)m[id]=Math.min(NODE[id].max,k|0);
-  m=rooted(m);for(let g=0;priceOf(m)>have&&g<400;g++){const l=idsOf(m),q=[...l].reverse().find(id=>m[id]>1)||l[l.length-1];m[q]>1?m[q]--:delete m[q];m=rooted(m)}
-  return{r:m,kit:m[b?.kit]?b.kit:null}});
+const cleanBuilds = l =>
+  [0, 1, 2].map(i => {
+    const b = Array.isArray(l) ? l[i] : null,
+      have = points(save.total || 0);
+    let m = {};
+    if (b?.r) for (const [id, k] of Object.entries(b.r)) if (NODE[id] && k > 0) m[id] = Math.min(NODE[id].max, k | 0);
+    m = rooted(m);
+    for (let g = 0; priceOf(m) > have && g < 400; g++) {
+      const l = idsOf(m),
+        q = [...l].reverse().find(id => m[id] > 1) || l[l.length - 1];
+      m[q] > 1 ? m[q]-- : delete m[q];
+      m = rooted(m);
+    }
+    return { r: m, kit: m[b?.kit] ? b.kit : null };
+  });

@@ -1,384 +1,1713 @@
 /* ---------- numbers on screen ---------- */
-let sayT=0,told=null;
-function say(a,b='',t=2.4,top=40){told=[a,b,t,top];const e=$('#say');e.style.top=top+'%';e.children[0].textContent=a;e.children[1].textContent=b;e.classList.add('on');sayT=t}
-const hush=()=>{$('#say').classList.remove('on');sayT=0};
-const seen={};const put=(id,v)=>{if(seen[id]!==v){seen[id]=v;$(id).textContent=v}};
-let harWas=1;
-function hud(){
-  put('#lightN',fmt(G.light));put('#sub',G.lesson?'First night':`${G.test?'Test, night':G.daily?'Daily, night':'Night'} ${G.night}`+(G.winter>1?`, winter ${G.winter}`:'')+`, wall ${Math.max(0,Math.ceil(G.flame))}`);put('#harN','×'+G.harmony.toFixed(1));
-  if(G.harmony>harWas+.09){const h=$('#har');h.classList.remove('up');void h.offsetWidth;h.classList.add('up');harWas=G.harmony}if(G.harmony<harWas)harWas=G.harmony;
-  const g=G.lesson?null:G.goal,past=g?.at!==undefined?T-g.at:0;$('#goal').classList.toggle('gone',!g||past>4.5);
-  if(g)put('#goal',g.done?`Goal met, ${fmt(g.pay)} light`:g.fail?'Goal missed, the wall was touched':`${GOALS[g.id].text(g)}${g.need>1?`, ${g.n} of ${g.need}`:''}`);$('#goal').classList.toggle('done',!!g?.done);
-  const u=G.flame/G.max,b=$('#flame i');b.style.transform=`scaleX(${u})`;b.style.background=u<.3?'#ff8a62':'#f0dcc0';$('#flame').setAttribute('aria-label',`Town wall ${Math.ceil(G.flame)} of ${G.max}`);
+let sayT = 0,
+  told = null;
+function say(a, b = '', t = 2.4, top = 40) {
+  told = [a, b, t, top];
+  const e = $('#say');
+  e.style.top = top + '%';
+  e.children[0].textContent = a;
+  e.children[1].textContent = b;
+  e.classList.add('on');
+  sayT = t;
+}
+const hush = () => {
+  $('#say').classList.remove('on');
+  sayT = 0;
+};
+const seen = {};
+const put = (id, v) => {
+  if (seen[id] !== v) {
+    seen[id] = v;
+    $(id).textContent = v;
+  }
+};
+let harWas = 1;
+function hud() {
+  put('#lightN', fmt(G.light));
+  put(
+    '#sub',
+    G.lesson
+      ? 'First night'
+      : `${G.test ? 'Test, night' : G.daily ? 'Daily, night' : 'Night'} ${G.night}` +
+          (G.winter > 1 ? `, winter ${G.winter}` : '') +
+          `, wall ${Math.max(0, Math.ceil(G.flame))}`,
+  );
+  put('#harN', '×' + G.harmony.toFixed(1));
+  if (G.harmony > harWas + 0.09) {
+    const h = $('#har');
+    h.classList.remove('up');
+    void h.offsetWidth;
+    h.classList.add('up');
+    harWas = G.harmony;
+  }
+  if (G.harmony < harWas) harWas = G.harmony;
+  const g = G.lesson ? null : G.goal,
+    past = g?.at !== undefined ? T - g.at : 0;
+  $('#goal').classList.toggle('gone', !g || past > 4.5);
+  if (g)
+    put(
+      '#goal',
+      g.done
+        ? `Goal met, ${fmt(g.pay)} light`
+        : g.fail
+          ? 'Goal missed, the wall was touched'
+          : `${GOALS[g.id].text(g)}${g.need > 1 ? `, ${g.n} of ${g.need}` : ''}`,
+    );
+  $('#goal').classList.toggle('done', !!g?.done);
+  const u = G.flame / G.max,
+    b = $('#flame i');
+  b.style.transform = `scaleX(${u})`;
+  b.style.background = u < 0.3 ? '#ff8a62' : '#f0dcc0';
+  $('#flame').setAttribute('aria-label', `Town wall ${Math.ceil(G.flame)} of ${G.max}`);
 }
 
 /* ---------- small pictures for the sheets, drawn by the same code as the game ---------- */
-const pics={};
-function picture(key,w,h,fn){if(pics[key])return pics[key];const q=document.createElement('canvas');q.width=w*2;q.height=h*2;const was=c;c=q.getContext('2d');c.scale(2,2);try{fn()}finally{c=was}return pics[key]=q.toDataURL()}
-const keeperPic=id=>picture('k'+id,64,76,()=>keeperDraw(30,62,.86,id,.6,0,0));
-const foePic=t=>picture('f'+t,64,64,()=>{c.translate(32,t==='elder'||t==='stag'?44:35);const s=t==='elder'?15:t==='stag'?14:t==='wyrm'?13:t==='hexer'?16:t==='mask'?17:t==='owl'||t==='garg'?14:t==='moonless'?20:t==='root'?19:19;c.scale(s,s);if(t==='mote'){c.fillStyle='#ff7d6b';c.beginPath();c.moveTo(0,-1);c.lineTo(.8,0);c.lineTo(0,1);c.lineTo(-.8,0);c.fill()}else foeArt(t,null,PAL[0],1)});
-const icon=d=>`<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="${d}"/></svg>`;
-const runesRow=k=>`<div class="gl">${[...k].map(x=>`<i>${x==='?'?'?':glyphSvg(x)}</i>`).join('')}</div>`;
+const pics = {};
+function picture(key, w, h, fn) {
+  if (pics[key]) return pics[key];
+  const q = document.createElement('canvas');
+  q.width = w * 2;
+  q.height = h * 2;
+  const was = c;
+  c = q.getContext('2d');
+  c.scale(2, 2);
+  try {
+    fn();
+  } finally {
+    c = was;
+  }
+  return (pics[key] = q.toDataURL());
+}
+const keeperPic = id => picture('k' + id, 64, 76, () => keeperDraw(30, 62, 0.86, id, 0.6, 0, 0));
+const foePic = t =>
+  picture('f' + t, 64, 64, () => {
+    c.translate(32, t === 'elder' || t === 'stag' ? 44 : 35);
+    const s =
+      t === 'elder'
+        ? 15
+        : t === 'stag'
+          ? 14
+          : t === 'wyrm'
+            ? 13
+            : t === 'hexer'
+              ? 16
+              : t === 'mask'
+                ? 17
+                : t === 'owl' || t === 'garg'
+                  ? 14
+                  : t === 'moonless'
+                    ? 20
+                    : t === 'root'
+                      ? 19
+                      : 19;
+    c.scale(s, s);
+    if (t === 'mote') {
+      c.fillStyle = '#ff7d6b';
+      c.beginPath();
+      c.moveTo(0, -1);
+      c.lineTo(0.8, 0);
+      c.lineTo(0, 1);
+      c.lineTo(-0.8, 0);
+      c.fill();
+    } else foeArt(t, null, PAL[0], 1);
+  });
+const icon = d =>
+  `<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="${d}"/></svg>`;
+const runesRow = k => `<div class="gl">${[...k].map(x => `<i>${x === '?' ? '?' : glyphSvg(x)}</i>`).join('')}</div>`;
 
 /* ---------- moving between screens ---------- */
-const SHEETS=['day','won','hearth','pause','over','runs','keepers','lab','book','how','opts','move','tree'];let stackS=[];
-function show(id,back){
-  if(back&&stackS[stackS.length-1]!==back)stackS.push(back);if(!back)stackS=[];
-  for(const s of SHEETS)$('#'+s).hidden=s!==id;
-  if(id){const e=$('#'+id+' .sheet');e.scrollTop=0;e.focus({preventScroll:true})}
+const SHEETS = [
+  'day',
+  'won',
+  'hearth',
+  'pause',
+  'over',
+  'runs',
+  'keepers',
+  'lab',
+  'book',
+  'how',
+  'opts',
+  'move',
+  'tree',
+];
+let stackS = [];
+function show(id, back) {
+  if (back && stackS[stackS.length - 1] !== back) stackS.push(back);
+  if (!back) stackS = [];
+  for (const s of SHEETS) $('#' + s).hidden = s !== id;
+  if (id) {
+    const e = $('#' + id + ' .sheet');
+    e.scrollTop = 0;
+    e.focus({ preventScroll: true });
+  }
 }
-const open=()=>SHEETS.find(s=>!$('#'+s).hidden)||null;
-function shut(){const b=stackS.pop();for(const s of SHEETS)$('#'+s).hidden=s!==b;if(!b&&phase==='title')showTitle()}
+const open = () => SHEETS.find(s => !$('#' + s).hidden) || null;
+function shut() {
+  const b = stackS.pop();
+  for (const s of SHEETS) $('#' + s).hidden = s !== b;
+  if (!b && phase === 'title') showTitle();
+}
 /* the button in the corner of a sheet, and Escape. The hearth has neither: a way has to be chosen there */
-function leave(){
-  const s=open();if(!s||s==='hearth')return;
-  if(s==='pause')unpause();else if(s==='won')leaveWon();else if(s==='over')home();else if(s==='tree')leaveTown();else shut();
+function leave() {
+  const s = open();
+  if (!s || s === 'hearth') return;
+  if (s === 'pause') unpause();
+  else if (s === 'won') leaveWon();
+  else if (s === 'over') home();
+  else if (s === 'tree') leaveTown();
+  else shut();
 }
-for(const s of SHEETS)if(s!=='hearth'){
-  const b=document.createElement('button');b.className='round shut';b.dataset.close='';b.setAttribute('aria-label','Close');
-  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-  $('#'+s+' .sheet').prepend(b);
-}
-function showTitle(){
-  const k=KEEPERS[save.keeper],b=save.runs[0];$('#bKeep').innerHTML=`<img src="${keeperPic(save.keeper)}" alt=""><b style="font:600 23px/1 var(--head)">${k.name}</b><span>Winter ${save.winter}</span>`;
-  $('#best').textContent=b?`Best ${fmt(b.d)} light, ${b.n} ${b.n===1?'night':'nights'}`:'Draw runes. Hold the wall.';if(newer)showNewer();$('#bResume').hidden=!save.cp;$('#bResume').textContent=save.cp?.at==='won'?'Endless':'Resume';$('#bPlay').textContent=save.cp?'Begin anew':'Begin the vigil';
-  const n=purse();$('#bTree').textContent=n>0?`Town (${n})`:'Town';if(phase==='title'){land.now=null;land.was=null}$('#bTree').classList.toggle('due',n>0);
+for (const s of SHEETS)
+  if (s !== 'hearth') {
+    const b = document.createElement('button');
+    b.className = 'round shut';
+    b.dataset.close = '';
+    b.setAttribute('aria-label', 'Close');
+    b.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    $('#' + s + ' .sheet').prepend(b);
+  }
+function showTitle() {
+  const k = KEEPERS[save.keeper],
+    b = save.runs[0];
+  $('#bKeep').innerHTML =
+    `<img src="${keeperPic(save.keeper)}" alt=""><b style="font:600 23px/1 var(--head)">${k.name}</b><span>Winter ${save.winter}</span>`;
+  $('#best').textContent = b
+    ? `Best ${fmt(b.d)} light, ${b.n} ${b.n === 1 ? 'night' : 'nights'}`
+    : 'Draw runes. Hold the wall.';
+  if (newer) showNewer();
+  $('#bResume').hidden = !save.cp;
+  $('#bResume').textContent = save.cp?.at === 'won' ? 'Endless' : 'Resume';
+  $('#bPlay').textContent = save.cp ? 'Begin anew' : 'Begin the vigil';
+  const n = purse();
+  $('#bTree').textContent = n > 0 ? `Town (${n})` : 'Town';
+  if (phase === 'title') {
+    land.now = null;
+    land.was = null;
+  }
+  $('#bTree').classList.toggle('due', n > 0);
 }
 /* A tab left open keeps the game it was loaded with. On its own site the page asks now and then whether a newer one is out */
-let newer=false,askedAt=0;
-function showNewer(){$('#pNew').hidden=!newer;$('#best').innerHTML='<button class="text" id="bNew">A new version is ready. Load it</button>';$('#bNew').onclick=()=>location.reload()}
-async function askNewer(){
-  if(newer||window.claude||!location.protocol.startsWith('http')||Date.now()-askedAt<60000)return;askedAt=Date.now();
-  try{const r=await fetch('version.txt?'+askedAt,{cache:'no-store'});if(r.ok&&parseInt(await r.text(),10)>EDITION){newer=true;showNewer()}}catch{}
+let newer = false,
+  askedAt = 0;
+function showNewer() {
+  $('#pNew').hidden = !newer;
+  $('#best').innerHTML = '<button class="text" id="bNew">A new version is ready. Load it</button>';
+  $('#bNew').onclick = () => location.reload();
 }
-$('#bNew2').onclick=()=>location.reload();$('#edN').textContent=EDITION;
-function home(){askNewer();phase='title';show(null);hush();$('#title').hidden=false;$('#hud').hidden=true;land.now=null;setLand(true);land.f=1;showTitle()}
+async function askNewer() {
+  if (newer || window.claude || !location.protocol.startsWith('http') || Date.now() - askedAt < 60000) return;
+  askedAt = Date.now();
+  try {
+    const r = await fetch('version.txt?' + askedAt, { cache: 'no-store' });
+    if (r.ok && parseInt(await r.text(), 10) > EDITION) {
+      newer = true;
+      showNewer();
+    }
+  } catch {}
+}
+$('#bNew2').onclick = () => location.reload();
+$('#edN').textContent = EDITION;
+function home() {
+  askNewer();
+  phase = 'title';
+  show(null);
+  hush();
+  $('#title').hidden = false;
+  $('#hud').hidden = true;
+  land.now = null;
+  setLand(true);
+  land.f = 1;
+  showTitle();
+}
 /* fly: open with the flight over the town */
 /* a vigil left behind still counts: its light comes home, and an unfinished daily sets that day's mark */
-function bank(q){
-  const d=Math.floor(q?.light||0),had=q?.banked||0;if(d<=had)return;const n=q.at==='hearth'||q.at==='won'?q.night:q.night-1;save.total=(save.total||0)+d-had;
-  if(q.daily)scoreDaily(q.daily,d,n,q.time);else if(n>0)save.runs=topRuns([...save.runs,{id:q.rid||Date.now().toString(36)+'x',d,n,k:q.keeper,w:q.first||q.winter,at:Date.now(),t:Math.round(q.time||0)}]);
+function bank(q) {
+  const d = Math.floor(q?.light || 0),
+    had = q?.banked || 0;
+  if (d <= had) return;
+  const n = q.at === 'hearth' || q.at === 'won' ? q.night : q.night - 1;
+  save.total = (save.total || 0) + d - had;
+  if (q.daily) scoreDaily(q.daily, d, n, q.time);
+  else if (n > 0)
+    save.runs = topRuns([
+      ...save.runs,
+      {
+        id: q.rid || Date.now().toString(36) + 'x',
+        d,
+        n,
+        k: q.keeper,
+        w: q.first || q.winter,
+        at: Date.now(),
+        t: Math.round(q.time || 0),
+      },
+    ]);
 }
 /* write this vigil down as it stands. It runs at each victory and again at the end, so only light not counted yet is added */
-function settle(n){
-  const run={id:G.rid,d:Math.floor(G.light),n,k:G.keeper,w:G.first,at:Date.now(),t:Math.round(G.time)};
-  if(!G.daily)save.runs=topRuns([...save.runs,run]);save.total=(save.total||0)+run.d-G.banked;G.banked=run.d;
+function settle(n) {
+  const run = { id: G.rid, d: Math.floor(G.light), n, k: G.keeper, w: G.first, at: Date.now(), t: Math.round(G.time) };
+  if (!G.daily) save.runs = topRuns([...save.runs, run]);
+  save.total = (save.total || 0) + run.d - G.banked;
+  G.banked = run.d;
   /* a short private note on each vigil, for tuning from real play */
-  if(G.casts>3)save.log=lastRuns([...(save.log||[]),{...run,s:G.casts,hurt:Object.fromEntries(Object.entries(G.hurt).map(([k,v])=>[k,Math.round(v)])),top:Object.entries(G.used).sort((a,b)=>b[1]-a[1]).slice(0,8),rim:rimsOf(G.nodes),pts:priceOf(G.nodes),trace:G.trace.slice(-24),...(G.daily?{dy:G.daily}:{})}]);
+  if (G.casts > 3)
+    save.log = lastRuns([
+      ...(save.log || []),
+      {
+        ...run,
+        s: G.casts,
+        hurt: Object.fromEntries(Object.entries(G.hurt).map(([k, v]) => [k, Math.round(v)])),
+        top: Object.entries(G.used)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 8),
+        rim: rimsOf(G.nodes),
+        pts: priceOf(G.nodes),
+        trace: G.trace.slice(-24),
+        ...(G.daily ? { dy: G.daily } : {}),
+      },
+    ]);
   return run;
 }
-function begin(cp,test,fly,daily){
-  wake();show(null);pen=null;scratch(false);$('#title').hidden=true;$('#hud').hidden=false;harWas=1;if(!cp&&!test){const slot=daily?'cpD':'cp';bank(save[slot]);save[slot]=null;push()}fresh(cp,test&&{...test,seen:{}},cp?.daily||daily);G.opened=0;
-  if(cp?.at==='won'){setLand();victory(true);return}
-  if(cp&&owedWin()){setLand();lateWin(cp.at);return}
-  goOn(cp,fly);
+function begin(cp, test, fly, daily) {
+  wake();
+  show(null);
+  pen = null;
+  scratch(false);
+  $('#title').hidden = true;
+  $('#hud').hidden = false;
+  harWas = 1;
+  if (!cp && !test) {
+    const slot = daily ? 'cpD' : 'cp';
+    bank(save[slot]);
+    save[slot] = null;
+    push();
+  }
+  fresh(cp, test && { ...test, seen: {} }, cp?.daily || daily);
+  G.opened = 0;
+  if (cp?.at === 'won') {
+    setLand();
+    victory(true);
+    return;
+  }
+  if (cp && owedWin()) {
+    setLand();
+    lateWin(cp.at);
+    return;
+  }
+  goOn(cp, fly);
 }
 /* pick a vigil up where it was left, or start it */
-function goOn(cp,fly){
-  if(cp?.at==='hearth'){setLand();phase='hearth';openHearth(cp.offers);return}
-  startNight();checkpoint('night');hud();if(fly)takeOff();
+function goOn(cp, fly) {
+  if (cp?.at === 'hearth') {
+    setLand();
+    phase = 'hearth';
+    openHearth(cp.offers);
+    return;
+  }
+  startNight();
+  checkpoint('night');
+  hud();
+  if (fly) takeOff();
 }
-function pauseRun(){if(phase!=='play')return;phase='pause';pen=null;scratch(false);
-  const l=[...rimsOf(G.nodes).map(k=>`<span style="color:var(--gold)">${NODE[k].name}</span>`),...G.runes.map(k=>`<span>${glyphSvg(k)}${RUNES[k].name}${G.lv[k]?' '+(G.lv[k]+1):''}</span>`),...Object.entries(G.gifts).map(([k,n])=>`<span>${GIFTS[k].name}${n>1?' ×'+n:''}</span>`),...Object.entries(G.etch).map(([k,n])=>`<span>${SPELLS[k][0]}, etched${n>1?' ×'+n:''}</span>`)];
-  $('#pL').innerHTML=l.join('');$('#bSkip').hidden=!G.lesson;$('#labT').hidden=!G.test;$('#bQuit').textContent=G.test?'End this test':'End this vigil';if(G.test){$('#labT [data-t=stop]').textContent=G.test.still?'Let foes walk':'Hold foes still';$('#labT [data-t=cap]').textContent=`Chain of ${G.cap>=5?2:G.cap+1}`}show('pause')}
-function unpause(){show(null);phase='play';G.slow=.35;last=0}
+function pauseRun() {
+  if (phase !== 'play') return;
+  phase = 'pause';
+  pen = null;
+  scratch(false);
+  const l = [
+    ...rimsOf(G.nodes).map(k => `<span style="color:var(--gold)">${NODE[k].name}</span>`),
+    ...G.runes.map(k => `<span>${glyphSvg(k)}${RUNES[k].name}${G.lv[k] ? ' ' + (G.lv[k] + 1) : ''}</span>`),
+    ...Object.entries(G.gifts).map(([k, n]) => `<span>${GIFTS[k].name}${n > 1 ? ' ×' + n : ''}</span>`),
+    ...Object.entries(G.etch).map(([k, n]) => `<span>${SPELLS[k][0]}, etched${n > 1 ? ' ×' + n : ''}</span>`),
+  ];
+  $('#pL').innerHTML = l.join('');
+  $('#bSkip').hidden = !G.lesson;
+  $('#labT').hidden = !G.test;
+  $('#bQuit').textContent = G.test ? 'End this test' : 'End this vigil';
+  if (G.test) {
+    $('#labT [data-t=stop]').textContent = G.test.still ? 'Let foes walk' : 'Hold foes still';
+    $('#labT [data-t=cap]').textContent = `Chain of ${G.cap >= 5 ? 2 : G.cap + 1}`;
+  }
+  show('pause');
+}
+function unpause() {
+  show(null);
+  phase = 'play';
+  G.slow = 0.35;
+  last = 0;
+}
 
 /* ---------- the hearth: one gift, then the way on ---------- */
-const offerKey=o=>o.t+(o.k||o.id);
-const makeOffers=()=>fair(`gifts ${G.night} ${G.rolls}`,drawOffers), makeWays=()=>fair('ways '+G.night,drawWays);
-function drawOffers(){
-  const out=[],put=o=>{if(o&&!out.some(p=>offerKey(p)===offerKey(o)))out.push(o)},unknown=mix(ORDER.split('').filter(k=>!G.runes.includes(k)));
-  if(unknown.length&&([1,2,3,5,7,9].includes(G.night)||R()<.35))put({t:'rune',k:unknown[0]});
-  const ok=k=>(G.gifts[k]||0)<GIFTS[k].max&&(!GIFTS[k].ok||GIFTS[k].ok()),gifts=mix(Object.keys(GIFTS).filter(k=>ok(k)&&!GIFTS[k].rare)),rares=mix(Object.keys(GIFTS).filter(k=>ok(k)&&GIFTS[k].rare));
-  if((G.rare||R()<pp('lucky'))&&rares.length)put({t:'gift',id:rares[0]});
-  const top=Object.entries(G.used).filter(([k])=>k.length>1&&(G.etch[k]||0)<3).sort((a,b)=>b[1]*b[0].length-a[1]*a[0].length).slice(0,3).map(q=>q[0]);
-  const rest=[()=>{const k=pick(G.runes);return(G.lv[k]||0)<5?{t:'master',k}:null},()=>gifts.length?{t:'gift',id:gifts.pop()}:null,()=>gifts.length?{t:'gift',id:gifts.pop()}:null,()=>top.length&&R()<.6?{t:'etch',k:pick(top)}:null];
-  let i=R()*4|0,g=0;const want=pk.fourth?4:3;while(out.length<want&&g++<40)put(rest[i++%4]());
+const offerKey = o => o.t + (o.k || o.id);
+const makeOffers = () => fair(`gifts ${G.night} ${G.rolls}`, drawOffers),
+  makeWays = () => fair('ways ' + G.night, drawWays);
+function drawOffers() {
+  const out = [],
+    put = o => {
+      if (o && !out.some(p => offerKey(p) === offerKey(o))) out.push(o);
+    },
+    unknown = mix(ORDER.split('').filter(k => !G.runes.includes(k)));
+  if (unknown.length && ([1, 2, 3, 5, 7, 9].includes(G.night) || R() < 0.35)) put({ t: 'rune', k: unknown[0] });
+  const ok = k => (G.gifts[k] || 0) < GIFTS[k].max && (!GIFTS[k].ok || GIFTS[k].ok()),
+    gifts = mix(Object.keys(GIFTS).filter(k => ok(k) && !GIFTS[k].rare)),
+    rares = mix(Object.keys(GIFTS).filter(k => ok(k) && GIFTS[k].rare));
+  if ((G.rare || R() < pp('lucky')) && rares.length) put({ t: 'gift', id: rares[0] });
+  const top = Object.entries(G.used)
+    .filter(([k]) => k.length > 1 && (G.etch[k] || 0) < 3)
+    .sort((a, b) => b[1] * b[0].length - a[1] * a[0].length)
+    .slice(0, 3)
+    .map(q => q[0]);
+  const rest = [
+    () => {
+      const k = pick(G.runes);
+      return (G.lv[k] || 0) < 5 ? { t: 'master', k } : null;
+    },
+    () => (gifts.length ? { t: 'gift', id: gifts.pop() } : null),
+    () => (gifts.length ? { t: 'gift', id: gifts.pop() } : null),
+    () => (top.length && R() < 0.6 ? { t: 'etch', k: pick(top) } : null),
+  ];
+  let i = (R() * 4) | 0,
+    g = 0;
+  const want = pk.fourth ? 4 : 3;
+  while (out.length < want && g++ < 40) put(rest[i++ % 4]());
   return out;
 }
-function drawWays(){const l=mix(Object.keys(PATHS).filter(k=>k!=='moor'&&k!==G.path&&(k!=='ruins'||G.runes.length>2)));if(G.flame<G.max*.45&&!l.slice(0,2).includes('glade'))l[0]='glade';return['moor',...l.filter((k,i)=>l.indexOf(k)===i).slice(0,2)]}
-let offers=[],ways=[],chosen=[],picks=1,see=null;
-function offerCard(o,i){
-  const n=chosen.includes(i)?' sel':'',b=(o.t==='rune'||o.t==='master')&&see?see.bitten(o.k):0,bite=b>=Math.max(4,see?.n*.3)?`<em class="b">Bites ${b} of the ${see.n} foes ahead</em>`:'';
-  if(o.t==='rune'){const r=RUNES[o.k],w=G.runes.map(k=>SPELLS[keyOf([k,o.k])][0]);return`<button class="card${n}" data-i="${i}"><i class="ic">${glyphSvg(o.k)}</i><div><b>Learn ${r.name}</b><span>Drawn as ${r.how}. ${r.text}</span><em>Every spell 8% stronger. Opens ${w.slice(0,3).join(', ')}${w.length>3?' and more':''}</em>${bite}</div></button>`}
-  if(o.t==='master'){const r=RUNES[o.k],lv=G.lv[o.k]||0;return`<button class="card${n}" data-i="${i}"><i class="ic">${glyphSvg(o.k)}</i><div><b>${r.name} ${lv+2}</b><span>Every ${r.name} in a spell makes it 16% stronger${lv?`, on top of ${lv*16}%`:''}</span>${bite}</div></button>`}
-  if(o.t==='etch'){const s=SPELLS[o.k],lv=G.etch[o.k]||0;return`<button class="card${n}" data-i="${i}"><i class="ic" style="font:600 25px var(--head);font-style:normal">${o.k.length}</i><div><b>${lv?'Etch '+s[0]+' deeper':'Etch '+s[0]}</b><span>${s[0]} is 50% stronger for this vigil</span><em>${[...o.k].map(k=>RUNES[k].name).join(' + ')}</em></div></button>`}
-  const g=GIFTS[o.id],lv=has(o.id);return`<button class="card${n}" data-i="${i}"><i class="ic">${icon(g.d)}</i><div><b>${g.name}${lv?' '+(lv+1):''}</b><span>${g.text}</span>${g.rare?'<em>Rare</em>':''}</div></button>`;
+function drawWays() {
+  const l = mix(Object.keys(PATHS).filter(k => k !== 'moor' && k !== G.path && (k !== 'ruins' || G.runes.length > 2)));
+  if (G.flame < G.max * 0.45 && !l.slice(0, 2).includes('glade')) l[0] = 'glade';
+  return ['moor', ...l.filter((k, i) => l.indexOf(k) === i).slice(0, 2)];
 }
-function openHearth(kept){
-  phase='hearth';hush();offers=kept?.offers||makeOffers();ways=kept?.ways||makeWays();picks=kept?.picks||1+(G.path==='road'?1:0)+(G.elderDown?1:0)+(pk.tinker?1:0);chosen=[];G.next=kept?.next||'moor';if(G.goal?.night!==G.night+1)G.goal=makeGoal(G.night+1,bossNight(G.night+1)?['moor']:ways);
-  G.offers={offers,ways,picks};checkpoint('hearth');hearth();show('hearth');
+let offers = [],
+  ways = [],
+  chosen = [],
+  picks = 1,
+  see = null;
+function offerCard(o, i) {
+  const n = chosen.includes(i) ? ' sel' : '',
+    b = (o.t === 'rune' || o.t === 'master') && see ? see.bitten(o.k) : 0,
+    bite = b >= Math.max(4, see?.n * 0.3) ? `<em class="b">Bites ${b} of the ${see.n} foes ahead</em>` : '';
+  if (o.t === 'rune') {
+    const r = RUNES[o.k],
+      w = G.runes.map(k => SPELLS[keyOf([k, o.k])][0]);
+    return `<button class="card${n}" data-i="${i}"><i class="ic">${glyphSvg(o.k)}</i><div><b>Learn ${r.name}</b><span>Drawn as ${r.how}. ${r.text}</span><em>Every spell 8% stronger. Opens ${w.slice(0, 3).join(', ')}${w.length > 3 ? ' and more' : ''}</em>${bite}</div></button>`;
+  }
+  if (o.t === 'master') {
+    const r = RUNES[o.k],
+      lv = G.lv[o.k] || 0;
+    return `<button class="card${n}" data-i="${i}"><i class="ic">${glyphSvg(o.k)}</i><div><b>${r.name} ${lv + 2}</b><span>Every ${r.name} in a spell makes it 16% stronger${lv ? `, on top of ${lv * 16}%` : ''}</span>${bite}</div></button>`;
+  }
+  if (o.t === 'etch') {
+    const s = SPELLS[o.k],
+      lv = G.etch[o.k] || 0;
+    return `<button class="card${n}" data-i="${i}"><i class="ic" style="font:600 25px var(--head);font-style:normal">${o.k.length}</i><div><b>${lv ? 'Etch ' + s[0] + ' deeper' : 'Etch ' + s[0]}</b><span>${s[0]} is 50% stronger for this vigil</span><em>${[...o.k].map(k => RUNES[k].name).join(' + ')}</em></div></button>`;
+  }
+  const g = GIFTS[o.id],
+    lv = has(o.id);
+  return `<button class="card${n}" data-i="${i}"><i class="ic">${icon(g.d)}</i><div><b>${g.name}${lv ? ' ' + (lv + 1) : ''}</b><span>${g.text}</span>${g.rare ? '<em>Rare</em>' : ''}</div></button>`;
 }
-function hearth(){
-  const nx=G.night+1,boss=bossNight(nx);$('#heH').textContent=`Night ${G.night} is kept`;const fix=G.mended>0?`The masons mend ${G.mended} of the wall.`:'The town sleeps.';$('#heP').textContent=picks>1?`${fix} Take up to ${picks} gifts, or none.`:`${fix} Take a gift, or walk on without one.`;
-  const gr=$('#grew');gr.hidden=!(bossNight(G.night)&&G.grew);if(!gr.hidden)gr.innerHTML=G.night<=8&&G.cap<=5?`<b>Your chain now holds ${G.cap}</b>${G.cap===4?'Eight spells of four runes are waiting. Any other four still cast what is inside them.':G.cap===5?'Three spells of five runes are waiting.':'Three runes in one spell.'}`:'';if(G.night>8)gr.hidden=true;
-  see=foresee(nx,boss?'moor':G.next);$('#offers').innerHTML=offers.map(offerCard).join('');
-  $('#wayH').hidden=$('#ways').hidden=boss;
-  const b=boss?FOES[G.bosses[(nx/4-1)%4]]:null,who=Object.entries(see.kinds).sort((a,b)=>b[1]-a[1]),sum=see.fly>see.walk*1.6?'Mostly flyers':see.walk>see.fly*1.6?'Mostly on foot':'Some fly, some walk';
-  $('#ahead').innerHTML=`<b>${b?`Ahead: ${b.name}`:`Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b?b.hint+'. First':PATHS[G.next].text.replace(/\.$/,'')+'.'} ${see.fly} fly, ${see.walk} walk${see.sealed?`, ${see.sealed} wear seals`:''}${see.kinds.mole?`, ${see.kinds.mole} tunnel${see.kinds.mole>1?'':'s'}`:''}.</p><div class="who">${(boss?[[G.bosses[(nx/4-1)%4],0],...who]:who).filter(([k],i)=>i<(see.kinds.mole?4:5)||k==='mole').map(([k,n])=>`<span><img src="${foePic(k)}" alt="${FOES[k].name}">${n||''}</span>`).join('')}</div><p class="goal">${GOALS[G.goal.id].text(G.goal)}: <i>${fmt(G.goal.pay)} light</i></p>`;
-  if(!boss){$('#ways').innerHTML=ways.map(k=>`<button class="way${G.next===k?' sel':''}" data-k="${k}">${icon(PATHS[k].d)}${PATHS[k].name}</button>`).join('')}
-  $('#bRoll').textContent=`Redraw, ${G.rolls} left`;$('#bRoll').disabled=!G.rolls;const go=$('#bGo');go.textContent=chosen.length?'Walk on':'Walk on without';go.className=chosen.length?'pill':'pill tonal';
+function openHearth(kept) {
+  phase = 'hearth';
+  hush();
+  offers = kept?.offers || makeOffers();
+  ways = kept?.ways || makeWays();
+  picks = kept?.picks || 1 + (G.path === 'road' ? 1 : 0) + (G.elderDown ? 1 : 0) + (pk.tinker ? 1 : 0);
+  chosen = [];
+  G.next = kept?.next || 'moor';
+  if (G.goal?.night !== G.night + 1) G.goal = makeGoal(G.night + 1, bossNight(G.night + 1) ? ['moor'] : ways);
+  G.offers = { offers, ways, picks };
+  checkpoint('hearth');
+  hearth();
+  show('hearth');
 }
-$('#offers').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;if(chosen.includes(i))chosen=chosen.filter(q=>q!==i);else{chosen.push(i);if(chosen.length>picks)chosen.shift()}tone(SCALE[3+i],.07,.7,'triangle');hearth()};
-$('#ways').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;G.next=b.dataset.k;tone(SCALE[2],.05,.5,'triangle');hearth()};
-$('#bRoll').onclick=()=>{if(!G.rolls)return;G.rolls--;offers=makeOffers();chosen=[];G.offers={offers,ways,picks};checkpoint('hearth');hearth();chime(5,3)};
-function take(o){
-  if(o.t==='rune'){G.runes.push(o.k);G.fresh=o.k}if(o.t==='master')G.lv[o.k]=(G.lv[o.k]||0)+1;if(o.t==='etch')G.etch[o.k]=(G.etch[o.k]||0)+1;
-  if(o.t==='gift'){G.gifts[o.id]=has(o.id)+1;if(o.id==='wick'){G.max=maxFlame();G.flame=Math.min(G.max,G.flame+20)}}
+function hearth() {
+  const nx = G.night + 1,
+    boss = bossNight(nx);
+  $('#heH').textContent = `Night ${G.night} is kept`;
+  const fix = G.mended > 0 ? `The masons mend ${G.mended} of the wall.` : 'The town sleeps.';
+  $('#heP').textContent =
+    picks > 1 ? `${fix} Take up to ${picks} gifts, or none.` : `${fix} Take a gift, or walk on without one.`;
+  const gr = $('#grew');
+  gr.hidden = !(bossNight(G.night) && G.grew);
+  if (!gr.hidden)
+    gr.innerHTML =
+      G.night <= 8 && G.cap <= 5
+        ? `<b>Your chain now holds ${G.cap}</b>${G.cap === 4 ? 'Eight spells of four runes are waiting. Any other four still cast what is inside them.' : G.cap === 5 ? 'Three spells of five runes are waiting.' : 'Three runes in one spell.'}`
+        : '';
+  if (G.night > 8) gr.hidden = true;
+  see = foresee(nx, boss ? 'moor' : G.next);
+  $('#offers').innerHTML = offers.map(offerCard).join('');
+  $('#wayH').hidden = $('#ways').hidden = boss;
+  const b = boss ? FOES[G.bosses[(nx / 4 - 1) % 4]] : null,
+    who = Object.entries(see.kinds).sort((a, b) => b[1] - a[1]),
+    sum =
+      see.fly > see.walk * 1.6 ? 'Mostly flyers' : see.walk > see.fly * 1.6 ? 'Mostly on foot' : 'Some fly, some walk';
+  $('#ahead').innerHTML =
+    `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p><div class="who">${(boss
+      ? [[G.bosses[(nx / 4 - 1) % 4], 0], ...who]
+      : who
+    )
+      .filter(([k], i) => i < (see.kinds.mole ? 4 : 5) || k === 'mole')
+      .map(([k, n]) => `<span><img src="${foePic(k)}" alt="${FOES[k].name}">${n || ''}</span>`)
+      .join('')}</div><p class="goal">${GOALS[G.goal.id].text(G.goal)}: <i>${fmt(G.goal.pay)} light</i></p>`;
+  if (!boss) {
+    $('#ways').innerHTML = ways
+      .map(
+        k =>
+          `<button class="way${G.next === k ? ' sel' : ''}" data-k="${k}">${icon(PATHS[k].d)}${PATHS[k].name}</button>`,
+      )
+      .join('');
+  }
+  $('#bRoll').textContent = `Redraw, ${G.rolls} left`;
+  $('#bRoll').disabled = !G.rolls;
+  const go = $('#bGo');
+  go.textContent = chosen.length ? 'Walk on' : 'Walk on without';
+  go.className = chosen.length ? 'pill' : 'pill tonal';
 }
-$('#bGo').onclick=()=>{for(const i of chosen)take(offers[i]);G.rare=0;G.trace.push([G.night,Math.round(G.flame),Math.round(G.light),G.path]);G.night++;if(G.night%8===1)deepen();show(null);chime(2,4,7);if(bossNight(G.night))G.next='moor';if(G.next==='fog')G.rare=1;if(bossNight(G.night))G.rare=1;startNight();checkpoint('night');hud()};
+$('#offers').onclick = e => {
+  const b = e.target.closest('[data-i]');
+  if (!b) return;
+  const i = +b.dataset.i;
+  if (chosen.includes(i)) chosen = chosen.filter(q => q !== i);
+  else {
+    chosen.push(i);
+    if (chosen.length > picks) chosen.shift();
+  }
+  tone(SCALE[3 + i], 0.07, 0.7, 'triangle');
+  hearth();
+};
+$('#ways').onclick = e => {
+  const b = e.target.closest('[data-k]');
+  if (!b) return;
+  G.next = b.dataset.k;
+  tone(SCALE[2], 0.05, 0.5, 'triangle');
+  hearth();
+};
+$('#bRoll').onclick = () => {
+  if (!G.rolls) return;
+  G.rolls--;
+  offers = makeOffers();
+  chosen = [];
+  G.offers = { offers, ways, picks };
+  checkpoint('hearth');
+  hearth();
+  chime(5, 3);
+};
+function take(o) {
+  if (o.t === 'rune') {
+    G.runes.push(o.k);
+    G.fresh = o.k;
+  }
+  if (o.t === 'master') G.lv[o.k] = (G.lv[o.k] || 0) + 1;
+  if (o.t === 'etch') G.etch[o.k] = (G.etch[o.k] || 0) + 1;
+  if (o.t === 'gift') {
+    G.gifts[o.id] = has(o.id) + 1;
+    if (o.id === 'wick') {
+      G.max = maxFlame();
+      G.flame = Math.min(G.max, G.flame + 20);
+    }
+  }
+}
+$('#bGo').onclick = () => {
+  for (const i of chosen) take(offers[i]);
+  G.rare = 0;
+  G.trace.push([G.night, Math.round(G.flame), Math.round(G.light), G.path]);
+  G.night++;
+  if (G.night % 8 === 1) deepen();
+  show(null);
+  chime(2, 4, 7);
+  if (bossNight(G.night)) G.next = 'moor';
+  if (G.next === 'fog') G.rare = 1;
+  if (bossNight(G.night)) G.rare = 1;
+  startNight();
+  checkpoint('night');
+  hud();
+};
 
 /* ---------- night 8 is a victory. After it you can build, go on into endless, or begin the next winter ---------- */
-const wonNames=()=>{const a=G.first,b=Math.min(10,G.first+G.won-1);return a===b?`Winter ${a}`:`Winters ${a} to ${b}`};
-const NUM=['','Eight','Sixteen','Twenty-four','Thirty-two'];
-const barTo=()=>{const n=points(save.total),a=pointAt(n),b=pointAt(n+1);return`<div class="bar"><i style="width:${((save.total-a)/(b-a)*100).toFixed(1)}%"></i></div><p>${fmt(b-save.total)} light until the next settler comes to town</p>`};
+const wonNames = () => {
+  const a = G.first,
+    b = Math.min(10, G.first + G.won - 1);
+  return a === b ? `Winter ${a}` : `Winters ${a} to ${b}`;
+};
+const NUM = ['', 'Eight', 'Sixteen', 'Twenty-four', 'Thirty-two'];
+const barTo = () => {
+  const n = points(save.total),
+    a = pointAt(n),
+    b = pointAt(n + 1);
+  return `<div class="bar"><i style="width:${(((save.total - a) / (b - a)) * 100).toFixed(1)}%"></i></div><p>${fmt(b - save.total)} light until the next settler comes to town</p>`;
+};
 /* A vigil from before night 8 was a victory may be past it with nothing said. It gets its win when it is picked up,
    then goes on from the night it had reached. 'late' is where that was */
-const nightsKept=()=>G.at==='hearth'?G.night:G.night-1;
-const owedWin=()=>!G.daily&&!G.test&&Math.floor(nightsKept()/8)>G.won;
-function lateWin(at){
-  const n=nightsKept();G.won=Math.floor(n/8);G.late=1;G.flame=G.max;
-  const w=Math.min(10,G.first+G.won-1);if(w>save.beat)save.beat=w;save.winter=Math.max(save.winter,Math.min(topWinter(),w+1));
-  settle(n);checkpoint(at);push();strum(['O','E','G','M','O'],.12,.12);victory(true);
+const nightsKept = () => (G.at === 'hearth' ? G.night : G.night - 1);
+const owedWin = () => !G.daily && !G.test && Math.floor(nightsKept() / 8) > G.won;
+function lateWin(at) {
+  const n = nightsKept();
+  G.won = Math.floor(n / 8);
+  G.late = 1;
+  G.flame = G.max;
+  const w = Math.min(10, G.first + G.won - 1);
+  if (w > save.beat) save.beat = w;
+  save.winter = Math.max(save.winter, Math.min(topWinter(), w + 1));
+  settle(n);
+  checkpoint(at);
+  push();
+  strum(['O', 'E', 'G', 'M', 'O'], 0.12, 0.12);
+  victory(true);
 }
 /* kept: coming back to this screen, from the town or from a saved vigil */
-function victory(kept){
-  const T0=!!G.test;phase='won';hush();
-  if(!kept){G.won=G.night/8;G.flame=G.max;G.trace.push([G.night,Math.round(G.flame),Math.round(G.light),G.path]);if(!T0){settle(G.night);if(G.opened)save.winter=topWinter();checkpoint('won');push()}strum(['O','E','G','M','O'],.12,.12)}
-  const w=Math.min(10,G.first+G.won-1),past=Math.max(0,G.first+G.won-11),on=G.late&&G.at!=='hearth'?G.night:G.night+1,mid=G.late&&on%8!==1;
-  const open=G.opened&&save.beat<10,friend=G.opened&&Object.values(KEEPERS).find(k=>k.need===save.beat),n=purse();
-  $('#wH').textContent=past?`Night ${G.won*8} is won`:`Winter ${w} is won`;$('#wD').innerHTML=`${fmt(G.light)}<small>light</small>`;
-  $('#wP').textContent=`${NUM[G.won]||G.won*8} nights kept, and the town still stands.`+(T0?' This is a test, so nothing is saved.':'');
-  $('#wN').innerHTML=open||friend?`<div class="note">${open?`<b>Winter ${save.beat+1} is open</b>${WINTERS[save.beat][1]}`:''}${friend?`<b${open?' style="margin-top:8px"':''}>${friend.name} joins you</b>${friend.text}`:''}</div>`:'';
-  $('#wT0').hidden=T0;$('#wT0').innerHTML=barTo()+`<button class="pill${n>0?'':' tonal'}" data-tree>${townCall()}</button>`;
-  const nx=Math.min(10,w+1),far=w>=10;
-  $('#wE').innerHTML=`<b>Endless</b><span>${mid?`Go on from night ${on}`:`Night ${on} on`}, with your runes, gifts and a whole wall. ${far?'Foes grow tougher every eight nights.':`It is ${mid?'':`winter ${nx} at once, `}${mid?`winter ${nx} now`:'a little harder than begun fresh'}. ${nx>=topWinter()&&nx<10&&!T0?`${mid?`Hold through night ${G.won*8+8} to`:'Eight more nights'} open winter ${nx+1}.`:'Every eight nights is another winter.'}`}${T0?'':' The light you have is safe.'}</span>`;
-  $('#bEnd').className=n>0&&!T0?'pill tonal':'pill';
-  $('#bNext').hidden=T0;$('#bNext').textContent=save.winter!==G.first?`Begin winter ${save.winter}`:'Stand watch again';$('#bWonHome').textContent=T0?'End this test':'Title screen';$('#wL2').hidden=T0;
+function victory(kept) {
+  const T0 = !!G.test;
+  phase = 'won';
+  hush();
+  if (!kept) {
+    G.won = G.night / 8;
+    G.flame = G.max;
+    G.trace.push([G.night, Math.round(G.flame), Math.round(G.light), G.path]);
+    if (!T0) {
+      settle(G.night);
+      if (G.opened) save.winter = topWinter();
+      checkpoint('won');
+      push();
+    }
+    strum(['O', 'E', 'G', 'M', 'O'], 0.12, 0.12);
+  }
+  const w = Math.min(10, G.first + G.won - 1),
+    past = Math.max(0, G.first + G.won - 11),
+    on = G.late && G.at !== 'hearth' ? G.night : G.night + 1,
+    mid = G.late && on % 8 !== 1;
+  const open = G.opened && save.beat < 10,
+    friend = G.opened && Object.values(KEEPERS).find(k => k.need === save.beat),
+    n = purse();
+  $('#wH').textContent = past ? `Night ${G.won * 8} is won` : `Winter ${w} is won`;
+  $('#wD').innerHTML = `${fmt(G.light)}<small>light</small>`;
+  $('#wP').textContent =
+    `${NUM[G.won] || G.won * 8} nights kept, and the town still stands.` +
+    (T0 ? ' This is a test, so nothing is saved.' : '');
+  $('#wN').innerHTML =
+    open || friend
+      ? `<div class="note">${open ? `<b>Winter ${save.beat + 1} is open</b>${WINTERS[save.beat][1]}` : ''}${friend ? `<b${open ? ' style="margin-top:8px"' : ''}>${friend.name} joins you</b>${friend.text}` : ''}</div>`
+      : '';
+  $('#wT0').hidden = T0;
+  $('#wT0').innerHTML = barTo() + `<button class="pill${n > 0 ? '' : ' tonal'}" data-tree>${townCall()}</button>`;
+  const nx = Math.min(10, w + 1),
+    far = w >= 10;
+  $('#wE').innerHTML =
+    `<b>Endless</b><span>${mid ? `Go on from night ${on}` : `Night ${on} on`}, with your runes, gifts and a whole wall. ${far ? 'Foes grow tougher every eight nights.' : `It is ${mid ? '' : `winter ${nx} at once, `}${mid ? `winter ${nx} now` : 'a little harder than begun fresh'}. ${nx >= topWinter() && nx < 10 && !T0 ? `${mid ? `Hold through night ${G.won * 8 + 8} to` : 'Eight more nights'} open winter ${nx + 1}.` : 'Every eight nights is another winter.'}`}${T0 ? '' : ' The light you have is safe.'}</span>`;
+  $('#bEnd').className = n > 0 && !T0 ? 'pill tonal' : 'pill';
+  $('#bNext').hidden = T0;
+  $('#bNext').textContent = save.winter !== G.first ? `Begin winter ${save.winter}` : 'Stand watch again';
+  $('#bWonHome').textContent = T0 ? 'End this test' : 'Title screen';
+  $('#wL2').hidden = T0;
   show('won');
 }
-$('#bEnd').onclick=()=>{wake();retown();G.flame=G.max;G.opened=0;if(G.late){G.late=0;show(null);checkpoint(G.at);return goOn(save.cp,true)}openHearth()};
-$('#bNext').onclick=()=>begin(null,null,true);
-function leaveWon(){if(G.test){show(null);return finish()}home()}
-$('#bWonHome').onclick=leaveWon;
+$('#bEnd').onclick = () => {
+  wake();
+  retown();
+  G.flame = G.max;
+  G.opened = 0;
+  if (G.late) {
+    G.late = 0;
+    show(null);
+    checkpoint(G.at);
+    return goOn(save.cp, true);
+  }
+  openHearth();
+};
+$('#bNext').onclick = () => begin(null, null, true);
+function leaveWon() {
+  if (G.test) {
+    show(null);
+    return finish();
+  }
+  home();
+}
+$('#bWonHome').onclick = leaveWon;
 
 /* ---------- the end of a vigil ---------- */
-const townCall=()=>purse()>0?`Build with ${folk(purse())}`:'See your town';
-const runRow=(r,me)=>`<div class="${me?'me':''}"><b>${fmt(r.d)}</b><span>${KEEPERS[r.k]?.name||''}${r.w>1?', winter '+r.w:''}</span><span${r.n>=8?' class="w"':''}>${r.n>=8?'won, ':''}${r.n} ${r.n===1?'night':'nights'}</span></div>`;
-function finish(){
-  const T0=G.test,stat=l=>$('#oS').innerHTML=l.map(([n,t])=>`<div><b class="num">${n}</b>${t}</div>`).join('');
-  $('#bAgain').textContent=T0?'Test again':G.daily?'Practice it again':'Stand watch again';$('#bKeep2').textContent=T0?'Change the test':'Change keeper or winter';$('#oRh').hidden=$('#oR').hidden=!!T0;
-  if(T0){
-    phase='over';$('#oH').textContent='The test is over';$('#oD').innerHTML=`${fmt(G.light)}<small>light</small>`;
-    stat([[G.night,'night reached'],[G.casts,'spells cast'],[G.kills,'foes felled'],[G.seals,'seals broken']]);
-    const l=Object.entries(G.hurt).sort((a,b)=>b[1]-a[1]).slice(0,4),u=Object.entries(G.used).filter(q=>SPELLS[q[0]]).sort((a,b)=>b[1]-a[1]).slice(0,4);
-    $('#oT').innerHTML='';$('#oN').innerHTML='<div class="note"><b>Nothing was saved</b>Your vigils, light, town and grimoire are as you left them.</div>'+(l.length?`<h3>Harm to the wall</h3><div class="chips">${l.map(([k,n])=>`<span>${FOES[k].name} ${Math.round(n)}</span>`).join('')}</div>`:'')+(G.casts&&u.length?`<h3>Most cast</h3><div class="chips">${u.map(([k,n])=>`<span>${SPELLS[k][0]} ${n}</span>`).join('')}</div>`:'');
+const townCall = () => (purse() > 0 ? `Build with ${folk(purse())}` : 'See your town');
+const runRow = (r, me) =>
+  `<div class="${me ? 'me' : ''}"><b>${fmt(r.d)}</b><span>${KEEPERS[r.k]?.name || ''}${r.w > 1 ? ', winter ' + r.w : ''}</span><span${r.n >= 8 ? ' class="w"' : ''}>${r.n >= 8 ? 'won, ' : ''}${r.n} ${r.n === 1 ? 'night' : 'nights'}</span></div>`;
+function finish() {
+  const T0 = G.test,
+    stat = l => ($('#oS').innerHTML = l.map(([n, t]) => `<div><b class="num">${n}</b>${t}</div>`).join(''));
+  $('#bAgain').textContent = T0 ? 'Test again' : G.daily ? 'Practice it again' : 'Stand watch again';
+  $('#bKeep2').textContent = T0 ? 'Change the test' : 'Change keeper or winter';
+  $('#oRh').hidden = $('#oR').hidden = !!T0;
+  if (T0) {
+    phase = 'over';
+    $('#oH').textContent = 'The test is over';
+    $('#oD').innerHTML = `${fmt(G.light)}<small>light</small>`;
+    stat([
+      [G.night, 'night reached'],
+      [G.casts, 'spells cast'],
+      [G.kills, 'foes felled'],
+      [G.seals, 'seals broken'],
+    ]);
+    const l = Object.entries(G.hurt)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 4),
+      u = Object.entries(G.used)
+        .filter(q => SPELLS[q[0]])
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 4);
+    $('#oT').innerHTML = '';
+    $('#oN').innerHTML =
+      '<div class="note"><b>Nothing was saved</b>Your vigils, light, town and grimoire are as you left them.</div>' +
+      (l.length
+        ? `<h3>Harm to the wall</h3><div class="chips">${l.map(([k, n]) => `<span>${FOES[k].name} ${Math.round(n)}</span>`).join('')}</div>`
+        : '') +
+      (G.casts && u.length
+        ? `<h3>Most cast</h3><div class="chips">${u.map(([k, n]) => `<span>${SPELLS[k][0]} ${n}</span>`).join('')}</div>`
+        : '');
     return show('over');
   }
-  phase='over';const date=G.daily,first=date?scoreDaily(date,G.light,G.night-1,G.time):false,best=!date&&(!save.runs.length||Math.floor(G.light)>(save.runs.filter(r=>r.id!==G.rid)[0]?.d??-1));save[date?'cpD':'cp']=null;const kept=G.night-1,run=settle(kept);
+  phase = 'over';
+  const date = G.daily,
+    first = date ? scoreDaily(date, G.light, G.night - 1, G.time) : false,
+    best = !date && (!save.runs.length || Math.floor(G.light) > (save.runs.filter(r => r.id !== G.rid)[0]?.d ?? -1));
+  save[date ? 'cpD' : 'cp'] = null;
+  const kept = G.night - 1,
+    run = settle(kept);
   push();
-  $('#oH').textContent=date?(first?'Today\u2019s mark is set':'Daily practice'):G.won?`You held to night ${G.night}`:best&&kept?'Your brightest vigil':'The wall has fallen';$('#oD').innerHTML=`${fmt(run.d)}<small>light</small>`;
-  $('#oS').innerHTML=[[kept,kept===1?'night kept':'nights kept'],[G.casts,'spells cast'],[G.seals,'seals broken'],[G.drawn?Math.round(G.clean/G.drawn*100)+'%':'0%','clean runes']].map(([n,t])=>`<div><b class="num">${n}</b>${t}</div>`).join('');
-  const nw=G.found.filter(k=>k.length>1),by=Object.entries(G.hurt).sort((a,b)=>b[1]-a[1])[0];
-  $('#oN').innerHTML=(G.won?`<div class="note"><b>${wonNames()} won</b>Endless ends when the wall does. What you won stays won.</div>`:'')+(nw.length?`<h3>${nw.length} new in your grimoire</h3><div class="chips">${nw.map(k=>`<span>${[...k].map(x=>glyphSvg(x)).join('')}${SPELLS[k][0]}</span>`).join('')}</div>`:'')+(by?`<p style="padding:10px 4px 0;color:var(--dim)">${FOES[by[0]].name}s did the most harm to the wall.</p>`.replace('Facess','Faces').replace('witchs','witches'):'');
-  $('#oT').innerHTML=barTo()+`<button class="pill tonal" data-tree>${townCall()}</button>`;
-  $('#oRh').textContent=date?dayName(date):'Best vigils';if(date)board($('#oR'),date);else $('#oR').innerHTML=save.runs.slice(0,5).map(r=>runRow(r,r.id===run.id)).join('');show('over');
+  $('#oH').textContent = date
+    ? first
+      ? 'Today\u2019s mark is set'
+      : 'Daily practice'
+    : G.won
+      ? `You held to night ${G.night}`
+      : best && kept
+        ? 'Your brightest vigil'
+        : 'The wall has fallen';
+  $('#oD').innerHTML = `${fmt(run.d)}<small>light</small>`;
+  $('#oS').innerHTML = [
+    [kept, kept === 1 ? 'night kept' : 'nights kept'],
+    [G.casts, 'spells cast'],
+    [G.seals, 'seals broken'],
+    [G.drawn ? Math.round((G.clean / G.drawn) * 100) + '%' : '0%', 'clean runes'],
+  ]
+    .map(([n, t]) => `<div><b class="num">${n}</b>${t}</div>`)
+    .join('');
+  const nw = G.found.filter(k => k.length > 1),
+    by = Object.entries(G.hurt).sort((a, b) => b[1] - a[1])[0];
+  $('#oN').innerHTML =
+    (G.won
+      ? `<div class="note"><b>${wonNames()} won</b>Endless ends when the wall does. What you won stays won.</div>`
+      : '') +
+    (nw.length
+      ? `<h3>${nw.length} new in your grimoire</h3><div class="chips">${nw.map(k => `<span>${[...k].map(x => glyphSvg(x)).join('')}${SPELLS[k][0]}</span>`).join('')}</div>`
+      : '') +
+    (by
+      ? `<p style="padding:10px 4px 0;color:var(--dim)">${FOES[by[0]].name}s did the most harm to the wall.</p>`
+          .replace('Facess', 'Faces')
+          .replace('witchs', 'witches')
+      : '');
+  $('#oT').innerHTML = barTo() + `<button class="pill tonal" data-tree>${townCall()}</button>`;
+  $('#oRh').textContent = date ? dayName(date) : 'Best vigils';
+  if (date) board($('#oR'), date);
+  else
+    $('#oR').innerHTML = save.runs
+      .slice(0, 5)
+      .map(r => runRow(r, r.id === run.id))
+      .join('');
+  show('over');
 }
 
 /* ---------- the daily: the first vigil of a day sets its mark ---------- */
-function scoreDaily(date,d,n,t){
-  if(!date||save.daily[date])return false;
-  save.daily[date]={d:Math.floor(d),n,t:Math.round(t||0)};for(const k of Object.keys(save.daily).sort().slice(0,-30))delete save.daily[k];
-  postDaily(date);return true;
+function scoreDaily(date, d, n, t) {
+  if (!date || save.daily[date]) return false;
+  save.daily[date] = { d: Math.floor(d), n, t: Math.round(t || 0) };
+  for (const k of Object.keys(save.daily).sort().slice(0, -30)) delete save.daily[k];
+  postDaily(date);
+  return true;
 }
-function postDaily(day=today()){
-  if(away()){if(save.daily[day]){save.unsent=[...new Set([...(save.unsent||[]),day])].slice(-3);keep();sendMarks()}return}
-  if(!store0||!me)return;const days=Object.fromEntries(Object.entries(save.daily).sort().slice(-14));
-  store0.doc('daily/'+me).set({name:(save.nick||'Guest').slice(0,16),days}).catch(()=>{});
+function postDaily(day = today()) {
+  if (away()) {
+    if (save.daily[day]) {
+      save.unsent = [...new Set([...(save.unsent || []), day])].slice(-3);
+      keep();
+      sendMarks();
+    }
+    return;
+  }
+  if (!store0 || !me) return;
+  const days = Object.fromEntries(Object.entries(save.daily).sort().slice(-14));
+  store0
+    .doc('daily/' + me)
+    .set({ name: (save.nick || 'Guest').slice(0, 16), days })
+    .catch(() => {});
 }
-async function board(el,date){
-  const own=save.daily[date],turn=el.turn=(el.turn||0)+1,mine=own?[{me:1,who:save.nick||'Guest',...own}]:[],none='<p style="padding:4px;color:var(--dim)">No one has kept watch today yet.</p>';
-  const line=(r,i)=>`<div class="d ${r.me?'me':''}"><span>${i}</span><b>${esc(r.who)}</b><span>${+r.n||0} ${+r.n===1?'night':'nights'}</span><span>${fmt(+r.d||0)}</span></div>`, tail=t=>`<p style="padding:6px 4px 0;font-size:16px;color:var(--dim)">${t}</p>`;
-  const show=(rows,more='')=>{if(el.turn===turn)el.innerHTML=(rows.length?rows.sort((a,b)=>b.d-a.d).slice(0,20).map((r,i)=>line(r,i+1)).join(''):none)+more};
+async function board(el, date) {
+  const own = save.daily[date],
+    turn = (el.turn = (el.turn || 0) + 1),
+    mine = own ? [{ me: 1, who: save.nick || 'Guest', ...own }] : [],
+    none = '<p style="padding:4px;color:var(--dim)">No one has kept watch today yet.</p>';
+  const line = (r, i) =>
+      `<div class="d ${r.me ? 'me' : ''}"><span>${i}</span><b>${esc(r.who)}</b><span>${+r.n || 0} ${+r.n === 1 ? 'night' : 'nights'}</span><span>${fmt(+r.d || 0)}</span></div>`,
+    tail = t => `<p style="padding:6px 4px 0;font-size:16px;color:var(--dim)">${t}</p>`;
+  const show = (rows, more = '') => {
+    if (el.turn === turn)
+      el.innerHTML =
+        (rows.length
+          ? rows
+              .sort((a, b) => b.d - a.d)
+              .slice(0, 20)
+              .map((r, i) => line(r, i + 1))
+              .join('')
+          : none) + more;
+  };
   show(mine);
-  if(away())try{
-    await sendMarks();const q=await tell2('/board',{day:date,id:boardKey()}),rows=(Array.isArray(q.rows)?q.rows:[]).slice(0,50).map(r=>({me:r.me?1:0,who:String(r.name||'Guest').slice(0,16),d:+r.light||0,n:+r.nights||0}));
-    /* a mark brought from elsewhere is yours to see, but it was never sent from here */
-    if(own&&!rows.some(r=>r.me)&&!q.you)return show([...rows],tail('Today\u2019s mark was set in another copy of the game, so it isn\u2019t on this board.'));
-    const low=q.you>20&&mine[0]?line(mine[0],+q.you):'';show(rows,low+(q.total>1?tail(`${fmt(+q.total)} have kept watch today.`):''));return;
-  }catch{show(mine,tail(own?'The board can\u2019t be reached just now. Your mark goes up when it can.':'The board can\u2019t be reached just now.'));return}
-  if(!store0)return;
-  try{
-    const q=await Promise.race([store0.collection('daily').limit(300).get(),new Promise((_,no)=>setTimeout(no,8000))]),rows=[...mine];
-    for(const x of q.docs){if(x.id===me)continue;const v=x.data(),e=v?.days?.[date];if(e&&Number.isFinite(e.d))rows.push({who:typeof v.name==='string'&&v.name?v.name.slice(0,16):'Guest',d:e.d,n:e.n})}
+  if (away())
+    try {
+      await sendMarks();
+      const q = await tell2('/board', { day: date, id: boardKey() }),
+        rows = (Array.isArray(q.rows) ? q.rows : []).slice(0, 50).map(r => ({
+          me: r.me ? 1 : 0,
+          who: String(r.name || 'Guest').slice(0, 16),
+          d: +r.light || 0,
+          n: +r.nights || 0,
+        }));
+      /* a mark brought from elsewhere is yours to see, but it was never sent from here */
+      if (own && !rows.some(r => r.me) && !q.you)
+        return show(
+          [...rows],
+          tail('Today\u2019s mark was set in another copy of the game, so it isn\u2019t on this board.'),
+        );
+      const low = q.you > 20 && mine[0] ? line(mine[0], +q.you) : '';
+      show(rows, low + (q.total > 1 ? tail(`${fmt(+q.total)} have kept watch today.`) : ''));
+      return;
+    } catch {
+      show(
+        mine,
+        tail(
+          own
+            ? 'The board can\u2019t be reached just now. Your mark goes up when it can.'
+            : 'The board can\u2019t be reached just now.',
+        ),
+      );
+      return;
+    }
+  if (!store0) return;
+  try {
+    const q = await Promise.race([
+        store0.collection('daily').limit(300).get(),
+        new Promise((_, no) => setTimeout(no, 8000)),
+      ]),
+      rows = [...mine];
+    for (const x of q.docs) {
+      if (x.id === me) continue;
+      const v = x.data(),
+        e = v?.days?.[date];
+      if (e && Number.isFinite(e.d))
+        rows.push({ who: typeof v.name === 'string' && v.name ? v.name.slice(0, 16) : 'Guest', d: e.d, n: e.n });
+    }
     show(rows);
-  }catch{}
+  } catch {}
 }
-function openDay(){
-  const d=today();if(save.cpD&&save.cpD.daily!==d){bank(save.cpD);save.cpD=null;push()}
-  const k=dayKit(d),own=save.daily[d],on=save.cpD,q=KEEPERS[k.keeper];$('#dP').textContent=dayName(d);
-  $('#dK').innerHTML=`<img src="${keeperPic(k.keeper)}" alt=""><div><b>${q.name}, winter ${k.winter}</b><span>${q.text} Begins with ${GIFTS[k.gift].name}. The same foes, gifts and bosses for everyone, so your town\u2019s help sits out.</span></div>`;
+function openDay() {
+  const d = today();
+  if (save.cpD && save.cpD.daily !== d) {
+    bank(save.cpD);
+    save.cpD = null;
+    push();
+  }
+  const k = dayKit(d),
+    own = save.daily[d],
+    on = save.cpD,
+    q = KEEPERS[k.keeper];
+  $('#dP').textContent = dayName(d);
+  $('#dK').innerHTML =
+    `<img src="${keeperPic(k.keeper)}" alt=""><div><b>${q.name}, winter ${k.winter}</b><span>${q.text} Begins with ${GIFTS[k.gift].name}. The same foes, gifts and bosses for everyone, so your town\u2019s help sits out.</span></div>`;
   /* with no shared board there is no name to show on it */
-  for(const e of['#nickL','#nickT'])$(e).hidden=!hasBoard();
-  $('#nick').value=save.nick||'';$('#bDaily').textContent=on?`Resume at night ${on.at==='hearth'?on.night+1:on.night}`:own?'Practice it again':'Begin today\u2019s vigil';
-  const past=Object.entries(save.daily).filter(([q])=>q!==d).sort().reverse().slice(0,6);
-  $('#dW').innerHTML=past.length?'<h3>Your past days</h3><div class="runs num">'+past.map(([q,e])=>`<div><b>${dayName(q).replace(/^\w+, /,'')}</b><span>${+e.n||0} ${+e.n===1?'night':'nights'}</span><span>${fmt(+e.d||0)}</span></div>`).join('')+'</div>':'';
-  board($('#dB'),d);
+  for (const e of ['#nickL', '#nickT']) $(e).hidden = !hasBoard();
+  $('#nick').value = save.nick || '';
+  $('#bDaily').textContent = on
+    ? `Resume at night ${on.at === 'hearth' ? on.night + 1 : on.night}`
+    : own
+      ? 'Practice it again'
+      : 'Begin today\u2019s vigil';
+  const past = Object.entries(save.daily)
+    .filter(([q]) => q !== d)
+    .sort()
+    .reverse()
+    .slice(0, 6);
+  $('#dW').innerHTML = past.length
+    ? '<h3>Your past days</h3><div class="runs num">' +
+      past
+        .map(
+          ([q, e]) =>
+            `<div><b>${dayName(q).replace(/^\w+, /, '')}</b><span>${+e.n || 0} ${+e.n === 1 ? 'night' : 'nights'}</span><span>${fmt(+e.d || 0)}</span></div>`,
+        )
+        .join('') +
+      '</div>'
+    : '';
+  board($('#dB'), d);
 }
 
 /* ---------- grimoire, help, keepers ---------- */
-function openBook(){
-  const n=found(),tot=SPELL_KEYS.length,mine=G&&phase!=='title'?G.runes:null,inHand=k=>mine&&[...k].every(x=>mine.includes(x))&&k.length<=G.cap;
-  $('#bkT').textContent=`${n} of ${tot} spells found.${mine?' Gold rings mark ones you could cast on this vigil.':' Cast a spell once to write it here.'}`;$('#bkP i').style.width=n/tot*100+'%';
-  $('#bkL').innerHTML=[1,2,3,4,5].map(z=>{const all=SPELL_KEYS.filter(k=>k.length===z),have=all.filter(k=>save.book[k]),lost=all.filter(k=>!save.book[k]);
-    return`<h3>${['','One rune','Two runes','Three runes','Four runes','Five runes'][z]}, ${have.length} of ${all.length}</h3>`+have.map(k=>`<div class="sp">${runesRow(k)}<div><b>${SPELLS[k][0]}</b><span>${SPELLS[k][1]}</span></div></div>`).join('')+(lost.length?`<div class="lost">${lost.map(k=>{const h=(k.charCodeAt(0)+k.charCodeAt(k.length-1)*3)%k.length;return`<div class="gl${inHand(k)?' near':''}">${[...k].map((x,i)=>`<i>${z>1&&i===h?glyphSvg(x):'?'}</i>`).join('')}</div>`}).join('')}</div>`:'')}).join('');
+function openBook() {
+  const n = found(),
+    tot = SPELL_KEYS.length,
+    mine = G && phase !== 'title' ? G.runes : null,
+    inHand = k => mine && [...k].every(x => mine.includes(x)) && k.length <= G.cap;
+  $('#bkT').textContent =
+    `${n} of ${tot} spells found.${mine ? ' Gold rings mark ones you could cast on this vigil.' : ' Cast a spell once to write it here.'}`;
+  $('#bkP i').style.width = (n / tot) * 100 + '%';
+  $('#bkL').innerHTML = [1, 2, 3, 4, 5]
+    .map(z => {
+      const all = SPELL_KEYS.filter(k => k.length === z),
+        have = all.filter(k => save.book[k]),
+        lost = all.filter(k => !save.book[k]);
+      return (
+        `<h3>${['', 'One rune', 'Two runes', 'Three runes', 'Four runes', 'Five runes'][z]}, ${have.length} of ${all.length}</h3>` +
+        have
+          .map(k => `<div class="sp">${runesRow(k)}<div><b>${SPELLS[k][0]}</b><span>${SPELLS[k][1]}</span></div></div>`)
+          .join('') +
+        (lost.length
+          ? `<div class="lost">${lost
+              .map(k => {
+                const h = (k.charCodeAt(0) + k.charCodeAt(k.length - 1) * 3) % k.length;
+                return `<div class="gl${inHand(k) ? ' near' : ''}">${[...k].map((x, i) => `<i>${z > 1 && i === h ? glyphSvg(x) : '?'}</i>`).join('')}</div>`;
+              })
+              .join('')}</div>`
+          : '')
+      );
+    })
+    .join('');
 }
-const FOE_LIST=['wisp','moth','owl','wraith','garg','mote','root','husk','puff','hexer','hound','mole','elder','moonless'];
-const bites=(up,no,never)=>`<span class="bite">${up?`<i class="up">${[...up].map(x=>glyphSvg(x)).join('')} bite${up.length>1?'':'s'}</i>`:''}${no?`<i class="no">${[...no].map(x=>glyphSvg(x)).join('')} ${never?'never':'barely'}</i>`:''}</span>`;
-const foeRow=k=>{const f=FOES[k],b=BODIES[f.body];return`<div class="g"><img src="${foePic(k)}" alt=""><div><b>${f.name}</b><span>${f.text||f.hint+(f.air?'. Flies':'')+'.'}</span>${b?bites(b.up,b.down||b.none,b.none):''}</div></div>`};
-function openHow(){
-  const s=(p,w)=>`<svg viewBox="0 0 48 48" fill="none" stroke="#fbf1de" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-  const rows=[[s('<path d="M8 36 24 10l16 26"/><circle cx="40" cy="36" r="4" fill="#ffe08a" stroke="none"/>'),'Draw a rune','One stroke, any size, anywhere. Time slows while you draw. It joins the chain above your keeper.'],[s('<circle cx="24" cy="24" r="5" fill="#ffe08a" stroke="none"/><circle cx="24" cy="24" r="16"/>'),'Tap to cast','The whole chain goes at once, where you tap. Order never matters. More runes make much bigger spells. Any mix works, and many mixes have a spell of their own.'],
-    [s('<circle cx="24" cy="24" r="17"/><path d="M16 31l8-14 8 14" stroke="#ff9670"/>'),'Match the mark','The rune on a foe is what hurts it: twice as much. It lights up when your chain holds it.'],[s('<rect x="5" y="14" width="38" height="20" rx="10"/><path d="M12 27l4-7 4 7" stroke="#ff9670"/><path d="M28 20l4 7 4-7" stroke="#8fd8f7"/>'),'Break the seal','A row of runes is a seal. Only one spell that holds all of them opens it. Plates stacked behind it each take a spell of their own.'],[s('<rect x="6" y="13" width="36" height="22" rx="3" stroke="#ffd659"/><path d="M12 28l4-7 4 7" stroke="#ff9670"/><path d="M28 21l4 7 4-7" stroke="#8fd8f7"/>'),'Keep it pure','A square gold frame wants those runes and nothing more. It turns red when your chain holds too much. Tap a rune in the chain to let it go.'],[s('<circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="9"/><circle cx="24" cy="24" r="2.500" fill="#ffe08a" stroke="none"/>'),'Aim well','Spells land where you tap, and most are small. Bursts and stones hit twice as hard at the middle as at the edge. Winds and beams fly from your lantern toward your finger.'],
-    [s('<path d="M14 14l20 20M34 14 14 34"/>'),'Take one back','Tap a rune in the chain, or your keeper, to let it go. Tap one in the bottom row to see how it is drawn.'],[s('<path d="M18 34V12l18-4v22"/><circle cx="13" cy="34" r="5"/><circle cx="31" cy="30" r="5"/>'),'Build harmony','Change spells and harmony climbs. It multiplies your light. Damage to the wall breaks it.'],[s('<path d="M12 42V8M12 10h22l-6 8 6 8H12"/>'),'Meet the goal','Each night has one small goal, under the wall\u2019s bar. Meeting it brings extra light, missing it costs nothing. The gift screen shows the next one, and who is coming.'],[s('<path d="M8 38V24l10-9 10 9v14zM28 38V28l7-6 7 6v10zM16 38v-7h4v7"/>'),'Build the town','The light you keep draws settlers. They build, and every building helps each vigil after. The town wall moves out to take each one in. In a vigil that wall is what you hold: it crumbles as foes reach it, and stands taller as you strengthen it.'],[s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),'Mix your runes','Every different rune in a spell makes it stronger. The same spell again and again wears out, down to 40%, and comes back as you cast others.'],[s('<path d="M6 18h26a6 6 0 1 0-6-6M6 26h34M6 34h20a5 5 0 1 1-5 5"/>'),'Push back once','Spells that throw foes back share one strength. The second in a row throws half as far, the third not at all, until you cast something else or wait a few seconds. A foe thrown far enough digs in for good. Foes that walk ignore spells made only of Gale.'],[s('<path d="M10 40V14l5 4 4-6 5 6 5-6 4 6 5-4v26z"/><path d="M10 33h28"/>'),'Win at night 8','Fell the boss of night 8 and the winter is won. Build with what you earned, then go on into endless or begin the next winter. In endless every eight nights is another winter, a little harder than begun fresh, and winning one opens the next.'],[s('<path d="M8 40V20h6v5h6v-5h8v5h6v-5h6v20zM18 40v-8h12v8"/><path d="M24 14V4M19 9h10"/>'),'Mend by day','Nothing mends the wall during a night. The masons work between nights, so what you lose stays lost until morning.']];
-  $('#hL').innerHTML=rows.map(([i,b,t])=>`<div class="g">${i}<div><b>${b}</b><span>${t}</span></div></div>`).join('')+'<h3>Runes</h3>'+ORDER.split('').map(k=>`<div class="g">${glyphSvg(k)}<div><b>${RUNES[k].name}</b><span>${RUNES[k].how[0].toUpperCase()+RUNES[k].how.slice(1)}. ${RUNES[k].text}</span></div></div>`).join('')+`<h3>Foes that fly</h3><p class="tiny">They pass over walls, pools and quakes. Only a wall of light stops them. ${bites('GZ','S')}</p>`+FOE_LIST.filter(k=>FOES[k].air).map(foeRow).join('')+'<h3>Foes that walk</h3><p class="tiny">Walls hold them, and pools and quakes hurt them.</p>'+FOE_LIST.filter(k=>!FOES[k].air).map(foeRow).join('')+'<h3>Bosses, every fourth night</h3>'+['stag','bell','wyrm','mask'].map(k=>foeRow(k)).join('');
+const FOE_LIST = [
+  'wisp',
+  'moth',
+  'owl',
+  'wraith',
+  'garg',
+  'mote',
+  'root',
+  'husk',
+  'puff',
+  'hexer',
+  'hound',
+  'mole',
+  'elder',
+  'moonless',
+];
+const bites = (up, no, never) =>
+  `<span class="bite">${up ? `<i class="up">${[...up].map(x => glyphSvg(x)).join('')} bite${up.length > 1 ? '' : 's'}</i>` : ''}${no ? `<i class="no">${[...no].map(x => glyphSvg(x)).join('')} ${never ? 'never' : 'barely'}</i>` : ''}</span>`;
+const foeRow = k => {
+  const f = FOES[k],
+    b = BODIES[f.body];
+  return `<div class="g"><img src="${foePic(k)}" alt=""><div><b>${f.name}</b><span>${f.text || f.hint + (f.air ? '. Flies' : '') + '.'}</span>${b ? bites(b.up, b.down || b.none, b.none) : ''}</div></div>`;
+};
+function openHow() {
+  const s = (p, w) =>
+    `<svg viewBox="0 0 48 48" fill="none" stroke="#fbf1de" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const rows = [
+    [
+      s('<path d="M8 36 24 10l16 26"/><circle cx="40" cy="36" r="4" fill="#ffe08a" stroke="none"/>'),
+      'Draw a rune',
+      'One stroke, any size, anywhere. Time slows while you draw. It joins the chain above your keeper.',
+    ],
+    [
+      s('<circle cx="24" cy="24" r="5" fill="#ffe08a" stroke="none"/><circle cx="24" cy="24" r="16"/>'),
+      'Tap to cast',
+      'The whole chain goes at once, where you tap. Order never matters. More runes make much bigger spells. Any mix works, and many mixes have a spell of their own.',
+    ],
+    [
+      s('<circle cx="24" cy="24" r="17"/><path d="M16 31l8-14 8 14" stroke="#ff9670"/>'),
+      'Match the mark',
+      'The rune on a foe is what hurts it: twice as much. It lights up when your chain holds it.',
+    ],
+    [
+      s(
+        '<rect x="5" y="14" width="38" height="20" rx="10"/><path d="M12 27l4-7 4 7" stroke="#ff9670"/><path d="M28 20l4 7 4-7" stroke="#8fd8f7"/>',
+      ),
+      'Break the seal',
+      'A row of runes is a seal. Only one spell that holds all of them opens it. Plates stacked behind it each take a spell of their own.',
+    ],
+    [
+      s(
+        '<rect x="6" y="13" width="36" height="22" rx="3" stroke="#ffd659"/><path d="M12 28l4-7 4 7" stroke="#ff9670"/><path d="M28 21l4 7 4-7" stroke="#8fd8f7"/>',
+      ),
+      'Keep it pure',
+      'A square gold frame wants those runes and nothing more. It turns red when your chain holds too much. Tap a rune in the chain to let it go.',
+    ],
+    [
+      s(
+        '<circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="9"/><circle cx="24" cy="24" r="2.500" fill="#ffe08a" stroke="none"/>',
+      ),
+      'Aim well',
+      'Spells land where you tap, and most are small. Bursts and stones hit twice as hard at the middle as at the edge. Winds and beams fly from your lantern toward your finger.',
+    ],
+    [
+      s('<path d="M14 14l20 20M34 14 14 34"/>'),
+      'Take one back',
+      'Tap a rune in the chain, or your keeper, to let it go. Tap one in the bottom row to see how it is drawn.',
+    ],
+    [
+      s('<path d="M18 34V12l18-4v22"/><circle cx="13" cy="34" r="5"/><circle cx="31" cy="30" r="5"/>'),
+      'Build harmony',
+      'Change spells and harmony climbs. It multiplies your light. Damage to the wall breaks it.',
+    ],
+    [
+      s('<path d="M12 42V8M12 10h22l-6 8 6 8H12"/>'),
+      'Meet the goal',
+      'Each night has one small goal, under the wall\u2019s bar. Meeting it brings extra light, missing it costs nothing. The gift screen shows the next one, and who is coming.',
+    ],
+    [
+      s('<path d="M8 38V24l10-9 10 9v14zM28 38V28l7-6 7 6v10zM16 38v-7h4v7"/>'),
+      'Build the town',
+      'The light you keep draws settlers. They build, and every building helps each vigil after. The town wall moves out to take each one in. In a vigil that wall is what you hold: it crumbles as foes reach it, and stands taller as you strengthen it.',
+    ],
+    [
+      s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),
+      'Mix your runes',
+      'Every different rune in a spell makes it stronger. The same spell again and again wears out, down to 40%, and comes back as you cast others.',
+    ],
+    [
+      s('<path d="M6 18h26a6 6 0 1 0-6-6M6 26h34M6 34h20a5 5 0 1 1-5 5"/>'),
+      'Push back once',
+      'Spells that throw foes back share one strength. The second in a row throws half as far, the third not at all, until you cast something else or wait a few seconds. A foe thrown far enough digs in for good. Foes that walk ignore spells made only of Gale.',
+    ],
+    [
+      s('<path d="M10 40V14l5 4 4-6 5 6 5-6 4 6 5-4v26z"/><path d="M10 33h28"/>'),
+      'Win at night 8',
+      'Fell the boss of night 8 and the winter is won. Build with what you earned, then go on into endless or begin the next winter. In endless every eight nights is another winter, a little harder than begun fresh, and winning one opens the next.',
+    ],
+    [
+      s('<path d="M8 40V20h6v5h6v-5h8v5h6v-5h6v20zM18 40v-8h12v8"/><path d="M24 14V4M19 9h10"/>'),
+      'Mend by day',
+      'Nothing mends the wall during a night. The masons work between nights, so what you lose stays lost until morning.',
+    ],
+  ];
+  $('#hL').innerHTML =
+    rows.map(([i, b, t]) => `<div class="g">${i}<div><b>${b}</b><span>${t}</span></div></div>`).join('') +
+    '<h3>Runes</h3>' +
+    ORDER.split('')
+      .map(
+        k =>
+          `<div class="g">${glyphSvg(k)}<div><b>${RUNES[k].name}</b><span>${RUNES[k].how[0].toUpperCase() + RUNES[k].how.slice(1)}. ${RUNES[k].text}</span></div></div>`,
+      )
+      .join('') +
+    `<h3>Foes that fly</h3><p class="tiny">They pass over walls, pools and quakes. Only a wall of light stops them. ${bites('GZ', 'S')}</p>` +
+    FOE_LIST.filter(k => FOES[k].air)
+      .map(foeRow)
+      .join('') +
+    '<h3>Foes that walk</h3><p class="tiny">Walls hold them, and pools and quakes hurt them.</p>' +
+    FOE_LIST.filter(k => !FOES[k].air)
+      .map(foeRow)
+      .join('') +
+    '<h3>Bosses, every fourth night</h3>' +
+    ['stag', 'bell', 'wyrm', 'mask'].map(k => foeRow(k)).join('');
 }
-function openKeepers(){
-  $('#kL').innerHTML=Object.entries(KEEPERS).map(([id,k])=>{const off=k.need>save.beat;return`<button data-k="${id}" class="${save.keeper===id?'sel':''}${off?' off':''}"><img src="${keeperPic(id)}" alt="">${k.name}</button>`}).join('');
-  const k=KEEPERS[save.keeper];$('#kT').innerHTML=`<b>${k.name}</b>${k.text}`;
-  $('#kB').innerHTML=buildRow();
-  $('#wL').innerHTML=WINTERS.map((w,i)=>`<button data-w="${i+1}" class="${save.winter===i+1?'sel':''}${i+1>topWinter()?' off':''}" aria-label="Winter ${i+1}">${i+1}</button>`).join('');tellW(save.winter);
+function openKeepers() {
+  $('#kL').innerHTML = Object.entries(KEEPERS)
+    .map(([id, k]) => {
+      const off = k.need > save.beat;
+      return `<button data-k="${id}" class="${save.keeper === id ? 'sel' : ''}${off ? ' off' : ''}"><img src="${keeperPic(id)}" alt="">${k.name}</button>`;
+    })
+    .join('');
+  const k = KEEPERS[save.keeper];
+  $('#kT').innerHTML = `<b>${k.name}</b>${k.text}`;
+  $('#kB').innerHTML = buildRow();
+  $('#wL').innerHTML = WINTERS.map(
+    (w, i) =>
+      `<button data-w="${i + 1}" class="${save.winter === i + 1 ? 'sel' : ''}${i + 1 > topWinter() ? ' off' : ''}" aria-label="Winter ${i + 1}">${i + 1}</button>`,
+  ).join('');
+  tellW(save.winter);
 }
-const tellW=n=>{$('#wT').innerHTML=`<b>${WINTERS[n-1][0]}</b>${WINTERS[n-1][1]}${n>topWinter()?` Opens when you win winter ${n-1}, or in endless.`:n>1?` Keeps every rule before it. ${(n-1)*10}% more light.`:''}`};
-$('#kL').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=KEEPERS[b.dataset.k];if(k.need>save.beat){$('#kT').innerHTML=`<b>${k.name}</b>${k.text} Comes when you beat winter ${k.need}.`;return}save.keeper=b.dataset.k;keep();openKeepers()};
-$('#wL').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;const n=+b.dataset.w;if(n>topWinter())return tellW(n);save.winter=n;keep();openKeepers()};
-function openOpts(){$('#bMove').hidden=phase!=='title';$('#oMus').value=save.opt.mus;$('#oFx').value=save.opt.fx;$('#oNames').checked=save.opt.names;$('#oTap').checked=save.opt.tap;$('#oSoft').checked=save.opt.soft}
-for(const[id,k]of[['#oMus','mus'],['#oFx','fx']])$(id).oninput=e=>{save.opt[k]=+e.target.value;if(au[k])au[k].gain.value=save.opt[k]/.8;keep()};
-for(const[id,k]of[['#oNames','names'],['#oTap','tap'],['#oSoft','soft']])$(id).onchange=e=>{save.opt[k]=e.target.checked;keep()};
+const tellW = n => {
+  $('#wT').innerHTML =
+    `<b>${WINTERS[n - 1][0]}</b>${WINTERS[n - 1][1]}${n > topWinter() ? ` Opens when you win winter ${n - 1}, or in endless.` : n > 1 ? ` Keeps every rule before it. ${(n - 1) * 10}% more light.` : ''}`;
+};
+$('#kL').onclick = e => {
+  const b = e.target.closest('[data-k]');
+  if (!b) return;
+  const k = KEEPERS[b.dataset.k];
+  if (k.need > save.beat) {
+    $('#kT').innerHTML = `<b>${k.name}</b>${k.text} Comes when you beat winter ${k.need}.`;
+    return;
+  }
+  save.keeper = b.dataset.k;
+  keep();
+  openKeepers();
+};
+$('#wL').onclick = e => {
+  const b = e.target.closest('[data-w]');
+  if (!b) return;
+  const n = +b.dataset.w;
+  if (n > topWinter()) return tellW(n);
+  save.winter = n;
+  keep();
+  openKeepers();
+};
+function openOpts() {
+  $('#bMove').hidden = phase !== 'title';
+  $('#oMus').value = save.opt.mus;
+  $('#oFx').value = save.opt.fx;
+  $('#oNames').checked = save.opt.names;
+  $('#oTap').checked = save.opt.tap;
+  $('#oSoft').checked = save.opt.soft;
+}
+for (const [id, k] of [
+  ['#oMus', 'mus'],
+  ['#oFx', 'fx'],
+])
+  $(id).oninput = e => {
+    save.opt[k] = +e.target.value;
+    if (au[k]) au[k].gain.value = save.opt[k] / 0.8;
+    keep();
+  };
+for (const [id, k] of [
+  ['#oNames', 'names'],
+  ['#oTap', 'tap'],
+  ['#oSoft', 'soft'],
+])
+  $(id).onchange = e => {
+    save.opt[k] = e.target.checked;
+    keep();
+  };
 
 /* ---------- carrying progress between copies of the game ---------- */
-let carried=null,tries=0;
-const sums=d=>`${fmt(d.total)} light and ${folk(points(d.total))}${d.beat?`, winter ${d.beat} beaten`:''}`;
-async function openMove(){
-  carried=null;tries++;$('#mvN').textContent=`Here you have ${sums({total:save.total||0,beat:save.beat})}.`;$('#mvC').value='';$('#mvI').value='';$('#mvS').textContent='';$('#mvT').textContent='';$('#bIn').disabled=true;$('#bIn').textContent='Bring it in';$('#bCopy').disabled=true;
-  try{$('#mvC').value=await writeCode();$('#bCopy').disabled=false}catch{$('#mvS').textContent='This browser could not make a code.'}
+let carried = null,
+  tries = 0;
+const sums = d => `${fmt(d.total)} light and ${folk(points(d.total))}${d.beat ? `, winter ${d.beat} beaten` : ''}`;
+async function openMove() {
+  carried = null;
+  tries++;
+  $('#mvN').textContent = `Here you have ${sums({ total: save.total || 0, beat: save.beat })}.`;
+  $('#mvC').value = '';
+  $('#mvI').value = '';
+  $('#mvS').textContent = '';
+  $('#mvT').textContent = '';
+  $('#bIn').disabled = true;
+  $('#bIn').textContent = 'Bring it in';
+  $('#bCopy').disabled = true;
+  try {
+    $('#mvC').value = await writeCode();
+    $('#bCopy').disabled = false;
+  } catch {
+    $('#mvS').textContent = 'This browser could not make a code.';
+  }
 }
-$('#bCopy').onclick=async()=>{const e=$('#mvC');let ok=false;try{await navigator.clipboard.writeText(e.value);ok=true}catch{e.focus();e.select();e.setSelectionRange(0,e.value.length);try{ok=document.execCommand('copy')}catch{}}
-  $('#mvS').textContent=ok?'Copied. Open Long Vigil where you want to play, go to this screen, and paste it.':'Press and hold the code, select all of it, and copy.'};
-$('#mvI').oninput=async()=>{const t=++tries,v=$('#mvI').value;carried=null;$('#bIn').disabled=true;$('#mvT').textContent='';if(!v.trim())return;
-  try{const d=await readCode(v);if(t!==tries)return;carried=d;$('#bIn').disabled=false;$('#mvT').textContent=`This holds ${sums(d)}. `+(d.total>(save.total||0)?'Its town takes the place of the one here.':'You have as much light here already, so your town here stays.')}catch{if(t===tries)$('#mvT').textContent='That is not a whole code. Copy all of it, from LV to the end.'}};
-$('#bIn').onclick=()=>{if(!carried)return;bringIn(carried);carried=null;tries++;$('#mvI').value='';$('#bIn').disabled=true;$('#mvN').textContent=`Here you have ${sums({total:save.total,beat:save.beat})}.`;$('#mvT').textContent='Your progress is here.';showTitle();wake();chime(2,4,6,8);writeCode().then(c=>$('#mvC').value=c).catch(()=>{})};
+$('#bCopy').onclick = async () => {
+  const e = $('#mvC');
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(e.value);
+    ok = true;
+  } catch {
+    e.focus();
+    e.select();
+    e.setSelectionRange(0, e.value.length);
+    try {
+      ok = document.execCommand('copy');
+    } catch {}
+  }
+  $('#mvS').textContent = ok
+    ? 'Copied. Open Long Vigil where you want to play, go to this screen, and paste it.'
+    : 'Press and hold the code, select all of it, and copy.';
+};
+$('#mvI').oninput = async () => {
+  const t = ++tries,
+    v = $('#mvI').value;
+  carried = null;
+  $('#bIn').disabled = true;
+  $('#mvT').textContent = '';
+  if (!v.trim()) return;
+  try {
+    const d = await readCode(v);
+    if (t !== tries) return;
+    carried = d;
+    $('#bIn').disabled = false;
+    $('#mvT').textContent =
+      `This holds ${sums(d)}. ` +
+      (d.total > (save.total || 0)
+        ? 'Its town takes the place of the one here.'
+        : 'You have as much light here already, so your town here stays.');
+  } catch {
+    if (t === tries) $('#mvT').textContent = 'That is not a whole code. Copy all of it, from LV to the end.';
+  }
+};
+$('#bIn').onclick = () => {
+  if (!carried) return;
+  bringIn(carried);
+  carried = null;
+  tries++;
+  $('#mvI').value = '';
+  $('#bIn').disabled = true;
+  $('#mvN').textContent = `Here you have ${sums({ total: save.total, beat: save.beat })}.`;
+  $('#mvT').textContent = 'Your progress is here.';
+  showTitle();
+  wake();
+  chime(2, 4, 6, 8);
+  writeCode()
+    .then(c => ($('#mvC').value = c))
+    .catch(() => {});
+};
 
 /* ---------- the town map ---------- */
-let star='r1',wipe=false,under=null;const eyeT={x:0,y:0,k:1};
-const KIND=['Hall','House','Shop','Workshop','Landmark','Square','Tower'], folk=n=>`${n} settler${n===1?'':'s'}`;
+let star = 'r1',
+  wipe = false,
+  under = null;
+const eyeT = { x: 0, y: 0, k: 1 };
+const KIND = ['Hall', 'House', 'Shop', 'Workshop', 'Landmark', 'Square', 'Tower'],
+  folk = n => `${n} settler${n === 1 ? '' : 's'}`;
 /* a node's text at a rank, with the next rank beside it */
-const tell=(n,k,next)=>{let i=0;return n.text.replace(/\{[^}]+\}/g,()=>{const v=n.vals[i++],a=v[Math.max(0,k-1)],b=v[k];return next&&k>0&&k<n.max&&a!==b?`<b>${a}</b><i>\u2192${b}</i>`:`<b>${a}</b>`})};
-const buildRow=()=>save.builds.map((b,i)=>`<button data-b="${i}" class="${i===save.build?'sel':''}" aria-pressed="${i===save.build}">${buildName(b)}<span>${folk(priceOf(b.r))}</span></button>`).join('');
+const tell = (n, k, next) => {
+  let i = 0;
+  return n.text.replace(/\{[^}]+\}/g, () => {
+    const v = n.vals[i++],
+      a = v[Math.max(0, k - 1)],
+      b = v[k];
+    return next && k > 0 && k < n.max && a !== b ? `<b>${a}</b><i>\u2192${b}</i>` : `<b>${a}</b>`;
+  });
+};
+const buildRow = () =>
+  save.builds
+    .map(
+      (b, i) =>
+        `<button data-b="${i}" class="${i === save.build ? 'sel' : ''}" aria-pressed="${i === save.build}">${buildName(b)}<span>${folk(priceOf(b.r))}</span></button>`,
+    )
+    .join('');
 /* the view: near by default, about a thumb's width for each node. far shows the whole tree without icons; closer still adds names */
-const TV={R:510,Ry:440,near:1.320,max:2.600};
-const viewZ=()=>{const e=$('#tS');return Math.min((e.clientWidth||390)/(2*TV.R),(e.clientHeight||400)/(2*TV.Ry+30))}, isFar=()=>viewZ()*eyeT.k<.8;
-function lookT(){const e=$('#tS'),w=e.clientWidth||390,h=e.clientHeight||400,z=viewZ()*eyeT.k;eyeT.w=w/z;eyeT.h=h/z;
-  const mx=Math.max(0,TV.R+36-eyeT.w/2),my=Math.max(0,TV.Ry+36-eyeT.h/2);eyeT.x=clamp(eyeT.x,-mx,mx);eyeT.y=clamp(eyeT.y,-my,my);
-  e.setAttribute('viewBox',`${(eyeT.x-eyeT.w/2).toFixed(2)} ${(eyeT.y-eyeT.h/2).toFixed(2)} ${eyeT.w.toFixed(2)} ${eyeT.h.toFixed(2)}`);
-  const far=z<.8;e.classList.toggle('far',far);e.classList.toggle('named',z>1.850);e.style.setProperty('--lf',(14/z).toFixed(2)+'px');
-  const f=$('#tF');if(f){f.setAttribute('x',eyeT.x-eyeT.w/2);f.setAttribute('y',eyeT.y-eyeT.h/2);f.setAttribute('width',eyeT.w);f.setAttribute('height',eyeT.h);f.style.display=far?'none':''}
-  $('#tZ').setAttribute('aria-label',far?'Move closer':'Show the whole tree')}
-/* move there in a quarter of a second */
-let glideN=0;
-function glide(x,y,k){const id=++glideN,a={...eyeT},t0=performance.now(),D=matchMedia('(prefers-reduced-motion:reduce)').matches?1:280;
-  const f=()=>{if(id!==glideN)return;const u=Math.min(1,(performance.now()-t0)/D),q=1-(1-u)**3;eyeT.k=a.k*Math.pow(k/a.k,q);eyeT.x=lerp(a.x,x,q);eyeT.y=lerp(a.y,y,q);lookT();if(u<1)requestAnimationFrame(f)};f()}
-const nearK=()=>TV.near/viewZ(), goTo=n=>glide(n.x,n.y,Math.max(eyeT.k,nearK()));
-/* keep the chosen node clear of the edges and of the map button */
-function nudge(n){const dx=n.x-eyeT.x,dy=n.y-eyeT.y,mx=eyeT.w/2-52,my=eyeT.h/2-52;if(Math.abs(dx)>mx||Math.abs(dy)>my)glide(eyeT.x+dx-clamp(dx,-mx*.7,mx*.7),eyeT.y+dy-clamp(dy,-my*.7,my*.7),eyeT.k)}
-/* what learning the selected node would take: the steps, and any end cap it replaces */
-function deal2(id){
-  const b=build(),way=pathTo(id).filter(n=>!b.r[n]);let drop=[];
-  if(rim(id)){const r0=rimsOf(b.r),n=b.r.twin?2:1,same=r0.find(q=>NODE[q].b===NODE[id].b);if(same)drop=[same];else if(r0.length>=n)drop=[r0[r0.length-1]]}
-  return{way,drop,cost:way.reduce((n,q)=>n+rankCost(q,1),0)-drop.reduce((n,q)=>n+costAt(q,b.r[q]),0)};
+const TV = { R: 510, Ry: 440, near: 1.32, max: 2.6 };
+const viewZ = () => {
+    const e = $('#tS');
+    return Math.min((e.clientWidth || 390) / (2 * TV.R), (e.clientHeight || 400) / (2 * TV.Ry + 30));
+  },
+  isFar = () => viewZ() * eyeT.k < 0.8;
+function lookT() {
+  const e = $('#tS'),
+    w = e.clientWidth || 390,
+    h = e.clientHeight || 400,
+    z = viewZ() * eyeT.k;
+  eyeT.w = w / z;
+  eyeT.h = h / z;
+  const mx = Math.max(0, TV.R + 36 - eyeT.w / 2),
+    my = Math.max(0, TV.Ry + 36 - eyeT.h / 2);
+  eyeT.x = clamp(eyeT.x, -mx, mx);
+  eyeT.y = clamp(eyeT.y, -my, my);
+  e.setAttribute(
+    'viewBox',
+    `${(eyeT.x - eyeT.w / 2).toFixed(2)} ${(eyeT.y - eyeT.h / 2).toFixed(2)} ${eyeT.w.toFixed(2)} ${eyeT.h.toFixed(2)}`,
+  );
+  const far = z < 0.8;
+  e.classList.toggle('far', far);
+  e.classList.toggle('named', z > 1.85);
+  e.style.setProperty('--lf', (14 / z).toFixed(2) + 'px');
+  const f = $('#tF');
+  if (f) {
+    f.setAttribute('x', eyeT.x - eyeT.w / 2);
+    f.setAttribute('y', eyeT.y - eyeT.h / 2);
+    f.setAttribute('width', eyeT.w);
+    f.setAttribute('height', eyeT.h);
+    f.style.display = far ? 'none' : '';
+  }
+  $('#tZ').setAttribute('aria-label', far ? 'Move closer' : 'Show the whole tree');
 }
-let popped='';
-const less=(m,id)=>{const c={...m};c[id]>1?c[id]--:delete c[id];return rooted(c)};
-function tree(){
-  const b=build(),p=purse(),n=NODE[star],k=b.r[star]||0,d=k?null:deal2(star),way=new Set(d?d.way:[]);
-  $('#tP').innerHTML=`<b class="num">${p?folk(p)+' free':'All settled'}</b><span>next in ${fmt(pointAt(points(save.total)+1)-Math.floor(save.total))} light</span><button class="text" data-act="wipe" ${idsOf(b.r).length?'':'disabled'}>${wipe?'Clear all?':'Clear'}</button>`;
-  $('#tB').innerHTML=buildRow();
-  MAP.way=way;MAP.wayP=null;if(way.size){const on=q=>q===''||b.r[q]||way.has(q),l=TOWN.roads.filter(r=>(way.has(r.a)||way.has(r.b))&&on(r.a)&&on(r.b)&&(d.way.length<2||[...d.way,''].includes(r.a)||b.r[r.a])),chain=[];
+/* move there in a quarter of a second */
+let glideN = 0;
+function glide(x, y, k) {
+  const id = ++glideN,
+    a = { ...eyeT },
+    t0 = performance.now(),
+    D = matchMedia('(prefers-reduced-motion:reduce)').matches ? 1 : 280;
+  const f = () => {
+    if (id !== glideN) return;
+    const u = Math.min(1, (performance.now() - t0) / D),
+      q = 1 - (1 - u) ** 3;
+    eyeT.k = a.k * Math.pow(k / a.k, q);
+    eyeT.x = lerp(a.x, x, q);
+    eyeT.y = lerp(a.y, y, q);
+    lookT();
+    if (u < 1) requestAnimationFrame(f);
+  };
+  f();
+}
+const nearK = () => TV.near / viewZ(),
+  goTo = n => glide(n.x, n.y, Math.max(eyeT.k, nearK()));
+/* keep the chosen node clear of the edges and of the map button */
+function nudge(n) {
+  const dx = n.x - eyeT.x,
+    dy = n.y - eyeT.y,
+    mx = eyeT.w / 2 - 52,
+    my = eyeT.h / 2 - 52;
+  if (Math.abs(dx) > mx || Math.abs(dy) > my)
+    glide(eyeT.x + dx - clamp(dx, -mx * 0.7, mx * 0.7), eyeT.y + dy - clamp(dy, -my * 0.7, my * 0.7), eyeT.k);
+}
+/* what learning the selected node would take: the steps, and any end cap it replaces */
+function deal2(id) {
+  const b = build(),
+    way = pathTo(id).filter(n => !b.r[n]);
+  let drop = [];
+  if (rim(id)) {
+    const r0 = rimsOf(b.r),
+      n = b.r.twin ? 2 : 1,
+      same = r0.find(q => NODE[q].b === NODE[id].b);
+    if (same) drop = [same];
+    else if (r0.length >= n) drop = [r0[r0.length - 1]];
+  }
+  return {
+    way,
+    drop,
+    cost: way.reduce((n, q) => n + rankCost(q, 1), 0) - drop.reduce((n, q) => n + costAt(q, b.r[q]), 0),
+  };
+}
+let popped = '';
+const less = (m, id) => {
+  const c = { ...m };
+  c[id] > 1 ? c[id]-- : delete c[id];
+  return rooted(c);
+};
+function tree() {
+  const b = build(),
+    p = purse(),
+    n = NODE[star],
+    k = b.r[star] || 0,
+    d = k ? null : deal2(star),
+    way = new Set(d ? d.way : []);
+  $('#tP').innerHTML =
+    `<b class="num">${p ? folk(p) + ' free' : 'All settled'}</b><span>next in ${fmt(pointAt(points(save.total) + 1) - Math.floor(save.total))} light</span><button class="text" data-act="wipe" ${idsOf(b.r).length ? '' : 'disabled'}>${wipe ? 'Clear all?' : 'Clear'}</button>`;
+  $('#tB').innerHTML = buildRow();
+  MAP.way = way;
+  MAP.wayP = null;
+  if (way.size) {
+    const on = q => q === '' || b.r[q] || way.has(q),
+      l = TOWN.roads.filter(
+        r =>
+          (way.has(r.a) || way.has(r.b)) &&
+          on(r.a) &&
+          on(r.b) &&
+          (d.way.length < 2 || [...d.way, ''].includes(r.a) || b.r[r.a]),
+      ),
+      chain = [];
     /* only the streets the settlers would lay, in order */
-    d.way.forEach((id,i)=>{const from=i?[d.way[i-1]]:root(id)?['']:NODE[id].to.filter(t=>b.r[t]);const r=l.find(r=>r.a===id&&from.includes(r.b)||r.b===id&&from.includes(r.a));if(r)chain.push(r)});MAP.wayP=roadPath(chain)}
-  if(popped&&!calm)MAP.pop={id:popped,t:performance.now()/1000};popped='';mapPlan();
-  const node=q=>`<g class="nd ${b.r[q.id]?'got':''}" data-n="${q.id}" tabindex="0" role="button" aria-label="${q.name}, level ${b.r[q.id]||0} of ${q.max}"><ellipse class="hit" cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" rx="26" ry="20"/>${q.id==='twin'?'':`<text class="nm" x="${q.x.toFixed(1)}" y="${(q.y+(q.tier===4?36:30)).toFixed(1)}">${q.name}</text>`}</g>`;
-  const lab=BRANCH.map((q,i)=>{const l=q.n.map(t=>NODE[t[0]]),x=l.reduce((n,t)=>n+t.x,0)/15,y=l.reduce((n,t)=>n+t.y,0)/15,k=hyp(x,y/.86)||1,X=clamp(x/k*510,-488,488),side=Math.abs(X)>300;return`<text class="lb" x="${X.toFixed(0)}" y="${clamp(y/k*486+5,-420,426).toFixed(0)}" style="fill:${q.c};text-anchor:${side?X>0?'end':'start':'middle'}">${q.name}</text>`}).join('');
-  $('#tS').innerHTML=lab+Object.values(NODE).map(node).join('');
-  $('#tZ').innerHTML=`<svg viewBox="-480 -480 960 960" aria-hidden="true">${BRANCH.map((q,i)=>{const a=(-90+i*60)*Math.PI/180,n=Object.values(NODE).filter(t=>t.b===i&&t.kit===undefined),k=n.reduce((m,t)=>m+(b.r[t.id]||0),0)/n.reduce((m,t)=>m+t.max,0);return`<circle cx="${(Math.cos(a)*245).toFixed(0)}" cy="${(Math.sin(a)*245).toFixed(0)}" r="112" fill="${q.c}" opacity="${(.3+.7*Math.min(1,k*1.800)).toFixed(2)}"/>`}).join('')}<circle r="60" fill="var(--ink)"/><rect id="tF" fill="none" stroke="var(--ink)" stroke-width="34" rx="40"/></svg>`;
-  const kind=star==='twin'?'Town center':n.kit!==undefined?'Storehouse':`${BRANCH[n.b].name}, ${KIND[n.tier].toLowerCase()}`,lose=k?idsOf(b.r).length-idsOf(less(b.r,star)).length-(k===1?1:0):0,next=rankCost(star,k+1);
-  let act='',why='';
-  if(k){
-    if(n.kit!==undefined&&b.kit!==star)act='<button class="pill" data-act="kit">Open this one</button>';
-    else if(k<n.max)act=`<button class="pill" data-act="up" ${next>p?'disabled':''}>Raise for ${next}</button>`;
-    else if(n.max>1)act='<button class="pill" disabled>Finished</button>';
-    act+=`<button class="pill tonal" data-act="off">${lose>0?`Take down ${lose+1}`:'Take down'}</button>`;
-  }else if(star==='twin'&&!twinOpen()){why=` Opens with ${TWIN.at} settlers, at ${fmt(pointAt(TWIN.at))} light kept.`;act='<button class="pill" disabled>Not open yet</button>'}
-  else act=`<button class="pill" data-act="on" ${d.cost>p?'disabled':''}>${d.drop.length?'Replace landmark':d.way.length>1?`Build ${d.way.length} places`:'Build'} for ${d.cost}</button>`;
-  $('#tN').innerHTML=`<strong>${n.name}</strong> <span class="kind">${kind}${n.max>1?`, level ${k} of ${n.max}`:k?', built':''}${b.kit===star?', open':''}</span><p>${tell(n,k,true)}.${why}${n.tier===4&&!k?' '+(d.drop.length?`It would replace ${NODE[d.drop[0]].name}.`:b.r.twin?'This town has room for two landmarks, from different districts.':'A town has room for one landmark.'):''}</p>
+    d.way.forEach((id, i) => {
+      const from = i ? [d.way[i - 1]] : root(id) ? [''] : NODE[id].to.filter(t => b.r[t]);
+      const r = l.find(r => (r.a === id && from.includes(r.b)) || (r.b === id && from.includes(r.a)));
+      if (r) chain.push(r);
+    });
+    MAP.wayP = roadPath(chain);
+  }
+  if (popped && !calm) MAP.pop = { id: popped, t: performance.now() / 1000 };
+  popped = '';
+  mapPlan();
+  const node = q =>
+    `<g class="nd ${b.r[q.id] ? 'got' : ''}" data-n="${q.id}" tabindex="0" role="button" aria-label="${q.name}, level ${b.r[q.id] || 0} of ${q.max}"><ellipse class="hit" cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" rx="26" ry="20"/>${q.id === 'twin' ? '' : `<text class="nm" x="${q.x.toFixed(1)}" y="${(q.y + (q.tier === 4 ? 36 : 30)).toFixed(1)}">${q.name}</text>`}</g>`;
+  const lab = BRANCH.map((q, i) => {
+    const l = q.n.map(t => NODE[t[0]]),
+      x = l.reduce((n, t) => n + t.x, 0) / 15,
+      y = l.reduce((n, t) => n + t.y, 0) / 15,
+      k = hyp(x, y / 0.86) || 1,
+      X = clamp((x / k) * 510, -488, 488),
+      side = Math.abs(X) > 300;
+    return `<text class="lb" x="${X.toFixed(0)}" y="${clamp((y / k) * 486 + 5, -420, 426).toFixed(0)}" style="fill:${q.c};text-anchor:${side ? (X > 0 ? 'end' : 'start') : 'middle'}">${q.name}</text>`;
+  }).join('');
+  $('#tS').innerHTML = lab + Object.values(NODE).map(node).join('');
+  $('#tZ').innerHTML = `<svg viewBox="-480 -480 960 960" aria-hidden="true">${BRANCH.map((q, i) => {
+    const a = ((-90 + i * 60) * Math.PI) / 180,
+      n = Object.values(NODE).filter(t => t.b === i && t.kit === undefined),
+      k = n.reduce((m, t) => m + (b.r[t.id] || 0), 0) / n.reduce((m, t) => m + t.max, 0);
+    return `<circle cx="${(Math.cos(a) * 245).toFixed(0)}" cy="${(Math.sin(a) * 245).toFixed(0)}" r="112" fill="${q.c}" opacity="${(0.3 + 0.7 * Math.min(1, k * 1.8)).toFixed(2)}"/>`;
+  }).join(
+    '',
+  )}<circle r="60" fill="var(--ink)"/><rect id="tF" fill="none" stroke="var(--ink)" stroke-width="34" rx="40"/></svg>`;
+  const kind =
+      star === 'twin'
+        ? 'Town center'
+        : n.kit !== undefined
+          ? 'Storehouse'
+          : `${BRANCH[n.b].name}, ${KIND[n.tier].toLowerCase()}`,
+    lose = k ? idsOf(b.r).length - idsOf(less(b.r, star)).length - (k === 1 ? 1 : 0) : 0,
+    next = rankCost(star, k + 1);
+  let act = '',
+    why = '';
+  if (k) {
+    if (n.kit !== undefined && b.kit !== star) act = '<button class="pill" data-act="kit">Open this one</button>';
+    else if (k < n.max)
+      act = `<button class="pill" data-act="up" ${next > p ? 'disabled' : ''}>Raise for ${next}</button>`;
+    else if (n.max > 1) act = '<button class="pill" disabled>Finished</button>';
+    act += `<button class="pill tonal" data-act="off">${lose > 0 ? `Take down ${lose + 1}` : 'Take down'}</button>`;
+  } else if (star === 'twin' && !twinOpen()) {
+    why = ` Opens with ${TWIN.at} settlers, at ${fmt(pointAt(TWIN.at))} light kept.`;
+    act = '<button class="pill" disabled>Not open yet</button>';
+  } else
+    act = `<button class="pill" data-act="on" ${d.cost > p ? 'disabled' : ''}>${d.drop.length ? 'Replace landmark' : d.way.length > 1 ? `Build ${d.way.length} places` : 'Build'} for ${d.cost}</button>`;
+  $('#tN').innerHTML =
+    `<strong>${n.name}</strong> <span class="kind">${kind}${n.max > 1 ? `, level ${k} of ${n.max}` : k ? ', built' : ''}${b.kit === star ? ', open' : ''}</span><p>${tell(n, k, true)}.${why}${n.tier === 4 && !k ? ' ' + (d.drop.length ? `It would replace ${NODE[d.drop[0]].name}.` : b.r.twin ? 'This town has room for two landmarks, from different districts.' : 'A town has room for one landmark.') : ''}</p>
     <div class="row">${act}</div>`;
   lookT();
 }
-const saveTree=()=>{save.treeT=Date.now();push()};
-$('#tN').onclick=$('#tP').onclick=e=>{
-  const a=e.target.closest('[data-act]');if(!a||a.disabled)return;const b=build(),k=a.dataset.act;
-  if(k==='on'){const d=deal2(star);if(d.cost>purse())return;for(const q of d.drop)delete b.r[q];for(const q of d.way)b.r[q]=1;popped=star;if(NODE[star].kit!==undefined)b.kit=star;saveTree();wake();chime(...(rim(star)?[1,3,5,8]:[2,4,6]))}
-  if(k==='up'){if(b.r[star]>=NODE[star].max||rankCost(star,b.r[star]+1)>purse())return;b.r[star]++;popped=star;saveTree();wake();chime(1+b.r[star],3+b.r[star])}
-  if(k==='off'){b.r=less(b.r,star);for(let l=rimsOf(b.r);l.length>(b.r.twin?2:1);l=rimsOf(b.r))delete b.r[l[l.length-1]];if(!b.r[b.kit])b.kit=null;saveTree();tone(330,.05,.4,'triangle')}
-  if(k==='kit'){b.kit=star;saveTree();wake();chime(2,4)}
-  if(k==='wipe'){if(wipe){b.r={};b.kit=null;saveTree();wipe=false}else{wipe=true;return tree()}}
-  wipe=false;tree();
+const saveTree = () => {
+  save.treeT = Date.now();
+  push();
 };
-function leaveTown(){wipe=false;if(under==='over'){const q=$('#oT [data-tree]');if(q)q.textContent=townCall();return show('over')}if(under==='won')return victory(true);show(null);showTitle()}
-const swapBuild=e=>{const b=e.target.closest('[data-b]');if(!b)return false;save.build=+b.dataset.b;saveTree();tone(440,.05,.4,'triangle');return true};
-$('#tB').onclick=e=>{if(swapBuild(e)){wipe=false;tree()}};
-$('#tZ').onclick=()=>isFar()?goTo(NODE[star]):glide(0,0,1);
-{ /* drag to move, pinch to zoom; a tap takes the nearest node */
-  const e=$('#tS'),on=new Map();let far=0,gap=0;
-  const at=(x,y)=>{const b=e.getBoundingClientRect();return[eyeT.x-eyeT.w/2+(x-b.left)/b.width*eyeT.w,eyeT.y-eyeT.h/2+(y-b.top)/b.height*eyeT.h]};
-  const zoom=(k,x,y)=>{const[a,b]=at(x,y);glideN++;eyeT.k=clamp(k,1,TV.max/viewZ());lookT();const[p,q]=at(x,y);eyeT.x+=a-p;eyeT.y+=b-q;lookT()};
-  e.addEventListener('pointerdown',v=>{glideN++;on.set(v.pointerId,[v.clientX,v.clientY]);if(on.size===1)far=0;gap=0;try{e.setPointerCapture(v.pointerId)}catch{}});
-  e.addEventListener('pointermove',v=>{const o=on.get(v.pointerId);if(!o)return;const dx=v.clientX-o[0],dy=v.clientY-o[1];far+=Math.abs(dx)+Math.abs(dy);on.set(v.pointerId,[v.clientX,v.clientY]);
-    const l=[...on.values()];if(l.length===2){const g=Math.hypot(l[0][0]-l[1][0],l[0][1]-l[1][1]);if(gap)zoom(eyeT.k*g/gap,(l[0][0]+l[1][0])/2,(l[0][1]+l[1][1])/2);gap=g}
-    else if(eyeT.k>1.010){const b=e.getBoundingClientRect();eyeT.x-=dx/b.width*eyeT.w;eyeT.y-=dy/b.height*eyeT.h;lookT()}});
-  const end=v=>{if(!on.has(v.pointerId))return;on.delete(v.pointerId);gap=0;if(v.type!=='pointerup'||far>12||on.size)return;
-    const[x,y]=at(v.clientX,v.clientY);
-    /* seen from afar, a tap goes to that place; up close it takes the nearest node */
-    const far0=isFar();let b=null,bd=(far0?120:44)**2;for(const n of Object.values(NODE)){const d=(n.x-x)**2+(n.y-y)**2;if(d<bd){bd=d;b=n}}if(b){star=b.id;wipe=false;tree();far0?goTo(b):nudge(b)}};
-  for(const t of['pointerup','pointercancel'])e.addEventListener(t,end);
-  e.addEventListener('wheel',v=>{v.preventDefault();zoom(eyeT.k*(v.deltaY<0?1.15:.87),v.clientX,v.clientY)},{passive:false});
-  e.addEventListener('keydown',v=>{const g=v.target.closest('[data-n]');if(g&&(v.key==='Enter'||v.key===' ')){v.preventDefault();star=g.dataset.n;tree();$(`#tS [data-n="${star}"]`)?.focus()}});
-  e.addEventListener('focusin',v=>{const g=v.target.closest('[data-n]');if(g&&!on.size&&g.matches(':focus-visible')){$('#tM').scrollTo(0,0);nudge(NODE[g.dataset.n])}});
+$('#tN').onclick = $('#tP').onclick = e => {
+  const a = e.target.closest('[data-act]');
+  if (!a || a.disabled) return;
+  const b = build(),
+    k = a.dataset.act;
+  if (k === 'on') {
+    const d = deal2(star);
+    if (d.cost > purse()) return;
+    for (const q of d.drop) delete b.r[q];
+    for (const q of d.way) b.r[q] = 1;
+    popped = star;
+    if (NODE[star].kit !== undefined) b.kit = star;
+    saveTree();
+    wake();
+    chime(...(rim(star) ? [1, 3, 5, 8] : [2, 4, 6]));
+  }
+  if (k === 'up') {
+    if (b.r[star] >= NODE[star].max || rankCost(star, b.r[star] + 1) > purse()) return;
+    b.r[star]++;
+    popped = star;
+    saveTree();
+    wake();
+    chime(1 + b.r[star], 3 + b.r[star]);
+  }
+  if (k === 'off') {
+    b.r = less(b.r, star);
+    for (let l = rimsOf(b.r); l.length > (b.r.twin ? 2 : 1); l = rimsOf(b.r)) delete b.r[l[l.length - 1]];
+    if (!b.r[b.kit]) b.kit = null;
+    saveTree();
+    tone(330, 0.05, 0.4, 'triangle');
+  }
+  if (k === 'kit') {
+    b.kit = star;
+    saveTree();
+    wake();
+    chime(2, 4);
+  }
+  if (k === 'wipe') {
+    if (wipe) {
+      b.r = {};
+      b.kit = null;
+      saveTree();
+      wipe = false;
+    } else {
+      wipe = true;
+      return tree();
+    }
+  }
+  wipe = false;
+  tree();
+};
+function leaveTown() {
+  wipe = false;
+  if (under === 'over') {
+    const q = $('#oT [data-tree]');
+    if (q) q.textContent = townCall();
+    return show('over');
+  }
+  if (under === 'won') return victory(true);
+  show(null);
+  showTitle();
 }
-const openTree=from=>{under=from;wipe=false;show('tree');eyeT.k=nearK();eyeT.x=NODE[star].x*.6;eyeT.y=NODE[star].y*.6;MAP.key='';tree()};
-const go=(id,fn,to)=>$(id).onclick=()=>{wake();fn?.();show(to,open()||undefined)};
-go('#bBook',openBook,'book');go('#bBook2',openBook,'book');go('#bHow',openHow,'how');go('#bHow2',openHow,'how');go('#bOpt',openOpts,'opts');go('#bOpt2',openOpts,'opts');go('#bMove',openMove,'move');go('#bKeep',openKeepers,'keepers');
-$('#bTree').onclick=()=>{wake();openTree(null)};$('#oT').onclick=e=>{if(e.target.closest('[data-tree]'))openTree('over')};$('#wT0').onclick=e=>{if(e.target.closest('[data-tree]')){wake();openTree('won')}};$('#kB').onclick=e=>{if(swapBuild(e))openKeepers()};
-go('#bDay',openDay,'day');$('#bDaily').onclick=()=>save.cpD?begin(save.cpD,null,true):begin(null,null,true,today());
-$('#nick').oninput=e=>{save.nick=e.target.value.replace(/\s+/g,' ').slice(0,16);keep()};$('#nick').onchange=()=>{push();if(Object.keys(save.daily).length)postDaily();board($('#dB'),today())};
-go('#bRuns',()=>{$('#rL').innerHTML=save.runs.length?save.runs.map(r=>runRow(r)).join(''):'<p style="padding:4px;color:var(--dim)">Your vigils will be kept here.</p>'},'runs');
-$('#bKeep2').onclick=()=>{const t=G?.test;home();openKeepers();show('keepers');if(t)show('lab','keepers')};
-for(const b of document.querySelectorAll('[data-close]'))b.onclick=leave;
-$('#bPlay').onclick=()=>begin(null,null,true);$('#bStart').onclick=()=>begin(null,null,true);$('#bAgain').onclick=()=>begin(null,G?.test||undefined,true,G?.daily||undefined);$('#bResume').onclick=()=>begin(save.cp,null,true);$('#bHome').onclick=home;
-$('#bPause').onclick=pauseRun;$('#bBack').onclick=unpause;$('#bQuit').onclick=()=>{show(null);finish()};
+const swapBuild = e => {
+  const b = e.target.closest('[data-b]');
+  if (!b) return false;
+  save.build = +b.dataset.b;
+  saveTree();
+  tone(440, 0.05, 0.4, 'triangle');
+  return true;
+};
+$('#tB').onclick = e => {
+  if (swapBuild(e)) {
+    wipe = false;
+    tree();
+  }
+};
+$('#tZ').onclick = () => (isFar() ? goTo(NODE[star]) : glide(0, 0, 1));
+{
+  /* drag to move, pinch to zoom; a tap takes the nearest node */
+  const e = $('#tS'),
+    on = new Map();
+  let far = 0,
+    gap = 0;
+  const at = (x, y) => {
+    const b = e.getBoundingClientRect();
+    return [
+      eyeT.x - eyeT.w / 2 + ((x - b.left) / b.width) * eyeT.w,
+      eyeT.y - eyeT.h / 2 + ((y - b.top) / b.height) * eyeT.h,
+    ];
+  };
+  const zoom = (k, x, y) => {
+    const [a, b] = at(x, y);
+    glideN++;
+    eyeT.k = clamp(k, 1, TV.max / viewZ());
+    lookT();
+    const [p, q] = at(x, y);
+    eyeT.x += a - p;
+    eyeT.y += b - q;
+    lookT();
+  };
+  e.addEventListener('pointerdown', v => {
+    glideN++;
+    on.set(v.pointerId, [v.clientX, v.clientY]);
+    if (on.size === 1) far = 0;
+    gap = 0;
+    try {
+      e.setPointerCapture(v.pointerId);
+    } catch {}
+  });
+  e.addEventListener('pointermove', v => {
+    const o = on.get(v.pointerId);
+    if (!o) return;
+    const dx = v.clientX - o[0],
+      dy = v.clientY - o[1];
+    far += Math.abs(dx) + Math.abs(dy);
+    on.set(v.pointerId, [v.clientX, v.clientY]);
+    const l = [...on.values()];
+    if (l.length === 2) {
+      const g = Math.hypot(l[0][0] - l[1][0], l[0][1] - l[1][1]);
+      if (gap) zoom((eyeT.k * g) / gap, (l[0][0] + l[1][0]) / 2, (l[0][1] + l[1][1]) / 2);
+      gap = g;
+    } else if (eyeT.k > 1.01) {
+      const b = e.getBoundingClientRect();
+      eyeT.x -= (dx / b.width) * eyeT.w;
+      eyeT.y -= (dy / b.height) * eyeT.h;
+      lookT();
+    }
+  });
+  const end = v => {
+    if (!on.has(v.pointerId)) return;
+    on.delete(v.pointerId);
+    gap = 0;
+    if (v.type !== 'pointerup' || far > 12 || on.size) return;
+    const [x, y] = at(v.clientX, v.clientY);
+    /* seen from afar, a tap goes to that place; up close it takes the nearest node */
+    const far0 = isFar();
+    let b = null,
+      bd = (far0 ? 120 : 44) ** 2;
+    for (const n of Object.values(NODE)) {
+      const d = (n.x - x) ** 2 + (n.y - y) ** 2;
+      if (d < bd) {
+        bd = d;
+        b = n;
+      }
+    }
+    if (b) {
+      star = b.id;
+      wipe = false;
+      tree();
+      far0 ? goTo(b) : nudge(b);
+    }
+  };
+  for (const t of ['pointerup', 'pointercancel']) e.addEventListener(t, end);
+  e.addEventListener(
+    'wheel',
+    v => {
+      v.preventDefault();
+      zoom(eyeT.k * (v.deltaY < 0 ? 1.15 : 0.87), v.clientX, v.clientY);
+    },
+    { passive: false },
+  );
+  e.addEventListener('keydown', v => {
+    const g = v.target.closest('[data-n]');
+    if (g && (v.key === 'Enter' || v.key === ' ')) {
+      v.preventDefault();
+      star = g.dataset.n;
+      tree();
+      $(`#tS [data-n="${star}"]`)?.focus();
+    }
+  });
+  e.addEventListener('focusin', v => {
+    const g = v.target.closest('[data-n]');
+    if (g && !on.size && g.matches(':focus-visible')) {
+      $('#tM').scrollTo(0, 0);
+      nudge(NODE[g.dataset.n]);
+    }
+  });
+}
+const openTree = from => {
+  under = from;
+  wipe = false;
+  show('tree');
+  eyeT.k = nearK();
+  eyeT.x = NODE[star].x * 0.6;
+  eyeT.y = NODE[star].y * 0.6;
+  MAP.key = '';
+  tree();
+};
+const go = (id, fn, to) =>
+  ($(id).onclick = () => {
+    wake();
+    fn?.();
+    show(to, open() || undefined);
+  });
+go('#bBook', openBook, 'book');
+go('#bBook2', openBook, 'book');
+go('#bHow', openHow, 'how');
+go('#bHow2', openHow, 'how');
+go('#bOpt', openOpts, 'opts');
+go('#bOpt2', openOpts, 'opts');
+go('#bMove', openMove, 'move');
+go('#bKeep', openKeepers, 'keepers');
+$('#bTree').onclick = () => {
+  wake();
+  openTree(null);
+};
+$('#oT').onclick = e => {
+  if (e.target.closest('[data-tree]')) openTree('over');
+};
+$('#wT0').onclick = e => {
+  if (e.target.closest('[data-tree]')) {
+    wake();
+    openTree('won');
+  }
+};
+$('#kB').onclick = e => {
+  if (swapBuild(e)) openKeepers();
+};
+go('#bDay', openDay, 'day');
+$('#bDaily').onclick = () => (save.cpD ? begin(save.cpD, null, true) : begin(null, null, true, today()));
+$('#nick').oninput = e => {
+  save.nick = e.target.value.replace(/\s+/g, ' ').slice(0, 16);
+  keep();
+};
+$('#nick').onchange = () => {
+  push();
+  if (Object.keys(save.daily).length) postDaily();
+  board($('#dB'), today());
+};
+go(
+  '#bRuns',
+  () => {
+    $('#rL').innerHTML = save.runs.length
+      ? save.runs.map(r => runRow(r)).join('')
+      : '<p style="padding:4px;color:var(--dim)">Your vigils will be kept here.</p>';
+  },
+  'runs',
+);
+$('#bKeep2').onclick = () => {
+  const t = G?.test;
+  home();
+  openKeepers();
+  show('keepers');
+  if (t) show('lab', 'keepers');
+};
+for (const b of document.querySelectorAll('[data-close]')) b.onclick = leave;
+$('#bPlay').onclick = () => begin(null, null, true);
+$('#bStart').onclick = () => begin(null, null, true);
+$('#bAgain').onclick = () => begin(null, G?.test || undefined, true, G?.daily || undefined);
+$('#bResume').onclick = () => begin(save.cp, null, true);
+$('#bHome').onclick = home;
+$('#bPause').onclick = pauseRun;
+$('#bBack').onclick = unpause;
+$('#bQuit').onclick = () => {
+  show(null);
+  finish();
+};
 /* ---------- the test vigil ---------- */
-{const opt=(id,l)=>{$(id).innerHTML=l.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')},fly=Object.entries(FOES).filter(([k,f])=>f.w||k==='mole');
-opt('#labKeeper',Object.entries(KEEPERS).map(([k,q])=>[k,q.name]));opt('#labWinter',WINTERS.map((w,i)=>[i+1,`${i+1}, ${w[0]}`]));opt('#labNight',Array.from({length:24},(_,i)=>[i+1,(i+1)%4?i+1:`${i+1}, boss`]));
-opt('#labRunes',[['own','The keeper\u2019s own'],['all','All seven']]);opt('#labChain',[[0,'As usual'],[3,'3 runes'],[4,'4 runes'],[5,'5 runes']]);
-opt('#labFoe',[['','Mixed'],['air','Only those that fly'],['land','Only those that walk'],...fly.map(([k,f])=>[k,`Only ${f.name}`])]);
-opt('#labWay',Object.entries(PATHS).map(([k,q])=>[k,q.name]));opt('#labBoss',[['','Shuffled'],...Object.entries(FOES).filter(([,f])=>f.boss===1).map(([k,f])=>[k,f.name])]);opt('#labMark',[['','From my town'],['none','None'],...Object.values(NODE).filter(n=>n.tier===4).map(n=>[n.id,n.name])])}
-let labSet=false;
-go('#bLab',()=>{if(labSet)return;labSet=true;$('#labKeeper').value=save.keeper;$('#labWinter').value=save.winter;$('#labRunes').value='all'},'lab');
-$('#bTest').onclick=()=>{const v=id=>$('#lab'+id).value;begin(null,{keeper:v('Keeper'),winter:+v('Winter'),night:+v('Night'),runes:v('Runes'),chain:+v('Chain'),foe:v('Foe'),path:v('Way'),boss:v('Boss'),mark:v('Mark'),safe:$('#labSafe').checked,town:$('#labTown').checked,nums:$('#labNums').checked},true)};
-$('#labT').onclick=e=>{const k=e.target.closest('[data-t]')?.dataset.t;if(!k||!G?.test)return;
-  if(k==='skip'){Object.assign(G,{plan:[],foes:[],shots:[],zones:[],falls:[],lesson:0});G.clock=Math.max(G.clock,G.len)}
-  if(k==='fell')for(const f of[...G.foes])if(!f.dead)fell(f,{k:'O',p:1,push:0});
-  if(k==='full')G.flame=G.max;if(k==='low')G.flame=G.max*.25;if(k==='cap')G.cap=G.cap>=5?2:G.cap+1;if(k==='stop')G.test.still=!G.test.still;
-  unpause();hud()};
-$('#bSkip').onclick=()=>{G.foes=[];G.shots=[];unpause();lesson(9)};
-$('#bSound').onclick=()=>{save.mute=!save.mute;wake();setSound();keep()};
+{
+  const opt = (id, l) => {
+      $(id).innerHTML = l.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+    },
+    fly = Object.entries(FOES).filter(([k, f]) => f.w || k === 'mole');
+  opt(
+    '#labKeeper',
+    Object.entries(KEEPERS).map(([k, q]) => [k, q.name]),
+  );
+  opt(
+    '#labWinter',
+    WINTERS.map((w, i) => [i + 1, `${i + 1}, ${w[0]}`]),
+  );
+  opt(
+    '#labNight',
+    Array.from({ length: 24 }, (_, i) => [i + 1, (i + 1) % 4 ? i + 1 : `${i + 1}, boss`]),
+  );
+  opt('#labRunes', [
+    ['own', 'The keeper\u2019s own'],
+    ['all', 'All seven'],
+  ]);
+  opt('#labChain', [
+    [0, 'As usual'],
+    [3, '3 runes'],
+    [4, '4 runes'],
+    [5, '5 runes'],
+  ]);
+  opt('#labFoe', [
+    ['', 'Mixed'],
+    ['air', 'Only those that fly'],
+    ['land', 'Only those that walk'],
+    ...fly.map(([k, f]) => [k, `Only ${f.name}`]),
+  ]);
+  opt(
+    '#labWay',
+    Object.entries(PATHS).map(([k, q]) => [k, q.name]),
+  );
+  opt('#labBoss', [
+    ['', 'Shuffled'],
+    ...Object.entries(FOES)
+      .filter(([, f]) => f.boss === 1)
+      .map(([k, f]) => [k, f.name]),
+  ]);
+  opt('#labMark', [
+    ['', 'From my town'],
+    ['none', 'None'],
+    ...Object.values(NODE)
+      .filter(n => n.tier === 4)
+      .map(n => [n.id, n.name]),
+  ]);
+}
+let labSet = false;
+go(
+  '#bLab',
+  () => {
+    if (labSet) return;
+    labSet = true;
+    $('#labKeeper').value = save.keeper;
+    $('#labWinter').value = save.winter;
+    $('#labRunes').value = 'all';
+  },
+  'lab',
+);
+$('#bTest').onclick = () => {
+  const v = id => $('#lab' + id).value;
+  begin(
+    null,
+    {
+      keeper: v('Keeper'),
+      winter: +v('Winter'),
+      night: +v('Night'),
+      runes: v('Runes'),
+      chain: +v('Chain'),
+      foe: v('Foe'),
+      path: v('Way'),
+      boss: v('Boss'),
+      mark: v('Mark'),
+      safe: $('#labSafe').checked,
+      town: $('#labTown').checked,
+      nums: $('#labNums').checked,
+    },
+    true,
+  );
+};
+$('#labT').onclick = e => {
+  const k = e.target.closest('[data-t]')?.dataset.t;
+  if (!k || !G?.test) return;
+  if (k === 'skip') {
+    Object.assign(G, { plan: [], foes: [], shots: [], zones: [], falls: [], lesson: 0 });
+    G.clock = Math.max(G.clock, G.len);
+  }
+  if (k === 'fell') for (const f of [...G.foes]) if (!f.dead) fell(f, { k: 'O', p: 1, push: 0 });
+  if (k === 'full') G.flame = G.max;
+  if (k === 'low') G.flame = G.max * 0.25;
+  if (k === 'cap') G.cap = G.cap >= 5 ? 2 : G.cap + 1;
+  if (k === 'stop') G.test.still = !G.test.still;
+  unpause();
+  hud();
+};
+$('#bSkip').onclick = () => {
+  G.foes = [];
+  G.shots = [];
+  unpause();
+  lesson(9);
+};
+$('#bSound').onclick = () => {
+  save.mute = !save.mute;
+  wake();
+  setSound();
+  keep();
+};
