@@ -24,11 +24,21 @@ To move to another device or copy of the game, open Settings from the title scre
 
 ## The daily board
 
-Everyone gets the same daily vigil, and the first try of the day sets your mark. The shared board runs on a small score server in [`server/`](server): one Cloudflare Worker and one D1 table. It keeps the day, the name a player typed, their light, nights and seconds, and a hash of a random key made on their device. It keeps no addresses.
+Everyone gets the same daily vigil, and the first try of the day sets your mark. The shared board runs on a small score server in [`server/`](server): one Cloudflare Worker and a D1 database. For the board it keeps the day, the name a player typed, their light, nights and seconds, and a hash of a random key made on their device. It keeps no addresses.
 
 A web page cannot prove its own score, so the server turns away impossible marks but not clever ones.
 
 To run your own, deploy `server/`, put your page's address in `ORIGINS` in `worker.js`, and set `BOARD_URL` in `src/4-share.js`. While `BOARD_URL` is empty the daily still works, with only your own marks.
+
+## Where vigils end
+
+After a vigil the game asks once whether it may send where vigils end, and Settings can change the answer. Nothing is sent without a yes. Each vigil sends the game's version, the keeper, winter, night, how it ended, minutes, town size, whether it was the daily, and the foe that did the most harm. The server adds the day and keeps it for about a year. No name or address is kept, and nothing ties two vigils together. Winter 0 is left out, and the claude.ai copy does not ask or send.
+
+To see how often each night ends a vigil, run [`server/curve.sql`](server/curve.sql):
+
+```sh
+npx wrangler d1 execute long-vigil-board --remote --file server/curve.sql
+```
 
 ## Working on it
 
@@ -45,7 +55,7 @@ sh tools/build.sh
 | `3-content.js` | Spells, foes, gifts, paths, winters, keepers, goals and the numbers to tune |
 | `3-tree.js` | The town's buildings and what each one does |
 | `4-state.js` | Saves and the rules of a night |
-| `4-share.js` | Progress codes, and talking to the daily board |
+| `4-share.js` | Progress codes, and talking to the score server |
 | `5-sound.js`, `5-town.js`, `5-wall.js` | Sound, the town's art, layout, map and wall |
 | `6-draw.js`, `6-fly.js` | The field, foes and spells, and the opening flight |
 | `7-screens.js`, `8-input.js` | Menus, touch, and the main loop |

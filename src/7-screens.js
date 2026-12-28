@@ -224,6 +224,7 @@ function home() {
 /* fly: open with the flight over the town */
 /* a vigil left behind still counts: its light comes home, and an unfinished daily sets that day's mark */
 function bank(q) {
+  if (q && q.at !== 'won') tellEnd(endOf(q, 'left', q.at === 'hearth' ? q.night + 1 : q.night));
   const d = Math.floor(q?.light || 0),
     had = q?.banked || 0;
   if (d <= had) return;
@@ -578,6 +579,7 @@ function victory(kept) {
     if (!T0) {
       settle(G.night);
       if (G.opened) save.winter = topWinter();
+      tellEnd(endOf(G, 'won', G.night));
       checkpoint('won');
       push();
     }
@@ -645,6 +647,7 @@ function finish() {
   $('#bAgain').textContent = T0 ? 'Test again' : G.daily ? 'Practice it again' : 'Stand watch again';
   $('#bKeep2').textContent = T0 ? 'Change the test' : 'Change keeper or winter';
   $('#oRh').hidden = $('#oR').hidden = !!T0;
+  $('#oQ').hidden = true;
   if (T0) {
     phase = 'over';
     $('#oH').textContent = 'The test is over';
@@ -682,8 +685,11 @@ function finish() {
       (!save.runs.length || Math.floor(G.light) > (save.runs.filter(r => r.id !== G.rid)[0]?.d ?? -1));
   save[date ? 'cpD' : 'cp'] = null;
   const kept = G.night - 1,
-    run = settle(kept);
+    run = settle(kept),
+    end = endOf(G, G.flame > 0 ? 'left' : 'fell', G.night);
   push();
+  tellEnd(end);
+  if (end && save.opt.share === null) askShare(end);
   $('#oH').textContent = date
     ? first
       ? 'Today\u2019s mark is set'
@@ -727,6 +733,21 @@ function finish() {
       .map(r => runRow(r, r.id === run.id))
       .join('');
   show('over');
+}
+
+/* asked once, after a vigil the answer can start with */
+function askShare(end) {
+  const answer = yes => {
+    shareEnds(yes);
+    tellEnd(end);
+    $('#oQa').hidden = true;
+    $('#oQt').textContent = `${yes ? 'Thank you.' : 'Nothing will be sent.'} You can change this in Settings.`;
+  };
+  $('#oQt').textContent =
+    'May the game send where your vigils end? It helps make the nights fair. It sends how and on which night each one ended, the winter, keeper, town size, minutes, the foe that did the most harm, whether it was the daily, and the game\u2019s version. No name, and nothing that says who you are.';
+  $('#oQa').hidden = $('#oQ').hidden = false;
+  $('#bShareY').onclick = () => answer(true);
+  $('#bShareN').onclick = () => answer(false);
 }
 
 /* ---------- the daily: the first vigil of a day sets its mark ---------- */
@@ -1071,6 +1092,8 @@ function openOpts() {
   $('#oNames').checked = save.opt.names;
   $('#oTap').checked = save.opt.tap;
   $('#oSoft').checked = save.opt.soft;
+  $('#oShare').checked = !!save.opt.share;
+  $('#oShareL').hidden = !away();
 }
 for (const [id, k] of [
   ['#oMus', 'mus'],
@@ -1090,6 +1113,8 @@ for (const [id, k] of [
     save.opt[k] = e.target.checked;
     keep();
   };
+
+$('#oShare').onchange = e => shareEnds(e.target.checked);
 
 /* ---------- carrying progress between copies of the game ---------- */
 let carried = null,

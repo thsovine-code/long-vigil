@@ -198,6 +198,7 @@ function start(d) {
   setSound();
   home();
   sendMarks();
+  sendEnds();
   requestAnimationFrame(frame);
 }
 try {

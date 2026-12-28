@@ -1,6 +1,10 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 16 on 28 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 17 on 28 December.
+
+## 17. Where vigils end
+
+- After a vigil the game asks, once, whether it may send where your vigils end, so the nights can be tuned from real play. It sends no name, and nothing goes without a yes. Settings can change the answer.
 
 ## 16. Dread
 
