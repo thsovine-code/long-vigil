@@ -1,13 +1,13 @@
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION=11;
+const EDITION=12;
 
 /* ---------- small helpers ---------- */
 const $=s=>document.querySelector(s), TAU=Math.PI*2;
 let R=Math.random; /* swapped for a seeded source while a night is laid out, so it can be foretold and shared */
 const withSeed=(s,fn)=>{const was=R;R=seedR(s);try{return fn()}finally{R=was}};
-const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, hyp=Math.hypot, pick=a=>a[R()*a.length|0];
+const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, hyp=(x,y)=>Math.sqrt(x*x+y*y), /* many times faster than Math.hypot, and called thousands of times */  pick=a=>a[R()*a.length|0];
 const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=R()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const fmt=n=>Math.floor(n).toLocaleString('en-US'), mmss=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+const fmt=n=>Math.floor(n).toLocaleString('en-US');
 const seedR=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 

@@ -128,7 +128,6 @@ const runeOn=(t,r)=>{const d=FOES[t],b=BODIES[d.body]||{};if(b.none===r)return 0
 const bodyMul=(t,k)=>{let s=0;for(const r of k)s+=runeOn(t,r);return s/k.length};
 /* marks never ask for a rune the body shrugs off, and lean toward one that bites */
 const markFor=t=>{const l=G.runes.filter(r=>runeOn(t,r)>=1);if(!l.length)return pick(G.runes);const best=l.filter(r=>runeOn(t,r)>1);return pick(best.length&&R()<.45?best:l)};
-const BOSSES={stag:FOES.stag,bell:FOES.bell,wyrm:FOES.wyrm,mask:FOES.mask};
 
 /* ---------- gifts between nights ---------- */
 const GIFTS={
@@ -198,7 +197,7 @@ const GOALS={
 const goalSpells=()=>{const cast=G.daily?G.used:save.book;return SPELL_KEYS.filter(k=>k.length>1&&k.length<=Math.min(3,G.cap)&&new Set(k).size>1&&[...k].every(r=>G.runes.includes(r))).sort((a,b)=>(cast[a]||0)-(cast[b]||0))};
 
 /* ---------- numbers to tune ---------- */
-const TUNE={hp:1.17,hpAdd:.10,late:1.17,speed:.022,gap:[3.9,.2,2],gather:.24,mend:12,
+const TUNE={hp:1.17,hpAdd:.10,late:1.17,speed:.022,gap:[3.9,.2,2],mend:12,
   power:[0,1,1.15,1.25,1.35,1.5], /* by runes in the chain, on top of what the spells do themselves */
   variety:[0,1,1.1,1.22,1.35,1.5], /* by how many different runes the spell holds */
   wear:.15,rest:8, /* each repeat costs a spell this much, down to 40%. Any other cast gives one step back, and so do this many seconds */

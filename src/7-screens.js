@@ -345,7 +345,7 @@ $('#tZ').onclick=()=>isFar()?goTo(NODE[star]):glide(0,0,1);
   e.addEventListener('focusin',v=>{const g=v.target.closest('[data-n]');if(g&&!on.size&&g.matches(':focus-visible')){$('#tM').scrollTo(0,0);nudge(NODE[g.dataset.n])}});
 }
 const openTree=from=>{under=from;wipe=false;show('tree');eyeT.k=nearK();eyeT.x=NODE[star].x*.6;eyeT.y=NODE[star].y*.6;MAP.key='';tree()};
-const go=(id,fn,to)=>$(id).onclick=()=>{wake();fn?.();show(to,open()||undefined);if(!stackS.length)stackS=[]};
+const go=(id,fn,to)=>$(id).onclick=()=>{wake();fn?.();show(to,open()||undefined)};
 go('#bBook',openBook,'book');go('#bBook2',openBook,'book');go('#bHow',openHow,'how');go('#bHow2',openHow,'how');go('#bOpt',openOpts,'opts');go('#bOpt2',openOpts,'opts');go('#bMove',openMove,'move');go('#bKeep',openKeepers,'keepers');
 $('#bTree').onclick=()=>{wake();openTree(null)};$('#oT').onclick=e=>{if(e.target.closest('[data-tree]'))openTree('over')};$('#wT0').onclick=e=>{if(e.target.closest('[data-tree]')){wake();openTree('won')}};$('#kB').onclick=e=>{if(swapBuild(e))openKeepers()};
 go('#bDay',openDay,'day');$('#bDaily').onclick=()=>save.cpD?begin(save.cpD,null,true):begin(null,null,true,today());

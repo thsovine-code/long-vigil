@@ -1,6 +1,12 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, and version 12 on 28 December.
+
+## 12. Tidying
+
+- Typing a p in a name or a code no longer closes the screen.
+- Escape on the victory screen, or in the town after a vigil, no longer leaves an empty screen.
+- The game opens faster.
 
 ## 11. The shared daily board
 

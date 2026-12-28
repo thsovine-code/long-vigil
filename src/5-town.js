@@ -23,7 +23,7 @@ const at=(o,k,x,y,z,r)=>{const[X,Y]=P3(x,y,z);o.push([k,orb(X,Y,r)])};
 const fire=(o,x,y,z,s)=>{const[X,Y]=P3(x,y,z),b=(k,q)=>o.push([k,`M${X-6*q} ${Y}C${X-8*q} ${Y-8*q} ${X-1*q} ${Y-9*q} ${X+1*q} ${Y-19*q}C${X+3*q} ${Y-12*q} ${X+9*q} ${Y-9*q} ${X+6*q} ${Y}Q${X} ${Y+3*q} ${X-6*q} ${Y}z`]);b('f',s);b('g',s*.55)};
 const flag=(o,x,y,z,d=1)=>{const[X,Y]=P3(x,y,z);o.push(['k',pg([X-.5,Y],[X+.5,Y],[X+.5,Y-9],[X-.5,Y-9])],['r',pg([X+.5*d,Y-9],[X+8*d,Y-7],[X+.5*d,Y-4.500])])};
 const stack=(o,x,y,z,h=6)=>{block(o,x,y,z,2.800,2.800,h,'q','w','s')};
-const rail=(o,x,y,z,w,d)=>{const a=x-w/2,b=x+w/2,f=y+d/2,e=y-d/2;for(let i=0;i<Math.round(w/4);i++)onL(o,a+1.300+i*4,f,z,2.200,2.400,'w');for(let i=0;i<Math.round(d/4);i++)onR(o,b,f-1.300-i*4,z,2.200,2.400,'s')};
+const rail=(o,x,y,z,w,d)=>{const a=x-w/2,b=x+w/2,f=y+d/2;for(let i=0;i<Math.round(w/4);i++)onL(o,a+1.300+i*4,f,z,2.200,2.400,'w');for(let i=0;i<Math.round(d/4);i++)onR(o,b,f-1.300-i*4,z,2.200,2.400,'s')};
 /* an awning in stripes along the left face */
 const awning=(o,x,y,z,w,n=5)=>{for(let i=0;i<n;i++){const a=x-w/2+w*i/n,b=a+w/n;o.push([i%2?'t':'r',p3([a,y,z+3.500],[b,y,z+3.500],[b,y+4,z],[a,y+4,z])])}};
 

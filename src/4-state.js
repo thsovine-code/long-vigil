@@ -258,8 +258,8 @@ function gust(q,half,len,n,o={}){
 function pull(x,y,r,d){fx('suck',x,y,{r,l:.5,c:RUNES.M.c});close(x,y,r,f=>{if(f.boss||f.deep||f.type==='moonless')return;const e=hyp(f.x-x,f.y-y)||1,s=Math.min(d,e*.8)*(f.type==='elder'?.3:1);f.slideX=(x-f.x)/e*s;f.slideY=(y-f.y)/e*s})}
 function drop(q,x,y,d,r,n,o={}){r*=reach();G.falls.push({x,y,t:0,d,r,n,o,q})}
 function arc(q,x,y,n,jumps,reach,o={}){jumps+=pv('bolt');
-  const seen=new Set,p=[W/2+17,G.y-50];let f=closest(x,y,70,null,q),px=x,py=y;if(!f){fx('zap',0,0,{p:[...p,x,y],l:.3,c:RUNES.Z.c});return}
-  for(let i=0;i<=jumps&&f;i++){seen.add(f);p.push(f.x,f.y);px=f.x;py=f.y;hit(f,n*(i?.85:1),q,o);f=closest(px,py,reach,seen,q)}
+  const seen=new Set,p=[W/2+17,G.y-50];let f=closest(x,y,70,null,q);if(!f){fx('zap',0,0,{p:[...p,x,y],l:.3,c:RUNES.Z.c});return}
+  for(let i=0;i<=jumps&&f;i++){seen.add(f);const px=f.x,py=f.y;p.push(px,py);hit(f,n*(i?.85:1),q,o);f=closest(px,py,reach,seen,q)}
   fx('zap',0,0,{p,l:.38,c:RUNES.Z.c});
 }
 function smite(q,x,y,n,f,thin){fx('pillar',x,y,{w:thin?9:26,l:thin?.3:.6,c:thin?RUNES.Z.c:RUNES.O.c});if(f&&!f.dead)hit(f,n,q,{});close(x,y,thin?14:44,g=>{if(g!==f)hit(g,n*.4,q,{})});if(!thin){shake=Math.max(shake,.35);bits(x,y,12,RUNES.O.c)}}
@@ -345,7 +345,7 @@ function dropRune(){if(!G.chain.length)return;const r=G.chain.pop();fx('chip',r.
 
 /* ---------- the first lesson ---------- */
 const LESSON={
-  1:{say:['Draw a peak','Anywhere, in one stroke. It is the rune Ember'],ghost:'E',add(){const f=spawn('wisp',W/2,horizon()+60,{weak:'E',hold:1})}},
+  1:{say:['Draw a peak','Anywhere, in one stroke. It is the rune Ember'],ghost:'E',add(){spawn('wisp',W/2,horizon()+60,{weak:'E',hold:1})}},
   3:{say:['Now draw two','A peak and a valley together make Steam'],ghost:'EF',add(){spawn('wisp',W*.4,horizon()+60,{weak:'E',hold:1});spawn('wisp',W*.6,horizon()+70,{weak:'F',hold:1})}},
   5:{say:['A seal','One spell with all of its runes opens it'],ghost:'FS',add(){spawn('husk',W/2,horizon()+70,{seal:['F','S'],hold:1})}}};
 function lesson(n){G.lesson=n;const l=LESSON[n];if(!l){G.lesson=0;G.ghost=null;save.seen.lesson=1;keep();G.plan=planNight(1);G.len=G.plan.len;G.clock=0;say('Night 1','Hold the wall until the moon sets',3);return}
