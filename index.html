@@ -5683,8 +5683,7 @@ function wall(q, k, y, l, n, o = {}, half = 1e3) {
   if (move) {
     bits(old.x, old.y, 14, tintOf(old.q));
     G.walls.push(Object.assign(old, { x: q.x, y, up: 0 }));
-    if (once('moved'))
-      say('The wall moves', 'It keeps the time it had left', 3.4, 56);
+    if (once('moved')) say('The wall moves', 'It keeps the time it had left', 3.4, 56);
     return false;
   }
   G.walls.push({
