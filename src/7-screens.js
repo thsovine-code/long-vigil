@@ -987,7 +987,7 @@ function openHow() {
     [
       s('<path d="M10 40V14l5 4 4-6 5 6 5-6 4 6 5-4v26z"/><path d="M10 33h28"/>'),
       'Win at night 8',
-      'Fell the boss of night 8 and the winter is won. Build with what you earned, then go on into endless or begin the next winter. In endless every eight nights is another winter, a little harder than begun fresh, and winning one opens the next. Past winter 10 lies dread, which doubles every winter\u2019s rule, then doubles them again each time you win.',
+      'Fell the boss of night 8 and the winter is won. Build with what you earned, then go on into endless or begin the next winter. In endless every eight nights is another winter, a little harder than begun fresh, and winning one opens the next. Past winter 10 lies dread, where every winter\u2019s rule counts twice, then once more each time you win.',
     ],
     [
       s('<path d="M8 40V20h6v5h6v-5h8v5h6v-5h6v20zM18 40v-8h12v8"/><path d="M24 14V4M19 9h10"/>'),

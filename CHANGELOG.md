@@ -4,7 +4,7 @@ Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 16 o
 
 ## 16. Dread
 
-- Winning winter 10 opens dread. Dread 1 keeps every rule of the ten winters at twice its strength, and each dread after it doubles them again. There are ten.
+- Winning winter 10 opens dread. Dread 1 keeps every rule of the ten winters at twice its strength, and each dread after it adds them once more: three times, four times, and on. There are ten.
 - Some rules stop where they cannot go further: the wall never holds under 20, foes come at most three times as many and twice as fast, and a chance stops at certain.
 - Winning a dread opens the next, begun fresh or in endless. Each adds 50% more light.
 - Endless past winter 10 now goes on through the dreads. It used to make foes 14% tougher each round.

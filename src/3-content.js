@@ -881,30 +881,30 @@ const WINTERS = [
 ];
 const WI = n => (G?.winter ?? 1) >= n,
   zen = () => G?.winter === 0;
-/* ---------- dread: past winter 10 every rule of the ten is kept, and each dread doubles them all again ----------
+/* ---------- dread: past winter 10 every rule of the ten is kept, and each dread adds them all once more ----------
    A dread is numbered on from the winters, so 11 is dread 1. In a vigil winter stays at 10 and past counts the dreads.
-   Some rules cannot double for ever: a chance stops at certain, a wall needs some height, and a phone can only draw so many foes */
+   Some rules cannot grow for ever: a chance stops at certain, a wall needs some height, and a phone can only draw so many foes */
 const TOP = 20;
-const doubled = (past = G?.past || 0) => 2 ** past;
+const fold = (past = G?.past || 0) => 1 + past;
 const RULE = {
-  more: (g = doubled()) => Math.min(2, 0.17 * g),
-  mend: (g = doubled()) => 0.5 / g,
-  sealed: (g = doubled()) => Math.min(0.9, 0.22 * g),
-  lock: (g = doubled()) => 0.08 * g,
-  pure: (g = doubled()) => 0.06 * g,
-  fast: (g = doubled()) => Math.min(1, 0.12 * g),
-  shift: (g = doubled()) => Math.min(1, 0.3 * g),
-  mote: (g = doubled()) => Math.min(1, 0.25 * g),
-  boss: (g = doubled()) => 0.5 * g,
-  elders: (g = doubled()) => Math.min(4, 2 * g),
-  wall: (g = doubled()) => 30 * g,
-  tough: (g = doubled()) => 0.12 * g,
+  more: (g = fold()) => Math.min(2, 0.17 * g),
+  mend: (g = fold()) => 0.5 / g,
+  sealed: (g = fold()) => Math.min(0.9, 0.22 * g),
+  lock: (g = fold()) => 0.08 * g,
+  pure: (g = fold()) => 0.06 * g,
+  fast: (g = fold()) => Math.min(1, 0.12 * g),
+  shift: (g = fold()) => Math.min(1, 0.3 * g),
+  mote: (g = fold()) => Math.min(1, 0.25 * g),
+  boss: (g = fold()) => 0.5 * g,
+  elders: (g = fold()) => Math.min(4, 2 * g),
+  wall: (g = fold()) => 30 * g,
+  tough: (g = fold()) => 0.12 * g,
 };
 const winterName = w => (w > 10 ? `Dread ${w - 10}` : `Winter ${w}`);
 const pct = n => Math.round(n * 100) + '%';
 const winterRule = w => {
   if (w <= 10) return WINTERS[w];
-  const g = doubled(w - 10);
+  const g = fold(w - 10);
   return [
     winterName(w),
     `All ten winters, each rule ${g === 2 ? 'twice' : g + ' times'} as strong, or as strong as it can get. ${pct(RULE.more(g))} more foes, ${pct(RULE.fast(g))} faster. Bosses are ${pct(RULE.boss(g))} tougher, and the wall holds ${RULE.wall(g)} less, but never under 20.`,
