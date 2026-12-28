@@ -1005,7 +1005,7 @@ const stoneOf = p => ({
 function courses(p, x0, x1, y0, y1, seed) {
   const r = seedR(seed),
     { st, li, sh } = stoneOf(p);
-  c.fillStyle = blend(st, sh, 0.75);
+  c.fillStyle = blend(st, sh, 0.5);
   c.fillRect(x0, y0, x1 - x0, y1 - y0);
   for (let y = y0, k = 0; y < y1; y += 8, k++)
     for (let x = x0 - (k % 2) * 8; x < x1;) {
@@ -1045,11 +1045,10 @@ const rampFace = (p, n, bw, h) =>
     const { st, li, sh } = stoneOf(p),
       w = n * bw;
     courses(p, 0, w, 4, h + 12, 5);
-    const g = c.createLinearGradient(0, 0, 0, h + 12);
-    g.addColorStop(0, p.deep + '00');
-    g.addColorStop(1, p.deep + '66');
-    c.fillStyle = g;
-    c.fillRect(0, 0, w, h + 12);
+    c.fillStyle = p.deep;
+    c.globalAlpha = 0.16;
+    c.fillRect(0, h * 0.62, w, h);
+    c.globalAlpha = 1;
     for (let i = 0; i < n; i += 2) {
       c.fillStyle = sh;
       c.beginPath();
@@ -1078,12 +1077,11 @@ function towerArt(p, tx, ty, rx, ry, base) {
   c.clip();
   courses(p, tx - rx - 4, tx + rx + 4, ty + 6, base + 26, 11);
   /* round, so it darkens toward the right */
-  const g = c.createLinearGradient(tx - rx, 0, tx + rx, 0);
-  g.addColorStop(0, li + '38');
-  g.addColorStop(0.35, p.near + '00');
-  g.addColorStop(1, p.near + 'c0');
-  c.fillStyle = g;
-  c.fillRect(tx - rx - 4, ty, rx * 2 + 8, base + 30 - ty);
+  c.fillStyle = p.near;
+  c.globalAlpha = 0.34;
+  c.fillRect(tx + 10, ty, rx, base + 30 - ty);
+  c.fillRect(tx + 32, ty, rx, base + 30 - ty);
+  c.globalAlpha = 1;
   c.restore();
   for (const x of [-33, 33]) {
     c.fillStyle = dk;

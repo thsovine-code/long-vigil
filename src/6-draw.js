@@ -29,20 +29,22 @@ function stone(x, y, r, k, on, a = 1) {
       c.fillStyle = '#00000048';
       disc(0.05, 0.2, 1.02);
       c.fill();
-      c.fillStyle = blend(base, DARK, on ? 0.38 : 0.6);
-      disc(0, 0.08, 1);
+      /* three flat steps: its edge, its face, and light across the top */
+      c.fillStyle = on ? blend(base, DARK, 0.34) : blend(DARK, '#000000', 0.5);
+      disc(0, 0.1, 1);
       c.fill();
-      const g = c.createLinearGradient(-0.5, -1, 0.4, 1);
-      g.addColorStop(0, blend(base, '#ffffff', on ? 0.42 : 0.2));
-      g.addColorStop(0.5, base);
-      g.addColorStop(1, blend(base, DARK, 0.14));
-      c.fillStyle = g;
+      c.fillStyle = base;
       disc(0, 0, 1);
       c.fill();
-      c.strokeStyle = on ? '#ffffff90' : blend(col, DARK, 0.45);
-      c.lineWidth = 0.09;
-      disc(0, 0, 0.9);
-      c.stroke();
+      c.fillStyle = blend(base, on ? '#ffffff' : col, on ? 0.38 : 0.2);
+      c.save();
+      disc(0, 0, 1);
+      c.clip();
+      c.beginPath();
+      c.rect(-1.2, -1.2, 2.4, 2.4);
+      c.arc(0.1, 0.15, 0.98, 0, TAU, true);
+      c.fill('evenodd');
+      c.restore();
       glyph(0, 0, 0.5, k, on ? DARK : col, 0.23);
     });
   c.globalAlpha = a;
@@ -93,26 +95,21 @@ function paintLand(kind, p, seed) {
         b = 60 + r() * 50,
         f = x => yy(i) + Math.sin(x / b + a) * amp + Math.sin((x / b) * 0.43 + a * 2) * amp * 0.8;
       hills[i] = f;
-      /* lit along the ridge, deeper below, with mist lying in the hollow behind the next one */
+      /* flat bands, each a shade deeper, like sheets of paper laid one over another */
       const top = yy(i),
-        end = i < 4 ? yy(i + 1) + 20 : H,
-        l = g.createLinearGradient(0, top - amp * 2, 0, end);
-      l.addColorStop(0, blend(cols[i], p.moon, 0.13 - i * 0.018));
-      l.addColorStop(0.3, cols[i]);
-      l.addColorStop(1, i < 3 ? blend(cols[i], p.sky, 0.2 - i * 0.05) : blend(cols[i], p.deep, 0.25));
-      g.fillStyle = l;
-      g.beginPath();
-      g.moveTo(L, H + 5);
-      for (let x = L; x <= Q; x += 8) g.lineTo(x, f(x));
-      g.lineTo(Q, H + 5);
-      g.fill();
-      g.strokeStyle = blend(cols[i], p.moon, 0.3 - i * 0.04);
-      g.lineWidth = 1.4;
-      g.globalAlpha = 0.7;
-      g.beginPath();
-      for (let x = L; x <= Q; x += 8) g.lineTo(x, f(x) + 0.7);
-      g.stroke();
-      g.globalAlpha = 1;
+        span = (i < 4 ? yy(i + 1) : H) - top;
+      for (const [u, col] of [
+        [0, blend(cols[i], p.moon, 0.1 - i * 0.012)],
+        [0.16, cols[i]],
+        [0.58, i < 4 ? blend(cols[i], cols[i + 1], 0.3) : blend(cols[i], p.deep, 0.3)],
+      ]) {
+        g.fillStyle = col;
+        g.beginPath();
+        g.moveTo(L, H + 5);
+        for (let x = L; x <= Q; x += 8) g.lineTo(x, f(x + u * 90) + u * span);
+        g.lineTo(Q, H + 5);
+        g.fill();
+      }
     };
   /* small things on the ground, larger as they come nearer. All low in contrast, so a foe always stands out */
   const scatter = i => {
@@ -203,12 +200,8 @@ function paintLand(kind, p, seed) {
       g.fillStyle = sh;
       tier(0.12, 1);
       if (h > 40) {
-        g.strokeStyle = li;
-        g.lineWidth = Math.max(1, h * 0.014);
-        g.beginPath();
-        g.moveTo(x - h * 0.01, t + h * 0.03);
-        g.quadraticCurveTo(x - q * 0.34, b - (b - t) * 0.42, x - q * 0.9, b - h * 0.012);
-        g.stroke();
+        g.fillStyle = li;
+        tier(-1, -0.5);
       }
     }
   };
@@ -230,20 +223,15 @@ function paintLand(kind, p, seed) {
       [x + w * 0.12 + k * 0.5, y - h * 0.5],
       [x + w * 0.05, y],
     );
-    g.strokeStyle = li;
-    g.lineWidth = 1.5;
-    g.beginPath();
-    g.moveTo(x - w * 0.4 + k, y - h * 0.92);
-    g.lineTo(x - w * 0.05 + k, y - h);
-    g.stroke();
-    /* a weathered crack, and moss at its foot */
-    g.strokeStyle = sh;
-    g.lineWidth = 1;
-    g.beginPath();
-    g.moveTo(x - w * 0.22 + k, y - h * 0.8);
-    g.lineTo(x - w * 0.12 + k, y - h * 0.62);
-    g.lineTo(x - w * 0.24, y - h * 0.45);
-    g.stroke();
+    /* the light on its top */
+    poly(
+      li,
+      [x - w * 0.4 + k, y - h * 0.92],
+      [x - w * 0.05 + k, y - h],
+      [x + w * 0.02 + k, y - h * 0.9],
+      [x - w * 0.36 + k, y - h * 0.82],
+    );
+    /* moss at its foot */
     g.fillStyle = blend(col, p.moon, 0.14);
     for (const [u, q] of [
       [-0.36, 0.17],
@@ -469,12 +457,14 @@ function paintLand(kind, p, seed) {
           g.fillRect(x - 3, y - 88, 6, 100);
           g.fillRect(x - 3, y - 88, u < 0.5 ? 24 : -24, 4);
           const q = x + (u < 0.5 ? 20 : -20);
-          const l = g.createRadialGradient(q, y - 72, 2, q, y - 72, 52);
-          l.addColorStop(0, p.moon + '80');
-          l.addColorStop(1, p.moon + '00');
-          g.fillStyle = l;
-          g.fillRect(q - 52, y - 124, 104, 104);
           g.fillStyle = p.moon;
+          for (const [z, a] of LIGHT) {
+            g.globalAlpha = a * 0.5;
+            g.beginPath();
+            g.arc(q, y - 72, z * 52, 0, TAU);
+            g.fill();
+          }
+          g.globalAlpha = 1;
           g.beginPath();
           g.roundRect(q - 6, y - 82, 12, 16, 3);
           g.fill();
@@ -631,21 +621,12 @@ const cloudPic = p =>
 let moonAt = null;
 function moon(x, y, r, p, eclipse) {
   const z = Math.ceil(r * S);
-  glow(x, y, r * 2.9, p.moon, 0.5);
-  c.fillStyle = p.moon;
-  c.globalAlpha = 0.07;
-  disc(x, y, r * 1.6);
-  c.fill();
-  c.globalAlpha = 1;
+  glow(x, y, r * 2.2, p.moon, 0.42);
   const q = kept(`moon${p.moon}${p.sky}${eclipse ? 1 : 0} ${z}`, z * 2.1, z * 2.1, () => {
     const mix = u => blend(p.moon, p.sky, u);
     c.scale(z, z);
     c.translate(1.05, 1.05);
-    const g = c.createRadialGradient(-0.35, -0.35, 0.1, 0, 0, 1);
-    g.addColorStop(0, blend(p.moon, '#ffffff', 0.45));
-    g.addColorStop(0.6, p.moon);
-    g.addColorStop(1, mix(0.16));
-    c.fillStyle = g;
+    c.fillStyle = p.moon;
     disc(0, 0, 1);
     c.fill();
     c.clip();
@@ -691,12 +672,23 @@ function moon(x, y, r, p, eclipse) {
 function skyDraw(p, a = 1) {
   const deep = horizon() + 90,
     q = kept(`sky${p.sky} ${cv.width} ${Math.round(deep)}`, cv.width, deep * S, () => {
-      const g = c.createLinearGradient(0, 0, 0, (deep - 50) * S);
-      g.addColorStop(0, blend(p.sky, p.deep, 0.34));
-      g.addColorStop(0.55, p.sky);
-      g.addColorStop(1, blend(p.sky, p.moon, 0.32));
-      c.fillStyle = g;
+      /* bands of dusk that lift toward the middle, palest at the hills */
+      c.fillStyle = blend(p.sky, p.deep, 0.24);
       c.fillRect(0, 0, cv.width, deep * S);
+      for (const [u, col] of [
+        [0.3, blend(p.sky, p.deep, 0.12)],
+        [0.52, p.sky],
+        [0.72, blend(p.sky, p.moon, 0.1)],
+        [0.88, blend(p.sky, p.moon, 0.2)],
+      ]) {
+        c.fillStyle = col;
+        c.beginPath();
+        c.moveTo(0, deep * S);
+        c.lineTo(0, u * (deep - 90) * S);
+        c.quadraticCurveTo(cv.width / 2, (u - 0.13) * (deep - 90) * S, cv.width, u * (deep - 90) * S);
+        c.lineTo(cv.width, deep * S);
+        c.fill();
+      }
     });
   c.save();
   c.setTransform(1, 0, 0, 1, 0, 0);
@@ -807,8 +799,8 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1) {
   c.ellipse(6, 15, 30, 7, 0, 0, TAU);
   c.fill();
   c.rotate(lean);
-  const line = blend(k.b, DARK, 0.62),
-    shade = blend(k.b, DARK, 0.16),
+  const shade = blend(k.b, DARK, 0.17),
+    lit = blend(k.a, '#ffffff', 0.55),
     z = Math.ceil((s * S) / 0.25) * 0.25,
     cloth = (name, fn) =>
       c.drawImage(
@@ -835,16 +827,16 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1) {
     };
   /* staff and lantern */
   c.lineCap = c.lineJoin = 'round';
-  for (const [w, col] of [
-    [6, line],
-    [3.5, '#7d5840'],
+  for (const [w, col, dx] of [
+    [4.4, '#6b4a35', 0],
+    [1.6, '#8f6749', -1],
   ]) {
     c.strokeStyle = col;
     c.lineWidth = w;
     c.beginPath();
-    c.moveTo(18, 14);
-    c.lineTo(16, -48 - lift);
-    c.quadraticCurveTo(15, -62 - lift, 25, -61 - lift);
+    c.moveTo(18 + dx, 14);
+    c.lineTo(16 + dx, -48 - lift);
+    c.quadraticCurveTo(15 + dx, -62 - lift, 25, -61 - lift);
     c.stroke();
   }
   c.fillStyle = '#4b3226';
@@ -854,24 +846,12 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1) {
   glow(17.5, -64 - lift, 17 + cast * 12, '#ffb45e', 0.55 * (0.4 + 0.6 * flame));
   flameArt(17.5, -59 - lift, 5.6 * (0.55 + 0.45 * flame) * (1 + cast * 0.7));
   cloth('cloak', () => {
-    run(0, -42, -15, -28, -23, 14, -10, 19, 0, 16, 11, 19, 24, 14, 16, -28, 0, -42);
-    c.strokeStyle = line;
-    c.lineWidth = 3.4;
-    c.stroke();
     fold(k.a, 0, -42, -15, -28, -23, 14, -10, 18, 0, 15, 0, -10, 0, -42);
     fold(k.b, 0, -42, 16, -28, 24, 14, 11, 18, 0, 15, 0, -10, 0, -42);
-    c.lineWidth = 1.3;
-    c.strokeStyle = blend(k.a, k.b, 0.75);
-    run(-9, -16, -13, -2, -14, 8);
-    c.stroke();
-    run(-4, -12, -5, 0, -6, 10);
-    c.stroke();
-    c.strokeStyle = shade;
-    run(9, -10, 12, 0, 13, 8);
-    c.stroke();
-    c.strokeStyle = blend(k.a, '#ffffff', 0.6);
-    run(-3, -38, -14, -24, -19.5, 4);
-    c.stroke();
+    /* light down one side, and folds that widen toward the hem */
+    fold(lit, -2, -40, -15, -28, -23, 14, -20, 15.5, -17.5, 16, -12, -24, -2, -40);
+    fold(blend(k.a, k.b, 0.6), -7, -20, -13, 0, -13.5, 16, -11, 16.6, -9, 16.8, -9, 0, -7, -20);
+    fold(shade, 8, -24, 17, -4, 24, 14, 20, 16, 14, 16.8, 13, -4, 8, -24);
     /* hem, with a small stitch of runes above it */
     c.strokeStyle = k.trim;
     c.lineWidth = 3;
@@ -892,11 +872,8 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1) {
   /* the sleeve that holds the staff rises as a spell leaves */
   c.save();
   c.translate(0, -lift * 0.7);
-  run(2, -20, 14, -22, 20, -14, 16, -9, 3, -10, 2, -14, 2, -20);
-  c.strokeStyle = line;
-  c.lineWidth = 2.6;
-  c.stroke();
-  fold(k.b, 2, -20, 14, -22, 20, -14, 16, -9, 3, -10, 2, -14, 2, -20);
+  fold(shade, 1, -19, 14, -21, 20, -13, 16, -7, 3, -8, 1, -12, 1, -19);
+  fold(blend(k.a, k.b, 0.45), 2, -21, 14, -23, 20, -15, 16, -11, 3, -12, 2, -15, 2, -21);
   c.fillStyle = '#ffe3c4';
   disc(17.2, -14, 2.7);
   c.fill();
@@ -904,37 +881,27 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1) {
   /* the scarf's tail, on the wind */
   const w = sway(2.3) * 3,
     v = sway(2.3, -0.9) * 3.4;
-  for (const [lw, col] of [
-    [7, line],
-    [4.4, blend(k.trim, DARK, 0.12)],
-  ]) {
-    c.strokeStyle = col;
-    c.lineWidth = lw;
-    c.beginPath();
-    c.moveTo(-6, -23 + b);
-    c.bezierCurveTo(-15, -24 + w * 0.5, -19, -17 + w, -27 - cast * 5, -20 + v - cast * 5);
-    c.stroke();
-  }
+  c.strokeStyle = blend(k.trim, DARK, 0.18);
+  c.lineWidth = 5;
+  c.beginPath();
+  c.moveTo(-6, -23 + b);
+  c.bezierCurveTo(-15, -24 + w * 0.5, -19, -17 + w, -27 - cast * 5, -20 + v - cast * 5);
+  c.stroke();
   c.translate(0, b);
   cloth('hood', () => {
     /* scarf */
-    run(-12, -26, 0, -16, 12, -26);
-    c.strokeStyle = line;
-    c.lineWidth = 8.4;
+    run(-11, -25, 0, -15, 11, -25);
+    c.strokeStyle = blend(k.trim, DARK, 0.18);
+    c.lineWidth = 6.4;
     c.stroke();
+    run(-11, -26.5, 0, -16.5, 11, -26.5);
     c.strokeStyle = k.trim;
-    c.lineWidth = 5.6;
-    c.stroke();
-    run(2, -62, -18, -52, -13, -29, -6, -23, 0, -25, 6, -23, 13, -29, 14, -50, 2, -62);
-    c.strokeStyle = line;
-    c.lineWidth = 3.4;
+    c.lineWidth = 4.6;
     c.stroke();
     fold(k.a, 2, -62, -18, -52, -13, -29, -6, -23, 0, -25, 0, -42, 2, -62);
     fold(k.b, 2, -62, 14, -50, 13, -29, 6, -23, 0, -25, 0, -42, 2, -62);
-    c.strokeStyle = blend(k.a, '#ffffff', 0.6);
-    c.lineWidth = 1.3;
-    run(-1, -58, -13, -49, -11.5, -34);
-    c.stroke();
+    fold(lit, 2, -62, -18, -52, -13, -29, -11, -26, -9.5, -26, -13, -48, 2, -62);
+    fold(shade, 2, -62, 14, -50, 13, -29, 11, -26, 9, -25, 11, -46, 2, -62);
     c.fillStyle = blend(k.trim, k.a, 0.25);
     c.beginPath();
     c.ellipse(0, -36, 9.8, 10.8, 0, 0, TAU);
@@ -1539,9 +1506,9 @@ function fxDraw(e) {
     c.fillStyle = e.c;
     c.font = `600 ${Math.round(23 * spring(u * 5))}px ${FD}`;
     c.textAlign = 'center';
-    c.lineWidth = 4;
-    c.strokeStyle = land.p.deep;
-    c.strokeText(e.s, e.x, e.y - u * 22);
+    c.fillStyle = land.p.deep;
+    c.fillText(e.s, e.x + 1.5, e.y - u * 22 + 2);
+    c.fillStyle = e.c;
     c.fillText(e.s, e.x, e.y - u * 22);
   }
   if (e.k === 'cone') {
@@ -1945,12 +1912,11 @@ function titleDraw() {
     kept(`title tower${p.near} ${deep}`, 184 * S, deep * S, () => {
       c.scale(S, S);
       courses(p, 0, 184, 0, deep, 3);
-      const g = c.createLinearGradient(0, 0, 184, 0);
-      g.addColorStop(0, li + '30');
-      g.addColorStop(0.35, p.near + '00');
-      g.addColorStop(1, p.near + 'c8');
-      c.fillStyle = g;
-      c.fillRect(0, 0, 184, deep);
+      c.fillStyle = p.near;
+      c.globalAlpha = 0.34;
+      c.fillRect(112, 0, 72, deep);
+      c.fillRect(152, 0, 32, deep);
+      c.globalAlpha = 1;
       ivy(p, 14, 26, 44);
       ivy(p, 168, 24, 30);
     }),

@@ -46,7 +46,7 @@ sh tools/build.sh
 | `3-tree.js` | The town's buildings and what each one does |
 | `4-state.js` | Saves and the rules of a night |
 | `4-share.js` | Progress codes, and talking to the daily board |
-| `5-paint.js` | Pictures drawn once and kept, soft light, and small motions |
+| `5-paint.js` | Pictures drawn once and kept, light in flat steps, and small motions |
 | `5-sound.js`, `5-town.js`, `5-wall.js` | Sound, the town's art, layout, map and wall |
 | `6-draw.js`, `6-foes.js`, `6-fly.js` | The field and spells, the foes, and the opening flight |
 | `7-screens.js`, `8-input.js` | Menus, touch, and the main loop |

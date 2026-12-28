@@ -20,24 +20,24 @@ function kept(key, w, h, fn) {
   KEPT.set(key, q);
   return q;
 }
-/* a soft round light */
+/* a round light in three flat steps, from the outside in: how wide each is, and how strong */
+const LIGHT = [
+  [0.86, 0.16],
+  [0.56, 0.22],
+  [0.3, 0.36],
+];
 function glow(x, y, r, col, a = 1) {
-  const q = kept('glow' + col, 128, 128, () => {
-    const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
-    for (const [at, v] of [
-      [0, 'ff'],
-      [0.25, 'a8'],
-      [0.55, '3c'],
-      [1, '00'],
-    ])
-      g.addColorStop(at, col + v);
-    c.fillStyle = g;
-    c.fillRect(0, 0, 128, 128);
-  });
-  const was = c.globalAlpha;
-  c.globalAlpha = was * a;
-  c.drawImage(q, x - r, y - r, r * 2, r * 2);
+  const was = c.globalAlpha,
+    ink = c.fillStyle;
+  c.fillStyle = col;
+  for (const [z, v] of LIGHT) {
+    c.globalAlpha = was * a * v;
+    c.beginPath();
+    c.arc(x, y, r * z, 0, TAU);
+    c.fill();
+  }
   c.globalAlpha = was;
+  c.fillStyle = ink;
 }
 /* a shape springs a little past its size and settles */
 const spring = u => {

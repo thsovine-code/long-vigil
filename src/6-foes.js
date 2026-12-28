@@ -95,31 +95,29 @@ function foeColors(p, how = '') {
     foeM: mixed(p.foeM),
     foeL: mixed(p.foeL),
     lit: mixed(blend(p.foe, '#ffffff', 0.7)),
-    line: mixed(blend(p.deep, DARK, 0.35), u * 0.3),
+    foeD: mixed(blend(p.foeL, p.deep, 0.55), u * 0.5),
     blush: mixed(blend('#ff8f86', p.foe, 0.25)),
   });
 }
-/* a body: dark outline, light from the upper left, a paper fold, a bright rim */
+/* a body in flat steps: lit along the upper left, a paper fold down the middle, deepest along the lower right.
+   No outline: a foe stands out by being the palest thing on the field */
 function shape(path, p, a = p.foe, b = p.foeM, at = 0.14) {
-  c.strokeStyle = p.line;
-  c.lineWidth = 0.18;
-  c.stroke(path);
-  const g = c.createLinearGradient(-0.7, -1.1, 0.8, 1.2);
-  g.addColorStop(0, blend(a, p.lit, 0.75));
-  g.addColorStop(0.4, a);
-  g.addColorStop(1, b);
-  c.fillStyle = g;
+  /* what the same shape, moved a little, would leave uncovered: a crescent along one side only */
+  const side = (x, y, col) => {
+    const q = new Path2D();
+    q.rect(-4, -4, 8, 8);
+    q.addPath(path, { e: x, f: y });
+    c.fillStyle = col;
+    c.fill(q, 'evenodd');
+  };
+  c.fillStyle = a;
   c.fill(path);
   c.save();
   c.clip(path);
-  c.globalAlpha = 0.55;
   c.fillStyle = b;
   c.fillRect(at, -2.5, 4, 5);
-  c.globalAlpha = 0.9;
-  c.strokeStyle = p.lit;
-  c.lineWidth = 0.13;
-  c.translate(0.05, 0.06);
-  c.stroke(path);
+  side(-0.13, -0.17, blend(b, p.foeL, 0.5));
+  side(0.1, 0.13, p.lit);
   c.restore();
 }
 const oval = (x, y, a, b = a, turn = 0) => {
@@ -197,10 +195,8 @@ function branch(x, y, a, len, w, n, leaf) {
     oval(x2, y2, 0.11, 0.07, a);
   }
 }
-/* antlers: an outline first, then the wood, and buds at the tips */
+/* antlers, with buds at the tips */
 const antlers = (p, ...at) => {
-  c.strokeStyle = p.line;
-  branch(...at.slice(0, 4), at[4] + 0.1, at[5]);
   c.strokeStyle = p.foeM;
   branch(...at, p.lit);
 };
@@ -241,7 +237,7 @@ const ART = {
       });
     });
     part('moth', p, 1.5, () => {
-      c.strokeStyle = p.line;
+      c.strokeStyle = p.foeL;
       c.lineWidth = 0.1;
       lines([-0.1, -0.7, -0.2, -1.15, -0.5, -1.2], [0.1, -0.7, 0.2, -1.15, 0.5, -1.2]);
       c.fillStyle = p.foeL;
@@ -257,10 +253,8 @@ const ART = {
   },
   root(p, f, k, w) {
     const step = Math.sin(k * 7 + (f?.ph || 0));
-    c.fillStyle = p.line;
-    pair(s => oval(0.42, 0.86 - Math.max(0, s * step) * 0.22, 0.36, 0.27));
     c.fillStyle = p.foeL;
-    pair(s => oval(0.42, 0.84 - Math.max(0, s * step) * 0.22, 0.28, 0.2));
+    pair(s => oval(0.42, 0.84 - Math.max(0, s * step) * 0.22, 0.32, 0.24));
     part('root', p, 1.4, () => {
       shape(BODY.stump, p);
       c.strokeStyle = p.foeL;
@@ -287,9 +281,6 @@ const ART = {
     c.translate(0.2, -0.76);
     c.rotate(w * 0.16);
     part('sprout', p, 1, () => {
-      c.strokeStyle = p.line;
-      c.lineWidth = 0.17;
-      lines([0, 0, 0.08, -0.42, 0.3, -0.5]);
       c.strokeStyle = p.foeL;
       c.lineWidth = 0.09;
       lines([0, 0, 0.08, -0.42, 0.3, -0.5]);
@@ -297,10 +288,10 @@ const ART = {
         [0.46, -0.6, -0.5],
         [0.02, -0.52, 3.7],
       ]) {
-        c.fillStyle = p.line;
-        oval(x, y, 0.31, 0.19, a);
-        c.fillStyle = blend(p.foeL, '#8fd08a', 0.5);
-        oval(x, y, 0.24, 0.12, a);
+        c.fillStyle = blend(p.foeL, '#8fd08a', 0.65);
+        oval(x, y, 0.29, 0.16, a);
+        c.fillStyle = blend(p.foe, '#8fd08a', 0.55);
+        oval(x - 0.03, y - 0.04, 0.2, 0.08, a);
       }
     });
     c.restore();
@@ -333,12 +324,6 @@ const ART = {
       pair(() => oval(0.31, -0.42, 0.36));
       c.fillStyle = p.lit;
       pair(() => oval(0.31, -0.42, 0.29));
-      c.fillStyle = p.line;
-      c.beginPath();
-      c.moveTo(-0.15, -0.36);
-      c.lineTo(0.15, -0.36);
-      c.lineTo(0, -0.01);
-      c.fill();
       c.fillStyle = '#ffb45e';
       c.beginPath();
       c.moveTo(-0.1, -0.33);
@@ -381,11 +366,14 @@ const ART = {
   },
   moonless(p, f) {
     part('moonless', p, 1.6, () => {
-      c.strokeStyle = p.foe;
-      c.lineWidth = 0.22;
-      c.stroke(BODY.void);
+      /* a pale cloak, and the dark it holds */
+      shape(BODY.void, p, p.foeM, p.foeL);
+      c.save();
+      c.translate(0, 0.08);
+      c.scale(0.84, 0.86);
       c.fillStyle = DARK;
       c.fill(BODY.void);
+      c.restore();
       c.fillStyle = p.foeL;
       c.beginPath();
       for (const [x, y, r] of [
@@ -415,7 +403,7 @@ const ART = {
       c.strokeStyle = p.foeL;
       c.lineWidth = 0.07;
       lines([-0.66, -0.5, 0, -0.38, 0.66, -0.5], [-0.98, -0.1, -0.9, 0.2, -0.88, 0.5], [0.94, 0.1, 0.84, 0.3]);
-      c.fillStyle = p.line;
+      c.fillStyle = p.foeD;
       c.beginPath();
       c.roundRect(-0.5, -0.9, 1, 0.38, 0.17);
       c.fill();
@@ -461,9 +449,6 @@ const ART = {
   hexer(p, f, k, w) {
     const u = f ? clamp(1 - f.gun / 1.2, 0, 1) : 0.3;
     part('hexer', p, 2, () => {
-      c.strokeStyle = p.line;
-      c.lineWidth = 0.2;
-      lines([0.95, 1, 1.05, -0.5]);
       c.strokeStyle = p.foeL;
       c.lineWidth = 0.11;
       lines([0.95, 1, 1.05, -0.5]);
@@ -478,7 +463,7 @@ const ART = {
       c.fillStyle = DARK;
       oval(0, -0.32, 0.42, 0.34);
       shape(BODY.hat, p, p.foeM, p.foeL);
-      c.fillStyle = p.line;
+      c.fillStyle = p.foeD;
       c.beginPath();
       c.moveTo(-0.56, -0.76);
       c.quadraticCurveTo(0, -0.52, 0.5, -0.76);
@@ -503,7 +488,7 @@ const ART = {
       c.rotate(Math.max(0, w * s) * 0.09);
       c.translate(-0.72, 0.66);
       part('hound ear', p, 1.5, () => {
-        shape(BODY.ear, p, p.foe, p.foeM, 0.8);
+        shape(BODY.ear, p, p.foeM, p.foeL, 0.8);
         c.fillStyle = p.blush;
         c.beginPath();
         c.moveTo(0.86, -0.98);
@@ -537,20 +522,13 @@ const ART = {
     part('mole', p, 1.5, () => {
       shape(BODY.mole, p);
       pair(() => {
-        for (const [q, col] of [
-          [0.1, p.line],
-          [0, p.lit],
-        ]) {
-          c.fillStyle = c.strokeStyle = col;
-          c.lineWidth = q || 0.01;
-          for (let i = 0; i < 3; i++) {
-            c.beginPath();
-            c.moveTo(0.62 + i * 0.2, 0.5);
-            c.lineTo(0.86 + i * 0.24, 1.02 - i * 0.12);
-            c.lineTo(0.82 + i * 0.2, 0.42);
-            c.fill();
-            if (q) c.stroke();
-          }
+        for (let i = 0; i < 3; i++) {
+          c.fillStyle = i % 2 ? p.lit : p.foeL;
+          c.beginPath();
+          c.moveTo(0.62 + i * 0.2, 0.5);
+          c.lineTo(0.86 + i * 0.24, 1.02 - i * 0.12);
+          c.lineTo(0.82 + i * 0.2, 0.42);
+          c.fill();
         }
       });
       c.fillStyle = p.foeM;
@@ -652,17 +630,12 @@ const ART = {
     c.translate(0, -1);
     c.rotate(w);
     c.translate(0, 1);
-    c.fillStyle = p.line;
-    oval(Math.sin(k * 1.8 + w * 9) * 0.16, 0.92, 0.25);
     c.fillStyle = p.foeL;
     oval(Math.sin(k * 1.8 + w * 9) * 0.16, 0.92, 0.18);
     part('bell', p, 1.7, () => {
-      c.strokeStyle = p.line;
-      c.lineWidth = 0.26;
-      disc(0, -1.2, 0.2);
-      c.stroke();
       c.strokeStyle = p.foeL;
-      c.lineWidth = 0.13;
+      c.lineWidth = 0.15;
+      disc(0, -1.2, 0.2);
       c.stroke();
       shape(BODY.bell, p);
       c.fillStyle = p.foeL;
@@ -734,23 +707,20 @@ const ART = {
     c.save();
     c.rotate(k * 0.2 * s);
     part('mask rays', p, 1.7, () => {
-      for (const [w, col] of [
-        [0.2, p.line],
-        [0.02, p.foeL],
-      ]) {
-        c.fillStyle = c.strokeStyle = col;
-        c.lineWidth = w;
-        for (let i = 0; i < 9; i++) {
+      /* each ray folded down its middle */
+      for (let i = 0; i < 9; i++)
+        for (const [d, col] of [
+          [0.25, p.foeL],
+          [-0.25, blend(p.foeL, p.foeM, 0.5)],
+        ]) {
           const g = (i * TAU) / 9;
+          c.fillStyle = col;
           c.beginPath();
-          c.moveTo(Math.cos(g) * 1.42, Math.sin(g) * 1.42);
-          c.lineTo(Math.cos(g + 0.25) * 0.95, Math.sin(g + 0.25) * 0.95);
-          c.lineTo(Math.cos(g - 0.25) * 0.95, Math.sin(g - 0.25) * 0.95);
-          c.closePath();
+          c.moveTo(Math.cos(g) * 1.45, Math.sin(g) * 1.45);
+          c.lineTo(Math.cos(g + d) * 0.95, Math.sin(g + d) * 0.95);
+          c.lineTo(Math.cos(g) * 0.9, Math.sin(g) * 0.9);
           c.fill();
-          c.stroke();
         }
-      }
     });
     c.restore();
     part('mask' + s, p, 1.4, () => {
@@ -937,23 +907,24 @@ function foeDraw(f, dt) {
   c.restore();
   if (f.stun > 0 || f.burn > 0.5 || f.hush > 0 || f.hex > 0 || f.daze > 0) {
     if (f.stun > 0) {
-      c.fillStyle = '#bfeaff40';
-      c.strokeStyle = '#eafaff';
-      c.lineWidth = 2;
+      c.fillStyle = '#bfeaff58';
       c.beginPath();
       for (let i = 0; i < 6; i++) {
         const g = (i * TAU) / 6 + 0.3;
         c.lineTo(Math.cos(g) * r * 1.2, Math.sin(g) * r * 1.2);
       }
-      c.closePath();
       c.fill();
-      c.stroke();
-      c.lineCap = 'round';
-      c.lineWidth = 3;
+      c.fillStyle = '#eafaff80';
       c.beginPath();
-      c.moveTo(-r * 0.86, -r * 0.1);
-      c.lineTo(-r * 0.5, -r * 0.72);
-      c.stroke();
+      for (const [x, y] of [
+        [-1.1, 0.35],
+        [-1.1, -0.35],
+        [-0.45, -1.05],
+        [-0.1, -1.1],
+        [-0.8, -0.2],
+      ])
+        c.lineTo(x * r, y * r);
+      c.fill();
     }
     if (f.burn > 0.5) {
       glow(0, -r * 0.8, r * 1.5, RUNES.E.c, 0.45);

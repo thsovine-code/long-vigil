@@ -67,7 +67,10 @@ global.requestAnimationFrame = noop;
 global.innerWidth = 390;
 global.innerHeight = 760;
 global.devicePixelRatio = 1;
-global.Path2D = class {};
+global.Path2D = class {
+  rect() {}
+  addPath() {}
+};
 const src = fs.readFileSync(process.env.SRC || __dirname + '/../test.html', 'utf8');
 const js = src.slice(src.lastIndexOf('<script>') + 8, src.lastIndexOf('</script>'));
 new Function(js)();
