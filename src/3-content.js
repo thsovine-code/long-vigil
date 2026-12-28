@@ -423,7 +423,37 @@ const THROWS = new Set(['G', 'GG', 'GM', 'GO', 'EEF', 'FFS', 'GGZ', 'GGG', 'EFGS
 /* spells that pull foes in. These, and any spell with Stone in it, bring up what tunnels */
 const PULLS = new Set(['M', 'GM', 'MM', 'MMM', 'EGZ', 'GGZ', 'SZM'].map(k => keyOf(k)));
 const digs = (k, s) => k.includes('S') || (s ? PULLS.has(s) : resolve(k).some(p => PULLS.has(p)));
+/* spells that only touch foes that walk. Flyers pass over them */
+const LANDS = new Set(['ES', 'FS', 'SZ', 'FFS', 'FSS', 'SZM'].map(k => keyOf(k)));
 const SPELL_KEYS = Object.keys(SPELLS).sort((a, b) => a.length - b.length);
+/* what each spell is best and worst against: air, land, or what a foe is made of. A spell marked worst against air may not reach it at all.
+   Daybreak has no line, since it ends the night for whatever it touches */
+const NICHE = {};
+for (const [[up, down], l] of [
+  [['air', 'land'], 'G Z EZ GG GZ GO EGO FGZ FMO SOO GGZ GGG GGZZ OOSS'],
+  [['air', 'armor'], 'FG GM EGZ'],
+  [['air', 'wood'], 'ZZZ'],
+  [['land', 'air'], 'S ES FS SS SZ SO EEF ESS FFS FSS SSS SZM EESS'],
+  [['land', 'spirit'], 'EES'],
+  [['wood', 'armor'], 'E EE EO EEE EOO'],
+  [['wood', 'air'], 'EG'],
+  [['wood', 'spirit'], 'ESG'],
+  [['armor', 'wood'], 'ZZ ZO ZOO'],
+  [['armor', 'spirit'], 'FZ SM'],
+  [['armor', 'air'], 'SG'],
+  [['beast', 'spirit'], 'F EF FF EFF FFF FSM FFMM EFGS EFSGZ FFFGM'],
+  [['beast', 'armor'], 'EFS EEFF'],
+  [['spirit', 'beast'], 'M EM ZM MM MO EMM EMO MMM ZMMO'],
+  [['spirit', 'armor'], 'O FO OO OOO EEOO'],
+  [['spirit', 'wood'], 'FM'],
+])
+  for (const k of l.split(' ')) NICHE[keyOf(k)] = { up, down };
+/* how much of its harm a spell does to a kind of foe, on top of what its runes do */
+const nicheOf = (s, t) => {
+  const n = NICHE[s],
+    is = g => g === FOES[t].body || g === (FOES[t].air ? 'air' : 'land');
+  return n ? (is(n.up) ? TUNE.niche.up : 1) * (is(n.down) ? TUNE.niche.down : 1) : 1;
+};
 /* how a chain without its own page comes apart: the largest spell inside it, then the rest */
 const holds = (big, small) => {
   let b = big;
@@ -727,6 +757,14 @@ const bodyMul = (t, k) => {
   let s = 0;
   for (const r of k) s += runeOn(t, r);
   return s / k.length;
+};
+/* how much of a spell a kind of foe slips past, from 0 to 1: by its body, by the spell's niche, by flying over, by fading, or by tunneling under */
+const slips = (t, k) => {
+  if (t === 'mole' && !digs(k)) return 1;
+  const parts = resolve(k),
+    each = parts.reduce((n, s) => n + (FOES[t].air && LANDS.has(s) ? 0 : nicheOf(s, t)), 0) / parts.length,
+    fade = t === 'wraith' && !k.includes('O') ? TUNE.wary.fade : 0;
+  return clamp(1 - bodyMul(t, k) * each * (1 - fade), 0, 1);
 };
 /* marks never ask for a rune the body shrugs off, and lean toward one that bites */
 const markFor = t => {
@@ -1443,6 +1481,11 @@ const TUNE = {
   power: [0, 1, 1.15, 1.25, 1.35, 1.5] /* by runes in the chain, on top of what the spells do themselves */,
   variety: [0, 1, 1.1, 1.22, 1.35, 1.5] /* by how many different runes the spell holds */,
   wear: 0.15,
+  /* a spell cast too much in a winter draws the foes that slip past it, until that winter ends. from: the first night they come.
+     least: casts in the winter before it counts. share: how much of all casts a spell can be before it draws any, and where it draws the most.
+     pull: how much likelier a foe becomes that slips at least the part of the spell in full. fade: how much of a spell a wraith misses while faded.
+     tell: how much of the spell a foe has to slip before the gift screen names it */
+  wary: { from: 3, least: 12, share: [0.3, 0.6], pull: 3, full: 0.5, fade: 0.2, tell: 0.15 },
   rest: 8 /* each repeat costs a spell this much, down to 40%. Any other cast gives one step back, and so do this many seconds */,
   /* spells that throw foes back share one wear: a second in a row throws half as far, a third not at all. Any other spell gives one step back,
      and so does a rest of this many seconds. Each foe can also only be thrown this far in all before it digs in */
@@ -1450,6 +1493,7 @@ const TUNE = {
   give: 240,
   bite: 1.4,
   dull: 0.35,
+  niche: { up: 1.3, down: 0.8 } /* what a spell does to the foes it is best and worst against */,
   match: 2,
   miss: 0.6,
   clean: 0.25,

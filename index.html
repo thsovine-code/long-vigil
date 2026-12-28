@@ -1669,7 +1669,7 @@ claude-share {
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 27;
+const EDITION = 28;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -2697,7 +2697,37 @@ const THROWS = new Set(['G', 'GG', 'GM', 'GO', 'EEF', 'FFS', 'GGZ', 'GGG', 'EFGS
 /* spells that pull foes in. These, and any spell with Stone in it, bring up what tunnels */
 const PULLS = new Set(['M', 'GM', 'MM', 'MMM', 'EGZ', 'GGZ', 'SZM'].map(k => keyOf(k)));
 const digs = (k, s) => k.includes('S') || (s ? PULLS.has(s) : resolve(k).some(p => PULLS.has(p)));
+/* spells that only touch foes that walk. Flyers pass over them */
+const LANDS = new Set(['ES', 'FS', 'SZ', 'FFS', 'FSS', 'SZM'].map(k => keyOf(k)));
 const SPELL_KEYS = Object.keys(SPELLS).sort((a, b) => a.length - b.length);
+/* what each spell is best and worst against: air, land, or what a foe is made of. A spell marked worst against air may not reach it at all.
+   Daybreak has no line, since it ends the night for whatever it touches */
+const NICHE = {};
+for (const [[up, down], l] of [
+  [['air', 'land'], 'G Z EZ GG GZ GO EGO FGZ FMO SOO GGZ GGG GGZZ OOSS'],
+  [['air', 'armor'], 'FG GM EGZ'],
+  [['air', 'wood'], 'ZZZ'],
+  [['land', 'air'], 'S ES FS SS SZ SO EEF ESS FFS FSS SSS SZM EESS'],
+  [['land', 'spirit'], 'EES'],
+  [['wood', 'armor'], 'E EE EO EEE EOO'],
+  [['wood', 'air'], 'EG'],
+  [['wood', 'spirit'], 'ESG'],
+  [['armor', 'wood'], 'ZZ ZO ZOO'],
+  [['armor', 'spirit'], 'FZ SM'],
+  [['armor', 'air'], 'SG'],
+  [['beast', 'spirit'], 'F EF FF EFF FFF FSM FFMM EFGS EFSGZ FFFGM'],
+  [['beast', 'armor'], 'EFS EEFF'],
+  [['spirit', 'beast'], 'M EM ZM MM MO EMM EMO MMM ZMMO'],
+  [['spirit', 'armor'], 'O FO OO OOO EEOO'],
+  [['spirit', 'wood'], 'FM'],
+])
+  for (const k of l.split(' ')) NICHE[keyOf(k)] = { up, down };
+/* how much of its harm a spell does to a kind of foe, on top of what its runes do */
+const nicheOf = (s, t) => {
+  const n = NICHE[s],
+    is = g => g === FOES[t].body || g === (FOES[t].air ? 'air' : 'land');
+  return n ? (is(n.up) ? TUNE.niche.up : 1) * (is(n.down) ? TUNE.niche.down : 1) : 1;
+};
 /* how a chain without its own page comes apart: the largest spell inside it, then the rest */
 const holds = (big, small) => {
   let b = big;
@@ -3001,6 +3031,14 @@ const bodyMul = (t, k) => {
   let s = 0;
   for (const r of k) s += runeOn(t, r);
   return s / k.length;
+};
+/* how much of a spell a kind of foe slips past, from 0 to 1: by its body, by the spell's niche, by flying over, by fading, or by tunneling under */
+const slips = (t, k) => {
+  if (t === 'mole' && !digs(k)) return 1;
+  const parts = resolve(k),
+    each = parts.reduce((n, s) => n + (FOES[t].air && LANDS.has(s) ? 0 : nicheOf(s, t)), 0) / parts.length,
+    fade = t === 'wraith' && !k.includes('O') ? TUNE.wary.fade : 0;
+  return clamp(1 - bodyMul(t, k) * each * (1 - fade), 0, 1);
 };
 /* marks never ask for a rune the body shrugs off, and lean toward one that bites */
 const markFor = t => {
@@ -3717,6 +3755,11 @@ const TUNE = {
   power: [0, 1, 1.15, 1.25, 1.35, 1.5] /* by runes in the chain, on top of what the spells do themselves */,
   variety: [0, 1, 1.1, 1.22, 1.35, 1.5] /* by how many different runes the spell holds */,
   wear: 0.15,
+  /* a spell cast too much in a winter draws the foes that slip past it, until that winter ends. from: the first night they come.
+     least: casts in the winter before it counts. share: how much of all casts a spell can be before it draws any, and where it draws the most.
+     pull: how much likelier a foe becomes that slips at least the part of the spell in full. fade: how much of a spell a wraith misses while faded.
+     tell: how much of the spell a foe has to slip before the gift screen names it */
+  wary: { from: 3, least: 12, share: [0.3, 0.6], pull: 3, full: 0.5, fade: 0.2, tell: 0.15 },
   rest: 8 /* each repeat costs a spell this much, down to 40%. Any other cast gives one step back, and so do this many seconds */,
   /* spells that throw foes back share one wear: a second in a row throws half as far, a third not at all. Any other spell gives one step back,
      and so does a rest of this many seconds. Each foe can also only be thrown this far in all before it digs in */
@@ -3724,6 +3767,7 @@ const TUNE = {
   give: 240,
   bite: 1.4,
   dull: 0.35,
+  niche: { up: 1.3, down: 0.8 } /* what a spell does to the foes it is best and worst against */,
   match: 2,
   miss: 0.6,
   clean: 0.25,
@@ -4615,6 +4659,7 @@ function fresh(cp, test, daily) {
       nodes,
       town: null,
       worn: {},
+      habit: {} /* how often each spell was cast this winter */,
       trace: [],
       feats: [],
       asks: [],
@@ -4711,6 +4756,7 @@ function outfit(t) {
 /* each round of endless is the next winter. Winter 0 stays as it is */
 function deepen() {
   if (zen()) return;
+  G.habit = {};
   if (G.winter < 10) G.winter++;
   else G.past++;
 }
@@ -4768,6 +4814,7 @@ const CP = [
   'at',
   'nodes',
   'worn',
+  'habit',
   'trace',
   'feats',
   'asks',
@@ -4820,6 +4867,21 @@ const lifted = k => {
   const e = eventOf();
   return !!e && [...EVENTS[e].runes].some(r => k.includes(r));
 };
+/* The spells cast too much this winter, and how far each has gone, from 0 to 1. Casts only come during a night, so the look ahead stays true.
+   Never in winter 0, nor in the daily, where everyone meets the same foes */
+function overused(n) {
+  if (zen() || G.daily || n < TUNE.wary.from) return [];
+  const { least, share } = TUNE.wary,
+    all = Object.values(G.habit).reduce((s, c1) => s + c1, 0);
+  if (all < least) return [];
+  return Object.entries(G.habit)
+    .map(([k, c1]) => [k, clamp((c1 / all - share[0]) / (share[1] - share[0]), 0, 1)])
+    .filter(q => q[1] > 0)
+    .sort((a, b) => b[1] - a[1]);
+}
+/* how much likelier a kind of foe is, for slipping past the spells cast too much */
+const lured = (t, over) =>
+  1 + TUNE.wary.pull * over.reduce((s, [k, far]) => s + far * Math.min(1, slips(t, k) / TUNE.wary.full), 0);
 function layNight(n, way) {
   const ev = [],
     e0 = dread(n),
@@ -4846,9 +4908,11 @@ function layNight(n, way) {
         : Object.entries(FOES).filter(
             ([, f]) => f.w && (f.from <= n || only) && (!only || (only === 'air') === !!f.air),
           );
+  const over = overused(n),
+    odds = new Map(kinds.map(([k, f]) => [k, f.w * (f.from === n && n > 1 ? 2.5 : 1) * lured(k, over)]));
   const roll = () => {
     let t = 0;
-    const w = ([, f]) => f.w * (f.from === n && n > 1 ? 2.5 : 1);
+    const w = ([k]) => odds.get(k);
     for (const k of kinds) t += w(k);
     t *= R();
     for (const k of kinds) {
@@ -4927,7 +4991,7 @@ function layNight(n, way) {
     const d = R(),
       at = R(),
       u = R();
-    for (let j = 0; j < (n > 8 && d < 0.3 ? 2 : d < 0.34 + 0.04 * n ? 1 : 0); j++)
+    for (let j = 0; j < (n > 8 && d < 0.3 ? 2 : d < (0.34 + 0.04 * n) * lured('mole', over) ? 1 : 0); j++)
       ev.push({
         t: len * (0.25 + 0.5 * at) + j * 4,
         k: 'mole',
@@ -5270,7 +5334,7 @@ function hit(f, n, q, o = {}, echo) {
     }
   } else if (T < f.raw) m = TUNE.match;
   else m = markMul(f.weak, q.k);
-  const body = bodyMul(f.type, q.k),
+  const body = bodyMul(f.type, q.k) * nicheOf(q.s, f.type),
     free = f.type === 'moonless' && q.k.includes('M'),
     wear = q.w ?? 1;
   m *= body;
@@ -5796,6 +5860,7 @@ function castAt(x, y) {
   } else G.push = Math.max(0, G.push - 1);
   for (const q in G.worn) if (q !== k) G.worn[q] = Math.max(0, G.worn[q] - 1);
   G.worn[k] = (G.worn[k] || 0) + 1;
+  G.habit[k] = (G.habit[k] || 0) + 1;
   G.tonight ||= {};
   G.tonight[k] = (G.tonight[k] || 0) + 1;
   /* harmony: a different spell each time builds it, bigger spells more */
@@ -14487,6 +14552,19 @@ function openHearth(kept) {
   hearth();
   show('hearth');
 }
+/* when a spell is cast so much that foes answer it: which spell, and which of those coming slip past it best */
+function waryNote(n, see) {
+  const over = overused(n);
+  if (!over.length) return '';
+  const who = Object.keys(see.kinds)
+    .filter(k => (FOES[k].w || k === 'mole') && slips(k, over[0][0]) >= TUNE.wary.tell)
+    .sort((a, b) => slips(b, over[0][0]) - slips(a, over[0][0]))
+    .slice(0, 3)
+    .map(k => FOES[k].name + 's');
+  if (!who.length) return '';
+  const list = who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who[who.length - 1]}` : who[0];
+  return `<p class="event"><b>Wise to ${nameOf(over[0][0])}</b>You cast it so often that foes it barely hurts are likelier to come: ${list}. Cast other spells to lose them.</p>`;
+}
 function hearth() {
   const nx = G.night + 1,
     boss = bossNight(nx);
@@ -14513,7 +14591,7 @@ function hearth() {
       see.fly > see.walk * 1.6 ? 'Mostly flyers' : see.walk > see.fly * 1.6 ? 'Mostly on foot' : 'Some fly, some walk',
     event = eventOf(nx);
   $('#ahead').innerHTML =
-    `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p>${event ? `<p class="event"><b>${EVENTS[event].name}</b>${eventText(event)}.</p>` : ''}<div class="who">${(boss
+    `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p>${event ? `<p class="event"><b>${EVENTS[event].name}</b>${eventText(event)}.</p>` : ''}${waryNote(nx, see)}<div class="who">${(boss
       ? [[bossAt(nx), 0], ...who]
       : who
     )
@@ -14992,6 +15070,14 @@ function openDay() {
 }
 
 /* ---------- grimoire, help, keepers ---------- */
+/* the foes a spell is best and worst against */
+const suits = k => {
+  const n = NICHE[k],
+    say = g => ({ air: 'flyers', land: 'walkers', spirit: 'spirits', beast: 'beasts' })[g] || g;
+  return n
+    ? `<span class="bite"><i class="up">Strong on ${say(n.up)}</i><i class="no">Weak on ${say(n.down)}</i></span>`
+    : '';
+};
 function openBook() {
   const n = found(),
     tot = SPELL_KEYS.length,
@@ -15010,7 +15096,7 @@ function openBook() {
         have
           .map(
             k =>
-              `<div class="sp">${runesRow(k)}<div><b>${SPELLS[k][0]}</b><span>${SPELLS[k][1]}</span>${JOINS[k] ? `<span class="join">${glyphSvg(k)}In one stroke, ${JOINS[k].how}</span>` : ''}</div></div>`,
+              `<div class="sp">${runesRow(k)}<div><b>${SPELLS[k][0]}</b><span>${SPELLS[k][1]}</span>${suits(k)}${JOINS[k] ? `<span class="join">${glyphSvg(k)}In one stroke, ${JOINS[k].how}</span>` : ''}</div></div>`,
           )
           .join('') +
         (lost.length
@@ -15118,7 +15204,7 @@ const bites = (up, no, never) =>
 const foeRow = k => {
   const f = FOES[k],
     b = BODIES[f.body];
-  return `<div class="g"><img src="${foePic(k)}" alt=""><div><b>${f.name}</b><span>${f.text || f.hint + (f.air ? '. Flies' : '') + '.'}${f.winter ? ` Comes from winter ${f.winter}.` : ''}</span>${b ? bites(b.up, b.down || b.none, b.none) : ''}</div></div>`;
+  return `<div class="g"><img src="${foePic(k)}" alt=""><div><b>${f.name}</b><span>${f.text || f.hint + (f.air ? '. Flies' : '') + '.'}${f.winter ? ` Comes from winter ${f.winter}.` : ''}</span>${b ? `<span>${b.name}</span>` + bites(b.up, b.down || b.none, b.none) : ''}</div></div>`;
 };
 const strokeRow = (k, text) => {
   const { name, how } = formOf(k);
@@ -15200,9 +15286,14 @@ function openHow() {
       'The light you keep draws settlers. They build, and every building helps each vigil after. Any keeper but Hazel brings a little less light for each vigil in a row. The town wall moves out to take each one in. In a vigil that wall is what you hold: it crumbles as foes reach it, and stands taller as you strengthen it.',
     ],
     [
+      s('<path d="M24 8v32M12 40h24M10 14h28"/><path d="M10 14 4 28h12zM38 14l-6 14h12z"/>'),
+      'Pick the right spell',
+      `Nearly every spell is ${pct(TUNE.niche.up - 1)} stronger on one kind of foe and ${pct(1 - TUNE.niche.down)} weaker on another. Spells of the sky suit flyers, and spells of the earth suit walkers. Others suit what a foe is made of. The grimoire shows both for each spell you know, and the lists below say what each foe is.`,
+    ],
+    [
       s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),
       'Mix your runes',
-      'Every different rune in a spell makes it stronger. The same spell again and again wears out, down to 40%, and comes back as you cast others.',
+      'Every different rune in a spell makes it stronger. The same spell again and again wears out, down to 40%, and comes back as you cast others. Lean on one spell for much of a winter and the foes it barely hurts come more often, until you change your ways or the winter ends. The gift screen tells you when.',
     ],
     [
       s('<path d="M6 18h26a6 6 0 1 0-6-6M6 26h34M6 34h20a5 5 0 1 1-5 5"/>'),

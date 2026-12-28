@@ -433,6 +433,19 @@ function openHearth(kept) {
   hearth();
   show('hearth');
 }
+/* when a spell is cast so much that foes answer it: which spell, and which of those coming slip past it best */
+function waryNote(n, see) {
+  const over = overused(n);
+  if (!over.length) return '';
+  const who = Object.keys(see.kinds)
+    .filter(k => (FOES[k].w || k === 'mole') && slips(k, over[0][0]) >= TUNE.wary.tell)
+    .sort((a, b) => slips(b, over[0][0]) - slips(a, over[0][0]))
+    .slice(0, 3)
+    .map(k => FOES[k].name + 's');
+  if (!who.length) return '';
+  const list = who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who[who.length - 1]}` : who[0];
+  return `<p class="event"><b>Wise to ${nameOf(over[0][0])}</b>You cast it so often that foes it barely hurts are likelier to come: ${list}. Cast other spells to lose them.</p>`;
+}
 function hearth() {
   const nx = G.night + 1,
     boss = bossNight(nx);
@@ -459,7 +472,7 @@ function hearth() {
       see.fly > see.walk * 1.6 ? 'Mostly flyers' : see.walk > see.fly * 1.6 ? 'Mostly on foot' : 'Some fly, some walk',
     event = eventOf(nx);
   $('#ahead').innerHTML =
-    `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p>${event ? `<p class="event"><b>${EVENTS[event].name}</b>${eventText(event)}.</p>` : ''}<div class="who">${(boss
+    `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p>${event ? `<p class="event"><b>${EVENTS[event].name}</b>${eventText(event)}.</p>` : ''}${waryNote(nx, see)}<div class="who">${(boss
       ? [[bossAt(nx), 0], ...who]
       : who
     )
@@ -938,6 +951,14 @@ function openDay() {
 }
 
 /* ---------- grimoire, help, keepers ---------- */
+/* the foes a spell is best and worst against */
+const suits = k => {
+  const n = NICHE[k],
+    say = g => ({ air: 'flyers', land: 'walkers', spirit: 'spirits', beast: 'beasts' })[g] || g;
+  return n
+    ? `<span class="bite"><i class="up">Strong on ${say(n.up)}</i><i class="no">Weak on ${say(n.down)}</i></span>`
+    : '';
+};
 function openBook() {
   const n = found(),
     tot = SPELL_KEYS.length,
@@ -956,7 +977,7 @@ function openBook() {
         have
           .map(
             k =>
-              `<div class="sp">${runesRow(k)}<div><b>${SPELLS[k][0]}</b><span>${SPELLS[k][1]}</span>${JOINS[k] ? `<span class="join">${glyphSvg(k)}In one stroke, ${JOINS[k].how}</span>` : ''}</div></div>`,
+              `<div class="sp">${runesRow(k)}<div><b>${SPELLS[k][0]}</b><span>${SPELLS[k][1]}</span>${suits(k)}${JOINS[k] ? `<span class="join">${glyphSvg(k)}In one stroke, ${JOINS[k].how}</span>` : ''}</div></div>`,
           )
           .join('') +
         (lost.length
@@ -1064,7 +1085,7 @@ const bites = (up, no, never) =>
 const foeRow = k => {
   const f = FOES[k],
     b = BODIES[f.body];
-  return `<div class="g"><img src="${foePic(k)}" alt=""><div><b>${f.name}</b><span>${f.text || f.hint + (f.air ? '. Flies' : '') + '.'}${f.winter ? ` Comes from winter ${f.winter}.` : ''}</span>${b ? bites(b.up, b.down || b.none, b.none) : ''}</div></div>`;
+  return `<div class="g"><img src="${foePic(k)}" alt=""><div><b>${f.name}</b><span>${f.text || f.hint + (f.air ? '. Flies' : '') + '.'}${f.winter ? ` Comes from winter ${f.winter}.` : ''}</span>${b ? `<span>${b.name}</span>` + bites(b.up, b.down || b.none, b.none) : ''}</div></div>`;
 };
 const strokeRow = (k, text) => {
   const { name, how } = formOf(k);
@@ -1146,9 +1167,14 @@ function openHow() {
       'The light you keep draws settlers. They build, and every building helps each vigil after. Any keeper but Hazel brings a little less light for each vigil in a row. The town wall moves out to take each one in. In a vigil that wall is what you hold: it crumbles as foes reach it, and stands taller as you strengthen it.',
     ],
     [
+      s('<path d="M24 8v32M12 40h24M10 14h28"/><path d="M10 14 4 28h12zM38 14l-6 14h12z"/>'),
+      'Pick the right spell',
+      `Nearly every spell is ${pct(TUNE.niche.up - 1)} stronger on one kind of foe and ${pct(1 - TUNE.niche.down)} weaker on another. Spells of the sky suit flyers, and spells of the earth suit walkers. Others suit what a foe is made of. The grimoire shows both for each spell you know, and the lists below say what each foe is.`,
+    ],
+    [
       s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),
       'Mix your runes',
-      'Every different rune in a spell makes it stronger. The same spell again and again wears out, down to 40%, and comes back as you cast others.',
+      'Every different rune in a spell makes it stronger. The same spell again and again wears out, down to 40%, and comes back as you cast others. Lean on one spell for much of a winter and the foes it barely hurts come more often, until you change your ways or the winter ends. The gift screen tells you when.',
     ],
     [
       s('<path d="M6 18h26a6 6 0 1 0-6-6M6 26h34M6 34h20a5 5 0 1 1-5 5"/>'),

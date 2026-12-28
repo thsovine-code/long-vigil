@@ -1,13 +1,24 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 27 on 28 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 28 on 28 December.
 
-## 27. Motes you can see
+## 28. Motes you can see
 
 - Motes glow in a color picked for each night's ground and weather, such as pale teal on red earth and gold on blue, so they no longer sink into it.
 - A short trail follows each one, so a mote on the move is easier to notice and to aim ahead of.
 
 The nights are exactly as hard as before: 24 seeded simulated vigils came out the same.
+
+## 27. The right spell for the foe
+
+- Every spell now has a kind of foe it is best against, 30% stronger, and one it is worst against, 20% weaker. Spells of the sky such as Aurora suit flyers, spells of the earth suit walkers, and others suit what a foe is made of. Only Daybreak has neither.
+- The grimoire shows both for each spell, and the Guide says what each foe is made of.
+- Cast one spell too much in a winter and the foes it barely hurts become likelier to come, for as long as that winter lasts. Inferno draws Husks and Gargoyles, Mountain draws Wisps and Dust moths, and a spell with no Stone or pull in it draws Delvers.
+- That starts once a spell is more than 30% of your casts that winter, and is strongest at 60%. It never comes before night 3, and no foe comes earlier than it used to. Casting other spells brings the share down again. In endless, each new winter starts afresh.
+- The gift screen names the spell and the foes, and the count of who is coming already includes them.
+- Winter 0 and the daily have no such answer from the foes, so the daily stays the same for everyone.
+
+Varied play is as hard as before or slightly easier. In 500 simulated vigils of each kind, a middling player went from 63% to 64% wins in winter 1 and from 41% to 44% in winter 2, and a strong one from 84% to 89% in winter 5 and from 8% to 10% in winter 8. In 150 vigils of each kind, leaning on one spell for half of all casts in winter 4 went from 43% to 32% with Inferno, 97% to 92% with Aurora, 69% to 71% with Sunrise and 36% to 39% with Winter. Gaps of a few points are within chance.
 
 ## 26. New bosses for later winters
 
