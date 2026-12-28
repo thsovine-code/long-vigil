@@ -1,6 +1,13 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 19 on 28 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 20 on 28 December.
+
+## 20. Practice against bosses
+
+- Practice has a page for bosses. Once you have met one in a vigil, you can face it again there as often as you like, to learn its pattern.
+- The boss comes at once, without the foes that lead up to it. It is as strong as in the winter you have chosen, and you have your keeper, your town and a chance set of gifts.
+- The wall cannot fall, and nothing is saved. At the end you see how long it took and what reached the wall.
+- Bosses met before this version count where your saved vigils show them. Any that are missing appear once you meet them again.
 
 ## 19. Two runes in one stroke
 

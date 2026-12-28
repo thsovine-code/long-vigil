@@ -1225,6 +1225,8 @@ claude-share {
 }
 #drS {
   grid-template-columns: 2fr 3fr;
+  grid-auto-flow: column;
+  grid-auto-columns: 2fr;
 }
 #drK.two {
   grid-template-columns: repeat(5, 1fr);
@@ -1266,6 +1268,16 @@ claude-share {
   background: var(--deep);
   touch-action: none;
 }
+#drB {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+#drB img {
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+}
 #drT {
   min-height: 84px;
   padding: 10px 4px 0;
@@ -1284,7 +1296,7 @@ claude-share {
 </style>
 <div class="scrim" id="drill" hidden><section class="sheet" tabindex="-1" aria-labelledby="drH">
   <h2 id="drH">Practice</h2><p id="drN"></p>
-  <div id="drS"></div><div id="drK"></div><canvas id="drP" aria-label="Draw here"></canvas><div id="drT" aria-live="polite"></div>
+  <div id="drS"></div><div id="drK"></div><canvas id="drP" aria-label="Draw here"></canvas><div id="drT" aria-live="polite"></div><div id="drB" hidden></div>
   <div class="stack" style="margin-top:8px"><button class="pill tonal" data-close>Done</button></div>
 </section></div>
 
@@ -1579,7 +1591,7 @@ claude-share {
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 19;
+const EDITION = 20;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -3230,6 +3242,8 @@ const TUNE = {
   rune: 0.16,
   learn: 0.08,
   etch: 0.5,
+  /* boss practice: how many seconds pass before the boss walks in */
+  bout: 2.5,
   /* winter 0. Nights rise by step until they are as hard as night top of an ordinary vigil, and no further */
   zen: { step: 0.15, top: 2.5, gap: 1.6, speed: 0.75, light: 0.5 },
   tough: [0.7, 1, 1.15, 1.3, 1.46, 1.64, 1.84, 2.08, 2.36, 2.7, 3.1] /* by winter */,
@@ -3825,8 +3839,20 @@ const once = k => {
   if (!G?.test) keep();
   return true;
 };
-/* in a test every spell is known by name */
-const knows = k => !!(G?.test || save.book[k]);
+/* in a test every spell is known by name. Practice against a boss keeps unfound ones a surprise */
+const knows = k => !!((G?.test && !G.test.solo) || save.book[k]);
+/* the bosses this player has met. Kept with the hints already seen, so it travels with their progress */
+const met = k => !!save.seen['met' + k];
+/* saves from before this was written down: the stag always came on night 4, and by night 16 all of the first four had */
+const recallBosses = () => {
+  const far = Math.max(0, ...save.runs.map(r => r.n)),
+    cp = save.cp,
+    was = cp?.bosses ? cp.bosses.slice(0, Math.floor((cp.at === 'night' ? cp.night - 1 : cp.night) / 4)) : [];
+  if (far >= 4) was.push('stag');
+  if (far >= 16) was.push('bell', 'wyrm', 'mask');
+  for (const r of save.log || []) was.push(...Object.keys(r.hurt || {}).filter(k => FOES[k]?.boss === 1));
+  for (const k of was) save.seen['met' + k] = 1;
+};
 const topWinter = () => Math.min(TOP, (save.beat || 0) + 1),
   found = () => SPELL_KEYS.filter(k => save.book[k]).length;
 const record = () => ({
@@ -3862,6 +3888,7 @@ function tidy() {
   save.builds = cleanBuilds(save.builds);
   save.build = clamp(save.build | 0, 0, 2);
   save.winter = Number.isFinite(save.winter) ? clamp(save.winter | 0, 0, topWinter()) : 1;
+  recallBosses();
   if (!KEEPERS[save.keeper] || KEEPERS[save.keeper].need > save.beat) save.keeper = 'hazel';
 }
 (async () => {
@@ -4348,6 +4375,13 @@ function layNight(n, way) {
   ev.len = len + (boss ? 2 : 5);
   return ev;
 }
+/* boss practice: a boss night's plan without the foes that lead up to it. Elders that come with the boss stay */
+function onlyBoss(plan) {
+  const wait = plan.find(e => e.boss).t - TUNE.bout,
+    ev = plan.filter(e => e.boss || e.k === 'elder').map(e => ({ ...e, t: e.t - wait }));
+  ev.len = plan.len - wait;
+  return ev;
+}
 /* what a night will bring, counted from its plan */
 function foresee(n, way) {
   const o = { fly: 0, walk: 0, sealed: 0, kinds: {}, n: 0 };
@@ -4462,6 +4496,7 @@ function spawn(k, x, y, o = {}) {
   return f;
 }
 function spawnBoss(k) {
+  once('met' + k);
   const y = horizon() - 30;
   if (k === 'wyrm') {
     const h = spawn(k, W / 2, y, { shut: 1, weak: markFor(k) });
@@ -5800,8 +5835,9 @@ function startNight() {
   if (pk.ember) G.ward = 3;
   if (bossNight(G.night) && pk.wards) ward(pv('wards'));
   if (G.night === 1 && !save.seen.lesson && G.keeper === 'hazel' && !G.test) return lesson(1);
-  if (G.goal?.night !== G.night) G.goal = makeGoal(G.night, [G.path]);
+  if (G.goal?.night !== G.night && !G.test?.solo) G.goal = makeGoal(G.night, [G.path]);
   G.plan = planNight(G.night);
+  if (G.test?.solo) G.plan = onlyBoss(G.plan);
   G.len = G.plan.len;
   if (G.fresh) {
     const r = RUNES[G.fresh];
@@ -12437,7 +12473,7 @@ function hud() {
     '#sub',
     G.lesson
       ? 'First night'
-      : `${G.test ? 'Test, night' : G.daily ? 'Daily, night' : 'Night'} ${G.night}` +
+      : (G.test?.solo ? 'Practice' : `${G.test ? 'Test, night' : G.daily ? 'Daily, night' : 'Night'} ${G.night}`) +
           (G.winter > 1 ? `, ${winterName(G.winter + G.past).toLowerCase()}` : '') +
           (zen() ? ', zen' : `, wall ${Math.max(0, Math.ceil(G.flame))}`),
   );
@@ -12730,8 +12766,8 @@ function pauseRun() {
   ];
   $('#pL').innerHTML = l.join('');
   $('#bSkip').hidden = !G.lesson;
-  $('#labT').hidden = !G.test;
-  $('#bQuit').textContent = G.test ? 'End this test' : 'End this vigil';
+  $('#labT').hidden = !G.test || !!G.test.solo;
+  $('#bQuit').textContent = G.test?.solo ? 'End this practice' : G.test ? 'End this test' : 'End this vigil';
   if (G.test) {
     $('#labT [data-t=stop]').textContent = G.test.still ? 'Let foes walk' : 'Hold foes still';
     $('#labT [data-t=cap]').textContent = `Chain of ${G.cap >= 5 ? 2 : G.cap + 1}`;
@@ -13059,31 +13095,42 @@ function whyRow(k, blows) {
     }[a.how];
   return `<div class="g"><img src="${foePic(k)}" alt=""><div><b>${FOES[k].name}</b><span>Struck the wall ${['once', 'twice'][n - 1] || n + ' times'}, for ${Math.round(harmOf(blows))}. ${k === 'wraith' ? FOES[k].text + ' ' : ''}${text}</span><span class="bite">${a.runes.map(q => `<i class="up">${glyphSvg(q)}${RUNES[q].name}</i>`).join('')}</span></div></div>`;
 }
+/* tonight's worst foes, up to three */
+function whyRows() {
+  const by = {};
+  for (const b of G.blows) (by[b.k] ||= []).push(b);
+  return Object.entries(by)
+    .sort((a, b) => harmOf(b[1]) - harmOf(a[1]))
+    .slice(0, 3)
+    .map(([k, l]) => whyRow(k, l))
+    .join('');
+}
 function whyFell() {
   if (G.flame > 0) return '';
-  const by = {},
-    before = { ...G.hurt };
-  for (const b of G.blows) {
-    (by[b.k] ||= []).push(b);
-    before[b.k] -= b.n;
-  }
-  const worst = Object.entries(by)
-      .sort((a, b) => harmOf(b[1]) - harmOf(a[1]))
-      .slice(0, 3),
-    [early, n] = mostHarm(before),
+  const before = { ...G.hurt };
+  for (const b of G.blows) before[b.k] -= b.n;
+  const [early, n] = mostHarm(before),
     dusk = G.stood < G.max ? `at ${Math.ceil(G.stood)} of ${G.max}` : 'whole';
   return (
     `<h3>Why you fell</h3><p class="tiny">The wall began night ${G.night} ${dusk}.${G.stood < G.max * 0.6 && n >= 1 ? ` Most harm before that: ${FOES[early].name}.` : ''} Last blow: ${FOES[G.blows.at(-1).k].name}.</p>` +
-    worst.map(([k, l]) => whyRow(k, l)).join('')
+    whyRows()
   );
 }
 function finish() {
   const T0 = G.test,
+    solo = T0?.solo,
     stat = l => ($('#oS').innerHTML = l.map(([n, t]) => `<div><b class="num">${n}</b>${t}</div>`).join(''));
-  $('#bAgain').textContent = T0 ? 'Test again' : G.daily ? 'Practice it again' : 'Stand watch again';
-  $('#bKeep2').textContent = T0 ? 'Change the test' : 'Change keeper or winter';
+  $('#bAgain').textContent = solo
+    ? 'Face it again'
+    : T0
+      ? 'Test again'
+      : G.daily
+        ? 'Practice it again'
+        : 'Stand watch again';
+  $('#bKeep2').textContent = solo ? 'Choose a boss' : T0 ? 'Change the test' : 'Change keeper or winter';
   $('#oRh').hidden = $('#oR').hidden = !!T0;
   $('#oQ').hidden = true;
+  if (solo) return boutOver(stat);
   $('#oW').innerHTML = whyFell();
   if (T0) {
     phase = 'over';
@@ -14086,6 +14133,10 @@ go(
 $('#bKeep2').onclick = () => {
   const t = G?.test;
   home();
+  if (t?.solo) {
+    openDrill();
+    return show('drill');
+  }
   openKeepers();
   show('keepers');
   if (t) show('lab', 'keepers');
@@ -14093,7 +14144,7 @@ $('#bKeep2').onclick = () => {
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = leave;
 $('#bPlay').onclick = () => begin(null, null, true);
 $('#bStart').onclick = () => begin(null, null, true);
-$('#bAgain').onclick = () => begin(null, G?.test || undefined, true, G?.daily || undefined);
+$('#bAgain').onclick = () => begin(null, G?.test || undefined, !G?.test?.solo, G?.daily || undefined);
 $('#bResume').onclick = () => begin(save.cp, null, true);
 $('#bHome').onclick = home;
 $('#bPause').onclick = pauseRun;
@@ -14323,8 +14374,8 @@ const DRILL = {
   keep: 10 /* strokes remembered for each rune or joined pair */,
   near: 0.32 /* the shape's size, by the pad's shorter side */,
 };
-/* k: the rune or joined pair asked for. mix: ask for another after each. pen: the stroke being drawn. last: the one before, over the shape it was meant to be */
-const drill = { k: 'E', mix: false, t: 0, pen: null, last: null };
+/* k: the rune or joined pair asked for. boss: the list of bosses is open instead. mix: ask for another after each. pen: the stroke being drawn. last: the one before, over the shape it was meant to be */
+const drill = { k: 'E', boss: false, mix: false, t: 0, pen: null, last: null };
 const drP = $('#drP'),
   drC = drP.getContext('2d');
 /* what can be asked for beside k: the other runes, or the other joined pairs */
@@ -14334,16 +14385,24 @@ const drilled = k => (Array.isArray(save.drill?.[k]) ? save.drill[k] : []),
 function openDrill() {
   drill.pen = drill.last = null;
   drill.t = 0;
-  $('#drN').textContent =
-    `Draw as slowly as you like. A stroke of ${TUNE.cleanAt * 100}% or better is clean, and hits harder in a vigil.`;
+  /* a vigil on pause can't make way for a boss */
+  if (phase !== 'title') drill.boss = false;
   drillRow();
   drillAsk();
 }
 function drillRow() {
-  const two = !!JOINS[drill.k];
+  const two = !!JOINS[drill.k],
+    foe = drill.boss;
+  $('#drN').textContent = foe
+    ? 'The boss comes at once, and the wall can\u2019t fall. Nothing is saved.'
+    : `Draw as slowly as you like. A stroke of ${TUNE.cleanAt * 100}% or better is clean, and hits harder in a vigil.`;
+  $('#drK').hidden = $('#drP').hidden = $('#drT').hidden = foe;
+  $('#drB').hidden = !foe;
+  if (foe) $('#drB').innerHTML = bossList();
   $('#drS').innerHTML = [
-    ['E', 'One rune', !two],
-    ['EE', 'Two in one stroke', two],
+    ['E', 'One rune', !foe && !two],
+    ['EE', 'Two in one stroke', !foe && two],
+    ...(phase === 'title' ? [['boss', 'Bosses', foe]] : []),
   ]
     .map(([k, s, on]) => `<button data-k="${k}" class="${on ? 'sel' : ''}">${s}</button>`)
     .join('');
@@ -14409,6 +14468,8 @@ function drillLift() {
 $('#drS').onclick = $('#drK').onclick = e => {
   const k = e.target.closest('[data-k]')?.dataset.k;
   if (!k) return;
+  drill.boss = k === 'boss';
+  if (drill.boss) return drillRow();
   drill.mix = k === 'mix';
   drill.k = drill.mix ? pick(drillSet()) : k;
   drill.last = null;
@@ -14475,6 +14536,55 @@ function drillDraw(dt) {
   } else if (!drill.mix) showHow(drill.k, calm ? 1 : drill.t, w / 2, h / 2, Math.min(w, h) * DRILL.near);
   c.globalAlpha = 1;
   c = was;
+}
+
+/* ---------- practice against a boss: a test vigil with the boss alone, met as this player would meet it ---------- */
+function bossList() {
+  const all = Object.keys(FOES).filter(k => FOES[k].boss === 1),
+    known = all.filter(met),
+    left = all.length - known.length;
+  return (
+    known
+      .map(
+        k =>
+          `<button class="card" data-boss="${k}"><img src="${foePic(k)}" alt=""><div><b>${FOES[k].name}</b><span>${FOES[k].hint}.</span></div></button>`,
+      )
+      .join('') +
+    `<p class="tiny">${known.length ? `You fight as ${KEEPERS[save.keeper].name} in ${winterName(save.winter).toLowerCase()}, with your town and a chance set of gifts. ` : ''}${left ? `${known.length ? `${left} more can be practiced` : 'Bosses can be practiced here'} once you have met them in a vigil.${known.length ? '' : ' The first comes on night 4.'}` : ''}</p>`
+  );
+}
+$('#drB').onclick = e => {
+  const k = e.target.closest('[data-boss]')?.dataset.boss;
+  if (!k) return;
+  begin(null, {
+    solo: true,
+    boss: k,
+    keeper: save.keeper,
+    winter: save.winter,
+    night: k === 'stag' ? 4 : 8 /* the first night it can come on */,
+    path: 'moor',
+    town: true,
+    safe: true,
+  });
+};
+/* the end screen after a bout, won or stopped by hand */
+function boutOver(stat) {
+  const f = FOES[G.test.boss],
+    won = phase === 'clear';
+  phase = 'over';
+  $('#oH').textContent = won ? `${f.name} is gone` : 'Practice is over';
+  $('#oD').innerHTML = `${fmt(Math.max(0, G.clock - TUNE.bout))}<small>seconds</small>`;
+  stat([
+    [G.blows.length, G.blows.length === 1 ? 'blow to the wall' : 'blows to the wall'],
+    [G.casts, 'spells cast'],
+    [G.seals, 'seals broken'],
+    [G.drawn ? Math.round((G.clean / G.drawn) * 100) + '%' : '0%', 'clean runes'],
+  ]);
+  $('#oW').innerHTML =
+    `<p class="tiny" style="padding-top:12px">${f.hint}.</p>` +
+    (G.blows.length ? '<h3>What reached the wall</h3>' + whyRows() : '');
+  $('#oT').innerHTML = $('#oK').innerHTML = $('#oN').innerHTML = '';
+  show('over');
 }
 /* ---------- one finger: a stroke is a rune, a tap is a cast ---------- */
 let pen = null;
@@ -14661,7 +14771,7 @@ function tick(dt) {
     step(dt);
     hud();
     G.end += dt;
-    if (G.end > 2.3) G.night % 8 === 0 && !G.daily && !zen() ? victory() : openHearth();
+    if (G.end > 2.3) G.test?.solo ? finish() : G.night % 8 === 0 && !G.daily && !zen() ? victory() : openHearth();
   } else if (phase === 'dying') {
     step(dt * 0.5);
     hud();

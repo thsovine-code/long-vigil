@@ -3,8 +3,8 @@ const DRILL = {
   keep: 10 /* strokes remembered for each rune or joined pair */,
   near: 0.32 /* the shape's size, by the pad's shorter side */,
 };
-/* k: the rune or joined pair asked for. mix: ask for another after each. pen: the stroke being drawn. last: the one before, over the shape it was meant to be */
-const drill = { k: 'E', mix: false, t: 0, pen: null, last: null };
+/* k: the rune or joined pair asked for. boss: the list of bosses is open instead. mix: ask for another after each. pen: the stroke being drawn. last: the one before, over the shape it was meant to be */
+const drill = { k: 'E', boss: false, mix: false, t: 0, pen: null, last: null };
 const drP = $('#drP'),
   drC = drP.getContext('2d');
 /* what can be asked for beside k: the other runes, or the other joined pairs */
@@ -14,16 +14,24 @@ const drilled = k => (Array.isArray(save.drill?.[k]) ? save.drill[k] : []),
 function openDrill() {
   drill.pen = drill.last = null;
   drill.t = 0;
-  $('#drN').textContent =
-    `Draw as slowly as you like. A stroke of ${TUNE.cleanAt * 100}% or better is clean, and hits harder in a vigil.`;
+  /* a vigil on pause can't make way for a boss */
+  if (phase !== 'title') drill.boss = false;
   drillRow();
   drillAsk();
 }
 function drillRow() {
-  const two = !!JOINS[drill.k];
+  const two = !!JOINS[drill.k],
+    foe = drill.boss;
+  $('#drN').textContent = foe
+    ? 'The boss comes at once, and the wall can\u2019t fall. Nothing is saved.'
+    : `Draw as slowly as you like. A stroke of ${TUNE.cleanAt * 100}% or better is clean, and hits harder in a vigil.`;
+  $('#drK').hidden = $('#drP').hidden = $('#drT').hidden = foe;
+  $('#drB').hidden = !foe;
+  if (foe) $('#drB').innerHTML = bossList();
   $('#drS').innerHTML = [
-    ['E', 'One rune', !two],
-    ['EE', 'Two in one stroke', two],
+    ['E', 'One rune', !foe && !two],
+    ['EE', 'Two in one stroke', !foe && two],
+    ...(phase === 'title' ? [['boss', 'Bosses', foe]] : []),
   ]
     .map(([k, s, on]) => `<button data-k="${k}" class="${on ? 'sel' : ''}">${s}</button>`)
     .join('');
@@ -89,6 +97,8 @@ function drillLift() {
 $('#drS').onclick = $('#drK').onclick = e => {
   const k = e.target.closest('[data-k]')?.dataset.k;
   if (!k) return;
+  drill.boss = k === 'boss';
+  if (drill.boss) return drillRow();
   drill.mix = k === 'mix';
   drill.k = drill.mix ? pick(drillSet()) : k;
   drill.last = null;
@@ -155,4 +165,53 @@ function drillDraw(dt) {
   } else if (!drill.mix) showHow(drill.k, calm ? 1 : drill.t, w / 2, h / 2, Math.min(w, h) * DRILL.near);
   c.globalAlpha = 1;
   c = was;
+}
+
+/* ---------- practice against a boss: a test vigil with the boss alone, met as this player would meet it ---------- */
+function bossList() {
+  const all = Object.keys(FOES).filter(k => FOES[k].boss === 1),
+    known = all.filter(met),
+    left = all.length - known.length;
+  return (
+    known
+      .map(
+        k =>
+          `<button class="card" data-boss="${k}"><img src="${foePic(k)}" alt=""><div><b>${FOES[k].name}</b><span>${FOES[k].hint}.</span></div></button>`,
+      )
+      .join('') +
+    `<p class="tiny">${known.length ? `You fight as ${KEEPERS[save.keeper].name} in ${winterName(save.winter).toLowerCase()}, with your town and a chance set of gifts. ` : ''}${left ? `${known.length ? `${left} more can be practiced` : 'Bosses can be practiced here'} once you have met them in a vigil.${known.length ? '' : ' The first comes on night 4.'}` : ''}</p>`
+  );
+}
+$('#drB').onclick = e => {
+  const k = e.target.closest('[data-boss]')?.dataset.boss;
+  if (!k) return;
+  begin(null, {
+    solo: true,
+    boss: k,
+    keeper: save.keeper,
+    winter: save.winter,
+    night: k === 'stag' ? 4 : 8 /* the first night it can come on */,
+    path: 'moor',
+    town: true,
+    safe: true,
+  });
+};
+/* the end screen after a bout, won or stopped by hand */
+function boutOver(stat) {
+  const f = FOES[G.test.boss],
+    won = phase === 'clear';
+  phase = 'over';
+  $('#oH').textContent = won ? `${f.name} is gone` : 'Practice is over';
+  $('#oD').innerHTML = `${fmt(Math.max(0, G.clock - TUNE.bout))}<small>seconds</small>`;
+  stat([
+    [G.blows.length, G.blows.length === 1 ? 'blow to the wall' : 'blows to the wall'],
+    [G.casts, 'spells cast'],
+    [G.seals, 'seals broken'],
+    [G.drawn ? Math.round((G.clean / G.drawn) * 100) + '%' : '0%', 'clean runes'],
+  ]);
+  $('#oW').innerHTML =
+    `<p class="tiny" style="padding-top:12px">${f.hint}.</p>` +
+    (G.blows.length ? '<h3>What reached the wall</h3>' + whyRows() : '');
+  $('#oT').innerHTML = $('#oK').innerHTML = $('#oN').innerHTML = '';
+  show('over');
 }

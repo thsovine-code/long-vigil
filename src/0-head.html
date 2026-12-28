@@ -1225,6 +1225,8 @@ claude-share {
 }
 #drS {
   grid-template-columns: 2fr 3fr;
+  grid-auto-flow: column;
+  grid-auto-columns: 2fr;
 }
 #drK.two {
   grid-template-columns: repeat(5, 1fr);
@@ -1266,6 +1268,16 @@ claude-share {
   background: var(--deep);
   touch-action: none;
 }
+#drB {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+#drB img {
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+}
 #drT {
   min-height: 84px;
   padding: 10px 4px 0;
@@ -1284,7 +1296,7 @@ claude-share {
 </style>
 <div class="scrim" id="drill" hidden><section class="sheet" tabindex="-1" aria-labelledby="drH">
   <h2 id="drH">Practice</h2><p id="drN"></p>
-  <div id="drS"></div><div id="drK"></div><canvas id="drP" aria-label="Draw here"></canvas><div id="drT" aria-live="polite"></div>
+  <div id="drS"></div><div id="drK"></div><canvas id="drP" aria-label="Draw here"></canvas><div id="drT" aria-live="polite"></div><div id="drB" hidden></div>
   <div class="stack" style="margin-top:8px"><button class="pill tonal" data-close>Done</button></div>
 </section></div>
 

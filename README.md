@@ -16,7 +16,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - Or rest in winter 0, a zen mode where the wall cannot fall.
 - Past winter 10 lies dread, where every winter's rule counts twice, then three times, and on.
 
-The Guide on the title screen covers the rest. **Practice**, beside it, is a calm place to train each rune, or two in one stroke, and see how cleanly you draw them.
+The Guide on the title screen covers the rest. **Practice**, beside it, is a calm place to train each rune, or two in one stroke, and see how cleanly you draw them. Bosses you have met can be faced again there too, with a wall that cannot fall.
 
 ## Saves
 
@@ -65,7 +65,7 @@ sh tools/build.sh
 | `6-draw.js`, `6-foes.js`, `6-fly.js` | The field and spells, the foes, and the opening flight |
 | `7-screens.js`, `8-input.js` | Menus, touch, and the main loop |
 | `7-install.js` | Adding to the home screen, and when to suggest a backup |
-| `7-practice.js` | Practising runes |
+| `7-practice.js` | Practising runes, and bosses already met |
 | `9-end.html` | Closes the page |
 
 Anything detailed that holds still, such as a foe's body or the stones of the wall, goes through `kept` in `5-paint.js`: it is drawn once and then copied each frame. Only what moves is drawn live.

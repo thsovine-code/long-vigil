@@ -183,7 +183,7 @@ function tick(dt) {
     step(dt);
     hud();
     G.end += dt;
-    if (G.end > 2.3) G.night % 8 === 0 && !G.daily && !zen() ? victory() : openHearth();
+    if (G.end > 2.3) G.test?.solo ? finish() : G.night % 8 === 0 && !G.daily && !zen() ? victory() : openHearth();
   } else if (phase === 'dying') {
     step(dt * 0.5);
     hud();
