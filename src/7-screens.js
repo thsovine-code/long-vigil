@@ -433,6 +433,19 @@ function openHearth(kept) {
   hearth();
   show('hearth');
 }
+/* when a spell is cast so much that foes answer it: which spell, and which of those coming slip past it best */
+function waryNote(n, see) {
+  const over = overused(n);
+  if (!over.length) return '';
+  const who = Object.keys(see.kinds)
+    .filter(k => (FOES[k].w || k === 'mole') && slips(k, over[0][0]) >= TUNE.wary.tell)
+    .sort((a, b) => slips(b, over[0][0]) - slips(a, over[0][0]))
+    .slice(0, 3)
+    .map(k => FOES[k].name + 's');
+  if (!who.length) return '';
+  const list = who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who[who.length - 1]}` : who[0];
+  return `<p class="event"><b>Wise to ${nameOf(over[0][0])}</b>You cast it so often that foes it barely hurts are likelier to come: ${list}. Cast other spells to lose them.</p>`;
+}
 function hearth() {
   const nx = G.night + 1,
     boss = bossNight(nx);
@@ -459,7 +472,7 @@ function hearth() {
       see.fly > see.walk * 1.6 ? 'Mostly flyers' : see.walk > see.fly * 1.6 ? 'Mostly on foot' : 'Some fly, some walk',
     event = eventOf(nx);
   $('#ahead').innerHTML =
-    `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p>${event ? `<p class="event"><b>${EVENTS[event].name}</b>${eventText(event)}.</p>` : ''}<div class="who">${(boss
+    `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p>${event ? `<p class="event"><b>${EVENTS[event].name}</b>${eventText(event)}.</p>` : ''}${waryNote(nx, see)}<div class="who">${(boss
       ? [[bossAt(nx), 0], ...who]
       : who
     )
@@ -1148,7 +1161,7 @@ function openHow() {
     [
       s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),
       'Mix your runes',
-      'Every different rune in a spell makes it stronger. The same spell again and again wears out, down to 40%, and comes back as you cast others.',
+      'Every different rune in a spell makes it stronger. The same spell again and again wears out, down to 40%, and comes back as you cast others. Lean on one spell for much of a winter and the foes it barely hurts come more often, until you change your ways or the winter ends. The gift screen tells you when.',
     ],
     [
       s('<path d="M6 18h26a6 6 0 1 0-6-6M6 26h34M6 34h20a5 5 0 1 1-5 5"/>'),

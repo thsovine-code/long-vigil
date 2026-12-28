@@ -423,6 +423,8 @@ const THROWS = new Set(['G', 'GG', 'GM', 'GO', 'EEF', 'FFS', 'GGZ', 'GGG', 'EFGS
 /* spells that pull foes in. These, and any spell with Stone in it, bring up what tunnels */
 const PULLS = new Set(['M', 'GM', 'MM', 'MMM', 'EGZ', 'GGZ', 'SZM'].map(k => keyOf(k)));
 const digs = (k, s) => k.includes('S') || (s ? PULLS.has(s) : resolve(k).some(p => PULLS.has(p)));
+/* spells that only touch foes that walk. Flyers pass over them */
+const LANDS = new Set(['ES', 'FS', 'SZ', 'FFS', 'FSS', 'SZM'].map(k => keyOf(k)));
 const SPELL_KEYS = Object.keys(SPELLS).sort((a, b) => a.length - b.length);
 /* how a chain without its own page comes apart: the largest spell inside it, then the rest */
 const holds = (big, small) => {
@@ -727,6 +729,14 @@ const bodyMul = (t, k) => {
   let s = 0;
   for (const r of k) s += runeOn(t, r);
   return s / k.length;
+};
+/* how much of a spell a kind of foe slips past, from 0 to 1: by its body, by flying over, by fading, or by tunneling under */
+const slips = (t, k) => {
+  if (t === 'mole' && !digs(k)) return 1;
+  const parts = resolve(k),
+    over = FOES[t].air ? parts.filter(s => LANDS.has(s)).length / parts.length : 0,
+    fade = t === 'wraith' && !k.includes('O') ? TUNE.wary.fade : 0;
+  return clamp(1 - bodyMul(t, k) * (1 - over) * (1 - fade), 0, 1);
 };
 /* marks never ask for a rune the body shrugs off, and lean toward one that bites */
 const markFor = t => {
@@ -1436,6 +1446,11 @@ const TUNE = {
   power: [0, 1, 1.15, 1.25, 1.35, 1.5] /* by runes in the chain, on top of what the spells do themselves */,
   variety: [0, 1, 1.1, 1.22, 1.35, 1.5] /* by how many different runes the spell holds */,
   wear: 0.15,
+  /* a spell cast too much in a winter draws the foes that slip past it, until that winter ends. from: the first night they come.
+     least: casts in the winter before it counts. share: how much of all casts a spell can be before it draws any, and where it draws the most.
+     pull: how much likelier a foe becomes that slips at least the part of the spell in full. fade: how much of a spell a wraith misses while faded.
+     tell: how much of the spell a foe has to slip before the gift screen names it */
+  wary: { from: 3, least: 12, share: [0.3, 0.6], pull: 3, full: 0.5, fade: 0.2, tell: 0.15 },
   rest: 8 /* each repeat costs a spell this much, down to 40%. Any other cast gives one step back, and so do this many seconds */,
   /* spells that throw foes back share one wear: a second in a row throws half as far, a third not at all. Any other spell gives one step back,
      and so does a rest of this many seconds. Each foe can also only be thrown this far in all before it digs in */

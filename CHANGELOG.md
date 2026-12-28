@@ -1,6 +1,16 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 26 on 28 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 27 on 28 December.
+
+## 27. Foes that answer an overused spell
+
+- Cast one spell too much in a winter and the foes it barely hurts become likelier to come, for as long as that winter lasts. Inferno draws Husks and Gargoyles, Mountain draws Wisps and Wraiths, and a spell with no Stone or pull in it draws Delvers.
+- It starts once a spell is more than 30% of your casts that winter, and is strongest at 60%. It never comes before night 3, and no foe comes earlier than it used to.
+- Casting other spells brings the share down again. In endless, each new winter starts afresh.
+- The gift screen names the spell and the foes, and the count of who is coming already includes them.
+- Winter 0 and the daily are left out, so the daily stays the same for everyone.
+
+A player who varies their spells meets the same nights as before. In 200 simulated vigils of each kind, a strong player in winter 4 who cast Inferno half the time went from 44% to 35% wins. Leaning that much on Winter, Mountain, or Thunder with Gust moved wins by 3 points or less, which is within chance. A middling player in winter 1 who leaned on Blaze went from 11% to 8%.
 
 ## 26. New bosses for later winters
 

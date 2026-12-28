@@ -332,6 +332,7 @@ function fresh(cp, test, daily) {
       nodes,
       town: null,
       worn: {},
+      habit: {} /* how often each spell was cast this winter */,
       trace: [],
       feats: [],
       asks: [],
@@ -428,6 +429,7 @@ function outfit(t) {
 /* each round of endless is the next winter. Winter 0 stays as it is */
 function deepen() {
   if (zen()) return;
+  G.habit = {};
   if (G.winter < 10) G.winter++;
   else G.past++;
 }
@@ -485,6 +487,7 @@ const CP = [
   'at',
   'nodes',
   'worn',
+  'habit',
   'trace',
   'feats',
   'asks',
@@ -537,6 +540,21 @@ const lifted = k => {
   const e = eventOf();
   return !!e && [...EVENTS[e].runes].some(r => k.includes(r));
 };
+/* The spells cast too much this winter, and how far each has gone, from 0 to 1. Casts only come during a night, so the look ahead stays true.
+   Never in winter 0, nor in the daily, where everyone meets the same foes */
+function overused(n) {
+  if (zen() || G.daily || n < TUNE.wary.from) return [];
+  const { least, share } = TUNE.wary,
+    all = Object.values(G.habit).reduce((s, c1) => s + c1, 0);
+  if (all < least) return [];
+  return Object.entries(G.habit)
+    .map(([k, c1]) => [k, clamp((c1 / all - share[0]) / (share[1] - share[0]), 0, 1)])
+    .filter(q => q[1] > 0)
+    .sort((a, b) => b[1] - a[1]);
+}
+/* how much likelier a kind of foe is, for slipping past the spells cast too much */
+const lured = (t, over) =>
+  1 + TUNE.wary.pull * over.reduce((s, [k, far]) => s + far * Math.min(1, slips(t, k) / TUNE.wary.full), 0);
 function layNight(n, way) {
   const ev = [],
     e0 = dread(n),
@@ -563,9 +581,11 @@ function layNight(n, way) {
         : Object.entries(FOES).filter(
             ([, f]) => f.w && (f.from <= n || only) && (!only || (only === 'air') === !!f.air),
           );
+  const over = overused(n),
+    odds = new Map(kinds.map(([k, f]) => [k, f.w * (f.from === n && n > 1 ? 2.5 : 1) * lured(k, over)]));
   const roll = () => {
     let t = 0;
-    const w = ([, f]) => f.w * (f.from === n && n > 1 ? 2.5 : 1);
+    const w = ([k]) => odds.get(k);
     for (const k of kinds) t += w(k);
     t *= R();
     for (const k of kinds) {
@@ -644,7 +664,7 @@ function layNight(n, way) {
     const d = R(),
       at = R(),
       u = R();
-    for (let j = 0; j < (n > 8 && d < 0.3 ? 2 : d < 0.34 + 0.04 * n ? 1 : 0); j++)
+    for (let j = 0; j < (n > 8 && d < 0.3 ? 2 : d < (0.34 + 0.04 * n) * lured('mole', over) ? 1 : 0); j++)
       ev.push({
         t: len * (0.25 + 0.5 * at) + j * 4,
         k: 'mole',
@@ -1513,6 +1533,7 @@ function castAt(x, y) {
   } else G.push = Math.max(0, G.push - 1);
   for (const q in G.worn) if (q !== k) G.worn[q] = Math.max(0, G.worn[q] - 1);
   G.worn[k] = (G.worn[k] || 0) + 1;
+  G.habit[k] = (G.habit[k] || 0) + 1;
   G.tonight ||= {};
   G.tonight[k] = (G.tonight[k] || 0) + 1;
   /* harmony: a different spell each time builds it, bigger spells more */

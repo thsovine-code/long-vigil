@@ -1,10 +1,11 @@
 /* Plays many vigils with a simulated player, to see how a change moves the difficulty.
    node tools/simulate.js 40 mid:1:hazel:25 ace:5:sorrel:33
-   Each player is skill:winter:keeper:settlers:landmarks:districts:spell. Skill is new, mid, ace or god. Naming a spell makes it cast little else */
+   Each player is skill:winter:keeper:settlers:landmarks:districts:spell:lean. Skill is new, mid, ace or god. Naming a spell makes it cast little else,
+   or only that share of the time if lean is given, such as 0.5 */
 const P = require('./harness.js');
 const n = +process.argv[2];
 for (const t of process.argv.slice(3)) {
-  const [who, win, kee, pts, rims, like, spam] = t.split(':');
+  const [who, win, kee, pts, rims, like, spam, lean] = t.split(':');
   const rs = [];
   for (let i = 0; i < n; i++)
     rs.push(
@@ -17,6 +18,7 @@ for (const t of process.argv.slice(3)) {
         rims: rims ? rims.split('+') : [],
         like,
         spam,
+        lean: +lean,
       }),
     );
   const med = (l, q = 0.5) => [...l].sort((a, b) => a - b)[Math.min(l.length - 1, (l.length * q) | 0)],

@@ -47,7 +47,7 @@ window.BOT = o => {
       if (g.chain.length < Math.min(2, g.cap) && R() < 0.5) return { add: g.runes[(R() * g.runes.length) | 0] };
       return null;
     }
-    if (o.spam && [...o.spam].every(c => g.runes.includes(c))) {
+    if (o.spam && R() < (o.lean || 1) && [...o.spam].every(c => g.runes.includes(c))) {
       let b = foes[0],
         bn = -1;
       for (const f of foes) {

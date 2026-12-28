@@ -9,6 +9,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - Draw a rune in one stroke, anywhere. Two or three together make a bigger spell, and any mix works.
 - With practice, draw two runes in one stroke: the same rune twice, or a loop for Sun.
 - Tap where the spell should land. Most are small, so aim matters.
+- Lean on one spell too much and the foes it barely hurts come more often, until the winter ends.
 - Watch for rare night events, such as a blizzard or a full moon, that make two runes stronger.
 - Break seals with a spell that holds every rune on them.
 - The light you keep draws settlers, who build the town. Every building helps later vigils.
@@ -86,6 +87,12 @@ To see how a change moves the difficulty, build first, then let a simulated play
 
 ```sh
 node tools/simulate.js 40 mid:1:hazel:25 ace:5:sorrel:33
+```
+
+To try a player who leans on one spell, name it and how often they reach for it:
+
+```sh
+node tools/simulate.js 40 ace:4:hazel:33:::EEE:0.5
 ```
 
 To compare a round of endless with the same winter begun fresh:
