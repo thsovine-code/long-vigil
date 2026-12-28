@@ -1,8 +1,8 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 22 on 28 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 23 on 28 December.
 
-## 22. Town requests
+## 23. Town requests
 
 - Three people in the town each have a small favor to ask, such as felling Hollow owls with Frost or bringing Delvers up out of the ground. When one is met, someone else comes forward. There are twelve in all, and together they call for all seven runes.
 - Each one met puts a keepsake by the town square: a bonfire, a scarecrow, an owl in a borrowed hat, and more. They give no light and no strength.
@@ -11,6 +11,16 @@ Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 22 o
 - Requests travel with your progress code.
 
 The nights are exactly as hard as before: 24 seeded simulated vigils came out the same.
+
+## 22. Night events
+
+- Now and then a night brings an event: a blizzard, a fire storm, a landslide, a full moon, a thunderstorm, falling stars or the northern lights. Each has its own colors, sky and weather.
+- An event makes spells that hold either of two runes 30% stronger, and those runes glow in the bottom row. Holding both does no more than holding one, so any mix with one of them gains as much. Each rune has two events that lift it.
+- The gift screen tells you the evening before, and marks the runes on offer that would gain.
+- They come from night 2 on, never on a boss night, and about one night in six. Who is coming does not change. In the daily everyone meets the same events.
+- A test vigil can be given an event of your choice.
+
+Simulated players, who do not know about events and so never plan for them, win about as often as before: an average player wins winter 1 63% of the time (64% before) and winter 2 47% (46%). An expert wins winter 3 99% (98%), winter 5 86% (81%) and winter 8 62% (66%). Casting one spell over and over still never wins.
 
 ## 21. Feats
 

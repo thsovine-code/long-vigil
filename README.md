@@ -9,6 +9,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - Draw a rune in one stroke, anywhere. Two or three together make a bigger spell, and any mix works.
 - With practice, draw two runes in one stroke: the same rune twice, or a loop for Sun.
 - Tap where the spell should land. Most are small, so aim matters.
+- Watch for rare night events, such as a blizzard or a full moon, that make two runes stronger.
 - Break seals with a spell that holds every rune on them.
 - The light you keep draws settlers, who build the town. Every building helps later vigils.
 - When the wall falls, see which foes broke it and the runes that would have answered them.
@@ -58,13 +59,14 @@ sh tools/build.sh
 | --- | --- |
 | `0-head.html` | Styles and the markup of every sheet |
 | `1-base.js`, `2-runes.js` | Helpers, palettes, reading a drawn rune |
-| `3-content.js` | Spells, foes, gifts, paths, winters, keepers, goals, feats, requests and the numbers to tune |
+| `3-content.js` | Spells, foes, gifts, paths, night events, winters, keepers, goals, feats, requests and the numbers to tune |
 | `3-tree.js` | The town's buildings and what each one does |
 | `4-state.js` | Saves and the rules of a night |
 | `4-share.js` | Progress codes, and talking to the score server |
 | `5-paint.js` | Pictures drawn once and kept, light in flat steps, and small motions |
 | `5-sound.js`, `5-town.js`, `5-wall.js` | Sound, the town's art, layout, map and wall |
-| `6-draw.js`, `6-foes.js`, `6-fly.js` | The field and spells, the foes, and the opening flight |
+| `6-draw.js`, `6-events.js` | The field and spells, and the look of night events |
+| `6-foes.js`, `6-fly.js` | The foes, and the opening flight |
 | `7-screens.js`, `8-input.js` | Menus, touch, and the main loop |
 | `7-install.js` | Adding to the home screen, and when to suggest a backup |
 | `7-practice.js` | Practising runes, and bosses already met |
