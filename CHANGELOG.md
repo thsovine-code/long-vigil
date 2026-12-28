@@ -1,6 +1,14 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 16 on 28 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 17 on 28 December.
+
+## 17. On your home screen
+
+- The game can be added to a phone's home screen from Settings. It opens full screen there and plays without a connection.
+- After a vigil, at most once a week, a note offers a backup when your light has grown since the last one.
+- Your progress code can be sent straight to another app, as well as copied.
+- An iPhone starts the home screen copy with an empty save, so its title screen offers to bring your progress in.
+- The line that says a new version is ready can be tapped on the title screen. Taps used to pass through it.
 
 ## Unreleased. A richer look
 

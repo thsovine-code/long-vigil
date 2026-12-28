@@ -5,6 +5,10 @@
 <title>Long Vigil</title>
 <meta name="claude:search" content="A calm fantasy roguelike for phones about drawing runes. Draw one-stroke shapes to load a chain, then tap a foe to cast them together: more runes make bigger spells, and seals open only to a spell holding every rune on them. You stand on a town wall that crumbles as foes reach it. Between vigils, settlers build an isometric town of six districts, a skill tree of streets, landmarks and tiny citizens inside a winding wall. Seven runes, dozens of spells, four bosses, ten winters. An endless high-score defense game in paper-cut hills and dusk colors. Each night has a small goal and a look at who is coming, and a daily vigil is the same for everyone.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#3d1a2e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Grenze+Gotisch:wght@400;500;600&display=swap">
 <style>
 /* Paper-cut hills under one moon. The ground is deep and warm, foes are pale. A rune is always its shape first, its color second. */
@@ -728,7 +732,7 @@ claude-share {
 </style>
 <div class="scrim" id="pause" hidden><section class="sheet" tabindex="-1" aria-labelledby="pH">
   <h2 id="pH">Paused</h2><p>The night waits for you.</p>
-  <div class="note" id="pNew" hidden><b>A new version is ready</b>Your vigil is kept. This night starts over.<button class="pill" id="bNew2" style="width:100%;margin-top:8px;background:#2a1122;color:var(--ink)">Load it</button></div>
+  <div class="note" id="pNew" hidden><b>A new version is ready</b>Your vigil is kept. This night starts over.<button class="pill" id="bNew2">Load it</button></div>
   <div id="labT" hidden><button data-t="skip">Skip the night</button><button data-t="fell">Fell all foes</button><button data-t="full">Whole wall</button><button data-t="low">Wall at 25%</button><button data-t="cap">Longer chain</button><button data-t="stop">Hold foes still</button></div>
   <h3>With you on this vigil</h3><div class="chips" id="pL"></div>
   <div class="stack"><button class="pill" id="bBack">Keep watch</button><button class="pill tonal" id="bBook2">Grimoire</button><button class="text" id="bHow2">How to play</button><button class="text" id="bOpt2">Settings</button><button class="text" id="bSkip" hidden>Skip the lesson</button><button class="text" id="bQuit">End this vigil</button></div>
@@ -797,9 +801,20 @@ claude-share {
   font: 600 21px/1.1 var(--head);
   display: block;
 }
+.note .pill {
+  width: 100%;
+  margin-top: 8px;
+  background: #2a1122;
+  color: var(--ink);
+}
+.note .text {
+  width: 100%;
+}
 </style>
 <style>
-#bNew {
+#bNew,
+#bFetch {
+  pointer-events: auto;
   color: var(--gold);
   min-height: 0;
   padding: 0 12px;
@@ -846,7 +861,7 @@ claude-share {
 </section></div>
 <div class="scrim" id="over" hidden><section class="sheet" tabindex="-1" aria-labelledby="oH">
   <h2 id="oH">The wall has fallen</h2><div class="big num" id="oD"></div>
-  <div class="stats" id="oS"></div><div id="oT"></div><div id="oN"></div><h3 id="oRh">Best vigils</h3><div class="runs num" id="oR"></div>
+  <div class="stats" id="oS"></div><div id="oT"></div><div id="oN"></div><h3 id="oRh">Best vigils</h3><div class="runs num" id="oR"></div><div id="oK"></div>
   <div class="stack"><button class="pill" id="bAgain">Stand watch again</button><button class="pill tonal" id="bKeep2">Change keeper or winter</button><button class="text" id="bHome">Title screen</button></div>
 </section></div>
 <style>
@@ -1412,7 +1427,7 @@ claude-share {
     <label class="tick"><span>Tap runes to add them<span>Use the row at the bottom in place of drawing. They are never clean</span></span><input type="checkbox" id="oTap"></label>
     <label class="tick"><span>Softer flashes<span>Dims hits, blasts and beams</span></span><input type="checkbox" id="oSoft"></label>
   </div>
-  <div class="stack"><button class="pill tonal" id="bMove">Copy or bring in progress</button><button class="pill" data-close>Done</button></div>
+  <div class="stack"><button class="pill tonal" id="bInst">Add to your home screen</button><button class="pill tonal" id="bMove">Copy or bring in progress</button><button class="pill" data-close>Done</button></div>
 </section></div>
 
 <style>
@@ -1450,16 +1465,35 @@ claude-share {
 <div class="scrim" id="move" hidden><section class="sheet" tabindex="-1" aria-labelledby="mvH">
   <h2 id="mvH">Your progress</h2><p id="mvN"></p>
   <h3>Copy it from here</h3><textarea id="mvC" readonly aria-label="Your progress as a code"></textarea>
-  <button class="pill" id="bCopy">Copy the code</button><p class="st" id="mvS" aria-live="polite"></p>
+  <button class="pill" id="bCopy">Copy the code</button><button class="text" id="bSend" style="width:100%">Send it somewhere safe</button><p class="st" id="mvS" aria-live="polite"></p>
   <h3>Bring it in from another copy</h3><textarea id="mvI" placeholder="Paste a code here" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Paste a code here"></textarea>
   <button class="pill" id="bIn" disabled>Bring it in</button><p class="st" id="mvT" aria-live="polite"></p>
   <div class="stack" style="margin-top:8px"><button class="text" data-close>Back</button></div>
 </section></div>
 
+<style>
+#inL {
+  margin: 12px 0 0;
+  padding-left: 26px;
+}
+#inL li {
+  padding: 6px 0 6px 4px;
+}
+#inL .pill {
+  width: 100%;
+  margin-top: 8px;
+}
+</style>
+<div class="scrim" id="install" hidden><section class="sheet" tabindex="-1" aria-labelledby="inH">
+  <h2 id="inH">On your home screen</h2><p id="inP">Long Vigil opens full screen there, and plays without a connection.</p>
+  <ol id="inL"></ol>
+  <div class="stack"><button class="pill" id="bAdd">Add it now</button><button class="text" data-close>Back</button></div>
+</section></div>
+
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 16;
+const EDITION = 17;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -3432,6 +3466,8 @@ let save = {
   mute: false,
   seen: {},
   cp: null,
+  backed: null,
+  nudged: 0,
   opt: { ...OPT },
 };
 try {
@@ -12028,6 +12064,7 @@ const SHEETS = [
   'how',
   'opts',
   'move',
+  'install',
   'tree',
 ];
 let stackS = [];
@@ -12076,6 +12113,7 @@ function showTitle() {
     ? `Best ${fmt(b.d)} light, ${b.n} ${b.n === 1 ? 'night' : 'nights'}`
     : 'Draw runes. Hold the wall.';
   if (newer) showNewer();
+  else if (movedIn()) showFetch();
   $('#bResume').hidden = !save.cp;
   $('#bResume').textContent = save.cp?.at === 'won' ? 'Endless' : 'Resume';
   $('#bPlay').textContent = save.cp ? 'Begin anew' : 'Begin the vigil';
@@ -12561,7 +12599,7 @@ function finish() {
         .filter(q => SPELLS[q[0]])
         .sort((a, b) => b[1] - a[1])
         .slice(0, 4);
-    $('#oT').innerHTML = '';
+    $('#oT').innerHTML = $('#oK').innerHTML = '';
     $('#oN').innerHTML =
       '<div class="note"><b>Nothing was saved</b>Your vigils, light, town and grimoire are as you left them.</div>' +
       (l.length
@@ -12625,6 +12663,7 @@ function finish() {
       .slice(0, 5)
       .map(r => runRow(r, r.id === run.id))
       .join('');
+  $('#oK').innerHTML = safeNote();
   show('over');
 }
 
@@ -12965,6 +13004,7 @@ $('#wL').onclick = $('#dL').onclick = e => {
 };
 function openOpts() {
   $('#bMove').hidden = phase !== 'title';
+  $('#bInst').hidden = phase !== 'title' || !canAdd();
   $('#oMus').value = save.opt.mus;
   $('#oFx').value = save.opt.fx;
   $('#oNames').checked = save.opt.names;
@@ -13004,10 +13044,11 @@ async function openMove() {
   $('#mvT').textContent = '';
   $('#bIn').disabled = true;
   $('#bIn').textContent = 'Bring it in';
-  $('#bCopy').disabled = true;
+  $('#bCopy').disabled = $('#bSend').disabled = true;
+  $('#bSend').hidden = !navigator.share;
   try {
     $('#mvC').value = await writeCode();
-    $('#bCopy').disabled = false;
+    $('#bCopy').disabled = $('#bSend').disabled = false;
   } catch {
     $('#mvS').textContent = 'This browser could not make a code.';
   }
@@ -13026,9 +13067,17 @@ $('#bCopy').onclick = async () => {
       ok = document.execCommand('copy');
     } catch {}
   }
+  if (ok) backedUp();
   $('#mvS').textContent = ok
     ? 'Copied. Open Long Vigil where you want to play, go to this screen, and paste it.'
     : 'Press and hold the code, select all of it, and copy.';
+};
+$('#bSend').onclick = async () => {
+  try {
+    await navigator.share({ text: $('#mvC').value });
+    backedUp();
+    $('#mvS').textContent = 'Sent. Paste it into this screen if you ever need it back.';
+  } catch {}
 };
 $('#mvI').oninput = async () => {
   const t = ++tries,
@@ -13054,6 +13103,7 @@ $('#mvI').oninput = async () => {
 $('#bIn').onclick = () => {
   if (!carried) return;
   bringIn(carried);
+  backedUp();
   carried = null;
   tries++;
   $('#mvI').value = '';
@@ -13634,6 +13684,110 @@ $('#bSound').onclick = () => {
   setSound();
   keep();
 };
+/* ---------- on the home screen, playing offline, and keeping progress safe ---------- */
+/* when a finished vigil suggests a backup: after this many kept vigils, at most once in this many days, and only once light has grown this much since the last backup */
+const SAFE = { vigils: 2, days: 7, grown: 1.25 };
+/* the claude.ai copy keeps progress with the account and cannot be installed, so none of this shows there */
+const onSite = !window.claude && location.protocol.startsWith('http'),
+  installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true,
+  apple =
+    /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let offer = null; /* the browser's own install prompt, where it has one */
+const canAdd = () => onSite && !installed;
+const hasSave = () => save.total > 0 || save.runs.length > 0;
+const backedUp = () => {
+  save.backed = { at: Date.now(), total: save.total };
+  keep();
+};
+/* an iPhone gives the home screen its own empty save, so a first opening there points to the progress left in the browser */
+const movedIn = () => onSite && installed && !hasSave() && !save.cp;
+function showFetch() {
+  $('#best').innerHTML = '<button class="text" id="bFetch">Played before? Bring in your progress</button>';
+  $('#bFetch').onclick = toMove;
+}
+function toMove() {
+  wake();
+  openMove();
+  show('move', open() || undefined);
+}
+/* the note under a finished vigil, or nothing when it is not time for one */
+function safeNote() {
+  const rested = Date.now() - Math.max(save.nudged || 0, save.backed?.at || 0) > SAFE.days * 864e5,
+    grown = save.total > (save.backed?.total || 0) * SAFE.grown;
+  if (!onSite || save.runs.length < SAFE.vigils || !rested || !grown) return '';
+  save.nudged = Date.now();
+  keep();
+  const add = canAdd() && (offer || apple);
+  return (
+    '<div class="note"><b>Keep your progress safe</b>' +
+    (installed
+      ? 'It is kept only on this device. A copy somewhere else means you can always get it back.'
+      : `It is kept only in this browser, ${apple ? 'which can clear it after a week away' : 'and goes if its data is cleared'}.` +
+        (add ? ' On your home screen it is safer.' : '')) +
+    (add
+      ? '<button class="pill" data-add>Add to your home screen</button><button class="text" data-move>Copy a backup</button>'
+      : '<button class="pill" data-move>Copy a backup</button>') +
+    '</div>'
+  );
+}
+$('#oK').onclick = e => {
+  if (e.target.closest('[data-move]')) toMove();
+  if (e.target.closest('[data-add]')) toInstall();
+};
+function toInstall() {
+  wake();
+  $('#bAdd').hidden = !offer;
+  $('#inL').hidden = !!offer;
+  $('#inL').innerHTML = (
+    apple
+      ? [
+          ...(hasSave()
+            ? [
+                `Copy your progress. The home screen starts with a save of its own.${save.cp ? ' A vigil under way stays here, so finish it first if you want its light.' : ''}<button class="pill tonal" id="bCarry">Copy your progress</button>`,
+              ]
+            : []),
+          'Tap your browser’s Share button, then Add to Home Screen. In Safari, Share may be under the three dots.',
+          ...(hasSave() ? ['Open Long Vigil from your home screen, tap Bring in your progress, and paste.'] : []),
+        ]
+      : ['Open your browser’s menu and choose Install or Add to Home screen. Your progress comes with it.']
+  )
+    .map(t => `<li>${t}</li>`)
+    .join('');
+  show('install', open() || undefined);
+  const b = $('#bCarry');
+  if (b) carryOut(b);
+}
+/* the code is made before the tap, because a browser only lets a page copy straight after one */
+async function carryOut(b) {
+  b.disabled = true;
+  const code = await writeCode().catch(() => '');
+  b.disabled = false;
+  b.onclick = async () => {
+    try {
+      if (!code) throw 0;
+      await navigator.clipboard.writeText(code);
+      backedUp();
+      b.textContent = 'Copied';
+    } catch {
+      toMove();
+    }
+  };
+}
+$('#bInst').onclick = toInstall;
+$('#bAdd').onclick = async () => {
+  const q = offer;
+  offer = null;
+  $('#bAdd').hidden = true;
+  await q?.prompt();
+  shut();
+};
+addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  offer = e;
+});
+if (onSite) navigator.serviceWorker?.register('sw.js').catch(() => {});
+/* asks the browser not to clear the save when space runs short. Only once installed, because some browsers ask the player */
+if (onSite && installed) navigator.storage?.persist?.().catch(() => {});
 /* ---------- one finger: a stroke is a rune, a tap is a cast ---------- */
 let pen = null;
 const spot = e => {

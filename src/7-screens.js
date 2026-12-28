@@ -122,6 +122,7 @@ const SHEETS = [
   'how',
   'opts',
   'move',
+  'install',
   'tree',
 ];
 let stackS = [];
@@ -170,6 +171,7 @@ function showTitle() {
     ? `Best ${fmt(b.d)} light, ${b.n} ${b.n === 1 ? 'night' : 'nights'}`
     : 'Draw runes. Hold the wall.';
   if (newer) showNewer();
+  else if (movedIn()) showFetch();
   $('#bResume').hidden = !save.cp;
   $('#bResume').textContent = save.cp?.at === 'won' ? 'Endless' : 'Resume';
   $('#bPlay').textContent = save.cp ? 'Begin anew' : 'Begin the vigil';
@@ -655,7 +657,7 @@ function finish() {
         .filter(q => SPELLS[q[0]])
         .sort((a, b) => b[1] - a[1])
         .slice(0, 4);
-    $('#oT').innerHTML = '';
+    $('#oT').innerHTML = $('#oK').innerHTML = '';
     $('#oN').innerHTML =
       '<div class="note"><b>Nothing was saved</b>Your vigils, light, town and grimoire are as you left them.</div>' +
       (l.length
@@ -719,6 +721,7 @@ function finish() {
       .slice(0, 5)
       .map(r => runRow(r, r.id === run.id))
       .join('');
+  $('#oK').innerHTML = safeNote();
   show('over');
 }
 
@@ -1059,6 +1062,7 @@ $('#wL').onclick = $('#dL').onclick = e => {
 };
 function openOpts() {
   $('#bMove').hidden = phase !== 'title';
+  $('#bInst').hidden = phase !== 'title' || !canAdd();
   $('#oMus').value = save.opt.mus;
   $('#oFx').value = save.opt.fx;
   $('#oNames').checked = save.opt.names;
@@ -1098,10 +1102,11 @@ async function openMove() {
   $('#mvT').textContent = '';
   $('#bIn').disabled = true;
   $('#bIn').textContent = 'Bring it in';
-  $('#bCopy').disabled = true;
+  $('#bCopy').disabled = $('#bSend').disabled = true;
+  $('#bSend').hidden = !navigator.share;
   try {
     $('#mvC').value = await writeCode();
-    $('#bCopy').disabled = false;
+    $('#bCopy').disabled = $('#bSend').disabled = false;
   } catch {
     $('#mvS').textContent = 'This browser could not make a code.';
   }
@@ -1120,9 +1125,17 @@ $('#bCopy').onclick = async () => {
       ok = document.execCommand('copy');
     } catch {}
   }
+  if (ok) backedUp();
   $('#mvS').textContent = ok
     ? 'Copied. Open Long Vigil where you want to play, go to this screen, and paste it.'
     : 'Press and hold the code, select all of it, and copy.';
+};
+$('#bSend').onclick = async () => {
+  try {
+    await navigator.share({ text: $('#mvC').value });
+    backedUp();
+    $('#mvS').textContent = 'Sent. Paste it into this screen if you ever need it back.';
+  } catch {}
 };
 $('#mvI').oninput = async () => {
   const t = ++tries,
@@ -1148,6 +1161,7 @@ $('#mvI').oninput = async () => {
 $('#bIn').onclick = () => {
   if (!carried) return;
   bringIn(carried);
+  backedUp();
   carried = null;
   tries++;
   $('#mvI').value = '';

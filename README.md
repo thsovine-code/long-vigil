@@ -18,7 +18,9 @@ The Guide on the title screen covers the rest.
 
 ## Saves
 
-This copy keeps progress in the browser it is played in, with no account. Clearing the browser's site data clears the save.
+This copy keeps progress in the browser it is played in, with no account. Clearing the browser's site data clears the save, and Safari clears it by itself after seven days of use without a visit. A copy on the home screen is spared that.
+
+To add it to the home screen, open Settings and choose **Add to your home screen**. It then plays offline too. On an iPhone the home screen copy has a save of its own, so carry your progress over with a code as below.
 
 To move to another device or copy of the game, open Settings from the title screen, choose **Copy or bring in progress**, and paste the code in the other one. Bringing a code in keeps whichever is further along and loses nothing.
 
@@ -50,14 +52,17 @@ sh tools/build.sh
 | `5-sound.js`, `5-town.js`, `5-wall.js` | Sound, the town's art, layout, map and wall |
 | `6-draw.js`, `6-foes.js`, `6-fly.js` | The field and spells, the foes, and the opening flight |
 | `7-screens.js`, `8-input.js` | Menus, touch, and the main loop |
+| `7-install.js` | Adding to the home screen, and when to suggest a backup |
 | `9-end.html` | Closes the page |
 
 Anything detailed that holds still, such as a foe's body or the stones of the wall, goes through `kept` in `5-paint.js`: it is drawn once and then copied each frame. Only what moves is drawn live.
 
+Three things sit beside the page and are not built: `manifest.webmanifest` and `icons/` describe the installed game, and `sw.js` keeps a copy of the page for playing offline. The page is always fetched from the network first, so a release needs no change to `sw.js`.
+
 The code is laid out by [Prettier](https://prettier.io), with its settings in `.prettierrc`. Run it before you build:
 
 ```sh
-npx prettier --write "src/*.js" "tools/*.js"
+npx prettier --write "src/*.js" "tools/*.js" sw.js
 ```
 
 To see how a change moves the difficulty, build first, then let a simulated player try it:

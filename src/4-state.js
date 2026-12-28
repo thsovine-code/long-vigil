@@ -21,6 +21,8 @@ let save = {
   mute: false,
   seen: {},
   cp: null,
+  backed: null,
+  nudged: 0,
   opt: { ...OPT },
 };
 try {
