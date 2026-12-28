@@ -247,7 +247,7 @@ claude-share{--claude-background:var(--s1);--claude-color:var(--ink);--claude-ra
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION=10;
+const EDITION=11;
 
 /* ---------- small helpers ---------- */
 const $=s=>document.querySelector(s), TAU=Math.PI*2;
@@ -1161,7 +1161,7 @@ function bringIn(d){
 /* ---------- the daily board away from claude.ai ----------
    On claude.ai the artifact's own database holds the board. Anywhere else it is a small score server: see server/ in the repository.
    Leave this empty and the daily still works, with only your own marks */
-let BOARD_URL='';
+let BOARD_URL='https://long-vigil-board.thsovine-code.workers.dev';
 const away=()=>!window.claude&&!!BOARD_URL, hasBoard=()=>!!store0||away();
 /* a long random key kept on this device: it lets you rename your own mark, and is never shown to anyone */
 const boardKey=()=>{if(!save.pid){save.pid=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');keep()}return save.pid};

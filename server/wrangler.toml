@@ -5,3 +5,4 @@ compatibility_date = "2026-10-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "long-vigil-board"
+database_id = "831d8b3d-3e7e-428f-8e50-47bf8ae8b524"

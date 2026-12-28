@@ -1,6 +1,10 @@
 # Changes
 
-Newest first. Versions 1 to 10 were all made on 27 December 2026.
+Newest first. Versions 1 to 11 were all made on 27 December 2026.
+
+## 11. The shared daily board
+
+- The daily on the GitHub page now has a board everyone shares. The first try of the day sets your mark, and you can type a name to go with it.
 
 ## 10. Older vigils get their win
 
