@@ -2,6 +2,12 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 16 on 28 December.
 
+## Unreleased: Practice
+
+- Practice, on the title and pause screens, is a calm place to draw runes with nothing to lose. It shows how accurate each stroke was, whether it counts as clean, and what to fix.
+- Your stroke is laid over the rune as it should be, and each rune keeps the average of your last ten.
+- Mixed asks for a different rune each time.
+
 ## 16. Dread
 
 - Winning winter 10 opens dread. Dread 1 keeps every rule of the ten winters at twice its strength, and each dread after it adds them once more: three times, four times, and on. There are ten.

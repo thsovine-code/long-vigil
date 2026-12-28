@@ -14,13 +14,13 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - Or rest in winter 0, a zen mode where the wall cannot fall.
 - Past winter 10 lies dread, where every winter's rule counts twice, then three times, and on.
 
-The Guide on the title screen covers the rest.
+The Guide on the title screen covers the rest. **Practice**, beside it, is a calm place to train each rune and see how cleanly you draw it.
 
 ## Saves
 
 This copy keeps progress in the browser it is played in, with no account. Clearing the browser's site data clears the save.
 
-To move to another device or copy of the game, open Settings from the title screen, choose **Copy or bring in progress**, and paste the code in the other one. Bringing a code in keeps whichever is further along and loses nothing.
+To move to another device or copy of the game, open Settings from the title screen, choose **Copy or bring in progress**, and paste the code in the other one. Bringing a code in keeps whichever is further along and loses nothing. Practice results stay on each device.
 
 ## The daily board
 
@@ -49,6 +49,7 @@ sh tools/build.sh
 | `5-sound.js`, `5-town.js`, `5-wall.js` | Sound, the town's art, layout, map and wall |
 | `6-draw.js`, `6-fly.js` | The field, foes and spells, and the opening flight |
 | `7-screens.js`, `8-input.js` | Menus, touch, and the main loop |
+| `7-practice.js` | Practising runes |
 | `9-end.html` | Closes the page |
 
 The code is laid out by [Prettier](https://prettier.io), with its settings in `.prettierrc`. Run it before you build:

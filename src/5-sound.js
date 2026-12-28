@@ -79,6 +79,10 @@ const pluck = () => {
   tone(SCALE[au.walk], 0.055, 0.9, 'triangle');
 };
 const chime = (...k) => k.forEach((i, n) => tone(SCALE[i], 0.07, 1.3, 'sine', 0.005, n * 0.09));
+const runeNote = (k, clean) => {
+  tone(RUNES[k].note, 0.1, 1.1, 'triangle');
+  tone(RUNES[k].note * 2, clean ? 0.05 : 0.02, 0.8, 'sine', 0.004, 0.03);
+};
 const strum = (l, gap, v) =>
   l.forEach((k, i) => {
     const f = RUNES[k].note;

@@ -127,6 +127,7 @@ const SHEETS = [
   'lab',
   'book',
   'how',
+  'drill',
   'opts',
   'move',
   'tree',
@@ -1564,6 +1565,8 @@ go('#bBook', openBook, 'book');
 go('#bBook2', openBook, 'book');
 go('#bHow', openHow, 'how');
 go('#bHow2', openHow, 'how');
+go('#bDrill', openDrill, 'drill');
+go('#bDrill2', openDrill, 'drill');
 go('#bOpt', openOpts, 'opts');
 go('#bOpt2', openOpts, 'opts');
 go('#bMove', openMove, 'move');

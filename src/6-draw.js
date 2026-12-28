@@ -1959,13 +1959,13 @@ function ghostDraw() {
     if (i >= 0) need.splice(i, 1);
   }
   const k = need[0];
-  if (!k) return;
-  const u = (g.t * 0.7) % 1.5,
+  if (k) showHow(k, g.t, W / 2, H * 0.57, Math.min(62, H * 0.08));
+}
+/* a light runs along the rune, over and over, to show how it is drawn */
+function showHow(k, t, x, y, r) {
+  const u = (t * 0.7) % 1.5,
     p = GLYPH[k],
-    n = Math.min(39, Math.floor(u * 46)),
-    x = W / 2,
-    y = H * 0.57,
-    r = Math.min(62, H * 0.08);
+    n = Math.min(39, Math.floor(u * 46));
   c.lineCap = c.lineJoin = 'round';
   c.strokeStyle = RUNES[k].c;
   c.globalAlpha = 0.25;
