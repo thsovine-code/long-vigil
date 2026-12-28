@@ -57,8 +57,24 @@ const once = k => {
   if (!G?.test) keep();
   return true;
 };
-/* in a test every spell is known by name */
-const knows = k => !!(G?.test || save.book[k]);
+/* in a test every spell is known by name. Practice against a boss keeps unfound ones a surprise */
+const knows = k => !!((G?.test && !G.test.solo) || save.book[k]);
+/* the bosses this player has met. Kept with the hints already seen, so it travels with their progress */
+const met = k => !!save.seen['met' + k];
+/* saves from before this was written down, going only by what is sure: through winter 3 the stag comes on night 4,
+   and the other three first bosses by night 16. Later winters may bring others */
+const recallBosses = () => {
+  const far = w => Math.max(0, ...save.runs.filter(r => r.w <= w).map(r => r.n)),
+    cp = save.cp,
+    was =
+      cp?.bosses && cp.winter <= 3
+        ? cp.bosses.slice(0, Math.floor((cp.at === 'night' ? cp.night - 1 : cp.night) / 4))
+        : [];
+  if (save.beat || far(3) >= 4) was.push('stag');
+  if (far(2) >= 16) was.push('bell', 'wyrm', 'mask');
+  for (const r of save.log || []) was.push(...Object.keys(r.hurt || {}).filter(k => FOES[k]?.boss === 1));
+  for (const k of was) save.seen['met' + k] = 1;
+};
 const topWinter = () => Math.min(TOP, (save.beat || 0) + 1),
   found = () => SPELL_KEYS.filter(k => save.book[k]).length;
 const record = () => ({
@@ -102,6 +118,7 @@ function tidy() {
   save.builds = cleanBuilds(save.builds);
   save.build = clamp(save.build | 0, 0, 2);
   save.winter = Number.isFinite(save.winter) ? clamp(save.winter | 0, 0, topWinter()) : 1;
+  recallBosses();
   if (!KEEPERS[save.keeper] || KEEPERS[save.keeper].need > save.beat) save.keeper = 'hazel';
 }
 (async () => {
@@ -596,6 +613,13 @@ function layNight(n, way) {
   ev.len = len + (boss ? 2 : 5);
   return ev;
 }
+/* boss practice: a boss night's plan without the foes that lead up to it. Elders that come with the boss stay */
+function onlyBoss(plan) {
+  const wait = plan.find(e => e.boss).t - TUNE.bout,
+    ev = plan.filter(e => e.boss || e.k === 'elder').map(e => ({ ...e, t: e.t - wait }));
+  ev.len = plan.len - wait;
+  return ev;
+}
 /* what a night will bring, counted from its plan */
 function foresee(n, way) {
   const o = { fly: 0, walk: 0, sealed: 0, kinds: {}, n: 0 };
@@ -724,6 +748,7 @@ function spawn(k, x, y, o = {}) {
   return f;
 }
 function spawnBoss(k) {
+  once('met' + k);
   const y = horizon() - 30;
   if (k === 'wyrm') {
     const h = spawn(k, W / 2, y, { shut: 1, weak: markFor(k) });
@@ -2080,8 +2105,9 @@ function startNight() {
   if (pk.ember) G.ward = 3;
   if (bossNight(G.night) && pk.wards) ward(pv('wards'));
   if (G.night === 1 && !save.seen.lesson && G.keeper === 'hazel' && !G.test) return lesson(1);
-  if (G.goal?.night !== G.night) G.goal = makeGoal(G.night, [G.path]);
+  if (G.goal?.night !== G.night && !G.test?.solo) G.goal = makeGoal(G.night, [G.path]);
   G.plan = planNight(G.night);
+  if (G.test?.solo) G.plan = onlyBoss(G.plan);
   G.len = G.plan.len;
   if (G.fresh) {
     const r = RUNES[G.fresh];

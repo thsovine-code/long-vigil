@@ -1,15 +1,22 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 20 on 28 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 21 on 28 December.
 
-## 20. Feats
+## 21. Feats
 
 - Twelve feats, lasting badges for skilled play. Seven are done in one night, three against a boss, and two over a whole winter, from felling eight foes with one spell to winning a winter with no foe ever reaching the wall.
 - Each feat keeps the highest winter you have done it in, so there is always a harder one to try. They give no light and no strength.
 - A feat shows on the field when you earn it, then again on the gift, victory and end screens. Find them all under Runs, or when paused.
-- Feats travel with your progress code. Winter 0 and test vigils earn none. A vigil already under way when this version arrives cannot earn the two that cover a whole winter.
+- Feats travel with your progress code. Winter 0, boss practice and test vigils earn none. A vigil already under way when this version arrives cannot earn the two that cover a whole winter.
 
 The nights are exactly as hard as before: 24 seeded simulated vigils came out the same.
+
+## 20. Practice against bosses
+
+- Practice has a page for bosses. Once you have met one in a vigil, you can face it again there as often as you like, to learn its pattern.
+- The boss comes at once, without the foes that lead up to it. It is as strong as in the winter you have chosen, and you have your keeper, your town and a chance set of gifts.
+- The wall cannot fall, and nothing is saved. At the end you see how long it took and what reached the wall.
+- Bosses met before this version count where your saved vigils show them. Any that are missing appear once you meet them again.
 
 ## 19. Two runes in one stroke
 

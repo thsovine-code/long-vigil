@@ -28,7 +28,7 @@ function hud() {
     '#sub',
     G.lesson
       ? 'First night'
-      : `${G.test ? 'Test, night' : G.daily ? 'Daily, night' : 'Night'} ${G.night}` +
+      : (G.test?.solo ? 'Practice' : `${G.test ? 'Test, night' : G.daily ? 'Daily, night' : 'Night'} ${G.night}`) +
           (G.winter > 1 ? `, ${winterName(G.winter + G.past).toLowerCase()}` : '') +
           (zen() ? ', zen' : `, wall ${Math.max(0, Math.ceil(G.flame))}`),
   );
@@ -322,8 +322,8 @@ function pauseRun() {
   ];
   $('#pL').innerHTML = l.join('');
   $('#bSkip').hidden = !G.lesson;
-  $('#labT').hidden = !G.test;
-  $('#bQuit').textContent = G.test ? 'End this test' : 'End this vigil';
+  $('#labT').hidden = !G.test || !!G.test.solo;
+  $('#bQuit').textContent = G.test?.solo ? 'End this practice' : G.test ? 'End this test' : 'End this vigil';
   if (G.test) {
     $('#labT [data-t=stop]').textContent = G.test.still ? 'Let foes walk' : 'Hold foes still';
     $('#labT [data-t=cap]').textContent = `Chain of ${G.cap >= 5 ? 2 : G.cap + 1}`;
@@ -654,31 +654,42 @@ function whyRow(k, blows) {
     }[a.how];
   return `<div class="g"><img src="${foePic(k)}" alt=""><div><b>${FOES[k].name}</b><span>Struck the wall ${['once', 'twice'][n - 1] || n + ' times'}, for ${Math.round(harmOf(blows))}. ${k === 'wraith' ? FOES[k].text + ' ' : ''}${text}</span><span class="bite">${a.runes.map(q => `<i class="up">${glyphSvg(q)}${RUNES[q].name}</i>`).join('')}</span></div></div>`;
 }
+/* tonight's worst foes, up to three */
+function whyRows() {
+  const by = {};
+  for (const b of G.blows) (by[b.k] ||= []).push(b);
+  return Object.entries(by)
+    .sort((a, b) => harmOf(b[1]) - harmOf(a[1]))
+    .slice(0, 3)
+    .map(([k, l]) => whyRow(k, l))
+    .join('');
+}
 function whyFell() {
   if (G.flame > 0) return '';
-  const by = {},
-    before = { ...G.hurt };
-  for (const b of G.blows) {
-    (by[b.k] ||= []).push(b);
-    before[b.k] -= b.n;
-  }
-  const worst = Object.entries(by)
-      .sort((a, b) => harmOf(b[1]) - harmOf(a[1]))
-      .slice(0, 3),
-    [early, n] = mostHarm(before),
+  const before = { ...G.hurt };
+  for (const b of G.blows) before[b.k] -= b.n;
+  const [early, n] = mostHarm(before),
     dusk = G.stood < G.max ? `at ${Math.ceil(G.stood)} of ${G.max}` : 'whole';
   return (
     `<h3>Why you fell</h3><p class="tiny">The wall began night ${G.night} ${dusk}.${G.stood < G.max * 0.6 && n >= 1 ? ` Most harm before that: ${FOES[early].name}.` : ''} Last blow: ${FOES[G.blows.at(-1).k].name}.</p>` +
-    worst.map(([k, l]) => whyRow(k, l)).join('')
+    whyRows()
   );
 }
 function finish() {
   const T0 = G.test,
+    solo = T0?.solo,
     stat = l => ($('#oS').innerHTML = l.map(([n, t]) => `<div><b class="num">${n}</b>${t}</div>`).join(''));
-  $('#bAgain').textContent = T0 ? 'Test again' : G.daily ? 'Practice it again' : 'Stand watch again';
-  $('#bKeep2').textContent = T0 ? 'Change the test' : 'Change keeper or winter';
+  $('#bAgain').textContent = solo
+    ? 'Face it again'
+    : T0
+      ? 'Test again'
+      : G.daily
+        ? 'Practice it again'
+        : 'Stand watch again';
+  $('#bKeep2').textContent = solo ? 'Choose a boss' : T0 ? 'Change the test' : 'Change keeper or winter';
   $('#oRh').hidden = $('#oR').hidden = !!T0;
   $('#oQ').hidden = true;
+  if (solo) return boutOver(stat);
   $('#oW').innerHTML = whyFell();
   if (T0) {
     phase = 'over';
@@ -956,7 +967,7 @@ const featNote = l =>
 const featCount = () => `${Object.keys(save.feats).length} of ${Object.keys(FEATS).length}`;
 function openFeats() {
   $('#ftT').textContent =
-    `${featCount()} earned. Each keeps the highest winter you have done it in. Winter 0 and tests do not count.`;
+    `${featCount()} earned. Each keeps the highest winter you have done it in. Winter 0, boss practice and tests do not count.`;
   $('#ftL').innerHTML = Object.entries({ night: 'In one night', boss: 'Against a boss', winter: 'Over a whole winter' })
     .map(
       ([when, title]) =>
@@ -1715,6 +1726,10 @@ go(
 $('#bKeep2').onclick = () => {
   const t = G?.test;
   home();
+  if (t?.solo) {
+    openDrill();
+    return show('drill');
+  }
   openKeepers();
   show('keepers');
   if (t) show('lab', 'keepers');
@@ -1722,7 +1737,7 @@ $('#bKeep2').onclick = () => {
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = leave;
 $('#bPlay').onclick = () => begin(null, null, true);
 $('#bStart').onclick = () => begin(null, null, true);
-$('#bAgain').onclick = () => begin(null, G?.test || undefined, true, G?.daily || undefined);
+$('#bAgain').onclick = () => begin(null, G?.test || undefined, !G?.test?.solo, G?.daily || undefined);
 $('#bResume').onclick = () => begin(save.cp, null, true);
 $('#bHome').onclick = home;
 $('#bPause').onclick = pauseRun;

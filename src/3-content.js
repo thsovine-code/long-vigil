@@ -1141,6 +1141,8 @@ const TUNE = {
   rune: 0.16,
   learn: 0.08,
   etch: 0.5,
+  /* boss practice: how many seconds pass before the boss walks in */
+  bout: 2.5,
   /* winter 0. Nights rise by step until they are as hard as night top of an ordinary vigil, and no further */
   zen: { step: 0.15, top: 2.5, gap: 1.6, speed: 0.75, light: 0.5 },
   tough: [0.7, 1, 1.15, 1.3, 1.46, 1.64, 1.84, 2.08, 2.36, 2.7, 3.1] /* by winter */,
