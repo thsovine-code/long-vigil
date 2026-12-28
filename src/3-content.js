@@ -362,10 +362,10 @@ const SPELLS = {
   ],
   OOSS: [
     'Sanctuary',
-    'Three wards, and a wall of light that stands for 14 seconds.',
+    'Two wards, and a wall of light across the whole field for 9 seconds.',
     q => {
-      ward(3);
-      wall(q, 'light', Math.min(q.y, G.y - 90), 14, 20, { daze: 10 });
+      ward(2);
+      wall(q, 'light', Math.min(q.y, G.y - 90), 9, 8, { daze: 10 });
     },
   ],
   EEOO: [

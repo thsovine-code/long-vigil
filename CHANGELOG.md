@@ -1,6 +1,12 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 29 on 28 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 30 on 28 December.
+
+## 30. A gentler Sanctuary
+
+- Sanctuary gives two wards instead of three, and its wall of light stands for 9 seconds instead of 14 and harms foes less than half as much. It still spans the whole field and stops flyers too.
+
+It could be cast again before the last one fell, so nothing ever got past. In 150 simulated vigils of each kind, a strong player in winter 8 who cast it three times in ten went from 97% to 69% wins, and three times in five from 48% to 9%. One who varies their spells stayed at 29%. A middling player in winter 4 went from 83% to 61% at three times in ten, and stayed at 17% with varied spells.
 
 ## 29. The Sunless, and a reward for variety
 
