@@ -938,6 +938,14 @@ function openDay() {
 }
 
 /* ---------- grimoire, help, keepers ---------- */
+/* the foes a spell is best and worst against */
+const suits = k => {
+  const n = NICHE[k],
+    say = g => ({ air: 'flyers', land: 'walkers' })[g] || BODIES[g].name.toLowerCase();
+  return n
+    ? `<span class="bite"><i class="up">Strong on ${say(n.up)}</i><i class="no">Weak on ${say(n.down)}</i></span>`
+    : '';
+};
 function openBook() {
   const n = found(),
     tot = SPELL_KEYS.length,
@@ -956,7 +964,7 @@ function openBook() {
         have
           .map(
             k =>
-              `<div class="sp">${runesRow(k)}<div><b>${SPELLS[k][0]}</b><span>${SPELLS[k][1]}</span>${JOINS[k] ? `<span class="join">${glyphSvg(k)}In one stroke, ${JOINS[k].how}</span>` : ''}</div></div>`,
+              `<div class="sp">${runesRow(k)}<div><b>${SPELLS[k][0]}</b><span>${SPELLS[k][1]}</span>${suits(k)}${JOINS[k] ? `<span class="join">${glyphSvg(k)}In one stroke, ${JOINS[k].how}</span>` : ''}</div></div>`,
           )
           .join('') +
         (lost.length
@@ -1064,7 +1072,7 @@ const bites = (up, no, never) =>
 const foeRow = k => {
   const f = FOES[k],
     b = BODIES[f.body];
-  return `<div class="g"><img src="${foePic(k)}" alt=""><div><b>${f.name}</b><span>${f.text || f.hint + (f.air ? '. Flies' : '') + '.'}${f.winter ? ` Comes from winter ${f.winter}.` : ''}</span>${b ? bites(b.up, b.down || b.none, b.none) : ''}</div></div>`;
+  return `<div class="g"><img src="${foePic(k)}" alt=""><div><b>${f.name}</b><span>${f.text || f.hint + (f.air ? '. Flies' : '') + '.'}${f.winter ? ` Comes from winter ${f.winter}.` : ''}</span>${b ? `<span>${b.name}</span>` + bites(b.up, b.down || b.none, b.none) : ''}</div></div>`;
 };
 const strokeRow = (k, text) => {
   const { name, how } = formOf(k);
@@ -1144,6 +1152,11 @@ function openHow() {
       s('<path d="M8 38V24l10-9 10 9v14zM28 38V28l7-6 7 6v10zM16 38v-7h4v7"/>'),
       'Build the town',
       'The light you keep draws settlers. They build, and every building helps each vigil after. Any keeper but Hazel brings a little less light for each vigil in a row. The town wall moves out to take each one in. In a vigil that wall is what you hold: it crumbles as foes reach it, and stands taller as you strengthen it.',
+    ],
+    [
+      s('<path d="M24 8v32M12 40h24M10 14h28"/><path d="M10 14 4 28h12zM38 14l-6 14h12z"/>'),
+      'Pick the right spell',
+      `Every spell is ${pct(TUNE.niche.up - 1)} stronger on one kind of foe and ${pct(1 - TUNE.niche.down)} weaker on another. Spells of the sky suit flyers, and spells of the earth suit walkers. Others suit what a foe is made of. The grimoire shows both for each spell you know, and the lists below say what each foe is.`,
     ],
     [
       s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),
