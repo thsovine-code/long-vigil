@@ -24,10 +24,12 @@ let save = {
   cpD: null,
   book: {},
   feats: {} /* each feat done, and the highest winter it was done in */,
+  asks: {} /* how far along each request is */,
   drill: {} /* the last few practice strokes of each rune, out of 100 */,
   beat: 0,
   winter: 1,
   keeper: 'hazel',
+  watch: {} /* who kept the last vigil, and how many in a row */,
   mute: false,
   seen: {},
   cp: null,
@@ -59,6 +61,10 @@ const once = k => {
 };
 /* in a test every spell is known by name. Practice against a boss keeps unfound ones a surprise */
 const knows = k => !!((G?.test && !G.test.solo) || save.book[k]);
+/* a secret keeper is found once, and kept with the hints already seen, so it travels with their progress */
+const hidden = id => !!KEEPERS[id].secret && !save.seen[id],
+  locked = id => hidden(id) || KEEPERS[id].need > save.beat,
+  keepersKnown = () => Object.entries(KEEPERS).filter(([id]) => !hidden(id));
 /* the bosses this player has met. Kept with the hints already seen, so it travels with their progress */
 const met = k => !!save.seen['met' + k];
 /* saves from before this was written down, going only by what is sure: through winter 3 the stag comes on night 4,
@@ -82,6 +88,7 @@ const record = () => ({
   runs: save.runs,
   book: save.book,
   feats: save.feats,
+  asks: save.asks,
   beat: save.beat,
   seen: save.seen,
   total: Math.floor(save.total || 0),
@@ -101,10 +108,10 @@ const push = () => {
 };
 const lastRuns = l =>
   [...new Map(l.filter(q => q && q.id).map(q => [q.id, q])).values()].sort((a, b) => a.at - b.at).slice(-30);
-/* the feats of two saves together, each at its highest winter */
-const bothFeats = (a = {}, b = {}) =>
+/* the feats or requests of two saves together, each as far along as either has it */
+const furthest = (all, a = {}, b = {}) =>
   Object.fromEntries(
-    Object.keys(FEATS)
+    Object.keys(all)
       .map(k => [k, Math.max(+a[k] || 0, +b[k] || 0)])
       .filter(q => q[1]),
   );
@@ -119,7 +126,7 @@ function tidy() {
   save.build = clamp(save.build | 0, 0, 2);
   save.winter = Number.isFinite(save.winter) ? clamp(save.winter | 0, 0, topWinter()) : 1;
   recallBosses();
-  if (!KEEPERS[save.keeper] || KEEPERS[save.keeper].need > save.beat) save.keeper = 'hazel';
+  if (!KEEPERS[save.keeper] || locked(save.keeper)) save.keeper = 'hazel';
 }
 (async () => {
   try {
@@ -137,7 +144,8 @@ function tidy() {
     const d = s.exists ? s.data() : {};
     save.runs = topRuns([...save.runs, ...(d.runs || [])]);
     save.book = { ...(d.book || {}), ...save.book };
-    save.feats = bothFeats(save.feats, d.feats);
+    save.feats = furthest(FEATS, save.feats, d.feats);
+    save.asks = furthest(ASKS, save.asks, d.asks);
     save.beat = Math.max(save.beat || 0, +d.beat || 0);
     save.seen = { ...(d.seen || {}), ...save.seen };
     save.daily = { ...(save.daily || {}), ...(d.daily || {}) };
@@ -160,6 +168,7 @@ function tidy() {
           runs: d.runs,
           book: d.book,
           feats: d.feats,
+          asks: d.asks,
           beat: d.beat,
           seen: d.seen,
           total: d.total,
@@ -244,15 +253,24 @@ const tune = n => {
 };
 /* what the winter does to light */
 const winterMul = () => (zen() ? TUNE.zen.light : 1 + 0.1 * (G.winter - 1) + TUNE.dreadLight * G.past);
+/* how much less light a keeper brings for having kept the last vigils too. Never Hazel, who everyone starts with */
+const staleOf = k =>
+  k !== 'hazel' && save.watch.k === k ? Math.min(TUNE.again.top, TUNE.again.step * save.watch.n) : 0;
+/* counts a vigil toward that, once, and only if a night was kept. The daily picks its own keeper, so it stays out */
+const countWatch = (q, nights) => {
+  if (q.daily || nights < 1 || save.watch.id === q.rid) return;
+  save.watch = { id: q.rid, k: q.keeper, n: save.watch.k === q.keeper ? save.watch.n + 1 : 1 };
+};
 const lightMul = () =>
   winterMul() *
+  (1 - G.stale) *
   ({ glade: 0.6, ruins: 1.6, gale: 2 }[G.path] || 1) *
   (1 + pp('far')) *
   (G.path === 'glade' ? 1 : 1 + pp('wayL'));
 /* a daily is the same for everyone: who keeps watch, the winter, one gift, and everything each night brings */
 const dayKit = date => {
   const r = seedR(hashOf(date + ' kit')),
-    k = Object.keys(KEEPERS),
+    k = Object.keys(KEEPERS).filter(q => !KEEPERS[q].secret),
     g = Object.keys(GIFTS).filter(q => !GIFTS[q].rare && !GIFTS[q].ok);
   return { keeper: k[(r() * k.length) | 0], winter: 1 + ((r() * 4) | 0), gift: g[(r() * g.length) | 0] };
 };
@@ -279,6 +297,7 @@ function fresh(cp, test, daily) {
       clean: 0,
       drawn: 0,
       keeper: who,
+      stale: cp || test || day ? 0 : staleOf(who),
       winter: test ? test.winter : day ? day.winter : save.winter,
       test: test || 0,
       daily: daily || '',
@@ -296,6 +315,7 @@ function fresh(cp, test, daily) {
       gifts: Object.fromEntries((k.start || []).map(g => [g, 1])),
       etch: {},
       cap: k.cap || 3,
+      brim: 0 /* growths the chain has turned down */,
       harmony: 1,
       ward: 0,
       rolls: 2,
@@ -314,6 +334,7 @@ function fresh(cp, test, daily) {
       worn: {},
       trace: [],
       feats: [],
+      asks: [],
       /* gifts taken, and foes that reached the wall. A vigil saved before these were counted cannot say, so it is not taken for none */
       taken: cp ? 1 : 0,
       reached: cp ? 1 : 0,
@@ -368,7 +389,7 @@ function fresh(cp, test, daily) {
   if (!cp) {
     G.rolls += pv('roll');
     G.harmony = 1 + pv('start');
-    if (pk.breath) G.cap = Math.min(5, G.cap + 1);
+    if (pk.breath) growChain();
     if (pk.known) {
       const l = ORDER.split('').filter(q => !G.runes.includes(q));
       if (l.length) G.runes.push(pick(l));
@@ -381,6 +402,12 @@ function fresh(cp, test, daily) {
   G.max = maxFlame();
   G.flame = Math.min(G.flame, G.max);
 }
+/* the chain holds one more, or its spells grow stronger where it holds all it ever will */
+function growChain() {
+  const most = chainMost(keeper());
+  if (G.cap < most) G.cap++;
+  else G.brim = Math.min(CHAIN_MOST - most, G.brim + 1);
+}
 /* a believable vigil to join at a later night: the gifts someone might have taken on the way */
 function outfit(t) {
   if (t.runes === 'all') G.runes = [...ORDER];
@@ -388,7 +415,7 @@ function outfit(t) {
     G.night = q;
     const l = makeOffers();
     take(l.find(o => o.t === 'rune') || pick(l));
-    if (bossNight(q)) G.cap = Math.min(5, G.cap + 1);
+    if (bossNight(q)) growChain();
     for (const k of G.runes) G.used[k + k] = (G.used[k + k] || 0) + 1;
   }
   G.night = t.night;
@@ -396,7 +423,7 @@ function outfit(t) {
   G.fresh = null;
   G.used = {};
   G.harmony = Math.min(3, 1 + t.night * 0.15);
-  if (t.chain) G.cap = t.chain;
+  if (t.chain) G.cap = Math.min(t.chain, chainMost(keeper()));
 }
 /* each round of endless is the next winter. Winter 0 stays as it is */
 function deepen() {
@@ -431,6 +458,7 @@ const CP = [
   'clean',
   'drawn',
   'keeper',
+  'stale',
   'winter',
   'flame',
   'max',
@@ -439,6 +467,7 @@ const CP = [
   'gifts',
   'etch',
   'cap',
+  'brim',
   'harmony',
   'ward',
   'rolls',
@@ -458,6 +487,7 @@ const CP = [
   'worn',
   'trace',
   'feats',
+  'asks',
   'taken',
   'reached',
   'endKey',
@@ -675,7 +705,7 @@ function makeGoal(n, ways) {
       n: 0,
       k: s.length ? s[(R() * Math.min(4, s.length)) | 0] : '',
       need: GOALS[id].need(n, see),
-      pay: Math.round(((10 + 62 * dread(n)) * (1 + 0.1 * (dread(n) - 1)) * winterMul()) / 5) * 5,
+      pay: Math.round(((10 + 62 * dread(n)) * (1 + 0.1 * (dread(n) - 1)) * winterMul() * (1 - G.stale)) / 5) * 5,
     };
   });
 }
@@ -704,6 +734,31 @@ function earn(id) {
 function dawnFeats() {
   const tonight = Object.fromEntries(Object.entries(G.dusk).map(([k, n]) => [k, G[k] - n]));
   for (const id in FEATS) if (FEATS[id].ok?.(tonight)) earn(id);
+}
+/* requests: how far along each is, and which are open. Winter 0 counts here, since there is nothing to win but company */
+const askMet = id => (save.asks[id] || 0) >= ASKS[id].need,
+  openAsks = () =>
+    Object.keys(ASKS)
+      .filter(id => !askMet(id))
+      .slice(0, TUNE.asks);
+/* a foe was felled by the spell q, or brought up out of the ground. Counts are written down with the next save */
+function askStep(f, q, dig = 0) {
+  if (G.test || G.lesson) return;
+  for (const id of openAsks()) {
+    const a = ASKS[id];
+    if ((a.dig || 0) !== dig || (a.kind && a.kind !== f.type) || (a.ok && !(q && a.ok(f, q)))) continue;
+    const n = (save.asks[id] = (save.asks[id] || 0) + 1);
+    if (n < a.need) {
+      /* a long count is told at every fifth */
+      if (a.need < 10 || n % 5 === 0)
+        fx('text', f.x, f.y - f.r - 10, { s: `${a.who}, ${n} of ${a.need}`, c: '#ffe08a', l: 1.1 });
+      continue;
+    }
+    keep();
+    G.asks.push({ id, night: G.night });
+    fx('page', W / 2, 0, { l: 3, s: a.gift, sub: `thanks from ${a.who}` });
+    G.later.push({ t: 0.2, f: () => chime(3, 5, 8) });
+  }
 }
 function spawn(k, x, y, o = {}) {
   const d = FOES[k],
@@ -987,6 +1042,7 @@ function shove(f, n, q) {
 const throws = k => resolve(k).some(s => THROWS.has(s)),
   pushOf = k => (throws(k) ? clamp(1 - 0.5 * G.push, 0, 1) : 1);
 function harm(f, n, q) {
+  if (q) f.by = q; /* a burn finishes what this spell began */
   f.hp -= n;
   f.hit = 1;
   if (G.test?.nums && n >= 0.5)
@@ -1014,6 +1070,7 @@ function unearth(f) {
   bits(f.x, f.y, 14, '#a5845f');
   ring(f.x, f.y, 8, f.r + 26, 0.4, '#c9a06b');
   thud(40);
+  askStep(f, null, 1);
 }
 function unseal(f, q) {
   f.bare = 1;
@@ -1060,6 +1117,7 @@ function fell(f, q) {
   f.dead = 1;
   G.kills++;
   const d = FOES[f.type];
+  askStep(f, q || f.by);
   if (q) {
     q.took = (q.took || 0) + 1;
     if (q.took === 3) goalStep('flock');
@@ -1374,6 +1432,7 @@ function powerOf(k, clean = 0) {
   p *= 1 + (TUNE.clean * (1 + has('chisel')) + pp('clean')) * clean;
   if (kinds < n) p *= 1 + 0.35 * has('kindred') + pp('dup');
   if (n > 1 && kinds === n) p *= 1 + 0.25 * has('motley');
+  if (G.brim && n === G.cap) p *= 1 + keeper().brim * G.brim;
   if (n > 3) p *= 1 + 0.4 * has('weight') + pp('quad');
   if (G.flame < G.max * 0.4) p *= 1 + 0.4 * has('rush') + pp('low');
   if (G.nightCasts < 2 && has('opener')) p *= 1 + has('opener');
@@ -1454,7 +1513,8 @@ function castAt(x, y) {
   } else G.push = Math.max(0, G.push - 1);
   for (const q in G.worn) if (q !== k) G.worn[q] = Math.max(0, G.worn[q] - 1);
   G.worn[k] = (G.worn[k] || 0) + 1;
-  (G.tonight ||= {})[k] = 1;
+  G.tonight ||= {};
+  G.tonight[k] = (G.tonight[k] || 0) + 1;
   /* harmony: a different spell each time builds it, bigger spells more */
   if (!G.last.includes(k)) tune(0.03 + 0.045 * n);
   G.last = [k, G.last[0]];
@@ -2161,7 +2221,7 @@ function endNight() {
   G.walls = [];
   G.chain = [];
   const b = bossNight(G.night);
-  if (b) ((G.cap = Math.min(5, G.cap + (G.cap < 5 ? 1 : 0))), (G.grew = G.cap));
+  if (b) (growChain(), (G.grew = G.cap));
   /* the only time the wall mends */
   const low = G.flame;
   mend(

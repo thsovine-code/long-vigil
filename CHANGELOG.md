@@ -1,8 +1,8 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 23 on 28 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 26 on 28 December.
 
-## 23. New bosses for later winters
+## 26. New bosses for later winters
 
 - **Lantern Thief**, from winter 4. Three stolen lanterns circle it and only the lit one can hurt it. The light moves on every few seconds, sooner if you strike it hard, and the next lantern flickers and shows its rune first. A spell that touches a dark lantern lets a mote out, so a wide or careless one costs you.
 - **Knot Weaver**, from winter 6. It carries a knot on its back, drawn as the very stroke that opens it. Draw that joined stroke and the knot breaks at once. Runes drawn one by one break only half of it, so they need two spells, and the clock starts again after the first. The sooner the knot breaks, the longer the weaver stays open. One left too long pulls tight and hauls the weaver closer.
@@ -10,6 +10,33 @@ Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 23 o
 - Smite, Judgment and Stormcall no longer waste a strike on a boss that is closed to harm.
 
 Winters 1 to 3 are as hard as before. In 300 simulated vigils of each kind, a strong player who draws joined strokes went from 83% to 86% wins in winter 6, and stayed at 46% in winter 8. One who draws every rune singly went from 74% to 76% in winter 6, and from 39% to 27% in winter 8. In winter 4 the chance stayed about 93%.
+
+## 25. A title of your own
+
+- Choose a mage and the title screen carries their name: Hazel's Vigil, Rook's Vigil, and so on. Until you choose one it stays Long Vigil.
+- The title keeps a secret.
+- The title is smaller on a phone held sideways, so it does not cover the mage.
+
+The nights are exactly as hard as before for the five mages: 24 seeded simulated vigils came out the same.
+
+## 24. Fresh eyes on the wall
+
+- Keeping watch with the same keeper vigil after vigil brings a little less light: 5% less for the second in a row, 10% for the third, and 15% from the fourth on. One vigil with anyone else brings it all back.
+- Hazel is never affected, and neither is the daily, which picks its own keeper.
+- A vigil counts once a night is kept. Going on into endless is still the same vigil. Nobody starts with a streak when this version arrives.
+- The end of a vigil and the keeper screen say so before the next one begins.
+
+The nights are exactly as hard as before: 24 seeded simulated vigils came out the same, with only the light changed.
+
+## 23. Town requests
+
+- Three people in the town each have a small favor to ask, such as felling Hollow owls with Frost or bringing Delvers up out of the ground. When one is met, someone else comes forward. There are twelve in all, and together they call for all seven runes.
+- Each one met puts a keepsake by the town square: a bonfire, a scarecrow, an owl in a borrowed hat, and more. They give no light and no strength.
+- Requests carry over from vigil to vigil, with no time limit and nothing to lose. They count in winter 0 and the daily too, but not in tests or boss practice.
+- Find them in Town or when paused. The gift screen names up to two that the night ahead could help with.
+- Requests travel with your progress code.
+
+The nights are exactly as hard as before: 24 seeded simulated vigils came out the same.
 
 ## 22. Night events
 

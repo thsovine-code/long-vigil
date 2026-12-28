@@ -120,6 +120,7 @@ const SHEETS = [
   'lab',
   'book',
   'feats',
+  'asks',
   'how',
   'drill',
   'opts',
@@ -169,6 +170,7 @@ function showTitle() {
     b = save.runs[0];
   $('#bKeep').innerHTML =
     `<img src="${keeperPic(save.keeper)}" alt=""><b style="font:600 23px/1 var(--head)">${k.name}</b><span>${winterName(save.winter)}${save.winter ? '' : ', zen'}</span>`;
+  $('#title h1').innerHTML = `${save.seen.mage || save.keeper !== 'hazel' ? k.name + '\u2019s' : 'Long'}<br>Vigil`;
   $('#best').textContent = b
     ? `Best ${fmt(b.d)} light, ${b.n} ${b.n === 1 ? 'night' : 'nights'}`
     : 'Draw runes. Hold the wall.';
@@ -227,6 +229,7 @@ function bank(q) {
   if (d <= had) return;
   const n = q.at === 'hearth' || q.at === 'won' ? q.night : q.night - 1;
   save.total = (save.total || 0) + d - had;
+  countWatch(q, n);
   if (q.daily) scoreDaily(q.daily, d, n, q.time);
   else if (n > 0 && q.winter > 0)
     save.runs = topRuns([
@@ -248,6 +251,7 @@ function settle(n) {
   /* winter 0 is not for marks, so it stays off the list of best vigils */
   if (!G.daily && !zen()) save.runs = topRuns([...save.runs, run]);
   save.total = (save.total || 0) + run.d - G.banked;
+  countWatch(G, n);
   G.banked = run.d;
   /* a short private note on each vigil, for tuning from real play */
   if (G.casts > 3)
@@ -309,6 +313,8 @@ function goOn(cp, fly) {
   hud();
   if (fly) takeOff();
 }
+/* the chain a test can switch to next */
+const nextCap = () => (G.cap >= chainMost(keeper()) ? 2 : G.cap + 1);
 function pauseRun() {
   if (phase !== 'play') return;
   phase = 'pause';
@@ -326,7 +332,7 @@ function pauseRun() {
   $('#bQuit').textContent = G.test?.solo ? 'End this practice' : G.test ? 'End this test' : 'End this vigil';
   if (G.test) {
     $('#labT [data-t=stop]').textContent = G.test.still ? 'Let foes walk' : 'Hold foes still';
-    $('#labT [data-t=cap]').textContent = `Chain of ${G.cap >= 5 ? 2 : G.cap + 1}`;
+    $('#labT [data-t=cap]').textContent = `Chain of ${nextCap()}`;
   }
   show('pause');
 }
@@ -437,12 +443,13 @@ function hearth() {
   const gr = $('#grew');
   gr.hidden = !(bossNight(G.night) && G.grew);
   if (!gr.hidden)
-    gr.innerHTML =
-      G.night <= 8 && G.cap <= 5
+    gr.innerHTML = G.brim
+      ? `<b>Your chain stays at ${G.cap}</b>Spells that fill it now hit ${pct(keeper().brim * G.brim)} harder.`
+      : G.night <= 8 && G.cap <= 5
         ? `<b>Your chain now holds ${G.cap}</b>${G.cap === 4 ? 'Eight spells of four runes are waiting. Any other four still cast what is inside them.' : G.cap === 5 ? 'Three spells of five runes are waiting.' : 'Three runes in one spell.'}`
         : '';
   if (G.night > 8) gr.hidden = true;
-  $('#heF').innerHTML = featNote(G.feats.filter(q => q.night === G.night));
+  $('#heF').innerHTML = tonightNote();
   see = foresee(nx, boss ? 'moor' : G.next);
   $('#offers').innerHTML = offers.map(offerCard).join('');
   $('#wayH').hidden = $('#ways').hidden = boss;
@@ -458,7 +465,9 @@ function hearth() {
     )
       .filter(([k], i) => i < (see.kinds.mole ? 4 : 5) || k === 'mole')
       .map(([k, n]) => `<span><img src="${foePic(k)}" alt="${FOES[k].name}">${n || ''}</span>`)
-      .join('')}</div><p class="goal">${GOALS[G.goal.id].text(G.goal)}: <i>${fmt(G.goal.pay)} light</i></p>`;
+      .join(
+        '',
+      )}</div><p class="goal">${GOALS[G.goal.id].text(G.goal)}: <i>${fmt(G.goal.pay)} light</i></p>${askAhead(see)}`;
   if (!boss) {
     $('#ways').innerHTML = ways
       .map(
@@ -599,10 +608,10 @@ function victory(kept) {
     `${NUM[G.won] || G.won * 8} nights kept, and the town still stands.` +
     (T0 ? ' This is a test, so nothing is saved.' : '');
   $('#wN').innerHTML =
-    open || friend
+    (open || friend
       ? `<div class="note">${open ? `<b>${winterName(save.beat + 1)} is open</b>${winterRule(save.beat + 1)[1]}` : ''}${friend ? `<b${open ? ' style="margin-top:8px"' : ''}>${friend.name} joins you</b>${friend.text}` : ''}</div>`
-      : '';
-  $('#wF').innerHTML = featNote(G.feats.filter(q => q.night === G.night));
+      : '') + (T0 || G.daily ? '' : staleLine(G.keeper));
+  $('#wF').innerHTML = tonightNote();
   $('#wT0').hidden = T0;
   $('#wT0').innerHTML = barTo() + `<button class="pill${n > 0 ? '' : ' tonal'}" data-tree>${townCall()}</button>`;
   const nx = winterName(w + 1).toLowerCase(),
@@ -763,10 +772,12 @@ function finish() {
       ? `<div class="note"><b>${wonNames()} won</b>Endless ends when the wall does. What you won stays won.</div>`
       : '') +
     featNote(G.feats) +
+    askNote(G.asks) +
     (nw.length
       ? `<h3>${nw.length} new in your grimoire</h3><div class="chips">${nw.map(k => `<span>${[...k].map(x => glyphSvg(x)).join('')}${SPELLS[k][0]}</span>`).join('')}</div>`
       : '') +
-    (by ? `<p style="padding:10px 4px 0;color:var(--dim)">Most harm to the wall: ${FOES[by[0]].name}.</p>` : '');
+    (by ? `<p style="padding:10px 4px 0;color:var(--dim)">Most harm to the wall: ${FOES[by[0]].name}.</p>` : '') +
+    (date ? '' : staleLine(G.keeper));
   $('#oT').innerHTML = barTo() + `<button class="pill tonal" data-tree>${townCall()}</button>`;
   $('#oRh').textContent = date ? dayName(date) : 'Best vigils';
   if (date) board($('#oR'), date);
@@ -985,6 +996,53 @@ function openFeats() {
     )
     .join('');
 }
+/* ---------- requests ---------- */
+const villagerPic = id => picture('v' + id, 52, 52, () => person(c, 26, 49, 3.9, ASKS[id].b, 1, 0, false));
+const keepsakePic = id =>
+  picture('g' + id, 52, 52, () => {
+    c.translate(26, 45);
+    c.scale(1.5, 1.5);
+    paint(c, keepsakeArt(id), paints(BRANCH[ASKS[id].b].c));
+  });
+const askCount = () => `${keepsakes().length} of ${Object.keys(ASKS).length}`;
+/* requests met on this vigil, each with its keepsake, or nothing */
+const askNote = l =>
+  l.length
+    ? `<h3>New by the town square</h3><div class="chips">${l.map(q => `<span><img src="${keepsakePic(q.id)}" alt="">${ASKS[q.id].gift}, from ${ASKS[q.id].who}</span>`).join('')}</div>`
+    : '';
+const tonightNote = () => {
+  const now = l => l.filter(q => q.night === G.night);
+  return featNote(now(G.feats)) + askNote(now(G.asks));
+};
+/* the open requests that the night ahead could move along: first those about a foe that is coming, and two at most */
+const askAhead = see =>
+  openAsks()
+    .filter(id => !ASKS[id].kind || see.kinds[ASKS[id].kind])
+    .sort((a, b) => !ASKS[a].kind - !ASKS[b].kind)
+    .slice(0, 2)
+    .map(
+      id =>
+        `<p class="ask"><img src="${villagerPic(id)}" alt=""><span>${ASKS[id].who} asks: ${ASKS[id].text(ASKS[id].need)}, <i>${save.asks[id] || 0} of ${ASKS[id].need}</i></span></p>`,
+    )
+    .join('');
+function openAskList() {
+  const l = openAsks(),
+    met = keepsakes();
+  $('#asT').textContent = l.length
+    ? 'Small favors for the people you guard. There is no hurry, and they count in every vigil.'
+    : 'Every request is met. The town is glad of you.';
+  $('#asL').innerHTML =
+    l
+      .map(id => {
+        const a = ASKS[id],
+          n = save.asks[id] || 0;
+        return `<div class="g"><img src="${villagerPic(id)}" alt=""><div><b>${a.who}</b><span>\u201c${a.says}\u201d</span><em>${a.text(a.need)}</em><div class="bar"><i style="width:${(n / a.need) * 100}%"></i></div><span class="num">${n} of ${a.need}</span></div></div>`;
+      })
+      .join('') +
+    (met.length
+      ? `<h3>By the town square, ${askCount()}</h3><div class="chips">${met.map(id => `<span><img src="${keepsakePic(id)}" alt="">${ASKS[id].gift}, from ${ASKS[id].who}</span>`).join('')}</div>`
+      : '<h3>Each one met puts something new by the town square.</h3>');
+}
 const FOE_LIST = [
   'wisp',
   'moth',
@@ -1073,6 +1131,11 @@ function openHow() {
       'Each night has one small goal, under the wall\u2019s bar. Meeting it brings extra light, missing it costs nothing. The gift screen shows the next one, and who is coming.',
     ],
     [
+      s('<path d="M7 10h34v22H24l-9 8v-8H7z"/><path d="M15 18h18M15 25h11"/>'),
+      'Answer requests',
+      'Three people in the town each have a small favor to ask, such as felling an owl with Frost. Take as many nights as you like. Each thanks you with a keepsake that stands by the square. Find them in Town, or when paused.',
+    ],
+    [
       s('<circle cx="24" cy="18" r="11"/><path d="M17 27l-4 15 11-5 11 5-4-15"/>'),
       'Earn feats',
       'Feats are lasting badges for playing well, such as keeping a night with only clean runes. Find them under Runs, or when paused. They change nothing in a vigil.',
@@ -1080,7 +1143,7 @@ function openHow() {
     [
       s('<path d="M8 38V24l10-9 10 9v14zM28 38V28l7-6 7 6v10zM16 38v-7h4v7"/>'),
       'Build the town',
-      'The light you keep draws settlers. They build, and every building helps each vigil after. The town wall moves out to take each one in. In a vigil that wall is what you hold: it crumbles as foes reach it, and stands taller as you strengthen it.',
+      'The light you keep draws settlers. They build, and every building helps each vigil after. Any keeper but Hazel brings a little less light for each vigil in a row. The town wall moves out to take each one in. In a vigil that wall is what you hold: it crumbles as foes reach it, and stands taller as you strengthen it.',
     ],
     [
       s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),
@@ -1125,15 +1188,44 @@ function openHow() {
       .map(foeRow)
       .join('');
 }
+/* the title carries the name of whoever was chosen */
+function choose(id) {
+  save.keeper = id;
+  save.seen.mage = 1;
+}
+/* three quick taps on the title bring the secret keeper */
+let knocks = 0,
+  knockT = 0;
+$('#title h1').onclick = () => {
+  const now = performance.now();
+  knocks = now - knockT < 900 ? knocks + 1 : 1;
+  knockT = now;
+  if (knocks < 3) return;
+  knocks = 0;
+  const met = save.seen.trae;
+  save.seen.trae = 1;
+  choose('trae');
+  push();
+  wake();
+  showTitle();
+  if (!met) $('#best').textContent = 'Trae the Salvator joins you';
+  chime(2, 4, 6, 8);
+};
+/* said before the next vigil begins, so less light is never a surprise */
+const staleNote = k =>
+  staleOf(k)
+    ? `${KEEPERS[k].name} kept the last vigil, so the next brings ${pct(staleOf(k))} less light. A vigil with anyone else brings it all back.`
+    : '';
+const staleLine = k => (staleOf(k) ? `<p style="padding:10px 4px 0;color:var(--dim)">${staleNote(k)}</p>` : '');
 function openKeepers() {
-  $('#kL').innerHTML = Object.entries(KEEPERS)
+  $('#kL').innerHTML = keepersKnown()
     .map(([id, k]) => {
-      const off = k.need > save.beat;
+      const off = locked(id);
       return `<button data-k="${id}" class="${save.keeper === id ? 'sel' : ''}${off ? ' off' : ''}"><img src="${keeperPic(id)}" alt="">${k.name}</button>`;
     })
     .join('');
   const k = KEEPERS[save.keeper];
-  $('#kT').innerHTML = `<b>${k.name}</b>${k.text}`;
+  $('#kT').innerHTML = `<b>${k.name}</b>${k.text} ${staleNote(save.keeper)}`;
   $('#kB').innerHTML = buildRow();
   $('#wL').innerHTML = WINTERS.map(
     (w, i) =>
@@ -1157,11 +1249,11 @@ $('#kL').onclick = e => {
   const b = e.target.closest('[data-k]');
   if (!b) return;
   const k = KEEPERS[b.dataset.k];
-  if (k.need > save.beat) {
+  if (locked(b.dataset.k)) {
     $('#kT').innerHTML = `<b>${k.name}</b>${k.text} Comes when you beat winter ${k.need}.`;
     return;
   }
-  save.keeper = b.dataset.k;
+  choose(b.dataset.k);
   keep();
   openKeepers();
 };
@@ -1677,6 +1769,7 @@ const openTree = from => {
   eyeT.x = NODE[star].x * 0.6;
   eyeT.y = NODE[star].y * 0.6;
   MAP.key = '';
+  $('#bAsks').textContent = `Requests, ${askCount()}`;
   tree();
 };
 const go = (id, fn, to) =>
@@ -1689,6 +1782,8 @@ go('#bBook', openBook, 'book');
 go('#bBook2', openBook, 'book');
 go('#bFeats', openFeats, 'feats');
 go('#bFeats2', openFeats, 'feats');
+go('#bAsks', openAskList, 'asks');
+go('#bAsks2', openAskList, 'asks');
 go('#bHow', openHow, 'how');
 go('#bHow2', openHow, 'how');
 go('#bDrill', openDrill, 'drill');
@@ -1758,15 +1853,11 @@ $('#bQuit').onclick = () => {
   finish();
 };
 /* ---------- the test vigil ---------- */
+const opt = (id, l) => {
+  $(id).innerHTML = l.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+};
 {
-  const opt = (id, l) => {
-      $(id).innerHTML = l.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
-    },
-    fly = Object.entries(FOES).filter(([k, f]) => f.w || k === 'mole');
-  opt(
-    '#labKeeper',
-    Object.entries(KEEPERS).map(([k, q]) => [k, q.name]),
-  );
+  const fly = Object.entries(FOES).filter(([k, f]) => f.w || k === 'mole');
   opt('#labWinter', [
     ...WINTERS.map((w, i) => [i, `${i}, ${w[0]}`]),
     ...Array.from({ length: TOP - 10 }, (_, i) => [i + 11, winterName(i + 11)]),
@@ -1814,9 +1905,14 @@ let labSet = false;
 go(
   '#bLab',
   () => {
+    const who = labSet ? $('#labKeeper').value : save.keeper;
+    opt(
+      '#labKeeper',
+      keepersKnown().map(([k, q]) => [k, q.name]),
+    );
+    $('#labKeeper').value = who;
     if (labSet) return;
     labSet = true;
-    $('#labKeeper').value = save.keeper;
     $('#labWinter').value = save.winter;
     $('#labRunes').value = 'all';
   },
@@ -1854,7 +1950,7 @@ $('#labT').onclick = e => {
   if (k === 'fell') for (const f of [...G.foes]) if (!f.dead) fell(f, { k: 'O', p: 1, push: 0 });
   if (k === 'full') G.flame = G.max;
   if (k === 'low') G.flame = G.max * 0.25;
-  if (k === 'cap') G.cap = G.cap >= 5 ? 2 : G.cap + 1;
+  if (k === 'cap') G.cap = nextCap();
   if (k === 'stop') G.test.still = !G.test.still;
   unpause();
   hud();

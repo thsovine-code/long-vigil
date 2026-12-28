@@ -1064,7 +1064,9 @@ const winterRule = w => {
   ];
 };
 
-/* ---------- keepers: each knows different runes at the start ---------- */
+/* ---------- keepers: each knows different runes at the start ----------
+   need: the winter to win first. secret: found by some other way, and kept out of sight and out of the daily until then.
+   cap: what the chain holds at first. most: what it can ever hold. brim: how much stronger spells of that many runes get for each growth it turns down */
 const KEEPERS = {
   hazel: {
     name: 'Hazel',
@@ -1117,7 +1119,21 @@ const KEEPERS = {
     b: '#c98370',
     trim: '#a5e8c2',
   },
+  trae: {
+    name: 'Trae',
+    need: 0,
+    secret: 1,
+    runes: 'ZOS',
+    most: 3,
+    brim: 0.2,
+    text: 'The Salvator. Knows Storm, Sun and Stone. The chain never holds more than three, but each time it would grow, spells of three runes hit 20% harder.',
+    a: '#8fd3cf',
+    b: '#4f9a9c',
+    trim: '#ff8fa3',
+  },
 };
+const CHAIN_MOST = 5,
+  chainMost = k => k.most || CHAIN_MOST;
 
 /* ---------- one goal a night, for a little more light. Never needed, and most of them ask for a mix ----------
    need: how many times. w: how often it comes up. ok: whether it makes sense tonight. see = what is known to be coming */
@@ -1260,12 +1276,152 @@ const FEATS = {
   },
 };
 
+/* ---------- requests: small favors the town asks for, in this order, with TUNE.asks of them open at once ----------
+   They have no end and cannot fail, and each one met puts a keepsake by the square. They give no light and no strength.
+   who asks, and from which district (b, as in BRANCH). kind: only foes of this kind. dig: counts foes brought up, not felled.
+   ok: whether felling f with the spell q counts. at: where the keepsake stands on the map, clear of plots and streets.
+   A need that is raised later would take back keepsakes already earned */
+const ASKS = {
+  root: {
+    who: 'Odo',
+    b: 1,
+    kind: 'root',
+    need: 12,
+    says: 'Those stumps were my firewood before they learned to walk.',
+    text: n => `Fell ${n} Rootlings with Ember in the spell`,
+    gift: 'Bonfire',
+    at: [39, -21],
+    ok: (f, q) => q.k.includes('E'),
+  },
+  far: {
+    who: 'Maud',
+    b: 3,
+    need: 50,
+    says: 'They trample my turnips. Stop them before they get this far.',
+    text: n => `Fell ${n} foes before they are halfway to the wall`,
+    gift: 'Scarecrow',
+    at: [-42, 33],
+    ok: f => f.y < (horizon() + G.y) / 2,
+  },
+  steam: {
+    who: 'Tilly',
+    b: 5,
+    need: 10,
+    says: 'My washing has frozen stiff. A little steam would help.',
+    text: n => `Fell ${n} foes with Steam, which is Ember and Frost`,
+    gift: 'Washing line',
+    at: [-39, -21],
+    ok: (f, q) => q.s === 'EF',
+  },
+  moth: {
+    who: 'Nell',
+    b: 0,
+    kind: 'moth',
+    need: 8,
+    says: 'The moths keep putting out my candles. Let the wind have them.',
+    text: n => `Fell ${n} Dust moths with Gale in the spell`,
+    gift: 'Candle tree',
+    at: [12, -30],
+    ok: (f, q) => q.k.includes('G'),
+  },
+  owl: {
+    who: 'Perrin',
+    b: 4,
+    kind: 'owl',
+    need: 3,
+    says: 'An owl flew off with my hat. It was a good hat.',
+    text: n => `Fell ${n} Hollow owls with Frost in the spell`,
+    gift: 'Owl post',
+    at: [-54, 15],
+    ok: (f, q) => q.k.includes('F'),
+  },
+  husk: {
+    who: 'Greta',
+    b: 1,
+    kind: 'husk',
+    need: 8,
+    says: 'I could mend that old armor, if it came to me in one piece.',
+    text: n => `Fell ${n} Husks with the same spell that opens their seal`,
+    gift: 'Mended armor',
+    at: [63, -18],
+    ok: (f, q) => Math.floor(f.lockBy) === Math.floor(q.c),
+  },
+  mole: {
+    who: 'Ansel',
+    b: 3,
+    kind: 'mole',
+    dig: 1,
+    need: 3,
+    says: 'Something is digging under my flower beds.',
+    text: n => `Bring ${n} Delvers up out of the ground`,
+    gift: 'Beehives',
+    at: [24, 36],
+  },
+  hound: {
+    who: 'Wilf',
+    b: 5,
+    kind: 'hound',
+    need: 5,
+    says: 'The hounds scare my sheep. Hold them still first.',
+    text: n => `Fell ${n} Hounds while they are slowed, stunned or frozen`,
+    gift: 'Two sheep',
+    at: [-78, -6],
+    ok: f => f.stun > 0 || f.chill > 0.15 || f.lag > 0,
+  },
+  puff: {
+    who: 'Juna',
+    b: 5,
+    kind: 'puff',
+    need: 5,
+    says: 'Puffcaps make a fine soup, if they are picked by moonlight.',
+    text: n => `Fell ${n} Puffcaps with Moon in the spell`,
+    gift: 'Soup pot',
+    at: [-63, -27],
+    ok: (f, q) => q.k.includes('M'),
+  },
+  hexer: {
+    who: 'Lotte',
+    b: 2,
+    kind: 'hexer',
+    need: 4,
+    says: 'A witch has charmed my cat. Try something she has not seen.',
+    text: n => `Fell ${n} Hedge witches with a spell you cast for the first time that night`,
+    gift: 'Lotte\u2019s cat',
+    at: [54, 15],
+    ok: (f, q) => G.tonight[q.k] === 1,
+  },
+  wraith: {
+    who: 'Ivo',
+    b: 0,
+    kind: 'wraith',
+    need: 5,
+    says: 'I am too old to be afraid of the dark. Show them the sun.',
+    text: n => `Fell ${n} Wraiths with Sun in the spell`,
+    gift: 'Sundial',
+    at: [-15, -30],
+    ok: (f, q) => q.k.includes('O'),
+  },
+  garg: {
+    who: 'Corwin',
+    b: 4,
+    kind: 'garg',
+    need: 4,
+    says: 'Good stone, those gargoyles. Lightning brings it down clean.',
+    text: n => `Fell ${n} Gargoyles with Storm in the spell`,
+    gift: 'Kind gargoyle',
+    at: [30, -42],
+    ok: (f, q) => q.k.includes('Z'),
+  },
+};
+
 /* ---------- numbers to tune ---------- */
 const TUNE = {
   hp: 1.17,
   hpAdd: 0.1,
   late: 1.17,
   dreadLight: 0.5 /* each dread adds this much to light */,
+  /* the same keeper vigil after vigil: how much less light each one in a row brings, and the most it can cost */
+  again: { step: 0.05, top: 0.15 },
   speed: 0.022,
   gap: [3.9, 0.2, 2],
   gather: 0.24,
@@ -1313,6 +1469,7 @@ const TUNE = {
   event: { from: 2, odds: 0.16, lift: 0.3 },
   /* what the feats ask for. from: the first night that counts for those an early night would give away */
   feat: { from: 7, flock: 8, keys: 2, runes: 12, pairs: 8, few: 3 },
+  asks: 3 /* how many requests are open at once */,
 };
 const calmOf = (l, n) => l[n - 1] || 1;
 const roundOf = n => Math.floor((n - 1) / 8);
