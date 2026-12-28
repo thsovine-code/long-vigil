@@ -24,6 +24,10 @@ Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 17 o
 
 - After a vigil the game asks, once, whether it may send where your vigils end, so the nights can be tuned from real play. It sends no name, and nothing goes without a yes. Settings can change the answer.
 
+## Unreleased. Why you fell
+
+- When the wall falls, the end screen says how it stood when the night began, which foes did the most harm that night, and which of your runes would have answered each.
+
 ## 16. Dread
 
 - Winning winter 10 opens dread. Dread 1 keeps every rule of the ten winters at twice its strength, and each dread after it adds them once more: three times, four times, and on. There are ten.

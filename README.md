@@ -10,6 +10,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - Tap where the spell should land. Most are small, so aim matters.
 - Break seals with a spell that holds every rune on them.
 - The light you keep draws settlers, who build the town. Every building helps later vigils.
+- When the wall falls, see which foes broke it and the runes that would have answered them.
 - Fell the boss of night 8 to win the winter, then go on into endless or begin the next one.
 - Or rest in winter 0, a zen mode where the wall cannot fall.
 - Past winter 10 lies dread, where every winter's rule counts twice, then three times, and on.

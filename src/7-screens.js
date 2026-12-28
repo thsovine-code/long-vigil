@@ -636,6 +636,37 @@ $('#bWonHome').onclick = leaveWon;
 const townCall = () => (purse() > 0 ? `Build with ${folk(purse())}` : 'See your town');
 const runRow = (r, me) =>
   `<div class="${me ? 'me' : ''}"><b>${fmt(r.d)}</b><span>${KEEPERS[r.k]?.name || ''}${r.w > 1 ? ', ' + winterName(r.w).toLowerCase() : ''}</span><span${r.n >= 8 ? ' class="w"' : ''}>${r.n >= 8 ? 'won, ' : ''}${r.n} ${r.n === 1 ? 'night' : 'nights'}</span></div>`;
+/* why the wall fell: tonight's worst foes, and the runes that would have answered each. Empty for a vigil ended by hand */
+const mostHarm = h => Object.entries(h).sort((a, b) => b[1] - a[1])[0];
+function whyRow(k, blows) {
+  const a = answerTo(blows),
+    n = blows.length,
+    all = a.pure ? 'these and nothing more' : 'all of these',
+    text = {
+      deep: `It was underground. ${a.learn ? 'Learn one of these to bring it up:' : 'Brought up by:'}`,
+      seal: `Its seal held. ${a.lock > 1 ? `Open it with ${a.lock} spells, each` : 'Open it with one spell'} holding ${all}:`,
+      mark: a.runes.length ? 'Hurt most by:' : FOES[k].text || FOES[k].hint + '.',
+    }[a.how];
+  return `<div class="g"><img src="${foePic(k)}" alt=""><div><b>${FOES[k].name}</b><span>Struck the wall ${['once', 'twice'][n - 1] || n + ' times'}, for ${Math.round(harmOf(blows))}. ${k === 'wraith' ? FOES[k].text + ' ' : ''}${text}</span><span class="bite">${a.runes.map(q => `<i class="up">${glyphSvg(q)}${RUNES[q].name}</i>`).join('')}</span></div></div>`;
+}
+function whyFell() {
+  if (G.flame > 0) return '';
+  const by = {},
+    before = { ...G.hurt };
+  for (const b of G.blows) {
+    (by[b.k] ||= []).push(b);
+    before[b.k] -= b.n;
+  }
+  const worst = Object.entries(by)
+      .sort((a, b) => harmOf(b[1]) - harmOf(a[1]))
+      .slice(0, 3),
+    [early, n] = mostHarm(before),
+    dusk = G.stood < G.max ? `at ${Math.ceil(G.stood)} of ${G.max}` : 'whole';
+  return (
+    `<h3>Why you fell</h3><p class="tiny">The wall began night ${G.night} ${dusk}.${G.stood < G.max * 0.6 && n >= 1 ? ` Most harm before that: ${FOES[early].name}.` : ''} Last blow: ${FOES[G.blows.at(-1).k].name}.</p>` +
+    worst.map(([k, l]) => whyRow(k, l)).join('')
+  );
+}
 function finish() {
   const T0 = G.test,
     stat = l => ($('#oS').innerHTML = l.map(([n, t]) => `<div><b class="num">${n}</b>${t}</div>`).join(''));
@@ -643,6 +674,7 @@ function finish() {
   $('#bKeep2').textContent = T0 ? 'Change the test' : 'Change keeper or winter';
   $('#oRh').hidden = $('#oR').hidden = !!T0;
   $('#oQ').hidden = true;
+  $('#oW').innerHTML = whyFell();
   if (T0) {
     phase = 'over';
     $('#oH').textContent = 'The test is over';
@@ -706,7 +738,7 @@ function finish() {
     .map(([n, t]) => `<div><b class="num">${n}</b>${t}</div>`)
     .join('');
   const nw = G.found.filter(k => k.length > 1),
-    by = Object.entries(G.hurt).sort((a, b) => b[1] - a[1])[0];
+    by = G.flame > 0 && mostHarm(G.hurt);
   $('#oN').innerHTML =
     (G.won
       ? `<div class="note"><b>${wonNames()} won</b>Endless ends when the wall does. What you won stays won.</div>`
@@ -714,11 +746,7 @@ function finish() {
     (nw.length
       ? `<h3>${nw.length} new in your grimoire</h3><div class="chips">${nw.map(k => `<span>${[...k].map(x => glyphSvg(x)).join('')}${SPELLS[k][0]}</span>`).join('')}</div>`
       : '') +
-    (by
-      ? `<p style="padding:10px 4px 0;color:var(--dim)">${FOES[by[0]].name}s did the most harm to the wall.</p>`
-          .replace('Facess', 'Faces')
-          .replace('witchs', 'witches')
-      : '');
+    (by ? `<p style="padding:10px 4px 0;color:var(--dim)">Most harm to the wall: ${FOES[by[0]].name}.</p>` : '');
   $('#oT').innerHTML = barTo() + `<button class="pill tonal" data-tree>${townCall()}</button>`;
   $('#oRh').textContent = date ? dayName(date) : 'Best vigils';
   if (date) board($('#oR'), date);
