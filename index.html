@@ -1579,7 +1579,7 @@ claude-share {
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 18;
+const EDITION = 19;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -8266,6 +8266,68 @@ function wallPiece(g, a, b, h, before, after) {
     merl();
   }
 }
+/* People keep to the paving around the square, since the keeper stands in the middle. A street that ends there stops at this ring */
+const RING = 40,
+  onRing = a => [Math.cos(a) * RING, 4 + Math.sin(a) * RING * 0.6],
+  offRing = ([x, y]) => hyp(x, (y - 4) / 0.6) - RING;
+/* a place along a street, u from 0 to 1, and which way it runs there */
+const along = (r, u) => {
+  const i = Math.min(STEPS - 1, (u * STEPS) | 0),
+    A = r.p[i],
+    B = r.p[i + 1],
+    k = u * STEPS - i;
+  return [lerp(A[0], B[0], k), lerp(A[1], B[1], k), B[0] - A[0]];
+};
+/* the part of a street people walk, and its length */
+function walkway(r) {
+  if (r.walk) return r.walk;
+  let u0 = 0,
+    u1 = 1;
+  while (r.a === '' && u0 < 0.95 && offRing(along(r, u0)) < 0) u0 += 0.005;
+  while (r.b === '' && u1 > 0.05 && offRing(along(r, u1)) < 0) u1 -= 0.005;
+  const L = r.p.reduce((s, v, i, l) => (i ? s + hyp(v[0] - l[i - 1][0], v[1] - l[i - 1][1]) : 0), 0) || 1;
+  return (r.walk = { u0, u1, L });
+}
+/* one step for someone out walking: along a street, around the square if it leads there, then on along another */
+function stroll(a, dt, on) {
+  if (a.wait > 0) {
+    a.wait -= dt;
+    return;
+  }
+  if (a.arc) {
+    a.arc.u = Math.min(1, a.arc.u + (a.v * dt) / (Math.abs(a.arc.d) * RING * 0.8 || 1));
+    if (a.arc.u === 1) a.arc = null;
+    return;
+  }
+  const { u0, u1, L } = walkway(a.r);
+  a.t = clamp(a.t, u0, u1) + (a.d * a.v * dt) / L;
+  if (a.t >= u0 && a.t <= u1) return;
+  const end = a.t < u0 ? a.r.a : a.r.b,
+    was = a.r;
+  a.r = pick(on.filter(r => (r.a === end || r.b === end) && (r.i === a.b || end === ''))) || was;
+  const to = walkway(a.r),
+    turn = u => {
+      const [x, y] = along(...u);
+      return Math.atan2((y - 4) / 0.6, x);
+    },
+    from = [was, clamp(a.t, u0, u1)];
+  a.d = a.r.a === end ? 1 : -1;
+  a.t = a.r.a === end ? to.u0 : to.u1;
+  if (end === '' && a.r !== was) {
+    const at = turn(from),
+      d = turn([a.r, a.t]) - at;
+    /* the shorter way around */
+    a.arc = { at, d: Math.atan2(Math.sin(d), Math.cos(d)), u: 0 };
+  }
+  if (R() < 0.3) a.wait = 1 + R() * 4;
+}
+/* where someone stands, and which way they face */
+function footing(a) {
+  const { u0, u1 } = walkway(a.r),
+    k = a.arc && a.arc.at + a.arc.d * a.arc.u,
+    [x, y, dx] = a.arc ? [...onRing(k), -Math.sin(k) * a.arc.d] : along(a.r, clamp(a.t, u0, u1));
+  return [x + a.o, y + a.o * 0.4, a.arc ? dx : dx * a.d];
+}
 /* which way to look: shared with the invisible buttons laid over the map */
 function townMap(dt) {
   const e = $('#tC'),
@@ -8376,6 +8438,7 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
       g.stroke();
     }
     g.setLineDash([]);
+    g.lineDashOffset = 0;
     /* lily pads, some in flower */
     TOWN.lily.forEach(([x, y], i) => {
       if (!vis(x, y)) return;
@@ -8557,36 +8620,11 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
   for (const s of MAP.still) if (vis(s.x, s.y)) items.push([P(s.x, s.y)[1], s.f]);
   if (!far || z > 0.36)
     for (const a of MAP.walk) {
-      if (!calm) {
-        if (a.wait > 0) a.wait -= dt;
-        else {
-          const L =
-            a.r.L ||
-            (a.r.L = a.r.p.reduce((s, v, i, l) => (i ? s + hyp(v[0] - l[i - 1][0], v[1] - l[i - 1][1]) : 0), 0) || 1);
-          a.t += (a.d * a.v * dt) / L;
-          if (a.t < 0 || a.t > 1) {
-            const end = a.t < 0 ? a.r.a : a.r.b,
-              l = q.on.filter(r => (r.a === end || r.b === end) && (r.i === a.b || end === ''));
-            const nr = pick(l) || a.r;
-            a.r = nr;
-            a.d = nr.a === end ? 1 : -1;
-            a.t = nr.a === end ? 0 : 1;
-            if (R() < 0.3) a.wait = 1 + R() * 4;
-          }
-        }
-      }
-      const u = clamp(a.t, 0, 1) * STEPS,
-        i = Math.min(STEPS - 1, u | 0),
-        A = a.r.p[i],
-        B = a.r.p[i + 1],
-        x0 = lerp(A[0], B[0], u - i) + a.o,
-        y0 = lerp(A[1], B[1], u - i) + a.o * 0.4;
+      if (!calm) stroll(a, dt, q.on);
+      const [x0, y0, dx] = footing(a);
       if (vis(x0, y0)) {
         const [x, y] = P(x0, y0);
-        items.push([
-          y + 1,
-          () => person(g, x, y, 1.12, a.b, (B[0] - A[0]) * a.d < 0 ? -1 : 1, t * 8 + a.ph, a.wait <= 0 && !calm),
-        ]);
+        items.push([y + 1, () => person(g, x, y, 1.12, a.b, dx < 0 ? -1 : 1, t * 8 + a.ph, a.wait <= 0 && !calm)]);
       }
     }
   const wp = MAP.wall.pts,
