@@ -1179,7 +1179,7 @@ function stain(q) {
 
 /* ---------- drawing a rune, and letting the chain go ---------- */
 const cleanAt = () => 0.8 * (1 - pp('easy'));
-function addRune(k, q, from) {
+function addRune(k, q, from, join = 0) {
   if (!G.runes.includes(k)) return false;
   const clean = q > cleanAt();
   G.drawn++;
@@ -1194,13 +1194,27 @@ function addRune(k, q, from) {
     G.cleanN++;
     goalStep('clean');
   }
-  G.chain.push({ k, clean: clean || !!(pk.callig && !from), t: 0, from: from || null, x: W / 2, y: G.y - 60 });
+  G.chain.push({ k, clean: clean || !!(pk.callig && !from), t: 0, from: from || null, x: W / 2, y: G.y - 60, join });
   tone(RUNES[k].note, 0.1, 1.1, 'triangle');
   tone(RUNES[k].note * 2, clean ? 0.05 : 0.02, 0.8, 'sine', 0.004, 0.03);
   if (clean && from) fx('text', from.cx, from.cy - from.s - 16, { s: 'clean', c: RUNES[k].c, l: 0.7 });
   if (G.lesson) lessonRune();
   return true;
 }
+/* joined strokes are only read in the test vigil for now */
+const joins = () => !!G.test;
+/* what a stroke says to this keeper: a joined pair if both its runes are known, or else one rune */
+const readStroke = p => {
+  const j = joins() && readJoined(p);
+  return j && [...j.k].every(k => G.runes.includes(k)) ? j : readRune(p);
+};
+/* two runes from one stroke. They share a number, so the chain can tell they came together */
+function addJoined(k, q, from) {
+  const join = G.drawn + 1;
+  [...k].forEach((r, i) => addRune(r, q, from[i], join));
+}
+/* a pair that lost one of its runes no longer counts */
+const isJoined = () => G.chain.some((r, i) => r.join && G.chain.some((s, j) => j > i && s.join === r.join));
 const chainKey = () => keyOf(G.chain.map(r => r.k));
 /* how much of itself a spell has left: casting it again and again wears it out, casting others brings it back */
 const wearOf = k =>
@@ -1261,7 +1275,7 @@ function castAt(x, y) {
     share = G.chain.filter(r => r.clean).length / n,
     w = wearOf(k),
     u = pushOf(k),
-    p = powerOf(k, share) * w,
+    p = powerOf(k, share) * w * (isJoined() ? TUNE.joined : 1),
     parts = resolve(k),
     list = G.chain.map(r => r.k),
     id = G.casts + 1;

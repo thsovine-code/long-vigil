@@ -107,6 +107,16 @@ function resample(p, n) {
   while (out.length < n) out.push(p[p.length - 1]);
   return out;
 }
+/* takes the shake out of a stroke. The ends stay where they are */
+function smooth(p) {
+  for (let k = 0; k < 2; k++)
+    p = p.map((q, i) =>
+      i && i < p.length - 1
+        ? [(p[i - 1][0] + 2 * q[0] + p[i + 1][0]) / 4, (p[i - 1][1] + 2 * q[1] + p[i + 1][1]) / 4]
+        : q,
+    );
+  return p;
+}
 /* Reads a stroke by how it bends, so size, slant and direction do not matter.
    No bend: a line. One bend: whichever way it points. Two opposite bends: Storm. All the way round: Sun.
    Returns the rune and how clean it was, from 0 to 1. */
@@ -114,12 +124,8 @@ function readRune(raw) {
   let len = 0;
   for (let i = 1; i < raw.length; i++) len += Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]);
   if (raw.length < 3 || len < 34) return null;
-  let p = resample(raw, 40);
-  for (let k = 0; k < 2; k++)
-    p = p.map((q, i) =>
-      i && i < 39 ? [(p[i - 1][0] + 2 * q[0] + p[i + 1][0]) / 4, (p[i - 1][1] + 2 * q[1] + p[i + 1][1]) / 4] : q,
-    );
-  const a = p[0],
+  const p = smooth(resample(raw, 40)),
+    a = p[0],
     b = p[39],
     dx = b[0] - a[0],
     dy = b[1] - a[1],
@@ -203,4 +209,206 @@ function matchWay(p, k) {
   }
   const fw = (p[39][0] - p[0][0]) * (g[39][0] - g[0][0]) + (p[39][1] - p[0][1]) * (g[39][1] - g[0][1]);
   return fw < 0 ? [...g].reverse() : g;
+}
+
+/* ---------- joined strokes: two runes drawn without lifting ----------
+   Two rules make all nine. A rune drawn twice is that rune doubled, and a loop adds Sun */
+const JOINS = {
+  EE: {
+    how: 'two peaks',
+    pts: [
+      [-1, 0.7],
+      [-0.5, -0.7],
+      [0, 0.7],
+      [0.5, -0.7],
+      [1, 0.7],
+    ],
+  },
+  FF: {
+    how: 'two valleys',
+    pts: [
+      [-1, -0.7],
+      [-0.5, 0.7],
+      [0, -0.7],
+      [0.5, 0.7],
+      [1, -0.7],
+    ],
+  },
+  ZZ: {
+    how: 'a long zigzag',
+    pts: [
+      [-0.7, -1],
+      [0.7, -1],
+      [-0.7, 0],
+      [0.7, 0],
+      [-0.7, 1],
+      [0.7, 1],
+    ],
+  },
+  MM: {
+    how: 'a spiral',
+    pts: Array.from({ length: 50 }, (_, i) => {
+      const a = (i / 49) * 4.3 * Math.PI - Math.PI / 2,
+        r = 0.12 + (0.88 * i) / 49;
+      return [Math.cos(a) * r, Math.sin(a) * r];
+    }),
+  },
+  OO: {
+    how: 'a figure eight',
+    pts: Array.from({ length: 48 }, (_, i) => {
+      const t = Math.PI / 2 + (i / 47) * TAU;
+      return [Math.sin(2 * t) * 0.55, -Math.cos(t)];
+    }),
+  },
+  EO: {
+    how: 'a peak with a loop at its tip',
+    pts: [[-0.75, 1], ...arcPts(Math.PI * 0.15, -Math.PI * 1.15, 22, 0.42).map(([x, y]) => [x, y - 0.5]), [0.75, 1]],
+  },
+  FO: {
+    how: 'a valley with a loop at its tip',
+    pts: [[-0.75, -1], ...arcPts(-Math.PI * 0.15, Math.PI * 1.15, 22, 0.42).map(([x, y]) => [x, y + 0.5]), [0.75, -1]],
+  },
+  SO: {
+    how: 'a line down with a loop',
+    pts: [[-0.35, -1.1], ...arcPts(Math.PI, -Math.PI, 24, 0.4).map(([x, y]) => [x + 0.05, y]), [-0.35, 1.1]],
+  },
+  GO: {
+    how: 'a line across with a loop',
+    pts: [[-1.1, 0.35], ...arcPts(Math.PI / 2, -Math.PI * 1.5, 24, 0.4).map(([x, y]) => [x, y - 0.05]), [1.1, 0.35]],
+  },
+};
+/* where two pieces of a stroke cross, if they do */
+function crossing(a, b, c, d) {
+  const rx = b[0] - a[0],
+    ry = b[1] - a[1],
+    sx = d[0] - c[0],
+    sy = d[1] - c[1],
+    q = rx * sy - ry * sx;
+  if (!q) return null;
+  const t = ((c[0] - a[0]) * sy - (c[1] - a[1]) * sx) / q,
+    u = ((c[0] - a[0]) * ry - (c[1] - a[1]) * rx) / q;
+  return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? [a[0] + t * rx, a[1] + t * ry] : null;
+}
+/* the turns of a stroke, one after another: how far it bends one way before it bends back. Small wavers do not count */
+function swings(p) {
+  const out = [];
+  let sum = 0,
+    was = null,
+    lo = 0,
+    hi = 0,
+    dir = 0,
+    from = 0,
+    peak = 0;
+  for (let i = 3; i < p.length - 4; i++) {
+    const g = Math.atan2(p[i + 1][1] - p[i][1], p[i + 1][0] - p[i][0]);
+    if (was !== null) sum += Math.atan2(Math.sin(g - was), Math.cos(g - was));
+    was = g;
+    if (!dir) {
+      lo = Math.min(lo, sum);
+      hi = Math.max(hi, sum);
+      if (sum - lo > 1.2 || hi - sum > 1.2) {
+        dir = sum - lo > 1.2 ? 1 : -1;
+        from = dir > 0 ? lo : hi;
+        peak = sum;
+      }
+    } else if ((sum - peak) * dir > 0) peak = sum;
+    else if ((peak - sum) * dir > 1.2) {
+      out.push(peak - from);
+      from = peak;
+      peak = sum;
+      dir = -dir;
+    }
+  }
+  if (dir) out.push(peak - from);
+  return out;
+}
+/* Reads a joined stroke, or gives null and leaves it to readRune. Size, slant, direction and mirroring do not matter */
+function joinOf(raw) {
+  const N = 56,
+    p = smooth(resample(raw, N)),
+    a = p[0],
+    b = p[N - 1],
+    xs = p.map(q => q[0]),
+    ys = p.map(q => q[1]),
+    bw = Math.max(...xs) - Math.min(...xs),
+    bh = Math.max(...ys) - Math.min(...ys),
+    diag = Math.hypot(bw, bh),
+    ends = Math.hypot(a[0] - b[0], a[1] - b[1]) / diag;
+  const sw = swings(p),
+    way = d => sw.reduce((s, v) => s + Math.max(0, v * d), 0);
+  if (ends < 0.45 && way(1) > 3.3 && way(-1) > 3.3) return 'OO';
+  /* a thin zigzag is only a line that shook */
+  if (
+    Math.min(bw, bh) > diag * 0.3 &&
+    sw.length > 2 &&
+    sw.length < 6 &&
+    sw.slice(0, 4).every(v => Math.abs(v) > 1.35)
+  ) {
+    if (sw.length > 3) return 'ZZ';
+    if (Math.abs(a[0] - b[0]) > diag * 0.5) {
+      const tips = (p[Math.round(N * 0.25)][1] + p[Math.round(N * 0.75)][1]) / 2;
+      return tips < (p[N >> 1][1] + (a[1] + b[1]) / 2) / 2 ? 'EE' : 'FF';
+    }
+  }
+  if (sw.length === 1 && Math.abs(sw[0]) > 9.4) return 'MM';
+  /* the longest loop, and the two ends that stick out of it */
+  let l = null;
+  for (let i = 0; i < N - 1; i++)
+    for (let j = i + 4; j < N - 1; j++)
+      if (!l || j - i > l.j - l.i) {
+        const at = crossing(p[i], p[i + 1], p[j], p[j + 1]);
+        if (at) l = { i, j, at };
+      }
+  if (!l) return null;
+  const m = l.i,
+    n = N - 1 - l.j;
+  if (l.j - l.i < 8 || m + n < N * 0.3 || Math.min(m, n) < N * 0.09) return null;
+  const out = q => {
+      const x = q[0] - l.at[0],
+        y = q[1] - l.at[1],
+        d = Math.hypot(x, y) || 1;
+      return [x / d, y / d];
+    },
+    u = out(a),
+    v = out(b),
+    along = u[0] * v[0] + u[1] * v[1];
+  if (along < -0.55) return Math.abs(u[0] - v[0]) > Math.abs(u[1] - v[1]) ? 'GO' : 'SO';
+  if (along < -0.3 || Math.abs(u[0] + v[0]) > Math.abs(u[1] + v[1])) return null;
+  /* ends that curl back to meet are the other half of an eight */
+  if (ends < 0.32 && sw.length > 1) return 'OO';
+  return u[1] + v[1] > 0 ? 'EO' : 'FO';
+}
+/* how far a stroke is from the drawn shape, as a share of its size, whichever way round it was drawn */
+function strayOf(p, k) {
+  const fit = l => {
+      const xs = l.map(q => q[0]),
+        ys = l.map(q => q[1]),
+        x = (Math.max(...xs) + Math.min(...xs)) / 2,
+        y = (Math.max(...ys) + Math.min(...ys)) / 2,
+        s = Math.max(Math.max(...xs) - x, Math.max(...ys) - y) || 1;
+      return l.map(q => [(q[0] - x) / s, (q[1] - y) / s]);
+    },
+    a = fit(p),
+    g = fit(resample(JOINS[k].pts, p.length)),
+    n = p.length;
+  let best = 9;
+  for (const mx of [1, -1])
+    /* an eight may start anywhere along itself */
+    for (let from = 0; from < (k === 'OO' ? n : 1); from += 3)
+      for (const back of [0, 1]) {
+        let d = 0;
+        for (let i = 0; i < n; i++) {
+          const j = (i + from) % n,
+            q = g[back ? n - 1 - j : j];
+          d += Math.hypot(a[i][0] - q[0] * mx, a[i][1] - q[1]);
+        }
+        best = Math.min(best, d / n);
+      }
+  return best;
+}
+/* the joined pair in a stroke and how clean it was, from 0 to 1, or null */
+function readJoined(raw) {
+  if (raw.length < 3) return null;
+  const k = joinOf(raw);
+  return k && { k, q: clamp(1.15 - strayOf(resample(raw, 40), k) * 1.6, 0, 1) };
 }

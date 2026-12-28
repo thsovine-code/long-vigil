@@ -1,0 +1,261 @@
+<style>
+#sT {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 7vh 18px 14px;
+  pointer-events: none;
+}
+#sT > * {
+  pointer-events: auto;
+}
+#sT h1 {
+  font-size: clamp(56px, 17vw, 84px);
+  line-height: 0.86;
+  text-align: center;
+  text-shadow: 0 3px 18px #0006;
+}
+#sT p {
+  max-width: 320px;
+  text-align: center;
+  text-wrap: balance;
+  text-shadow: 0 1px 8px #000a;
+}
+#sT .gap {
+  flex: 1;
+}
+#sT .stack {
+  width: 100%;
+  max-width: 400px;
+  margin-top: 12px;
+}
+#sT .row {
+  display: flex;
+  justify-content: center;
+}
+#sT .tiny {
+  font-size: 15px;
+}
+#prac {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+}
+#prac canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+#prac header {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 12px 14px;
+  display: grid;
+  gap: 12px;
+  pointer-events: none;
+}
+#prac .line {
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  gap: 12px;
+  align-items: center;
+}
+#prac button {
+  pointer-events: auto;
+}
+#pUndo {
+  background: var(--s1);
+}
+#pAsk {
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  gap: 14px;
+  align-items: center;
+  max-width: 460px;
+  width: 100%;
+  margin: 0 auto;
+}
+#pAsk h2 {
+  font-size: 40px;
+}
+#pAsk p {
+  font-size: 18px;
+}
+#pAsk p + p {
+  color: var(--dim);
+}
+#pGl {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  height: 104px;
+  border-radius: 24px;
+  background: var(--deep);
+}
+#pGl svg {
+  width: 84px;
+  height: 84px;
+}
+#pGl.two svg {
+  width: 44px;
+  height: 44px;
+}
+#pGl .done {
+  opacity: 0.3;
+}
+#pSay {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 0 16px 26px;
+  text-align: center;
+  font-size: 20px;
+  pointer-events: none;
+}
+#pSay.bad {
+  color: #ffb49a;
+}
+#nL {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+#nL div {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  padding: 10px 6px;
+  border-radius: 18px;
+  background: var(--s2);
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.2;
+  color: var(--dim);
+}
+#nL svg {
+  width: 64px;
+  height: 64px;
+}
+#nL b {
+  font: 600 22px/1.1 var(--head);
+  color: var(--ink);
+}
+#rT .r {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 4px;
+}
+#rT .r + .r {
+  border-top: 1px solid #fff2;
+}
+#rT svg {
+  width: 44px;
+  height: 44px;
+}
+#rT .n {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+#rT .n span {
+  color: var(--dim);
+}
+#rT .b {
+  display: grid;
+  grid-template-columns: 1fr 48px;
+  gap: 8px;
+  align-items: center;
+  font-size: 15px;
+}
+#rT .b i {
+  display: block;
+  height: 9px;
+  border-radius: 5px;
+  background: var(--gold);
+}
+#rT .b + .b i {
+  background: #b98a8f;
+}
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 0 4px;
+  color: var(--dim);
+  font-size: 16px;
+}
+.key i {
+  display: inline-block;
+  width: 18px;
+  height: 9px;
+  border-radius: 5px;
+  margin-right: 6px;
+  background: var(--gold);
+}
+.key span + span i {
+  background: #b98a8f;
+}
+#rM {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+#rM div {
+  padding: 8px 6px;
+  border-radius: 18px;
+  background: var(--s2);
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.2;
+}
+#rM svg {
+  width: 100%;
+  height: 72px;
+}
+</style>
+<section id="sT">
+  <h1>Stroke<br>Test</h1>
+  <p style="margin-top:12px">Nine spells, each drawn in one stroke instead of two.</p>
+  <div class="gap"></div>
+  <div class="stack">
+    <button class="pill" id="sPrac">Practice the strokes</button>
+    <button class="pill tonal" id="sPlay">Play a test night</button>
+    <div class="row"><button class="text" id="sNine">The nine strokes</button><button class="text" id="sRes">My results</button></div>
+    <p class="tiny" style="justify-self:center">Practice strokes are saved with this page so Claude can use them to tune the game.</p>
+  </div>
+</section>
+<section id="prac" hidden>
+  <canvas id="pC" aria-label="Drawing area"></canvas>
+  <header>
+    <div class="line"><button class="round" id="pQuit" aria-label="Stop practicing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="bar"><i id="pBar"></i></div><button class="text" id="pUndo">Take back</button></div>
+    <div id="pAsk"><div id="pGl"></div><div><p id="pWay"></p><h2 id="pName"></h2><p id="pHow"></p></div></div>
+  </header>
+  <p id="pSay" role="status"></p>
+</section>
+<div class="scrim" id="nine" hidden><section class="sheet" tabindex="-1" aria-labelledby="nH">
+  <h2 id="nH">The nine strokes</h2><p>Draw a rune twice without lifting to double it, or put a loop in it to add Sun. Any size works, and so does either direction. The dot is only one place to start.</p>
+  <div id="nL"></div>
+  <div class="note" style="margin-top:14px"><b>Fast or strong</b>A spell with a joined stroke in it is 20% softer than the same spell drawn rune by rune.</div>
+</section></div>
+<div class="scrim" id="nights" hidden><section class="sheet" tabindex="-1" aria-labelledby="gH">
+  <h2 id="gH">Play a test night</h2><p>You know all seven runes and all nine joined strokes. The wall can’t fall.</p>
+  <div class="stack"><button class="pill" data-n="2">A calm night</button><button class="pill" data-n="6">A busy night</button><button class="pill" data-n="8">A boss night</button><button class="text" id="gMore">More choices</button></div>
+</section></div>
+<div class="scrim" id="res" hidden><section class="sheet" tabindex="-1" aria-labelledby="rsH">
+  <h2 id="rsH"></h2><p id="rsP"></p>
+  <div id="rsB">
+    <h3>Time to load each spell</h3><div class="key"><span><i></i>One stroke</span><span><i></i>Two runes, with the gap between them</span></div>
+    <div id="rT"></div>
+    <div id="rMw"><h3>Strokes the game misread</h3><div id="rM"></div></div>
+  </div>
+  <div class="stack"><button class="pill" id="rFast">Again, as fast as in a fight</button><button class="pill tonal" id="rSlow">Again, at your own pace</button><button class="text" id="rPlay">Play a test night</button><button class="text" id="rCopy">Copy the results</button></div>
+  <p class="tiny" id="rsS" style="text-align:center" role="status"></p>
+</section></div>

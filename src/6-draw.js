@@ -1371,6 +1371,17 @@ function chainDraw(dt) {
       c.globalAlpha = 1;
     }
   }
+  /* runes drawn in one stroke stay tied together */
+  G.chain.forEach((r, i) => {
+    const s = G.chain[i + 1];
+    if (!r.join || s?.join !== r.join || r.t < 0.34) return;
+    c.strokeStyle = '#fff6df';
+    c.lineWidth = 6;
+    c.beginPath();
+    c.moveTo(r.x, r.y);
+    c.lineTo(s.x, s.y);
+    c.stroke();
+  });
   G.chain.forEach((r, i) => {
     const [tx, ty] = socket(i),
       u = clamp(r.t / 0.34, 0, 1),
@@ -1412,6 +1423,7 @@ function chainDraw(dt) {
       known = resolve(hand).every(knows),
       s =
         nameOf(hand) +
+        (known && isJoined() ? `, ${Math.round((1 - TUNE.joined) * 100)}% softer` : '') +
         (known && tired >= 8 ? `, ${tired}% worn` : '') +
         (known && push < 95 ? (push < 5 ? ', no push' : `, ${push}% push`) : '');
     c.font = `600 19px ${FD}`;
@@ -1988,10 +2000,12 @@ function ghostDraw() {
 function penDraw() {
   if (!pen || pen.p.length < 2) return;
   const k = pen.guess,
-    col = k && G.runes.includes(k) ? RUNES[k].c : INK;
+    known = k && [...k].every(r => G.runes.includes(r)),
+    col = known ? RUNES[k[0]].c : INK,
+    two = known && k.length > 1;
   c.lineCap = c.lineJoin = 'round';
   for (const [w, q, a] of [
-    [15, col, 0.22],
+    [two ? 26 : 15, two ? RUNES[k[1]].c : col, two ? 0.36 : 0.22],
     [7, col, 1],
     [2.5, '#fffaf0', 0.9],
   ]) {

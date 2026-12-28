@@ -69,4 +69,10 @@ To compare a round of endless with the same winter begun fresh:
 node tools/rounds.js 60 ace:hazel:33 3 4 5
 ```
 
+To try the joined strokes, two runes drawn without lifting, make a page with a practice pad and test nights. It keeps its own save, apart from the game's:
+
+```sh
+sh tools/stroke-test/build.sh
+```
+
 What changed in each version is in [CHANGELOG.md](CHANGELOG.md).

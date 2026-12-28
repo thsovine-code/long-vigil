@@ -2,6 +2,11 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 16 on 28 December.
 
+## Unreleased. Joined strokes, in the test vigil only
+
+- Nine two-rune spells can be drawn in one stroke: a rune drawn twice without lifting is doubled, and a loop adds Sun. A spell with a joined stroke in it is 20% softer.
+- Ordinary vigils and the daily do not read them, and play as before.
+
 ## 16. Dread
 
 - Winning winter 10 opens dread. Dread 1 keeps every rule of the ten winters at twice its strength, and each dread after it adds them once more: three times, four times, and on. There are ten.
