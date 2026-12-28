@@ -10,6 +10,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - Tap where the spell should land. Most are small, so aim matters.
 - Break seals with a spell that holds every rune on them.
 - The light you keep draws settlers, who build the town. Every building helps later vigils.
+- Fell the boss of night 8 to win the winter, then go on into endless or begin the next one.
 
 The Guide on the title screen covers the rest.
 
@@ -51,6 +52,12 @@ To see how a change moves the difficulty, build first, then let a simulated play
 
 ```sh
 node tools/simulate.js 40 mid:1:hazel:25 ace:5:sorrel:33
+```
+
+To compare a round of endless with the same winter begun fresh:
+
+```sh
+node tools/rounds.js 60 ace:hazel:33 3 4 5
 ```
 
 What changed in each version is in [CHANGELOG.md](CHANGELOG.md).

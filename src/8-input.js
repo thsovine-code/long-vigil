@@ -47,7 +47,7 @@ function tick(dt){
     /* time softens while a rune is being drawn, for a second or so */
     const more=has('slow')+(keeper().slow||0),lim=(1100+450*more)*(1+pp('quick')),on=pen&&pen.far>14&&performance.now()-pen.t<lim;
     G.slow=lerp(G.slow,on?Math.max(.15,(.45-.1*more)*(1-pp('quick')-(G.harmony>=3?pp('lull'):0))):1,Math.min(1,dt*(on?14:5)));step(dt*G.slow);if(phase!=='over')hud();
-  }else if(phase==='clear'){step(dt);hud();G.end+=dt;if(G.end>2.300)openHearth()}
+  }else if(phase==='clear'){step(dt);hud();G.end+=dt;if(G.end>2.300)G.night%8===0&&!G.daily?victory():openHearth()}
   else if(phase==='dying'){step(dt*.5);hud();G.end+=dt;if(G.end>2.600)finish()}
   else{T+=dt;if(phase==='fly'&&(FLY.t+=dt)>=FLY.D)touchDown()}
 }

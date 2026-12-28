@@ -118,6 +118,16 @@ claude-share{--claude-background:var(--s1);--claude-color:var(--ink);--claude-ra
 .runs{display:grid;gap:4px;margin-top:12px}.runs div{display:grid;grid-template-columns:1fr auto auto;gap:14px;padding:10px 14px;border-radius:12px;background:var(--s2);font-size:17px}.runs div.me{background:var(--ink);color:#2a1122}.runs span{opacity:.85}
 .note{border-radius:16px;background:var(--ink);color:#2a1122;padding:10px 14px;margin-top:10px;font-size:16px;line-height:1.3}.note b{font:600 21px/1.1 var(--head);display:block}
 </style>
+<style>
+.runs .w{color:var(--gold)}.runs .me .w{color:inherit}#wT0{padding:12px 4px 0}#wT0 p{font-size:16px;color:var(--dim);padding:4px 0 10px}#wT0 .pill,#won .stack .pill{width:100%}
+#wE{padding:0 4px 2px;font-size:16px;line-height:1.3}#wE b{display:block;font:600 23px/1.1 var(--head);margin-bottom:2px}#wE span{color:var(--dim)}
+</style>
+<div class="scrim" id="won" hidden><section class="sheet" tabindex="-1" aria-labelledby="wH">
+  <h2 id="wH"></h2><p id="wP"></p><div class="big num" id="wD"></div>
+  <div id="wT0"></div><div id="wN"></div>
+  <div class="stack" style="margin-top:20px"><div id="wE"></div><button class="pill" id="bEnd">Go on into endless</button><button class="pill tonal" id="bNext"></button><button class="text" id="bWonHome">Title screen</button></div>
+  <p class="tiny" id="wL2" style="text-align:center">Endless waits on the title screen until you begin another vigil.</p>
+</section></div>
 <div class="scrim" id="over" hidden><section class="sheet" tabindex="-1" aria-labelledby="oH">
   <h2 id="oH">The wall has fallen</h2><div class="big num" id="oD"></div>
   <div class="stats" id="oS"></div><div id="oT"></div><div id="oN"></div><h3 id="oRh">Best vigils</h3><div class="runs num" id="oR"></div>

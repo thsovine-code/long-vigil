@@ -1,6 +1,13 @@
 # Changes
 
-Newest first. Versions 1 to 8 were all made on 27 December 2026.
+Newest first. Versions 1 to 9 were all made on 27 December 2026.
+
+## 9. Victory and endless
+
+- Felling the boss of night 8 wins the winter. You can build with what you earned right away.
+- Then go on into endless with your runes and gifts, or begin the next winter.
+- In endless every eight nights is the next winter, a little harder than begun fresh. Winning one opens the winter after it.
+- Light in endless follows how hard the night is.
 
 ## 8. Progress you can carry
 

@@ -207,5 +207,12 @@ const TUNE={hp:1.17,hpAdd:.10,late:1.17,speed:.022,gap:[3.9,.2,2],gather:.24,men
   pushRest:7,give:240,
   bite:1.4,dull:.35,
   match:2,miss:.6,clean:.25,rune:.16,learn:.08,etch:.5,
-  tough:[1,1.15,1.3,1.46,1.64,1.84,2.08,2.36,2.7,3.1] /* by winter */};
-const hpAt=n=>Math.pow(TUNE.hp,Math.min(n,8)-1)*(1+TUNE.hpAdd*(n-1))*Math.pow(TUNE.late,Math.max(0,n-8))*(WI(10)?1+.12*(n-1):1)*TUNE.tough[(G?.winter||1)-1];
+  tough:[1,1.15,1.3,1.46,1.64,1.84,2.08,2.36,2.7,3.1], /* by winter */
+  /* endless: after night 8 every eight nights are a round, and each round is the next winter, met with everything you have gathered.
+     A round's foes start as if it were night from, rise by step a night, and start higher by more each round.
+     Set so that a round is a little harder to come through than that same winter begun fresh. Past winter 10 foes toughen by past instead */
+  round:{from:4.8,step:.6,more:1.4}, past:1.14};
+const roundOf=n=>Math.floor((n-1)/8);
+/* how hard a night is, in nights of an ordinary vigil */
+const dread=n=>{const r=roundOf(n),q=TUNE.round;return r<1?n:q.from+((n-1)%8)*q.step+(r-1)*q.more};
+const hpAt=n=>Math.pow(TUNE.hp,Math.min(n,8)-1)*(1+TUNE.hpAdd*(n-1))*Math.pow(TUNE.late,Math.max(0,n-8))*(WI(10)?1+.12*(n-1):1)*TUNE.tough[(G?.winter||1)-1]*Math.pow(TUNE.past,G?.past||0);

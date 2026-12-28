@@ -11,8 +11,9 @@ window.BOT=(o)=>{const V=window.V,R=Math.random;V.save.seen.lesson=1;V.save.keep
    return{t,need:need.slice(0,g.cap)}};
  let steps=0;
  let hs=0;while(V.phase!=='over'&&real<o.max&&steps++<4e5){real+=dt;const g=G();
-  if(V.phase==='hearth'){if(++hs>40){console.log('STALL hearth',JSON.stringify([V.offers,V.picks,g.gifts,g.runes.length,g.night,document.querySelector('#bGo').disabled]));break}log.push([g.night,Math.round(g.flame),Math.round(g.light),+g.harmony.toFixed(1)]);const os=V.offers,want=os.map((x,i)=>[x.t==='rune'?(g.runes.length<6?9:4):x.t==='master'?5+R()*3:x.t==='gift'?4+R()*4:5+R()*2,i]).sort((a,b)=>b[0]-a[0]).slice(0,V.picks).map(q=>q[1]);V.chosen=want;V.hearth();
+  if(V.phase==='hearth'){if(++hs>90){console.log('STALL hearth',JSON.stringify([V.offers,V.picks,g.gifts,g.runes.length,g.night,document.querySelector('#bGo').disabled]));break}log.push([g.night,Math.round(g.flame),Math.round(g.light),+g.harmony.toFixed(1)]);const os=V.offers,want=os.map((x,i)=>[x.t==='rune'?(g.runes.length<6?9:4):x.t==='master'?5+R()*3:x.t==='gift'?4+R()*4:5+R()*2,i]).sort((a,b)=>b[0]-a[0]).slice(0,V.picks).map(q=>q[1]);V.chosen=want;V.hearth();
     const ws=g.offers.ways;g.next=g.flame<g.max*.45&&ws.includes('glade')?'glade':R()<.4?'moor':ws[R()*ws.length|0];const p=g.next;cnt[p]=(cnt[p]||0)+1;document.querySelector('#bGo').click();plan=null;busy=1.2;continue}
+  if(V.phase==='won'){if(o.until&&g.night>=o.until)break;document.querySelector('#bEnd').click();plan=null;continue}
   if(V.phase!=='play'){V.tick(dt);continue}if(g.clock>200&&!window.Z){window.Z=1;console.log('LONG',JSON.stringify({n:g.night,clock:g.clock|0,cap:g.cap,runes:g.runes.join(''),chain:V.chainKey(),path:g.path,plan:plan&&plan.need,foes:g.foes.map(f=>[f.type,f.x|0,f.y|0,+f.hp.toFixed(1),f.weak,f.seal.join(''),+f.stun.toFixed(1),f.age|0,f.dead,+f.fade.toFixed(1)])}))}
   drawing=Math.max(0,drawing-dt);busy-=dt;
   if(busy<=0){
@@ -25,7 +26,7 @@ window.BOT=(o)=>{const V=window.V,R=Math.random;V.save.seen.lesson=1;V.save.keep
       else{V.castAt(plan.t.x+(R()-.5)*24,plan.t.y+(R()-.5)*24);busy=o.pause*(.7+R()*.6);plan=null}}}
   V.step(dt*(drawing>0?.55:1));
  }
- const g=G();const r={n:g.night-1+(V.phase==='over'?0:0),light:Math.round(g.light),min:+(real/60).toFixed(1),casts:g.casts,seals:g.seals,hurt:g.hurt,log,found:g.found.length};V.home();return r};
+ const g=G();const r={n:g.night-(V.phase==='won'?0:1),light:Math.round(g.light),min:+(real/60).toFixed(1),casts:g.casts,seals:g.seals,hurt:g.hurt,log,found:g.found.length};V.home();return r};
 
 /* spend points: straight to the end caps wanted, then the cheapest useful ranks around them */
 window.BUILD=(pts,rims,like)=>{const V=window.V,m={};let left=pts;const cost=(id,k)=>V.rankCost(id,k);
