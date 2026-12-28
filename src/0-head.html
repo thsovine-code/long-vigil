@@ -342,10 +342,11 @@ button:active:not(:disabled) {
 }
 #title h1 {
   font-weight: 600;
-  font-size: clamp(60px, 20vw, 96px);
+  font-size: clamp(60px, min(20vw, 14vh), 96px);
   line-height: 0.78;
   margin-top: 2px;
-  pointer-events: none;
+  align-self: flex-start;
+  touch-action: manipulation;
 }
 #title .gap {
   flex: 1;
@@ -964,6 +965,10 @@ claude-share {
   grid-template-columns: repeat(5, 1fr);
   gap: 6px;
   margin-top: 12px;
+}
+#kL:has(:nth-child(6)) {
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
 }
 #kL button {
   border-radius: 16px;

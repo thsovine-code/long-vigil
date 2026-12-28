@@ -1,7 +1,7 @@
 window.BOT = o => {
   const V = window.V,
     R = Math.random;
-  V.save.seen.lesson = 1;
+  V.save.seen.lesson = V.save.seen.trae = 1;
   V.save.keeper = o.keeper || 'hazel';
   V.save.winter = o.winter ?? 1;
   V.save.beat = 19;

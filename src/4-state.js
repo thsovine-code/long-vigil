@@ -60,6 +60,10 @@ const once = k => {
 };
 /* in a test every spell is known by name. Practice against a boss keeps unfound ones a surprise */
 const knows = k => !!((G?.test && !G.test.solo) || save.book[k]);
+/* a secret keeper is found once, and kept with the hints already seen, so it travels with their progress */
+const hidden = id => !!KEEPERS[id].secret && !save.seen[id],
+  locked = id => hidden(id) || KEEPERS[id].need > save.beat,
+  keepersKnown = () => Object.entries(KEEPERS).filter(([id]) => !hidden(id));
 /* the bosses this player has met. Kept with the hints already seen, so it travels with their progress */
 const met = k => !!save.seen['met' + k];
 /* saves from before this was written down, going only by what is sure: through winter 3 the stag comes on night 4,
@@ -121,7 +125,7 @@ function tidy() {
   save.build = clamp(save.build | 0, 0, 2);
   save.winter = Number.isFinite(save.winter) ? clamp(save.winter | 0, 0, topWinter()) : 1;
   recallBosses();
-  if (!KEEPERS[save.keeper] || KEEPERS[save.keeper].need > save.beat) save.keeper = 'hazel';
+  if (!KEEPERS[save.keeper] || locked(save.keeper)) save.keeper = 'hazel';
 }
 (async () => {
   try {
@@ -256,7 +260,7 @@ const lightMul = () =>
 /* a daily is the same for everyone: who keeps watch, the winter, one gift, and everything each night brings */
 const dayKit = date => {
   const r = seedR(hashOf(date + ' kit')),
-    k = Object.keys(KEEPERS),
+    k = Object.keys(KEEPERS).filter(q => !KEEPERS[q].secret),
     g = Object.keys(GIFTS).filter(q => !GIFTS[q].rare && !GIFTS[q].ok);
   return { keeper: k[(r() * k.length) | 0], winter: 1 + ((r() * 4) | 0), gift: g[(r() * g.length) | 0] };
 };
@@ -300,6 +304,7 @@ function fresh(cp, test, daily) {
       gifts: Object.fromEntries((k.start || []).map(g => [g, 1])),
       etch: {},
       cap: k.cap || 3,
+      brim: 0 /* growths the chain has turned down */,
       harmony: 1,
       ward: 0,
       rolls: 2,
@@ -374,7 +379,7 @@ function fresh(cp, test, daily) {
   if (!cp) {
     G.rolls += pv('roll');
     G.harmony = 1 + pv('start');
-    if (pk.breath) G.cap = Math.min(5, G.cap + 1);
+    if (pk.breath) growChain();
     if (pk.known) {
       const l = ORDER.split('').filter(q => !G.runes.includes(q));
       if (l.length) G.runes.push(pick(l));
@@ -387,6 +392,12 @@ function fresh(cp, test, daily) {
   G.max = maxFlame();
   G.flame = Math.min(G.flame, G.max);
 }
+/* the chain holds one more, or its spells grow stronger where it holds all it ever will */
+function growChain() {
+  const most = chainMost(keeper());
+  if (G.cap < most) G.cap++;
+  else G.brim = Math.min(CHAIN_MOST - most, G.brim + 1);
+}
 /* a believable vigil to join at a later night: the gifts someone might have taken on the way */
 function outfit(t) {
   if (t.runes === 'all') G.runes = [...ORDER];
@@ -394,7 +405,7 @@ function outfit(t) {
     G.night = q;
     const l = makeOffers();
     take(l.find(o => o.t === 'rune') || pick(l));
-    if (bossNight(q)) G.cap = Math.min(5, G.cap + 1);
+    if (bossNight(q)) growChain();
     for (const k of G.runes) G.used[k + k] = (G.used[k + k] || 0) + 1;
   }
   G.night = t.night;
@@ -402,7 +413,7 @@ function outfit(t) {
   G.fresh = null;
   G.used = {};
   G.harmony = Math.min(3, 1 + t.night * 0.15);
-  if (t.chain) G.cap = t.chain;
+  if (t.chain) G.cap = Math.min(t.chain, chainMost(keeper()));
 }
 /* each round of endless is the next winter. Winter 0 stays as it is */
 function deepen() {
@@ -445,6 +456,7 @@ const CP = [
   'gifts',
   'etch',
   'cap',
+  'brim',
   'harmony',
   'ward',
   'rolls',
@@ -1339,6 +1351,7 @@ function powerOf(k, clean = 0) {
   p *= 1 + (TUNE.clean * (1 + has('chisel')) + pp('clean')) * clean;
   if (kinds < n) p *= 1 + 0.35 * has('kindred') + pp('dup');
   if (n > 1 && kinds === n) p *= 1 + 0.25 * has('motley');
+  if (G.brim && n === G.cap) p *= 1 + keeper().brim * G.brim;
   if (n > 3) p *= 1 + 0.4 * has('weight') + pp('quad');
   if (G.flame < G.max * 0.4) p *= 1 + 0.4 * has('rush') + pp('low');
   if (G.nightCasts < 2 && has('opener')) p *= 1 + has('opener');
@@ -2084,7 +2097,7 @@ function endNight() {
   G.walls = [];
   G.chain = [];
   const b = bossNight(G.night);
-  if (b) ((G.cap = Math.min(5, G.cap + (G.cap < 5 ? 1 : 0))), (G.grew = G.cap));
+  if (b) (growChain(), (G.grew = G.cap));
   /* the only time the wall mends */
   const low = G.flame;
   mend(

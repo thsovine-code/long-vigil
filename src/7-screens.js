@@ -170,6 +170,7 @@ function showTitle() {
     b = save.runs[0];
   $('#bKeep').innerHTML =
     `<img src="${keeperPic(save.keeper)}" alt=""><b style="font:600 23px/1 var(--head)">${k.name}</b><span>${winterName(save.winter)}${save.winter ? '' : ', zen'}</span>`;
+  $('#title h1').innerHTML = `${save.seen.mage || save.keeper !== 'hazel' ? k.name + '\u2019s' : 'Long'}<br>Vigil`;
   $('#best').textContent = b
     ? `Best ${fmt(b.d)} light, ${b.n} ${b.n === 1 ? 'night' : 'nights'}`
     : 'Draw runes. Hold the wall.';
@@ -310,6 +311,8 @@ function goOn(cp, fly) {
   hud();
   if (fly) takeOff();
 }
+/* the chain a test can switch to next */
+const nextCap = () => (G.cap >= chainMost(keeper()) ? 2 : G.cap + 1);
 function pauseRun() {
   if (phase !== 'play') return;
   phase = 'pause';
@@ -327,7 +330,7 @@ function pauseRun() {
   $('#bQuit').textContent = G.test?.solo ? 'End this practice' : G.test ? 'End this test' : 'End this vigil';
   if (G.test) {
     $('#labT [data-t=stop]').textContent = G.test.still ? 'Let foes walk' : 'Hold foes still';
-    $('#labT [data-t=cap]').textContent = `Chain of ${G.cap >= 5 ? 2 : G.cap + 1}`;
+    $('#labT [data-t=cap]').textContent = `Chain of ${nextCap()}`;
   }
   show('pause');
 }
@@ -438,8 +441,9 @@ function hearth() {
   const gr = $('#grew');
   gr.hidden = !(bossNight(G.night) && G.grew);
   if (!gr.hidden)
-    gr.innerHTML =
-      G.night <= 8 && G.cap <= 5
+    gr.innerHTML = G.brim
+      ? `<b>Your chain stays at ${G.cap}</b>Spells that fill it now hit ${pct(keeper().brim * G.brim)} harder.`
+      : G.night <= 8 && G.cap <= 5
         ? `<b>Your chain now holds ${G.cap}</b>${G.cap === 4 ? 'Eight spells of four runes are waiting. Any other four still cast what is inside them.' : G.cap === 5 ? 'Three spells of five runes are waiting.' : 'Three runes in one spell.'}`
         : '';
   if (G.night > 8) gr.hidden = true;
@@ -1178,10 +1182,33 @@ function openHow() {
     '<h3>Bosses, every fourth night</h3>' +
     ['stag', 'bell', 'wyrm', 'mask'].map(k => foeRow(k)).join('');
 }
+/* the title carries the name of whoever was chosen */
+function choose(id) {
+  save.keeper = id;
+  save.seen.mage = 1;
+}
+/* three quick taps on the title bring the secret keeper */
+let knocks = 0,
+  knockT = 0;
+$('#title h1').onclick = () => {
+  const now = performance.now();
+  knocks = now - knockT < 900 ? knocks + 1 : 1;
+  knockT = now;
+  if (knocks < 3) return;
+  knocks = 0;
+  const met = save.seen.trae;
+  save.seen.trae = 1;
+  choose('trae');
+  push();
+  wake();
+  showTitle();
+  if (!met) $('#best').textContent = 'Trae the Salvator joins you';
+  chime(2, 4, 6, 8);
+};
 function openKeepers() {
-  $('#kL').innerHTML = Object.entries(KEEPERS)
+  $('#kL').innerHTML = keepersKnown()
     .map(([id, k]) => {
-      const off = k.need > save.beat;
+      const off = locked(id);
       return `<button data-k="${id}" class="${save.keeper === id ? 'sel' : ''}${off ? ' off' : ''}"><img src="${keeperPic(id)}" alt="">${k.name}</button>`;
     })
     .join('');
@@ -1210,11 +1237,11 @@ $('#kL').onclick = e => {
   const b = e.target.closest('[data-k]');
   if (!b) return;
   const k = KEEPERS[b.dataset.k];
-  if (k.need > save.beat) {
+  if (locked(b.dataset.k)) {
     $('#kT').innerHTML = `<b>${k.name}</b>${k.text} Comes when you beat winter ${k.need}.`;
     return;
   }
-  save.keeper = b.dataset.k;
+  choose(b.dataset.k);
   keep();
   openKeepers();
 };
@@ -1814,15 +1841,11 @@ $('#bQuit').onclick = () => {
   finish();
 };
 /* ---------- the test vigil ---------- */
+const opt = (id, l) => {
+  $(id).innerHTML = l.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+};
 {
-  const opt = (id, l) => {
-      $(id).innerHTML = l.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
-    },
-    fly = Object.entries(FOES).filter(([k, f]) => f.w || k === 'mole');
-  opt(
-    '#labKeeper',
-    Object.entries(KEEPERS).map(([k, q]) => [k, q.name]),
-  );
+  const fly = Object.entries(FOES).filter(([k, f]) => f.w || k === 'mole');
   opt('#labWinter', [
     ...WINTERS.map((w, i) => [i, `${i}, ${w[0]}`]),
     ...Array.from({ length: TOP - 10 }, (_, i) => [i + 11, winterName(i + 11)]),
@@ -1870,9 +1893,14 @@ let labSet = false;
 go(
   '#bLab',
   () => {
+    const who = labSet ? $('#labKeeper').value : save.keeper;
+    opt(
+      '#labKeeper',
+      keepersKnown().map(([k, q]) => [k, q.name]),
+    );
+    $('#labKeeper').value = who;
     if (labSet) return;
     labSet = true;
-    $('#labKeeper').value = save.keeper;
     $('#labWinter').value = save.winter;
     $('#labRunes').value = 'all';
   },
@@ -1910,7 +1938,7 @@ $('#labT').onclick = e => {
   if (k === 'fell') for (const f of [...G.foes]) if (!f.dead) fell(f, { k: 'O', p: 1, push: 0 });
   if (k === 'full') G.flame = G.max;
   if (k === 'low') G.flame = G.max * 0.25;
-  if (k === 'cap') G.cap = G.cap >= 5 ? 2 : G.cap + 1;
+  if (k === 'cap') G.cap = nextCap();
   if (k === 'stop') G.test.still = !G.test.still;
   unpause();
   hud();

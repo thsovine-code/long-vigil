@@ -1,6 +1,14 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 23 on 28 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 24 on 28 December.
+
+## 24. A title of your own
+
+- Choose a mage and the title screen carries their name: Hazel's Vigil, Rook's Vigil, and so on. Until you choose one it stays Long Vigil.
+- The title keeps a secret.
+- The title is smaller on a phone held sideways, so it does not cover the mage.
+
+The nights are exactly as hard as before for the five mages: 24 seeded simulated vigils came out the same.
 
 ## 23. Town requests
 

@@ -342,10 +342,11 @@ button:active:not(:disabled) {
 }
 #title h1 {
   font-weight: 600;
-  font-size: clamp(60px, 20vw, 96px);
+  font-size: clamp(60px, min(20vw, 14vh), 96px);
   line-height: 0.78;
   margin-top: 2px;
-  pointer-events: none;
+  align-self: flex-start;
+  touch-action: manipulation;
 }
 #title .gap {
   flex: 1;
@@ -964,6 +965,10 @@ claude-share {
   grid-template-columns: repeat(5, 1fr);
   gap: 6px;
   margin-top: 12px;
+}
+#kL:has(:nth-child(6)) {
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
 }
 #kL button {
   border-radius: 16px;
@@ -1664,7 +1669,7 @@ claude-share {
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 23;
+const EDITION = 24;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -3290,7 +3295,9 @@ const winterRule = w => {
   ];
 };
 
-/* ---------- keepers: each knows different runes at the start ---------- */
+/* ---------- keepers: each knows different runes at the start ----------
+   need: the winter to win first. secret: found by some other way, and kept out of sight and out of the daily until then.
+   cap: what the chain holds at first. most: what it can ever hold. brim: how much stronger spells of that many runes get for each growth it turns down */
 const KEEPERS = {
   hazel: {
     name: 'Hazel',
@@ -3343,7 +3350,21 @@ const KEEPERS = {
     b: '#c98370',
     trim: '#a5e8c2',
   },
+  trae: {
+    name: 'Trae',
+    need: 0,
+    secret: 1,
+    runes: 'ZOS',
+    most: 3,
+    brim: 0.2,
+    text: 'The Salvator. Knows Storm, Sun and Stone. The chain never holds more than three, but each time it would grow, spells of three runes hit 20% harder.',
+    a: '#8fd3cf',
+    b: '#4f9a9c',
+    trim: '#ff8fa3',
+  },
 };
+const CHAIN_MOST = 5,
+  chainMost = k => k.most || CHAIN_MOST;
 
 /* ---------- one goal a night, for a little more light. Never needed, and most of them ask for a mix ----------
    need: how many times. w: how often it comes up. ok: whether it makes sense tonight. see = what is known to be coming */
@@ -4264,6 +4285,10 @@ const once = k => {
 };
 /* in a test every spell is known by name. Practice against a boss keeps unfound ones a surprise */
 const knows = k => !!((G?.test && !G.test.solo) || save.book[k]);
+/* a secret keeper is found once, and kept with the hints already seen, so it travels with their progress */
+const hidden = id => !!KEEPERS[id].secret && !save.seen[id],
+  locked = id => hidden(id) || KEEPERS[id].need > save.beat,
+  keepersKnown = () => Object.entries(KEEPERS).filter(([id]) => !hidden(id));
 /* the bosses this player has met. Kept with the hints already seen, so it travels with their progress */
 const met = k => !!save.seen['met' + k];
 /* saves from before this was written down, going only by what is sure: through winter 3 the stag comes on night 4,
@@ -4325,7 +4350,7 @@ function tidy() {
   save.build = clamp(save.build | 0, 0, 2);
   save.winter = Number.isFinite(save.winter) ? clamp(save.winter | 0, 0, topWinter()) : 1;
   recallBosses();
-  if (!KEEPERS[save.keeper] || KEEPERS[save.keeper].need > save.beat) save.keeper = 'hazel';
+  if (!KEEPERS[save.keeper] || locked(save.keeper)) save.keeper = 'hazel';
 }
 (async () => {
   try {
@@ -4460,7 +4485,7 @@ const lightMul = () =>
 /* a daily is the same for everyone: who keeps watch, the winter, one gift, and everything each night brings */
 const dayKit = date => {
   const r = seedR(hashOf(date + ' kit')),
-    k = Object.keys(KEEPERS),
+    k = Object.keys(KEEPERS).filter(q => !KEEPERS[q].secret),
     g = Object.keys(GIFTS).filter(q => !GIFTS[q].rare && !GIFTS[q].ok);
   return { keeper: k[(r() * k.length) | 0], winter: 1 + ((r() * 4) | 0), gift: g[(r() * g.length) | 0] };
 };
@@ -4504,6 +4529,7 @@ function fresh(cp, test, daily) {
       gifts: Object.fromEntries((k.start || []).map(g => [g, 1])),
       etch: {},
       cap: k.cap || 3,
+      brim: 0 /* growths the chain has turned down */,
       harmony: 1,
       ward: 0,
       rolls: 2,
@@ -4578,7 +4604,7 @@ function fresh(cp, test, daily) {
   if (!cp) {
     G.rolls += pv('roll');
     G.harmony = 1 + pv('start');
-    if (pk.breath) G.cap = Math.min(5, G.cap + 1);
+    if (pk.breath) growChain();
     if (pk.known) {
       const l = ORDER.split('').filter(q => !G.runes.includes(q));
       if (l.length) G.runes.push(pick(l));
@@ -4591,6 +4617,12 @@ function fresh(cp, test, daily) {
   G.max = maxFlame();
   G.flame = Math.min(G.flame, G.max);
 }
+/* the chain holds one more, or its spells grow stronger where it holds all it ever will */
+function growChain() {
+  const most = chainMost(keeper());
+  if (G.cap < most) G.cap++;
+  else G.brim = Math.min(CHAIN_MOST - most, G.brim + 1);
+}
 /* a believable vigil to join at a later night: the gifts someone might have taken on the way */
 function outfit(t) {
   if (t.runes === 'all') G.runes = [...ORDER];
@@ -4598,7 +4630,7 @@ function outfit(t) {
     G.night = q;
     const l = makeOffers();
     take(l.find(o => o.t === 'rune') || pick(l));
-    if (bossNight(q)) G.cap = Math.min(5, G.cap + 1);
+    if (bossNight(q)) growChain();
     for (const k of G.runes) G.used[k + k] = (G.used[k + k] || 0) + 1;
   }
   G.night = t.night;
@@ -4606,7 +4638,7 @@ function outfit(t) {
   G.fresh = null;
   G.used = {};
   G.harmony = Math.min(3, 1 + t.night * 0.15);
-  if (t.chain) G.cap = t.chain;
+  if (t.chain) G.cap = Math.min(t.chain, chainMost(keeper()));
 }
 /* each round of endless is the next winter. Winter 0 stays as it is */
 function deepen() {
@@ -4649,6 +4681,7 @@ const CP = [
   'gifts',
   'etch',
   'cap',
+  'brim',
   'harmony',
   'ward',
   'rolls',
@@ -5543,6 +5576,7 @@ function powerOf(k, clean = 0) {
   p *= 1 + (TUNE.clean * (1 + has('chisel')) + pp('clean')) * clean;
   if (kinds < n) p *= 1 + 0.35 * has('kindred') + pp('dup');
   if (n > 1 && kinds === n) p *= 1 + 0.25 * has('motley');
+  if (G.brim && n === G.cap) p *= 1 + keeper().brim * G.brim;
   if (n > 3) p *= 1 + 0.4 * has('weight') + pp('quad');
   if (G.flame < G.max * 0.4) p *= 1 + 0.4 * has('rush') + pp('low');
   if (G.nightCasts < 2 && has('opener')) p *= 1 + has('opener');
@@ -6288,7 +6322,7 @@ function endNight() {
   G.walls = [];
   G.chain = [];
   const b = bossNight(G.night);
-  if (b) ((G.cap = Math.min(5, G.cap + (G.cap < 5 ? 1 : 0))), (G.grew = G.cap));
+  if (b) (growChain(), (G.grew = G.cap));
   /* the only time the wall mends */
   const low = G.flame;
   mend(
@@ -13853,6 +13887,7 @@ function showTitle() {
     b = save.runs[0];
   $('#bKeep').innerHTML =
     `<img src="${keeperPic(save.keeper)}" alt=""><b style="font:600 23px/1 var(--head)">${k.name}</b><span>${winterName(save.winter)}${save.winter ? '' : ', zen'}</span>`;
+  $('#title h1').innerHTML = `${save.seen.mage || save.keeper !== 'hazel' ? k.name + '\u2019s' : 'Long'}<br>Vigil`;
   $('#best').textContent = b
     ? `Best ${fmt(b.d)} light, ${b.n} ${b.n === 1 ? 'night' : 'nights'}`
     : 'Draw runes. Hold the wall.';
@@ -13993,6 +14028,8 @@ function goOn(cp, fly) {
   hud();
   if (fly) takeOff();
 }
+/* the chain a test can switch to next */
+const nextCap = () => (G.cap >= chainMost(keeper()) ? 2 : G.cap + 1);
 function pauseRun() {
   if (phase !== 'play') return;
   phase = 'pause';
@@ -14010,7 +14047,7 @@ function pauseRun() {
   $('#bQuit').textContent = G.test?.solo ? 'End this practice' : G.test ? 'End this test' : 'End this vigil';
   if (G.test) {
     $('#labT [data-t=stop]').textContent = G.test.still ? 'Let foes walk' : 'Hold foes still';
-    $('#labT [data-t=cap]').textContent = `Chain of ${G.cap >= 5 ? 2 : G.cap + 1}`;
+    $('#labT [data-t=cap]').textContent = `Chain of ${nextCap()}`;
   }
   show('pause');
 }
@@ -14121,8 +14158,9 @@ function hearth() {
   const gr = $('#grew');
   gr.hidden = !(bossNight(G.night) && G.grew);
   if (!gr.hidden)
-    gr.innerHTML =
-      G.night <= 8 && G.cap <= 5
+    gr.innerHTML = G.brim
+      ? `<b>Your chain stays at ${G.cap}</b>Spells that fill it now hit ${pct(keeper().brim * G.brim)} harder.`
+      : G.night <= 8 && G.cap <= 5
         ? `<b>Your chain now holds ${G.cap}</b>${G.cap === 4 ? 'Eight spells of four runes are waiting. Any other four still cast what is inside them.' : G.cap === 5 ? 'Three spells of five runes are waiting.' : 'Three runes in one spell.'}`
         : '';
   if (G.night > 8) gr.hidden = true;
@@ -14861,10 +14899,33 @@ function openHow() {
     '<h3>Bosses, every fourth night</h3>' +
     ['stag', 'bell', 'wyrm', 'mask'].map(k => foeRow(k)).join('');
 }
+/* the title carries the name of whoever was chosen */
+function choose(id) {
+  save.keeper = id;
+  save.seen.mage = 1;
+}
+/* three quick taps on the title bring the secret keeper */
+let knocks = 0,
+  knockT = 0;
+$('#title h1').onclick = () => {
+  const now = performance.now();
+  knocks = now - knockT < 900 ? knocks + 1 : 1;
+  knockT = now;
+  if (knocks < 3) return;
+  knocks = 0;
+  const met = save.seen.trae;
+  save.seen.trae = 1;
+  choose('trae');
+  push();
+  wake();
+  showTitle();
+  if (!met) $('#best').textContent = 'Trae the Salvator joins you';
+  chime(2, 4, 6, 8);
+};
 function openKeepers() {
-  $('#kL').innerHTML = Object.entries(KEEPERS)
+  $('#kL').innerHTML = keepersKnown()
     .map(([id, k]) => {
-      const off = k.need > save.beat;
+      const off = locked(id);
       return `<button data-k="${id}" class="${save.keeper === id ? 'sel' : ''}${off ? ' off' : ''}"><img src="${keeperPic(id)}" alt="">${k.name}</button>`;
     })
     .join('');
@@ -14893,11 +14954,11 @@ $('#kL').onclick = e => {
   const b = e.target.closest('[data-k]');
   if (!b) return;
   const k = KEEPERS[b.dataset.k];
-  if (k.need > save.beat) {
+  if (locked(b.dataset.k)) {
     $('#kT').innerHTML = `<b>${k.name}</b>${k.text} Comes when you beat winter ${k.need}.`;
     return;
   }
-  save.keeper = b.dataset.k;
+  choose(b.dataset.k);
   keep();
   openKeepers();
 };
@@ -15497,15 +15558,11 @@ $('#bQuit').onclick = () => {
   finish();
 };
 /* ---------- the test vigil ---------- */
+const opt = (id, l) => {
+  $(id).innerHTML = l.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+};
 {
-  const opt = (id, l) => {
-      $(id).innerHTML = l.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
-    },
-    fly = Object.entries(FOES).filter(([k, f]) => f.w || k === 'mole');
-  opt(
-    '#labKeeper',
-    Object.entries(KEEPERS).map(([k, q]) => [k, q.name]),
-  );
+  const fly = Object.entries(FOES).filter(([k, f]) => f.w || k === 'mole');
   opt('#labWinter', [
     ...WINTERS.map((w, i) => [i, `${i}, ${w[0]}`]),
     ...Array.from({ length: TOP - 10 }, (_, i) => [i + 11, winterName(i + 11)]),
@@ -15553,9 +15610,14 @@ let labSet = false;
 go(
   '#bLab',
   () => {
+    const who = labSet ? $('#labKeeper').value : save.keeper;
+    opt(
+      '#labKeeper',
+      keepersKnown().map(([k, q]) => [k, q.name]),
+    );
+    $('#labKeeper').value = who;
     if (labSet) return;
     labSet = true;
-    $('#labKeeper').value = save.keeper;
     $('#labWinter').value = save.winter;
     $('#labRunes').value = 'all';
   },
@@ -15593,7 +15655,7 @@ $('#labT').onclick = e => {
   if (k === 'fell') for (const f of [...G.foes]) if (!f.dead) fell(f, { k: 'O', p: 1, push: 0 });
   if (k === 'full') G.flame = G.max;
   if (k === 'low') G.flame = G.max * 0.25;
-  if (k === 'cap') G.cap = G.cap >= 5 ? 2 : G.cap + 1;
+  if (k === 'cap') G.cap = nextCap();
   if (k === 'stop') G.test.still = !G.test.still;
   unpause();
   hud();

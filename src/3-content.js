@@ -1030,7 +1030,9 @@ const winterRule = w => {
   ];
 };
 
-/* ---------- keepers: each knows different runes at the start ---------- */
+/* ---------- keepers: each knows different runes at the start ----------
+   need: the winter to win first. secret: found by some other way, and kept out of sight and out of the daily until then.
+   cap: what the chain holds at first. most: what it can ever hold. brim: how much stronger spells of that many runes get for each growth it turns down */
 const KEEPERS = {
   hazel: {
     name: 'Hazel',
@@ -1083,7 +1085,21 @@ const KEEPERS = {
     b: '#c98370',
     trim: '#a5e8c2',
   },
+  trae: {
+    name: 'Trae',
+    need: 0,
+    secret: 1,
+    runes: 'ZOS',
+    most: 3,
+    brim: 0.2,
+    text: 'The Salvator. Knows Storm, Sun and Stone. The chain never holds more than three, but each time it would grow, spells of three runes hit 20% harder.',
+    a: '#8fd3cf',
+    b: '#4f9a9c',
+    trim: '#ff8fa3',
+  },
 };
+const CHAIN_MOST = 5,
+  chainMost = k => k.most || CHAIN_MOST;
 
 /* ---------- one goal a night, for a little more light. Never needed, and most of them ask for a mix ----------
    need: how many times. w: how often it comes up. ok: whether it makes sense tonight. see = what is known to be coming */
