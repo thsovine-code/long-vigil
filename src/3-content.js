@@ -426,6 +426,34 @@ const digs = (k, s) => k.includes('S') || (s ? PULLS.has(s) : resolve(k).some(p 
 /* spells that only touch foes that walk. Flyers pass over them */
 const LANDS = new Set(['ES', 'FS', 'SZ', 'FFS', 'FSS', 'SZM'].map(k => keyOf(k)));
 const SPELL_KEYS = Object.keys(SPELLS).sort((a, b) => a.length - b.length);
+/* what each spell is best and worst against: air, land, or what a foe is made of. A spell marked worst against air may not reach it at all.
+   Daybreak has no line, since it ends the night for whatever it touches */
+const NICHE = {};
+for (const [[up, down], l] of [
+  [['air', 'land'], 'G Z EZ GG GZ GO EGO FGZ FMO SOO GGZ GGG GGZZ OOSS'],
+  [['air', 'armor'], 'FG GM EGZ'],
+  [['air', 'wood'], 'ZZZ'],
+  [['land', 'air'], 'S ES FS SS SZ SO EEF ESS FFS FSS SSS SZM EESS'],
+  [['land', 'spirit'], 'EES'],
+  [['wood', 'armor'], 'E EE EO EEE EOO'],
+  [['wood', 'air'], 'EG'],
+  [['wood', 'spirit'], 'ESG'],
+  [['armor', 'wood'], 'ZZ ZO ZOO'],
+  [['armor', 'spirit'], 'FZ SM'],
+  [['armor', 'air'], 'SG'],
+  [['beast', 'spirit'], 'F EF FF EFF FFF FSM FFMM EFGS EFSGZ FFFGM'],
+  [['beast', 'armor'], 'EFS EEFF'],
+  [['spirit', 'beast'], 'M EM ZM MM MO EMM EMO MMM ZMMO'],
+  [['spirit', 'armor'], 'O FO OO OOO EEOO'],
+  [['spirit', 'wood'], 'FM'],
+])
+  for (const k of l.split(' ')) NICHE[keyOf(k)] = { up, down };
+/* how much of its harm a spell does to a kind of foe, on top of what its runes do */
+const nicheOf = (s, t) => {
+  const n = NICHE[s],
+    is = g => g === FOES[t].body || g === (FOES[t].air ? 'air' : 'land');
+  return n ? (is(n.up) ? TUNE.niche.up : 1) * (is(n.down) ? TUNE.niche.down : 1) : 1;
+};
 /* how a chain without its own page comes apart: the largest spell inside it, then the rest */
 const holds = (big, small) => {
   let b = big;
@@ -730,13 +758,13 @@ const bodyMul = (t, k) => {
   for (const r of k) s += runeOn(t, r);
   return s / k.length;
 };
-/* how much of a spell a kind of foe slips past, from 0 to 1: by its body, by flying over, by fading, or by tunneling under */
+/* how much of a spell a kind of foe slips past, from 0 to 1: by its body, by the spell's niche, by flying over, by fading, or by tunneling under */
 const slips = (t, k) => {
   if (t === 'mole' && !digs(k)) return 1;
   const parts = resolve(k),
-    over = FOES[t].air ? parts.filter(s => LANDS.has(s)).length / parts.length : 0,
+    each = parts.reduce((n, s) => n + (FOES[t].air && LANDS.has(s) ? 0 : nicheOf(s, t)), 0) / parts.length,
     fade = t === 'wraith' && !k.includes('O') ? TUNE.wary.fade : 0;
-  return clamp(1 - bodyMul(t, k) * (1 - over) * (1 - fade), 0, 1);
+  return clamp(1 - bodyMul(t, k) * each * (1 - fade), 0, 1);
 };
 /* marks never ask for a rune the body shrugs off, and lean toward one that bites */
 const markFor = t => {
@@ -1458,6 +1486,7 @@ const TUNE = {
   give: 240,
   bite: 1.4,
   dull: 0.35,
+  niche: { up: 1.3, down: 0.8 } /* what a spell does to the foes it is best and worst against */,
   match: 2,
   miss: 0.6,
   clean: 0.25,

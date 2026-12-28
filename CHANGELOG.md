@@ -2,15 +2,16 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 27 on 28 December.
 
-## 27. Foes that answer an overused spell
+## 27. The right spell for the foe
 
-- Cast one spell too much in a winter and the foes it barely hurts become likelier to come, for as long as that winter lasts. Inferno draws Husks and Gargoyles, Mountain draws Wisps and Wraiths, and a spell with no Stone or pull in it draws Delvers.
-- It starts once a spell is more than 30% of your casts that winter, and is strongest at 60%. It never comes before night 3, and no foe comes earlier than it used to.
-- Casting other spells brings the share down again. In endless, each new winter starts afresh.
+- Every spell now has a kind of foe it is best against, 30% stronger, and one it is worst against, 20% weaker. Spells of the sky such as Aurora suit flyers, spells of the earth suit walkers, and others suit what a foe is made of. Only Daybreak has neither.
+- The grimoire shows both for each spell, and the Guide says what each foe is made of.
+- Cast one spell too much in a winter and the foes it barely hurts become likelier to come, for as long as that winter lasts. Inferno draws Husks and Gargoyles, Mountain draws Wisps and Dust moths, and a spell with no Stone or pull in it draws Delvers.
+- That starts once a spell is more than 30% of your casts that winter, and is strongest at 60%. It never comes before night 3, and no foe comes earlier than it used to. Casting other spells brings the share down again. In endless, each new winter starts afresh.
 - The gift screen names the spell and the foes, and the count of who is coming already includes them.
-- Winter 0 and the daily are left out, so the daily stays the same for everyone.
+- Winter 0 and the daily have no such answer from the foes, so the daily stays the same for everyone.
 
-A player who varies their spells meets the same nights as before. In 200 simulated vigils of each kind, a strong player in winter 4 who cast Inferno half the time went from 44% to 35% wins. Leaning that much on Winter, Mountain, or Thunder with Gust moved wins by 3 points or less, which is within chance. A middling player in winter 1 who leaned on Blaze went from 11% to 8%.
+Varied play is about as hard as before. In 150 simulated vigils of each kind, a strong player who varies their spells went from 94% to 93% wins in winter 4 and from 86% to 88% in winter 5, and a middling one from 68% to 65% in winter 1. Leaning on one spell for half of all casts in winter 4 went from 43% to 32% with Inferno, 97% to 92% with Aurora, 69% to 71% with Sunrise and 36% to 39% with Winter. Gaps of a few points are within chance.
 
 ## 26. New bosses for later winters
 

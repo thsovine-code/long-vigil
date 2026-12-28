@@ -1007,7 +1007,7 @@ function hit(f, n, q, o = {}, echo) {
     }
   } else if (T < f.raw) m = TUNE.match;
   else m = markMul(f.weak, q.k);
-  const body = bodyMul(f.type, q.k),
+  const body = bodyMul(f.type, q.k) * nicheOf(q.s, f.type),
     free = f.type === 'moonless' && q.k.includes('M'),
     wear = q.w ?? 1;
   m *= body;
