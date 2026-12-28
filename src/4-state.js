@@ -1038,18 +1038,19 @@ function hit(f, n, q, o = {}, echo) {
   if (o.share) n += f.hp * o.share * (f.boss ? 0.25 : f.type === 'elder' ? 0.6 : 1);
   if (o.cull && !f.boss && f.hp - n < f.mhp * o.cull) n = f.hp + 1;
   const big = f.boss ? 0.3 : f.type === 'elder' ? 0.5 : 1,
-    long = (1 + 0.4 * has('cold')) * (1 + pp('froze'));
+    lasting = 1 + TUNE.varied.effect * (q.varied || 0),
+    long = (1 + 0.4 * has('cold')) * (1 + pp('froze')) * lasting;
   if (o.burn) f.burn = Math.max(f.burn, o.burn * q.p * m * (1 + pp('burn')));
   if (o.chill) f.chill = Math.min(1, Math.max(f.chill, o.chill)) + (f.chill > 0.9 ? 0 : 0.05);
   /* a worn spell holds and throws less, too. Flyers are light, walkers are not */
   if (!free) {
     if (o.stun) f.stun = Math.max(f.stun, o.stun * big * long * wear);
-    if (o.hush) f.hush = Math.max(f.hush, o.hush + pv('dusk', 1));
-    if (o.hex) f.hex = Math.max(f.hex, o.hex);
+    if (o.hush) f.hush = Math.max(f.hush, o.hush * lasting + pv('dusk', 1));
+    if (o.hex) f.hex = Math.max(f.hex, o.hex * lasting);
     if (o.kb) shove(f, o.kb * big * wear, q);
   }
-  if (o.lag) f.lag = Math.max(f.lag, o.lag * wear);
-  if (o.daze) f.daze = Math.max(f.daze, o.daze);
+  if (o.lag) f.lag = Math.max(f.lag, o.lag * wear * lasting);
+  if (o.daze) f.daze = Math.max(f.daze, o.daze * lasting);
   if (pk.shock && q.k.includes('Z') && R() < pp('shock')) f.stun = Math.max(f.stun, big);
   /* an echo counts for the cast it came from */
   if (n > 0) G.struck.add(Math.floor(q.c));
@@ -1227,7 +1228,9 @@ const closest = (x, y, r = 60, not, q) => {
   }
   return b;
 };
-const reach = () => 1 + pp('wide');
+/* how much farther varied casting carries the spell just cast */
+const carry = () => 1 + TUNE.varied.reach * G.varied;
+const reach = () => (1 + pp('wide')) * carry();
 /* strongest at the middle, weakest at the rim */
 const aim = (d, r) => lerp(1.2, 0.6, clamp((d / r - 0.2) / 0.8, 0, 1));
 function blast(q, x, y, r, n, o = {}) {
@@ -1270,6 +1273,7 @@ function drop(q, x, y, d, r, n, o = {}) {
 }
 function arc(q, x, y, n, jumps, reach, o = {}) {
   jumps += pv('bolt');
+  reach *= carry();
   const seen = new Set(),
     p = [W / 2 + 17, G.y - 50];
   let f = closest(x, y, 70, null, q);
@@ -1304,6 +1308,7 @@ function beam(q, da, w, n, o = {}) {
     a = Math.atan2(q.y - y0, q.x - x0) + da,
     ux = Math.cos(a),
     uy = Math.sin(a);
+  w *= carry();
   fx('beam', x0, y0, { ux, uy, w, l: 0.55, c: tintOf(q), c2: tint2(q) });
   for (const f of [...G.foes]) {
     const dx = f.x - x0,
@@ -1313,6 +1318,7 @@ function beam(q, da, w, n, o = {}) {
 }
 function zone(q, k, x, y, r, l, n, o = {}) {
   r *= reach();
+  l *= 1 + TUNE.varied.effect * q.varied;
   G.zones.push({ k, x, y, r, t: 0, l, n, q, o, tick: 0.05, zap: 0.3, ph: R() * 9 });
 }
 function wall(q, k, y, l, n, o = {}, half = 1e3) {
@@ -1450,6 +1456,8 @@ const chainKey = () => keyOf(G.chain.map(r => r.k));
 /* how much of itself a spell has left: casting it again and again wears it out, casting others brings it back */
 const wearOf = k =>
   1 - TUNE.wear * Math.min(4, G.worn[k] || 0) * (1 - pp('fade')) * (pk.voice && new Set(k).size === 1 ? 0.5 : 1);
+/* how varied the last spells were, from 0 to 1, seen from the one being cast */
+const varietyOf = k => (new Set(G.recent.filter(q => q !== k)).size / TUNE.varied.of) ** 2;
 function powerOf(k, clean = 0) {
   const n = k.length,
     kinds = new Set(k).size;
@@ -1458,6 +1466,7 @@ function powerOf(k, clean = 0) {
   for (const c of k) r += (G.lv[c] || 0) * TUNE.rune * (1 + pp('raise'));
   p *= 1 + r;
   if (lifted(k)) p *= 1 + TUNE.event.lift;
+  p *= 1 + TUNE.varied.power * varietyOf(k);
   p *= 1 + (TUNE.clean * (1 + has('chisel')) + pp('clean')) * clean;
   if (kinds < n) p *= 1 + 0.35 * has('kindred') + pp('dup');
   if (n > 1 && kinds === n) p *= 1 + 0.25 * has('motley');
@@ -1512,6 +1521,7 @@ function castAt(x, y) {
     parts = resolve(k),
     list = G.chain.map(r => r.k),
     id = G.casts + 1;
+  G.varied = varietyOf(k);
   G.joint.set(id, jointsOf(G.chain));
   G.shots.push({
     t: 0,
@@ -1548,6 +1558,7 @@ function castAt(x, y) {
   /* harmony: a different spell each time builds it, bigger spells more */
   if (!G.last.includes(k)) tune(0.03 + 0.045 * n);
   G.last = [k, G.last[0]];
+  G.recent = [k, ...G.recent].slice(0, TUNE.varied.of);
   /* a run of spells with no repeats */
   if (G.row.includes(k)) G.row = [];
   G.row.push(k);
@@ -1589,11 +1600,23 @@ function castAt(x, y) {
 function loose(k, parts, x, y, p, w = 1, again = 0, push = 1, c = G.casts) {
   for (const s of parts) {
     const m = (1 + TUNE.etch * (1 + pp('etchM')) * (G.etch[s] || 0)) * (parts.length > 1 ? 1.1 : 1);
-    SPELLS[s][2]({ x, y, p: p * m, k, s, w, again, push, c, dig: digs(k, s) });
+    SPELLS[s][2]({ x, y, p: p * m, k, s, w, again, push, c, varied: G.varied, dig: digs(k, s) });
   }
   if (pk.chorus && k.length > 1 && !again)
     for (const s of new Set(k))
-      SPELLS[s][2]({ x, y, p: p * pp('chorus'), k, s, w, again: 1, push: push * 0.5, c, dig: digs(k, s) });
+      SPELLS[s][2]({
+        x,
+        y,
+        p: p * pp('chorus'),
+        k,
+        s,
+        w,
+        again: 1,
+        push: push * 0.5,
+        c,
+        varied: G.varied,
+        dig: digs(k, s),
+      });
 }
 function dropRune() {
   if (!G.chain.length) return;
@@ -2311,6 +2334,8 @@ function startNight() {
     deep: [],
     worn: {},
     tonight: {},
+    recent: [] /* the last few spells cast, newest first */,
+    varied: 0 /* how varied they were for the spell just cast */,
     push: 0,
     pushT: -99,
     cleanN: 0,

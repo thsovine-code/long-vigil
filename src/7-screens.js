@@ -1179,7 +1179,7 @@ function openHow() {
     [
       s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),
       'Mix your runes',
-      'Every different rune in a spell makes it stronger. The same spell again and again wears out, down to 40%, and comes back as you cast others. Lean on one spell for much of a winter and the foes it barely hurts come more often, until you change your ways or the winter ends. The gift screen tells you when.',
+      'Every different rune in a spell makes it stronger, and so does changing spells from cast to cast: they hit harder, reach farther and last longer. The same spell again and again wears out, down to 40%, and comes back as you cast others. Lean on one spell for much of a winter and the foes it barely hurts come more often, until you change your ways or the winter ends. The gift screen tells you when.',
     ],
     [
       s('<path d="M6 18h26a6 6 0 1 0-6-6M6 26h34M6 34h20a5 5 0 1 1-5 5"/>'),

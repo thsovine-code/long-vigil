@@ -1504,6 +1504,9 @@ const TUNE = {
      tell: how much of the spell a foe has to slip before the gift screen names it.
      sunless: how many of them a night can bring, when the spell has Sun in it */
   wary: { from: 3, least: 30, share: [0.3, 0.6], pull: 3, full: 0.5, fade: 0.2, tell: 0.15, sunless: 4 },
+  /* varied casting pays, quietly. of: how many of the last spells are looked at. With every one of them different, and none the spell being cast,
+     it has this much more damage, reach and length of effect. The first few different ones count for little, so two spells in turn earn next to nothing */
+  varied: { of: 5, power: 0.08, reach: 0.06, effect: 0.1 },
   rest: 8 /* each repeat costs a spell this much, down to 40%. Any other cast gives one step back, and so do this many seconds */,
   /* spells that throw foes back share one wear: a second in a row throws half as far, a third not at all. Any other spell gives one step back,
      and so does a rest of this many seconds. Each foe can also only be thrown this far in all before it digs in */

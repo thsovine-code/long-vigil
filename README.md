@@ -10,6 +10,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - With practice, draw two runes in one stroke: the same rune twice, or a loop for Sun.
 - Tap where the spell should land. Most are small, so aim matters.
 - Every spell is stronger on one kind of foe and weaker on another. The grimoire shows both.
+- Change spells from cast to cast and they hit a little harder, reach farther and last longer.
 - Lean on one spell too much and the foes it barely hurts come more often, until the winter ends. A spell with Sun in it draws the Sunless, which it cannot touch at all.
 - Watch for rare night events, such as a blizzard or a full moon, that make two runes stronger.
 - Break seals with a spell that holds every rune on them.

@@ -2,14 +2,18 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 29 on 28 December.
 
-## 29. The Sunless
+## 29. The Sunless, and a reward for variety
 
 - **Sunless**, a new foe. No spell with Sun in it can hurt or hold it. It breaks a wall of light as it walks through, and puts out every ward it meets, though the wall takes no harm from that one.
 - They come only when you lean on one spell with Sun in it, such as Aurora or Sanctuary: one or two a night at first, and four at most. Any spell without Sun answers them, and every keeper knows a rune for that.
 - How much you lean on a spell is now counted in runes, not casts, so a great spell of four runes weighs more than one small one.
 - As before, it never begins before night 3, stays out of winter 0 and the daily, eases as you cast other spells, and is told on the gift screen.
 
-Before and after, in 150 to 200 simulated vigils of each kind. A strong player in winter 8 who reached for Sanctuary three times in five went from 85% to 46% wins, and for Aurora twice in five from 45% to 21%. A middling one in winter 4 who reached for Sanctuary three times in five went from 98% to 31%. Players who vary their spells win as often as before, 19% in that same winter 8. Sanctuary cast three times in ten is still very strong, 99% to 96%.
+- Changing spells from cast to cast now makes them up to 8% stronger, reach up to 6% farther, and last up to 10% longer. The full amount takes five different spells in a row, none of them the one being cast. Two spells in turn earn next to nothing. Walls stand no longer than before.
+
+The boost, on top of the Sunless, in 200 simulated vigils of each kind. Players who vary their spells went from 69% to 78% wins in winter 1, 43% to 51% in winter 2, 88% to 94% in winter 5 and 20% to 27% in winter 8. Those who lean on one spell for half their casts or more gained 3 or 4 points, and Aurora twice in five went from 21% to 32%.
+
+The Sunless alone, before and after, in 150 to 200 simulated vigils of each kind. A strong player in winter 8 who reached for Sanctuary three times in five went from 85% to 46% wins, and for Aurora twice in five from 45% to 21%. A middling one in winter 4 who reached for Sanctuary three times in five went from 98% to 31%. Players who vary their spells win as often as before, 19% in that same winter 8. Sanctuary cast three times in ten is still very strong, 99% to 96%.
 
 ## 28. Motes you can see
 
