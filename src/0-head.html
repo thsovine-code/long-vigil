@@ -843,26 +843,33 @@ claude-share {
   filter: brightness(0.35);
 }
 #kL .sel,
-#wL .sel {
+#wL .sel,
+#dL .sel {
   border-color: var(--gold);
   background: var(--s3);
 }
-#wL {
+#wL,
+#dL {
   display: grid;
   grid-template-columns: repeat(11, 1fr);
   gap: 4px;
 }
-#wL button {
+#wL button,
+#dL button {
   min-height: 44px;
   border-radius: 12px;
   background: var(--s2);
   border: 2px solid transparent;
   font: 600 21px var(--head);
 }
-#wL .off {
+#wL .off,
+#dL .off {
   background: none;
   border: 2px dashed var(--s2);
   color: var(--dim);
+}
+#dL {
+  grid-template-columns: repeat(10, 1fr);
 }
 .tell {
   border-radius: 18px;
@@ -882,7 +889,7 @@ claude-share {
   <h2 id="kH">Who keeps watch</h2><p>Fell the boss of night 8 to open the next winter.</p>
   <div id="kL"></div><div class="tell" id="kT" aria-live="polite"></div>
   <h3>Town plan</h3><div class="builds" id="kB"></div>
-  <h3>Winter</h3><div id="wL"></div><div class="tell" id="wT" aria-live="polite"></div>
+  <h3>Winter</h3><div id="wL"></div><div id="wD2" hidden><h3>Dread</h3><div id="dL"></div></div><div class="tell" id="wT" aria-live="polite"></div>
   <div class="stack"><button class="pill" id="bStart">Begin the vigil</button><button class="pill tonal" id="bLab">Test vigil</button><button class="text" data-close>Back</button></div>
 </section></div>
 

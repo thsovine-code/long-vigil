@@ -46,9 +46,9 @@ function sift(d) {
     obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
   return {
     total: n(d.total, 0, 1e10),
-    beat: n(d.beat, 0, 10),
+    beat: n(d.beat, 0, TOP),
     build: n(d.build, 0, 2),
-    winter: n(d.winter ?? 1, 0, 10),
+    winter: n(d.winter ?? 1, 0, TOP),
     keeper: Object.hasOwn(KEEPERS, d.keeper) ? d.keeper : 'hazel',
     nick: typeof d.nick === 'string' ? d.nick.replace(/\s+/g, ' ').slice(0, 16) : '',
     runs: (Array.isArray(d.runs) ? d.runs : [])
@@ -59,7 +59,7 @@ function sift(d) {
         d: n(r.d, 0, 1e9),
         n: n(r.n, 0, 999),
         k: Object.hasOwn(KEEPERS, r.k) ? r.k : 'hazel',
-        w: n(r.w, 1, 10),
+        w: n(r.w, 1, 99),
         t: n(r.t, 0, 1e6),
         at: n(r.at, 0, 1e14),
       })),

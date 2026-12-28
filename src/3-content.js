@@ -881,6 +881,35 @@ const WINTERS = [
 ];
 const WI = n => (G?.winter ?? 1) >= n,
   zen = () => G?.winter === 0;
+/* ---------- dread: past winter 10 every rule of the ten is kept, and each dread doubles them all again ----------
+   A dread is numbered on from the winters, so 11 is dread 1. In a vigil winter stays at 10 and past counts the dreads.
+   Some rules cannot double for ever: a chance stops at certain, a wall needs some height, and a phone can only draw so many foes */
+const TOP = 20;
+const doubled = (past = G?.past || 0) => 2 ** past;
+const RULE = {
+  more: (g = doubled()) => Math.min(2, 0.17 * g),
+  mend: (g = doubled()) => 0.5 / g,
+  sealed: (g = doubled()) => Math.min(0.9, 0.22 * g),
+  lock: (g = doubled()) => 0.08 * g,
+  pure: (g = doubled()) => 0.06 * g,
+  fast: (g = doubled()) => Math.min(1, 0.12 * g),
+  shift: (g = doubled()) => Math.min(1, 0.3 * g),
+  mote: (g = doubled()) => Math.min(1, 0.25 * g),
+  boss: (g = doubled()) => 0.5 * g,
+  elders: (g = doubled()) => Math.min(4, 2 * g),
+  wall: (g = doubled()) => 30 * g,
+  tough: (g = doubled()) => 0.12 * g,
+};
+const winterName = w => (w > 10 ? `Dread ${w - 10}` : `Winter ${w}`);
+const pct = n => Math.round(n * 100) + '%';
+const winterRule = w => {
+  if (w <= 10) return WINTERS[w];
+  const g = doubled(w - 10);
+  return [
+    winterName(w),
+    `All ten winters, each rule ${g === 2 ? 'twice' : g + ' times'} as strong, or as strong as it can get. ${pct(RULE.more(g))} more foes, ${pct(RULE.fast(g))} faster. Bosses are ${pct(RULE.boss(g))} tougher, and the wall holds ${RULE.wall(g)} less, but never under 20.`,
+  ];
+};
 
 /* ---------- keepers: each knows different runes at the start ---------- */
 const KEEPERS = {
@@ -997,6 +1026,7 @@ const TUNE = {
   hp: 1.17,
   hpAdd: 0.1,
   late: 1.17,
+  dreadLight: 0.5 /* each dread adds this much to light */,
   speed: 0.022,
   gap: [3.9, 0.2, 2],
   gather: 0.24,
@@ -1029,9 +1059,8 @@ const TUNE = {
   tough: [0.7, 1, 1.15, 1.3, 1.46, 1.64, 1.84, 2.08, 2.36, 2.7, 3.1] /* by winter */,
   /* endless: after night 8 every eight nights are a round, and each round is the next winter, met with everything you have gathered.
      A round's foes start as if it were night from, rise by step a night, and start higher by more each round.
-     Set so that a round is a little harder to come through than that same winter begun fresh. Past winter 10 foes toughen by past instead */
+     Set so that a round is a little harder to come through than that same winter begun fresh. Past winter 10 a round is the next dread */
   round: { from: 4.8, step: 0.6, more: 1.4 },
-  past: 1.14,
 };
 const calmOf = (l, n) => l[n - 1] || 1;
 const roundOf = n => Math.floor((n - 1) / 8);
@@ -1046,6 +1075,5 @@ const hpAt = n =>
   Math.pow(TUNE.hp, Math.min(n, 8) - 1) *
   (1 + TUNE.hpAdd * (n - 1)) *
   Math.pow(TUNE.late, Math.max(0, n - 8)) *
-  (WI(10) ? 1 + 0.12 * (n - 1) : 1) *
-  TUNE.tough[G?.winter ?? 1] *
-  Math.pow(TUNE.past, G?.past || 0);
+  (WI(10) ? 1 + RULE.tough() * (n - 1) : 1) *
+  TUNE.tough[G?.winter ?? 1];

@@ -12,6 +12,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - The light you keep draws settlers, who build the town. Every building helps later vigils.
 - Fell the boss of night 8 to win the winter, then go on into endless or begin the next one.
 - Or rest in winter 0, a zen mode where the wall cannot fall.
+- Past winter 10 lies dread, where every winter's rule doubles, and doubles again.
 
 The Guide on the title screen covers the rest.
 
