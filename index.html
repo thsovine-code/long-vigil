@@ -1116,6 +1116,16 @@ claude-share {
   line-height: 1.25;
   color: var(--dim);
 }
+#bkL .sp .join {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#bkL .sp .join svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
 .lost {
   display: flex;
   flex-wrap: wrap;
@@ -1206,12 +1216,20 @@ claude-share {
 </section></div>
 
 <style>
+#drS,
 #drK {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 6px;
-  margin-top: 12px;
+  margin-top: 8px;
 }
+#drS {
+  grid-template-columns: 2fr 3fr;
+}
+#drK.two {
+  grid-template-columns: repeat(5, 1fr);
+}
+#drS button,
 #drK button {
   min-height: 54px;
   border-radius: 14px;
@@ -1223,6 +1241,14 @@ claude-share {
   gap: 4px;
   font-size: 16px;
 }
+#drS button {
+  min-height: 44px;
+}
+#drK.two button {
+  flex-direction: column;
+  gap: 0;
+}
+#drS .sel,
 #drK .sel {
   border-color: var(--gold);
   background: var(--s3);
@@ -1258,7 +1284,7 @@ claude-share {
 </style>
 <div class="scrim" id="drill" hidden><section class="sheet" tabindex="-1" aria-labelledby="drH">
   <h2 id="drH">Practice</h2><p id="drN"></p>
-  <div id="drK"></div><canvas id="drP" aria-label="Draw the rune here"></canvas><div id="drT" aria-live="polite"></div>
+  <div id="drS"></div><div id="drK"></div><canvas id="drP" aria-label="Draw here"></canvas><div id="drT" aria-live="polite"></div>
   <div class="stack" style="margin-top:8px"><button class="pill tonal" data-close>Done</button></div>
 </section></div>
 
@@ -1553,7 +1579,7 @@ claude-share {
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 17;
+const EDITION = 18;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -1798,6 +1824,83 @@ const RUNES = {
 const ORDER = 'EFSGZMO',
   keyOf = l => [...l].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)).join('');
 
+/* ---------- joined strokes: two runes drawn without lifting ----------
+   Two rules make all nine. A rune drawn twice is that rune doubled, and a loop adds Sun */
+const JOINS = {
+  EE: {
+    how: 'two peaks',
+    fix: ['Make the two peaks the same height.'],
+    pts: [
+      [-1, 0.7],
+      [-0.5, -0.7],
+      [0, 0.7],
+      [0.5, -0.7],
+      [1, 0.7],
+    ],
+  },
+  FF: {
+    how: 'two valleys',
+    fix: ['Make the two valleys the same depth.'],
+    pts: [
+      [-1, -0.7],
+      [-0.5, 0.7],
+      [0, -0.7],
+      [0.5, 0.7],
+      [1, -0.7],
+    ],
+  },
+  ZZ: {
+    how: 'a long zigzag',
+    fix: ['Keep the three lines across the same length.'],
+    pts: [
+      [-0.7, -1],
+      [0.7, -1],
+      [-0.7, 0],
+      [0.7, 0],
+      [-0.7, 1],
+      [0.7, 1],
+    ],
+  },
+  MM: {
+    how: 'a spiral',
+    fix: ['Go twice around, with an even gap between the rings.'],
+    pts: Array.from({ length: 50 }, (_, i) => {
+      const a = (i / 49) * 4.3 * Math.PI - Math.PI / 2,
+        r = 0.12 + (0.88 * i) / 49;
+      return [Math.cos(a) * r, Math.sin(a) * r];
+    }),
+  },
+  OO: {
+    how: 'a figure eight',
+    fix: ['Make both rings the same size.'],
+    pts: Array.from({ length: 48 }, (_, i) => {
+      const t = Math.PI / 2 + (i / 47) * TAU;
+      return [Math.sin(2 * t) * 0.55, -Math.cos(t)];
+    }),
+  },
+  EO: {
+    how: 'a peak with a loop at its tip',
+    fix: ['Put the loop right at the tip, with even legs below it.'],
+    pts: [[-0.75, 1], ...arcPts(Math.PI * 0.15, -Math.PI * 1.15, 22, 0.42).map(([x, y]) => [x, y - 0.5]), [0.75, 1]],
+  },
+  FO: {
+    how: 'a valley with a loop at its tip',
+    fix: ['Put the loop right at the tip, with even legs above it.'],
+    pts: [[-0.75, -1], ...arcPts(-Math.PI * 0.15, Math.PI * 1.15, 22, 0.42).map(([x, y]) => [x, y + 0.5]), [0.75, -1]],
+  },
+  SO: {
+    how: 'a line down with a loop',
+    fix: ['Put the loop halfway down, on one side of the line.'],
+    pts: [[-0.35, -1.1], ...arcPts(Math.PI, -Math.PI, 24, 0.4).map(([x, y]) => [x + 0.05, y]), [-0.35, 1.1]],
+  },
+  GO: {
+    how: 'a line across with a loop',
+    fix: ['Put the loop halfway across, on one side of the line.'],
+    pts: [[-1.1, 0.35], ...arcPts(Math.PI / 2, -Math.PI * 1.5, 24, 0.4).map(([x, y]) => [x, y - 0.05]), [1.1, 0.35]],
+  },
+};
+/* how a stroke looks and what it is called: a rune, or a joined pair, which goes by the name of its spell */
+const formOf = k => RUNES[k] || { ...JOINS[k], name: SPELLS[k][0] };
 /* even spacing along a path */
 function resample(p, n) {
   const out = [p[0]];
@@ -1895,7 +1998,7 @@ function readRune(raw) {
   const turn = Math.max(up, dn),
     gap = chord / diag;
   if (Math.min(up, dn) > 1.05) return graded('Z', 1.15, (Math.abs(up - dn) / turn) * 0.9);
-  if (turn > 4.5 || (turn > 3.6 && gap < 0.36)) {
+  if (turn > 4.5 || (turn > 3.75 && gap < 0.45)) {
     const cx = xs.reduce((s, v) => s + v, 0) / 40,
       cy = ys.reduce((s, v) => s + v, 0) / 40,
       r = p.map(q => Math.hypot(q[0] - cx, q[1] - cy)),
@@ -1910,9 +2013,10 @@ function readRune(raw) {
   return graded('M', 1.15, Math.abs(vy / vx) * 0.7, (Math.abs(dx) / diag) * 0.8);
 }
 /* the finished rune as evenly spaced points, running the same way as the stroke */
-const GLYPH = Object.fromEntries(Object.entries(RUNES).map(([k, r]) => [k, resample(r.pts, 40)]));
+const GLYPH = Object.fromEntries(Object.entries({ ...RUNES, ...JOINS }).map(([k, r]) => [k, resample(r.pts, 40)]));
 function matchWay(p, k) {
   const g = GLYPH[k];
+  if (JOINS[k]) return matchJoin(p, k).g;
   if (k === 'O') {
     /* start the circle where the finger did, and turn the same way */
     const mx = p.reduce((s, q) => s + q[0], 0) / 40,
@@ -1934,72 +2038,7 @@ function matchWay(p, k) {
   return fw < 0 ? [...g].reverse() : g;
 }
 
-/* ---------- joined strokes: two runes drawn without lifting ----------
-   Two rules make all nine. A rune drawn twice is that rune doubled, and a loop adds Sun */
-const JOINS = {
-  EE: {
-    how: 'two peaks',
-    pts: [
-      [-1, 0.7],
-      [-0.5, -0.7],
-      [0, 0.7],
-      [0.5, -0.7],
-      [1, 0.7],
-    ],
-  },
-  FF: {
-    how: 'two valleys',
-    pts: [
-      [-1, -0.7],
-      [-0.5, 0.7],
-      [0, -0.7],
-      [0.5, 0.7],
-      [1, -0.7],
-    ],
-  },
-  ZZ: {
-    how: 'a long zigzag',
-    pts: [
-      [-0.7, -1],
-      [0.7, -1],
-      [-0.7, 0],
-      [0.7, 0],
-      [-0.7, 1],
-      [0.7, 1],
-    ],
-  },
-  MM: {
-    how: 'a spiral',
-    pts: Array.from({ length: 50 }, (_, i) => {
-      const a = (i / 49) * 4.3 * Math.PI - Math.PI / 2,
-        r = 0.12 + (0.88 * i) / 49;
-      return [Math.cos(a) * r, Math.sin(a) * r];
-    }),
-  },
-  OO: {
-    how: 'a figure eight',
-    pts: Array.from({ length: 48 }, (_, i) => {
-      const t = Math.PI / 2 + (i / 47) * TAU;
-      return [Math.sin(2 * t) * 0.55, -Math.cos(t)];
-    }),
-  },
-  EO: {
-    how: 'a peak with a loop at its tip',
-    pts: [[-0.75, 1], ...arcPts(Math.PI * 0.15, -Math.PI * 1.15, 22, 0.42).map(([x, y]) => [x, y - 0.5]), [0.75, 1]],
-  },
-  FO: {
-    how: 'a valley with a loop at its tip',
-    pts: [[-0.75, -1], ...arcPts(-Math.PI * 0.15, Math.PI * 1.15, 22, 0.42).map(([x, y]) => [x, y + 0.5]), [0.75, -1]],
-  },
-  SO: {
-    how: 'a line down with a loop',
-    pts: [[-0.35, -1.1], ...arcPts(Math.PI, -Math.PI, 24, 0.4).map(([x, y]) => [x + 0.05, y]), [-0.35, 1.1]],
-  },
-  GO: {
-    how: 'a line across with a loop',
-    pts: [[-1.1, 0.35], ...arcPts(Math.PI / 2, -Math.PI * 1.5, 24, 0.4).map(([x, y]) => [x, y - 0.05]), [1.1, 0.35]],
-  },
-};
+/* ---------- reading a joined stroke ---------- */
 /* where two pieces of a stroke cross, if they do */
 function crossing(a, b, c, d) {
   const rx = b[0] - a[0],
@@ -2100,8 +2139,8 @@ function joinOf(raw) {
   if (ends < 0.32 && sw.length > 1) return 'OO';
   return u[1] + v[1] > 0 ? 'EO' : 'FO';
 }
-/* how far a stroke is from the drawn shape, as a share of its size, whichever way round it was drawn */
-function strayOf(p, k) {
+/* the finished shape laid the same way round as the stroke, and how far the stroke strays from it as a share of its size */
+function matchJoin(p, k) {
   const fit = l => {
       const xs = l.map(q => q[0]),
         ys = l.map(q => q[1]),
@@ -2111,29 +2150,29 @@ function strayOf(p, k) {
       return l.map(q => [(q[0] - x) / s, (q[1] - y) / s]);
     },
     a = fit(p),
-    g = fit(resample(JOINS[k].pts, p.length)),
-    n = p.length;
-  let best = 9;
+    g = fit(GLYPH[k]),
+    n = p.length,
+    best = { g, stray: 9 };
   for (const mx of [1, -1])
     /* an eight may start anywhere along itself */
     for (let from = 0; from < (k === 'OO' ? n : 1); from += 3)
-      for (const back of [0, 1]) {
-        let d = 0;
-        for (let i = 0; i < n; i++) {
-          const j = (i + from) % n,
-            q = g[back ? n - 1 - j : j];
-          d += Math.hypot(a[i][0] - q[0] * mx, a[i][1] - q[1]);
-        }
-        best = Math.min(best, d / n);
+      for (const l of [g, [...g].reverse()]) {
+        const way = l.map((_, i) => [l[(i + from) % n][0] * mx, l[(i + from) % n][1]]),
+          stray = way.reduce((s, q, i) => s + hyp(a[i][0] - q[0], a[i][1] - q[1]), 0) / n;
+        if (stray < best.stray) Object.assign(best, { g: way, stray });
       }
   return best;
 }
-/* the joined pair in a stroke and how clean it was, from 0 to 1, or null */
+/* the joined pair in a stroke, told the way readRune tells a rune, or null */
 function readJoined(raw) {
-  if (raw.length < 3) return null;
-  const k = joinOf(raw);
-  return k && { k, q: clamp(1.15 - strayOf(resample(raw, 40), k) * 1.2, 0, 1) };
+  const k = raw.length > 2 && joinOf(raw);
+  return k ? { k, q: clamp(1.15 - matchJoin(resample(raw, 40), k).stray * 1.2, 0, 1), why: 0 } : null;
 }
+/* what a stroke says to someone who knows these runes: a joined pair if they know both, or else one rune */
+const readStroke = (p, known) => {
+  const j = readJoined(p);
+  return j && [...j.k].every(k => known.includes(k)) ? j : readRune(p);
+};
 /* ---------- spells: tune the game here ----------
    Order never matters: Ember + Frost is Frost + Ember. Any chain without a page of its own casts the spells inside it.
    Each spell gets q = {x, y, p, k}: where, how strong, and every rune in the chain. land:1 means it only touches foes that walk.
@@ -3188,7 +3227,6 @@ const TUNE = {
   miss: 0.6,
   clean: 0.25,
   cleanAt: 0.8 /* how well a rune has to be drawn to count as clean, from 0 to 1 */,
-  joined: 0.9 /* what a spell keeps of its strength when two of its runes were drawn in one stroke */,
   rune: 0.16,
   learn: 0.08,
   etch: 0.5,
@@ -4925,13 +4963,13 @@ function stain(q) {
 
 /* ---------- drawing a rune, and letting the chain go ---------- */
 const cleanAt = () => TUNE.cleanAt * (1 - pp('easy'));
-function addRune(k, q, from, join = 0) {
+function addRune(k, q, from) {
   if (!G.runes.includes(k)) return false;
   const clean = q > cleanAt();
   G.drawn++;
   if (clean) G.clean++;
   if (pk.callig && !clean && from) {
-    fx('text', from.cx, from.cy - from.s - 16, { s: 'not clean', c: INK, l: 0.8 });
+    if (from.top) fx('text', ...from.top, { s: 'not clean', c: INK, l: 0.8 });
     tone(196, 0.03, 0.25, 'triangle');
     return false;
   }
@@ -4940,26 +4978,12 @@ function addRune(k, q, from, join = 0) {
     G.cleanN++;
     goalStep('clean');
   }
-  G.chain.push({ k, clean: clean || !!(pk.callig && !from), t: 0, from: from || null, x: W / 2, y: G.y - 60, join });
+  G.chain.push({ k, clean: clean || !!(pk.callig && !from), t: 0, from: from || null, x: W / 2, y: G.y - 60 });
   runeNote(k, clean);
-  if (clean && from) fx('text', from.cx, from.cy - from.s - 16, { s: 'clean', c: RUNES[k].c, l: 0.7 });
+  if (clean && from?.top) fx('text', ...from.top, { s: 'clean', c: RUNES[k].c, l: 0.7 });
   if (G.lesson) lessonRune();
   return true;
 }
-/* joined strokes are only read in the test vigil for now */
-const joins = () => !!G.test;
-/* what a stroke says to this keeper: a joined pair if both its runes are known, or else one rune */
-const readStroke = p => {
-  const j = joins() && readJoined(p);
-  return j && [...j.k].every(k => G.runes.includes(k)) ? j : readRune(p);
-};
-/* two runes from one stroke. They share a number, so the chain can tell they came together */
-function addJoined(k, q, from) {
-  const join = G.drawn + 1;
-  [...k].forEach((r, i) => addRune(r, q, from[i], join));
-}
-/* a pair that lost one of its runes no longer counts */
-const isJoined = () => G.chain.some((r, i) => r.join && G.chain.some((s, j) => j > i && s.join === r.join));
 const chainKey = () => keyOf(G.chain.map(r => r.k));
 /* how much of itself a spell has left: casting it again and again wears it out, casting others brings it back */
 const wearOf = k =>
@@ -5020,7 +5044,7 @@ function castAt(x, y) {
     share = G.chain.filter(r => r.clean).length / n,
     w = wearOf(k),
     u = pushOf(k),
-    p = powerOf(k, share) * w * (isJoined() ? TUNE.joined : 1),
+    p = powerOf(k, share) * w,
     parts = resolve(k),
     list = G.chain.map(r => r.k),
     id = G.casts + 1;
@@ -9133,8 +9157,13 @@ function glyph(x, y, r, k, col, lw) {
   for (const [a, b] of p) c.lineTo(x + a * r, y + b * r);
   c.stroke();
 }
-const glyphSvg = (k, o = '') =>
-  `<svg viewBox="-1.500 -1.500 3 3" aria-hidden="true" ${o}><path d="M${RUNES[k].pts.map(p => p.map(v => v.toFixed(2)).join(' ')).join('L')}" fill="none" stroke="${RUNES[k].c}" stroke-width=".3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const glyphSvg = (k, o = '') => {
+  const { pts } = formOf(k),
+    line = (l, q) =>
+      `<path d="M${l.map(p => p.map(v => v.toFixed(2)).join(' ')).join('L')}" fill="none" stroke="${RUNES[q].c}" stroke-width=".3" stroke-linecap="round" stroke-linejoin="round"/>`;
+  /* between the ends of a joined stroke is the loop, which is Sun's */
+  return `<svg viewBox="-1.500 -1.500 3 3" aria-hidden="true" ${o}>${line(pts, k[0])}${k.length > 1 && k[0] !== k[1] ? line(pts.slice(1, -1), k[1]) : ''}</svg>`;
+};
 /* a rune on its small dark stone: the one sign used everywhere in the game */
 function stone(x, y, r, k, on, a = 1) {
   const z = Math.ceil((r * S) / 6) * 6,
@@ -10080,17 +10109,6 @@ function chainDraw(dt) {
       c.globalAlpha = 1;
     }
   }
-  /* runes drawn in one stroke stay tied together */
-  G.chain.forEach((r, i) => {
-    const s = G.chain[i + 1];
-    if (!r.join || s?.join !== r.join || r.t < 0.34) return;
-    c.strokeStyle = '#fff6df';
-    c.lineWidth = 6;
-    c.beginPath();
-    c.moveTo(r.x, r.y);
-    c.lineTo(s.x, s.y);
-    c.stroke();
-  });
   G.chain.forEach((r, i) => {
     const [tx, ty] = socket(i),
       u = clamp(r.t / 0.34, 0, 1),
@@ -10133,7 +10151,6 @@ function chainDraw(dt) {
       known = resolve(hand).every(knows),
       s =
         nameOf(hand) +
-        (known && isJoined() ? `, ${Math.round((1 - TUNE.joined) * 100)}% softer` : '') +
         (known && tired >= 8 ? `, ${tired}% worn` : '') +
         (known && push < 95 ? (push < 5 ? ', no push' : `, ${push}% push`) : '');
     c.font = `600 19px ${FD}`;
@@ -10755,25 +10772,32 @@ function ghostDraw() {
   if (k) showHow(k, g.t, W / 2, H * 0.57, Math.min(62, H * 0.08));
 }
 /* a light runs along the rune, over and over, to show how it is drawn */
+/* a line through these points with its corners softened */
+function softLine(l) {
+  const path = new Path2D(),
+    n = l.length - 1;
+  path.moveTo(...l[0]);
+  for (let i = 1; i < n; i++)
+    path.quadraticCurveTo(l[i][0], l[i][1], (l[i][0] + l[i + 1][0]) / 2, (l[i][1] + l[i + 1][1]) / 2);
+  path.lineTo(...l[n]);
+  return path;
+}
 function showHow(k, t, x, y, r) {
   const u = (t * 0.7) % 1.5,
-    p = GLYPH[k],
+    p = GLYPH[k].map(q => [x + q[0] * r, y + q[1] * r]),
     n = Math.min(39, Math.floor(u * 46));
   c.lineCap = c.lineJoin = 'round';
-  c.strokeStyle = RUNES[k].c;
+  c.strokeStyle = RUNES[k.at(-1)].c;
   c.globalAlpha = 0.25;
   c.lineWidth = 11;
-  c.beginPath();
-  for (const q of p) c.lineTo(x + q[0] * r, y + q[1] * r);
-  c.stroke();
+  c.stroke(softLine(p));
+  c.strokeStyle = RUNES[k[0]].c;
   c.globalAlpha = 0.95;
   c.lineWidth = 6;
-  c.beginPath();
-  for (let i = 0; i <= n; i++) c.lineTo(x + p[i][0] * r, y + p[i][1] * r);
-  c.stroke();
+  c.stroke(softLine(p.slice(0, n + 1)));
   if (u < 1.05) {
     c.fillStyle = '#fff6df';
-    disc(x + p[n][0] * r, y + p[n][1] * r, 12);
+    disc(...p[n], 12);
     c.fill();
   }
   c.globalAlpha = 1;
@@ -10783,18 +10807,16 @@ function penDraw() {
   const k = pen.guess,
     known = k && [...k].every(r => G.runes.includes(r)),
     col = known ? RUNES[k[0]].c : INK,
-    two = known && k.length > 1;
+    /* a joined stroke glows wider, in the color of its second rune */
+    two = known && k.length > 1,
+    halo = two ? RUNES[k[1]].c : col;
   c.lineCap = c.lineJoin = 'round';
   const l = pen.p,
     [tx, ty] = l[l.length - 1],
-    path = new Path2D();
-  path.moveTo(...l[0]);
-  for (let i = 1; i < l.length - 1; i++)
-    path.quadraticCurveTo(l[i][0], l[i][1], (l[i][0] + l[i + 1][0]) / 2, (l[i][1] + l[i + 1][1]) / 2);
-  path.lineTo(tx, ty);
+    path = softLine(l);
   for (const [w, q, a] of [
-    [two ? 32 : 24, two ? RUNES[k[1]].c : col, two ? 0.2 : 0.1],
-    [two ? 22 : 15, two ? RUNES[k[1]].c : col, two ? 0.3 : 0.22],
+    [two ? 32 : 24, halo, two ? 0.2 : 0.1],
+    [two ? 22 : 15, halo, two ? 0.3 : 0.22],
     [7, col, 1],
     [2.5, '#fffaf0', 0.9],
   ]) {
@@ -13273,7 +13295,10 @@ function openBook() {
       return (
         `<h3>${['', 'One rune', 'Two runes', 'Three runes', 'Four runes', 'Five runes'][z]}, ${have.length} of ${all.length}</h3>` +
         have
-          .map(k => `<div class="sp">${runesRow(k)}<div><b>${SPELLS[k][0]}</b><span>${SPELLS[k][1]}</span></div></div>`)
+          .map(
+            k =>
+              `<div class="sp">${runesRow(k)}<div><b>${SPELLS[k][0]}</b><span>${SPELLS[k][1]}</span>${JOINS[k] ? `<span class="join">${glyphSvg(k)}In one stroke, ${JOINS[k].how}</span>` : ''}</div></div>`,
+          )
           .join('') +
         (lost.length
           ? `<div class="lost">${lost
@@ -13309,6 +13334,10 @@ const foeRow = k => {
   const f = FOES[k],
     b = BODIES[f.body];
   return `<div class="g"><img src="${foePic(k)}" alt=""><div><b>${f.name}</b><span>${f.text || f.hint + (f.air ? '. Flies' : '') + '.'}</span>${b ? bites(b.up, b.down || b.none, b.none) : ''}</div></div>`;
+};
+const strokeRow = (k, text) => {
+  const { name, how } = formOf(k);
+  return `<div class="g">${glyphSvg(k)}<div><b>${name}</b><span>${how[0].toUpperCase() + how.slice(1)}. ${text}</span></div></div>`;
 };
 function openHow() {
   const s = (p, w) =>
@@ -13394,11 +13423,10 @@ function openHow() {
   $('#hL').innerHTML =
     rows.map(([i, b, t]) => `<div class="g">${i}<div><b>${b}</b><span>${t}</span></div></div>`).join('') +
     '<h3>Runes</h3>' +
-    ORDER.split('')
-      .map(
-        k =>
-          `<div class="g">${glyphSvg(k)}<div><b>${RUNES[k].name}</b><span>${RUNES[k].how[0].toUpperCase() + RUNES[k].how.slice(1)}. ${RUNES[k].text}</span></div></div>`,
-      )
+    [...ORDER].map(k => strokeRow(k, RUNES[k].text)).join('') +
+    '<h3>Two runes in one stroke</h3><p class="tiny">Quicker once practiced, and just as strong. Draw a rune twice without lifting, or add a loop for Sun. You need to know both runes.</p>' +
+    Object.keys(JOINS)
+      .map(k => strokeRow(k, `${[...k].map(x => RUNES[x].name).join(' and ')}.`))
       .join('') +
     `<h3>Foes that fly</h3><p class="tiny">They pass over walls, pools and quakes. Only a wall of light stops them. ${bites('GZ', 'S')}</p>` +
     FOE_LIST.filter(k => FOES[k].air)
@@ -14252,49 +14280,60 @@ addEventListener('beforeinstallprompt', e => {
 if (onSite) navigator.serviceWorker?.register('sw.js').catch(() => {});
 /* asks the browser not to clear the save when space runs short. Only once installed, because some browsers ask the player */
 if (onSite && installed) navigator.storage?.persist?.().catch(() => {});
-/* ---------- practice: one rune at a time, with nothing to lose. It reads a stroke just as a vigil does ---------- */
+/* ---------- practice: one stroke at a time, with nothing to lose. It reads a stroke just as a vigil does ---------- */
 const DRILL = {
-  keep: 10 /* strokes remembered for each rune */,
-  near: 0.32 /* the rune's size, by the pad's shorter side */,
+  keep: 10 /* strokes remembered for each rune or joined pair */,
+  near: 0.32 /* the shape's size, by the pad's shorter side */,
 };
-/* k: the rune asked for. mix: ask for another after each. pen: the stroke being drawn. last: the one before, over the rune it was meant to be */
+/* k: the rune or joined pair asked for. mix: ask for another after each. pen: the stroke being drawn. last: the one before, over the shape it was meant to be */
 const drill = { k: 'E', mix: false, t: 0, pen: null, last: null };
 const drP = $('#drP'),
   drC = drP.getContext('2d');
+/* what can be asked for beside k: the other runes, or the other joined pairs */
+const drillSet = () => (JOINS[drill.k] ? Object.keys(JOINS) : [...ORDER]);
 const drilled = k => (Array.isArray(save.drill?.[k]) ? save.drill[k] : []),
   average = l => Math.round(l.reduce((s, v) => s + v, 0) / l.length);
 function openDrill() {
   drill.pen = drill.last = null;
   drill.t = 0;
   $('#drN').textContent =
-    `Draw as slowly as you like. A rune drawn to ${TUNE.cleanAt * 100}% or better is clean, and hits harder in a vigil.`;
+    `Draw as slowly as you like. A stroke of ${TUNE.cleanAt * 100}% or better is clean, and hits harder in a vigil.`;
   drillRow();
   drillAsk();
 }
 function drillRow() {
+  const two = !!JOINS[drill.k];
+  $('#drS').innerHTML = [
+    ['E', 'One rune', !two],
+    ['EE', 'Two in one stroke', two],
+  ]
+    .map(([k, s, on]) => `<button data-k="${k}" class="${on ? 'sel' : ''}">${s}</button>`)
+    .join('');
+  $('#drK').className = two ? 'two' : '';
   $('#drK').innerHTML =
-    [...ORDER]
+    drillSet()
       .map(k => {
         const l = drilled(k);
-        return `<button data-k="${k}" class="${!drill.mix && drill.k === k ? 'sel' : ''}" aria-label="${RUNES[k].name}${l.length ? `, ${average(l)}%` : ''}">${glyphSvg(k)}<span class="num">${l.length ? average(l) + '%' : ''}</span></button>`;
+        return `<button data-k="${k}" class="${!drill.mix && drill.k === k ? 'sel' : ''}" aria-label="${formOf(k).name}${l.length ? `, ${average(l)}%` : ''}">${glyphSvg(k)}<span class="num">${l.length ? average(l) + '%' : ''}</span></button>`;
       })
       .join('') + `<button data-k="mix" class="${drill.mix ? 'sel' : ''}">Mixed</button>`;
 }
-const shapeOf = k => `${RUNES[k].name}, ${RUNES[k].how}`;
+const shapeOf = k => `${formOf(k).name}, ${formOf(k).how}`;
 function drillAsk() {
   const l = drilled(drill.k);
   $('#drT').innerHTML =
     `<b>${shapeOf(drill.k)}</b>` +
     (drill.mix
-      ? 'A different rune each time, with no light to follow.'
+      ? 'A different one each time, with no light to follow.'
       : l.length
         ? `Your last ${l.length === 1 ? 'stroke' : l.length + ' strokes'}: ${average(l)}%, ${l.filter(v => v >= TUNE.cleanAt * 100).length} clean.`
         : 'Follow the light, in either direction and at any size.');
 }
 function drillLift() {
   const p = drill.pen.p,
-    r = readRune(p),
-    k = drill.k;
+    r = readStroke(p, ORDER),
+    k = drill.k,
+    form = formOf(k);
   drill.pen = null;
   scratch(false);
   if (!r) return;
@@ -14320,20 +14359,20 @@ function drillLift() {
       2 /
       Math.max(...g.flat().map(Math.abs)),
   };
-  if (hit) runeNote(k, clean);
+  if (hit) for (const x of k) runeNote(x, clean);
   else tone(196, 0.03, 0.25, 'triangle');
   const said = hit
-    ? `<b class="${clean ? 'clean' : ''}">${RUNES[k].name} ${n}%${clean ? ', clean' : ''}</b>${clean ? '' : RUNES[k].fix[r.why]}`
-    : `<b>That reads as ${RUNES[r.k].name}</b>${RUNES[r.k].name} is ${RUNES[r.k].how}. ${RUNES[k].name} is ${RUNES[k].how}.`;
-  if (drill.mix && hit) drill.k = pick([...ORDER].filter(q => q !== k));
+    ? `<b class="${clean ? 'clean' : ''}">${form.name} ${n}%${clean ? ', clean' : ''}</b>${clean ? '' : form.fix[r.why]}`
+    : `<b>That reads as ${formOf(r.k).name}</b>${formOf(r.k).name} is ${formOf(r.k).how}. ${form.name} is ${form.how}.`;
+  if (drill.mix && hit) drill.k = pick(drillSet().filter(q => q !== k));
   $('#drT').innerHTML = said + (drill.mix && hit ? ` Next: ${shapeOf(drill.k)}.` : '');
   drillRow();
 }
-$('#drK').onclick = e => {
+$('#drS').onclick = $('#drK').onclick = e => {
   const k = e.target.closest('[data-k]')?.dataset.k;
   if (!k) return;
   drill.mix = k === 'mix';
-  drill.k = drill.mix ? pick([...ORDER]) : k;
+  drill.k = drill.mix ? pick(drillSet()) : k;
   drill.last = null;
   drill.t = 0;
   drillRow();
@@ -14368,9 +14407,7 @@ function drillLine(p, col, w, a) {
   c.globalAlpha = a;
   c.strokeStyle = col;
   c.lineWidth = w;
-  c.beginPath();
-  for (const [x, y] of p) c.lineTo(x, y);
-  c.stroke();
+  c.stroke(softLine(p));
 }
 function drillDraw(dt) {
   const w = drP.clientWidth,
@@ -14389,14 +14426,14 @@ function drillDraw(dt) {
   c.lineCap = c.lineJoin = 'round';
   if (drill.pen) drillLine(drill.pen.p, INK, 7, 1);
   else if (q) {
-    /* the rune as it should be, wide and faint, under the stroke as it was */
+    /* the shape as it should be, wide and faint, under the stroke as it was */
     drillLine(
       q.g.map(([x, y]) => [q.x + x * q.s, q.y + y * q.s]),
-      RUNES[q.k].c,
+      RUNES[q.k.at(-1)].c,
       16,
       0.35,
     );
-    drillLine(q.p, q.hit ? RUNES[q.k].c : INK, 5, 1);
+    drillLine(q.p, q.hit ? RUNES[q.k[0]].c : INK, 5, 1);
   } else if (!drill.mix) showHow(drill.k, calm ? 1 : drill.t, w / 2, h / 2, Math.min(w, h) * DRILL.near);
   c.globalAlpha = 1;
   c = was;
@@ -14454,22 +14491,23 @@ function tapAt([x, y]) {
     }
   }
 }
-/* where a stroke was, so it can fold itself into the finished rune */
-function foldOf(p, k) {
+/* where a stroke was */
+function spanOf(p) {
   const xs = p.map(a => a[0]),
-    ys = p.map(a => a[1]),
-    cx = (Math.max(...xs) + Math.min(...xs)) / 2,
-    cy = (Math.max(...ys) + Math.min(...ys)) / 2,
-    s = Math.max(18, (Math.max(...xs) - Math.min(...xs)) / 2, (Math.max(...ys) - Math.min(...ys)) / 2);
-  return { p, g: matchWay(p, k), cx, cy, s };
+    ys = p.map(a => a[1]);
+  return {
+    cx: (Math.max(...xs) + Math.min(...xs)) / 2,
+    cy: (Math.max(...ys) + Math.min(...ys)) / 2,
+    s: Math.max(18, (Math.max(...xs) - Math.min(...xs)) / 2, (Math.max(...ys) - Math.min(...ys)) / 2),
+  };
 }
 function lift() {
   const q = pen;
   pen = null;
   scratch(false);
   if (!q || phase !== 'play') return;
-  const r = readStroke(q.p);
-  if (!r || ![...r.k].every(k => G.runes.includes(k))) {
+  const r = readStroke(q.p, G.runes);
+  if (!r || (r.k.length < 2 && !G.runes.includes(r.k))) {
     for (let i = 0; i < q.p.length; i += 3)
       fx('bit', q.p[i][0], q.p[i][1], { vx: (R() - 0.5) * 30, vy: 20, l: 0.6, c: INK, r: 2.5, rot: R() * 6 });
     tone(196, 0.03, 0.25, 'triangle');
@@ -14478,13 +14516,13 @@ function lift() {
     }
     return;
   }
-  if (r.k.length < 2) {
-    addRune(r.k, r.q, foldOf(resample(q.p, 40), r.k));
-    return;
-  }
-  /* each half of a joined stroke folds into its own rune */
-  const p = resample(q.p, 80);
-  addJoined(r.k, r.q, [foldOf(p.slice(0, 40), r.k[0]), foldOf(p.slice(40), r.k[1])]);
+  const b = spanOf(q.p),
+    p = resample(q.p, 40 * r.k.length);
+  /* the stroke folds itself into the finished rune, or each half of a joined one into its own. How clean it was is said once, above it */
+  [...r.k].forEach((k, i) => {
+    const l = p.slice(i * 40, i * 40 + 40);
+    addRune(k, r.q, { p: l, g: matchWay(l, k), ...spanOf(l), top: i ? null : [b.cx, b.cy - b.s - 16] });
+  });
 }
 cv.addEventListener('pointerdown', e => {
   if (phase === 'fly') return hurry();
@@ -14507,7 +14545,7 @@ cv.addEventListener('pointermove', e => {
   for (const p of pen.p) pen.far = Math.max(pen.far, hyp(p[0] - pen.p[0][0], p[1] - pen.p[0][1]));
   if (pen.far > 14) {
     scratch(true);
-    if (pen.p.length > 6) pen.guess = readStroke(pen.p)?.k || null;
+    if (pen.p.length > 6) pen.guess = readStroke(pen.p, G.runes)?.k || null;
   }
 });
 for (const t of ['pointerup', 'pointercancel'])

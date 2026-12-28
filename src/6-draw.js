@@ -16,8 +16,13 @@ function glyph(x, y, r, k, col, lw) {
   for (const [a, b] of p) c.lineTo(x + a * r, y + b * r);
   c.stroke();
 }
-const glyphSvg = (k, o = '') =>
-  `<svg viewBox="-1.500 -1.500 3 3" aria-hidden="true" ${o}><path d="M${RUNES[k].pts.map(p => p.map(v => v.toFixed(2)).join(' ')).join('L')}" fill="none" stroke="${RUNES[k].c}" stroke-width=".3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const glyphSvg = (k, o = '') => {
+  const { pts } = formOf(k),
+    line = (l, q) =>
+      `<path d="M${l.map(p => p.map(v => v.toFixed(2)).join(' ')).join('L')}" fill="none" stroke="${RUNES[q].c}" stroke-width=".3" stroke-linecap="round" stroke-linejoin="round"/>`;
+  /* between the ends of a joined stroke is the loop, which is Sun's */
+  return `<svg viewBox="-1.500 -1.500 3 3" aria-hidden="true" ${o}>${line(pts, k[0])}${k.length > 1 && k[0] !== k[1] ? line(pts.slice(1, -1), k[1]) : ''}</svg>`;
+};
 /* a rune on its small dark stone: the one sign used everywhere in the game */
 function stone(x, y, r, k, on, a = 1) {
   const z = Math.ceil((r * S) / 6) * 6,
@@ -963,17 +968,6 @@ function chainDraw(dt) {
       c.globalAlpha = 1;
     }
   }
-  /* runes drawn in one stroke stay tied together */
-  G.chain.forEach((r, i) => {
-    const s = G.chain[i + 1];
-    if (!r.join || s?.join !== r.join || r.t < 0.34) return;
-    c.strokeStyle = '#fff6df';
-    c.lineWidth = 6;
-    c.beginPath();
-    c.moveTo(r.x, r.y);
-    c.lineTo(s.x, s.y);
-    c.stroke();
-  });
   G.chain.forEach((r, i) => {
     const [tx, ty] = socket(i),
       u = clamp(r.t / 0.34, 0, 1),
@@ -1016,7 +1010,6 @@ function chainDraw(dt) {
       known = resolve(hand).every(knows),
       s =
         nameOf(hand) +
-        (known && isJoined() ? `, ${Math.round((1 - TUNE.joined) * 100)}% softer` : '') +
         (known && tired >= 8 ? `, ${tired}% worn` : '') +
         (known && push < 95 ? (push < 5 ? ', no push' : `, ${push}% push`) : '');
     c.font = `600 19px ${FD}`;
@@ -1638,25 +1631,32 @@ function ghostDraw() {
   if (k) showHow(k, g.t, W / 2, H * 0.57, Math.min(62, H * 0.08));
 }
 /* a light runs along the rune, over and over, to show how it is drawn */
+/* a line through these points with its corners softened */
+function softLine(l) {
+  const path = new Path2D(),
+    n = l.length - 1;
+  path.moveTo(...l[0]);
+  for (let i = 1; i < n; i++)
+    path.quadraticCurveTo(l[i][0], l[i][1], (l[i][0] + l[i + 1][0]) / 2, (l[i][1] + l[i + 1][1]) / 2);
+  path.lineTo(...l[n]);
+  return path;
+}
 function showHow(k, t, x, y, r) {
   const u = (t * 0.7) % 1.5,
-    p = GLYPH[k],
+    p = GLYPH[k].map(q => [x + q[0] * r, y + q[1] * r]),
     n = Math.min(39, Math.floor(u * 46));
   c.lineCap = c.lineJoin = 'round';
-  c.strokeStyle = RUNES[k].c;
+  c.strokeStyle = RUNES[k.at(-1)].c;
   c.globalAlpha = 0.25;
   c.lineWidth = 11;
-  c.beginPath();
-  for (const q of p) c.lineTo(x + q[0] * r, y + q[1] * r);
-  c.stroke();
+  c.stroke(softLine(p));
+  c.strokeStyle = RUNES[k[0]].c;
   c.globalAlpha = 0.95;
   c.lineWidth = 6;
-  c.beginPath();
-  for (let i = 0; i <= n; i++) c.lineTo(x + p[i][0] * r, y + p[i][1] * r);
-  c.stroke();
+  c.stroke(softLine(p.slice(0, n + 1)));
   if (u < 1.05) {
     c.fillStyle = '#fff6df';
-    disc(x + p[n][0] * r, y + p[n][1] * r, 12);
+    disc(...p[n], 12);
     c.fill();
   }
   c.globalAlpha = 1;
@@ -1666,18 +1666,16 @@ function penDraw() {
   const k = pen.guess,
     known = k && [...k].every(r => G.runes.includes(r)),
     col = known ? RUNES[k[0]].c : INK,
-    two = known && k.length > 1;
+    /* a joined stroke glows wider, in the color of its second rune */
+    two = known && k.length > 1,
+    halo = two ? RUNES[k[1]].c : col;
   c.lineCap = c.lineJoin = 'round';
   const l = pen.p,
     [tx, ty] = l[l.length - 1],
-    path = new Path2D();
-  path.moveTo(...l[0]);
-  for (let i = 1; i < l.length - 1; i++)
-    path.quadraticCurveTo(l[i][0], l[i][1], (l[i][0] + l[i + 1][0]) / 2, (l[i][1] + l[i + 1][1]) / 2);
-  path.lineTo(tx, ty);
+    path = softLine(l);
   for (const [w, q, a] of [
-    [two ? 32 : 24, two ? RUNES[k[1]].c : col, two ? 0.2 : 0.1],
-    [two ? 22 : 15, two ? RUNES[k[1]].c : col, two ? 0.3 : 0.22],
+    [two ? 32 : 24, halo, two ? 0.2 : 0.1],
+    [two ? 22 : 15, halo, two ? 0.3 : 0.22],
     [7, col, 1],
     [2.5, '#fffaf0', 0.9],
   ]) {

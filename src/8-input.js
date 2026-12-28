@@ -51,22 +51,23 @@ function tapAt([x, y]) {
     }
   }
 }
-/* where a stroke was, so it can fold itself into the finished rune */
-function foldOf(p, k) {
+/* where a stroke was */
+function spanOf(p) {
   const xs = p.map(a => a[0]),
-    ys = p.map(a => a[1]),
-    cx = (Math.max(...xs) + Math.min(...xs)) / 2,
-    cy = (Math.max(...ys) + Math.min(...ys)) / 2,
-    s = Math.max(18, (Math.max(...xs) - Math.min(...xs)) / 2, (Math.max(...ys) - Math.min(...ys)) / 2);
-  return { p, g: matchWay(p, k), cx, cy, s };
+    ys = p.map(a => a[1]);
+  return {
+    cx: (Math.max(...xs) + Math.min(...xs)) / 2,
+    cy: (Math.max(...ys) + Math.min(...ys)) / 2,
+    s: Math.max(18, (Math.max(...xs) - Math.min(...xs)) / 2, (Math.max(...ys) - Math.min(...ys)) / 2),
+  };
 }
 function lift() {
   const q = pen;
   pen = null;
   scratch(false);
   if (!q || phase !== 'play') return;
-  const r = readStroke(q.p);
-  if (!r || ![...r.k].every(k => G.runes.includes(k))) {
+  const r = readStroke(q.p, G.runes);
+  if (!r || (r.k.length < 2 && !G.runes.includes(r.k))) {
     for (let i = 0; i < q.p.length; i += 3)
       fx('bit', q.p[i][0], q.p[i][1], { vx: (R() - 0.5) * 30, vy: 20, l: 0.6, c: INK, r: 2.5, rot: R() * 6 });
     tone(196, 0.03, 0.25, 'triangle');
@@ -75,13 +76,13 @@ function lift() {
     }
     return;
   }
-  if (r.k.length < 2) {
-    addRune(r.k, r.q, foldOf(resample(q.p, 40), r.k));
-    return;
-  }
-  /* each half of a joined stroke folds into its own rune */
-  const p = resample(q.p, 80);
-  addJoined(r.k, r.q, [foldOf(p.slice(0, 40), r.k[0]), foldOf(p.slice(40), r.k[1])]);
+  const b = spanOf(q.p),
+    p = resample(q.p, 40 * r.k.length);
+  /* the stroke folds itself into the finished rune, or each half of a joined one into its own. How clean it was is said once, above it */
+  [...r.k].forEach((k, i) => {
+    const l = p.slice(i * 40, i * 40 + 40);
+    addRune(k, r.q, { p: l, g: matchWay(l, k), ...spanOf(l), top: i ? null : [b.cx, b.cy - b.s - 16] });
+  });
 }
 cv.addEventListener('pointerdown', e => {
   if (phase === 'fly') return hurry();
@@ -104,7 +105,7 @@ cv.addEventListener('pointermove', e => {
   for (const p of pen.p) pen.far = Math.max(pen.far, hyp(p[0] - pen.p[0][0], p[1] - pen.p[0][1]));
   if (pen.far > 14) {
     scratch(true);
-    if (pen.p.length > 6) pen.guess = readStroke(pen.p)?.k || null;
+    if (pen.p.length > 6) pen.guess = readStroke(pen.p, G.runes)?.k || null;
   }
 });
 for (const t of ['pointerup', 'pointercancel'])

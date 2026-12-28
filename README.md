@@ -7,6 +7,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 ## How it plays
 
 - Draw a rune in one stroke, anywhere. Two or three together make a bigger spell, and any mix works.
+- With practice, draw two runes in one stroke: the same rune twice, or a loop for Sun.
 - Tap where the spell should land. Most are small, so aim matters.
 - Break seals with a spell that holds every rune on them.
 - The light you keep draws settlers, who build the town. Every building helps later vigils.
@@ -15,7 +16,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - Or rest in winter 0, a zen mode where the wall cannot fall.
 - Past winter 10 lies dread, where every winter's rule counts twice, then three times, and on.
 
-The Guide on the title screen covers the rest. **Practice**, beside it, is a calm place to train each rune and see how cleanly you draw it.
+The Guide on the title screen covers the rest. **Practice**, beside it, is a calm place to train each rune, or two in one stroke, and see how cleanly you draw them.
 
 ## Saves
 
@@ -87,12 +88,6 @@ To compare a round of endless with the same winter begun fresh:
 
 ```sh
 node tools/rounds.js 60 ace:hazel:33 3 4 5
-```
-
-To try the joined strokes, two runes drawn without lifting, make a page with a practice pad and test nights. It keeps its own save, apart from the game's:
-
-```sh
-sh tools/stroke-test/build.sh
 ```
 
 What changed in each version is in [CHANGELOG.md](CHANGELOG.md).

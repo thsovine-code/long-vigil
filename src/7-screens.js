@@ -924,7 +924,10 @@ function openBook() {
       return (
         `<h3>${['', 'One rune', 'Two runes', 'Three runes', 'Four runes', 'Five runes'][z]}, ${have.length} of ${all.length}</h3>` +
         have
-          .map(k => `<div class="sp">${runesRow(k)}<div><b>${SPELLS[k][0]}</b><span>${SPELLS[k][1]}</span></div></div>`)
+          .map(
+            k =>
+              `<div class="sp">${runesRow(k)}<div><b>${SPELLS[k][0]}</b><span>${SPELLS[k][1]}</span>${JOINS[k] ? `<span class="join">${glyphSvg(k)}In one stroke, ${JOINS[k].how}</span>` : ''}</div></div>`,
+          )
           .join('') +
         (lost.length
           ? `<div class="lost">${lost
@@ -960,6 +963,10 @@ const foeRow = k => {
   const f = FOES[k],
     b = BODIES[f.body];
   return `<div class="g"><img src="${foePic(k)}" alt=""><div><b>${f.name}</b><span>${f.text || f.hint + (f.air ? '. Flies' : '') + '.'}</span>${b ? bites(b.up, b.down || b.none, b.none) : ''}</div></div>`;
+};
+const strokeRow = (k, text) => {
+  const { name, how } = formOf(k);
+  return `<div class="g">${glyphSvg(k)}<div><b>${name}</b><span>${how[0].toUpperCase() + how.slice(1)}. ${text}</span></div></div>`;
 };
 function openHow() {
   const s = (p, w) =>
@@ -1045,11 +1052,10 @@ function openHow() {
   $('#hL').innerHTML =
     rows.map(([i, b, t]) => `<div class="g">${i}<div><b>${b}</b><span>${t}</span></div></div>`).join('') +
     '<h3>Runes</h3>' +
-    ORDER.split('')
-      .map(
-        k =>
-          `<div class="g">${glyphSvg(k)}<div><b>${RUNES[k].name}</b><span>${RUNES[k].how[0].toUpperCase() + RUNES[k].how.slice(1)}. ${RUNES[k].text}</span></div></div>`,
-      )
+    [...ORDER].map(k => strokeRow(k, RUNES[k].text)).join('') +
+    '<h3>Two runes in one stroke</h3><p class="tiny">Quicker once practiced, and just as strong. Draw a rune twice without lifting, or add a loop for Sun. You need to know both runes.</p>' +
+    Object.keys(JOINS)
+      .map(k => strokeRow(k, `${[...k].map(x => RUNES[x].name).join(' and ')}.`))
       .join('') +
     `<h3>Foes that fly</h3><p class="tiny">They pass over walls, pools and quakes. Only a wall of light stops them. ${bites('GZ', 'S')}</p>` +
     FOE_LIST.filter(k => FOES[k].air)

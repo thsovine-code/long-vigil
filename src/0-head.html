@@ -1116,6 +1116,16 @@ claude-share {
   line-height: 1.25;
   color: var(--dim);
 }
+#bkL .sp .join {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#bkL .sp .join svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
 .lost {
   display: flex;
   flex-wrap: wrap;
@@ -1206,12 +1216,20 @@ claude-share {
 </section></div>
 
 <style>
+#drS,
 #drK {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 6px;
-  margin-top: 12px;
+  margin-top: 8px;
 }
+#drS {
+  grid-template-columns: 2fr 3fr;
+}
+#drK.two {
+  grid-template-columns: repeat(5, 1fr);
+}
+#drS button,
 #drK button {
   min-height: 54px;
   border-radius: 14px;
@@ -1223,6 +1241,14 @@ claude-share {
   gap: 4px;
   font-size: 16px;
 }
+#drS button {
+  min-height: 44px;
+}
+#drK.two button {
+  flex-direction: column;
+  gap: 0;
+}
+#drS .sel,
 #drK .sel {
   border-color: var(--gold);
   background: var(--s3);
@@ -1258,7 +1284,7 @@ claude-share {
 </style>
 <div class="scrim" id="drill" hidden><section class="sheet" tabindex="-1" aria-labelledby="drH">
   <h2 id="drH">Practice</h2><p id="drN"></p>
-  <div id="drK"></div><canvas id="drP" aria-label="Draw the rune here"></canvas><div id="drT" aria-live="polite"></div>
+  <div id="drS"></div><div id="drK"></div><canvas id="drP" aria-label="Draw here"></canvas><div id="drT" aria-live="polite"></div>
   <div class="stack" style="margin-top:8px"><button class="pill tonal" data-close>Done</button></div>
 </section></div>
 

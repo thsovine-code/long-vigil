@@ -1,11 +1,15 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 17 on 28 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 18 on 28 December.
 
-## Unreleased. Joined strokes, in the test vigil only
+## 18. Two runes in one stroke
 
-- Nine two-rune spells can be drawn in one stroke: a rune drawn twice without lifting is doubled, and a loop adds Sun. A spell with a joined stroke in it is 10% softer.
-- Ordinary vigils and the daily do not read them, and play as before.
+- Nine two-rune spells can be drawn without lifting. Draw a rune twice for Blaze, Freeze, Thunder, Well and Dawnlight, or add a loop for Sun: Sunfire, Prism, Ward and Zephyr. The spells are just as strong as when drawn rune by rune, so what you gain is your own practice.
+- They work in every vigil, the daily too, once your keeper knows both runes. While you draw, the stroke glows in both colors when it reads as a pair.
+- Practice has a page for them, with the same scores and tips as single runes. The grimoire shows the stroke beside each of the nine spells, and the guide lists them all.
+- A quick Sun left a little open now reads as Sun more often, where it used to turn into Moon or Ember.
+
+In simulated vigils timed from real strokes, an average player who joins every pair they can wins winter 1 about 71% of the time at an unhurried pace, up from 64%, and an expert wins winter 5 about 91%, up from 83%. Drawn at full speed, the results are about the same as before.
 
 ## 17. A richer look, practice, and a place on your home screen
 

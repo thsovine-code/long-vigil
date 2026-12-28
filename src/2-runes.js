@@ -92,6 +92,83 @@ const RUNES = {
 const ORDER = 'EFSGZMO',
   keyOf = l => [...l].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)).join('');
 
+/* ---------- joined strokes: two runes drawn without lifting ----------
+   Two rules make all nine. A rune drawn twice is that rune doubled, and a loop adds Sun */
+const JOINS = {
+  EE: {
+    how: 'two peaks',
+    fix: ['Make the two peaks the same height.'],
+    pts: [
+      [-1, 0.7],
+      [-0.5, -0.7],
+      [0, 0.7],
+      [0.5, -0.7],
+      [1, 0.7],
+    ],
+  },
+  FF: {
+    how: 'two valleys',
+    fix: ['Make the two valleys the same depth.'],
+    pts: [
+      [-1, -0.7],
+      [-0.5, 0.7],
+      [0, -0.7],
+      [0.5, 0.7],
+      [1, -0.7],
+    ],
+  },
+  ZZ: {
+    how: 'a long zigzag',
+    fix: ['Keep the three lines across the same length.'],
+    pts: [
+      [-0.7, -1],
+      [0.7, -1],
+      [-0.7, 0],
+      [0.7, 0],
+      [-0.7, 1],
+      [0.7, 1],
+    ],
+  },
+  MM: {
+    how: 'a spiral',
+    fix: ['Go twice around, with an even gap between the rings.'],
+    pts: Array.from({ length: 50 }, (_, i) => {
+      const a = (i / 49) * 4.3 * Math.PI - Math.PI / 2,
+        r = 0.12 + (0.88 * i) / 49;
+      return [Math.cos(a) * r, Math.sin(a) * r];
+    }),
+  },
+  OO: {
+    how: 'a figure eight',
+    fix: ['Make both rings the same size.'],
+    pts: Array.from({ length: 48 }, (_, i) => {
+      const t = Math.PI / 2 + (i / 47) * TAU;
+      return [Math.sin(2 * t) * 0.55, -Math.cos(t)];
+    }),
+  },
+  EO: {
+    how: 'a peak with a loop at its tip',
+    fix: ['Put the loop right at the tip, with even legs below it.'],
+    pts: [[-0.75, 1], ...arcPts(Math.PI * 0.15, -Math.PI * 1.15, 22, 0.42).map(([x, y]) => [x, y - 0.5]), [0.75, 1]],
+  },
+  FO: {
+    how: 'a valley with a loop at its tip',
+    fix: ['Put the loop right at the tip, with even legs above it.'],
+    pts: [[-0.75, -1], ...arcPts(-Math.PI * 0.15, Math.PI * 1.15, 22, 0.42).map(([x, y]) => [x, y + 0.5]), [0.75, -1]],
+  },
+  SO: {
+    how: 'a line down with a loop',
+    fix: ['Put the loop halfway down, on one side of the line.'],
+    pts: [[-0.35, -1.1], ...arcPts(Math.PI, -Math.PI, 24, 0.4).map(([x, y]) => [x + 0.05, y]), [-0.35, 1.1]],
+  },
+  GO: {
+    how: 'a line across with a loop',
+    fix: ['Put the loop halfway across, on one side of the line.'],
+    pts: [[-1.1, 0.35], ...arcPts(Math.PI / 2, -Math.PI * 1.5, 24, 0.4).map(([x, y]) => [x, y - 0.05]), [1.1, 0.35]],
+  },
+};
+/* how a stroke looks and what it is called: a rune, or a joined pair, which goes by the name of its spell */
+const formOf = k => RUNES[k] || { ...JOINS[k], name: SPELLS[k][0] };
 /* even spacing along a path */
 function resample(p, n) {
   const out = [p[0]];
@@ -189,7 +266,7 @@ function readRune(raw) {
   const turn = Math.max(up, dn),
     gap = chord / diag;
   if (Math.min(up, dn) > 1.05) return graded('Z', 1.15, (Math.abs(up - dn) / turn) * 0.9);
-  if (turn > 4.5 || (turn > 3.6 && gap < 0.36)) {
+  if (turn > 4.5 || (turn > 3.75 && gap < 0.45)) {
     const cx = xs.reduce((s, v) => s + v, 0) / 40,
       cy = ys.reduce((s, v) => s + v, 0) / 40,
       r = p.map(q => Math.hypot(q[0] - cx, q[1] - cy)),
@@ -204,9 +281,10 @@ function readRune(raw) {
   return graded('M', 1.15, Math.abs(vy / vx) * 0.7, (Math.abs(dx) / diag) * 0.8);
 }
 /* the finished rune as evenly spaced points, running the same way as the stroke */
-const GLYPH = Object.fromEntries(Object.entries(RUNES).map(([k, r]) => [k, resample(r.pts, 40)]));
+const GLYPH = Object.fromEntries(Object.entries({ ...RUNES, ...JOINS }).map(([k, r]) => [k, resample(r.pts, 40)]));
 function matchWay(p, k) {
   const g = GLYPH[k];
+  if (JOINS[k]) return matchJoin(p, k).g;
   if (k === 'O') {
     /* start the circle where the finger did, and turn the same way */
     const mx = p.reduce((s, q) => s + q[0], 0) / 40,
@@ -228,72 +306,7 @@ function matchWay(p, k) {
   return fw < 0 ? [...g].reverse() : g;
 }
 
-/* ---------- joined strokes: two runes drawn without lifting ----------
-   Two rules make all nine. A rune drawn twice is that rune doubled, and a loop adds Sun */
-const JOINS = {
-  EE: {
-    how: 'two peaks',
-    pts: [
-      [-1, 0.7],
-      [-0.5, -0.7],
-      [0, 0.7],
-      [0.5, -0.7],
-      [1, 0.7],
-    ],
-  },
-  FF: {
-    how: 'two valleys',
-    pts: [
-      [-1, -0.7],
-      [-0.5, 0.7],
-      [0, -0.7],
-      [0.5, 0.7],
-      [1, -0.7],
-    ],
-  },
-  ZZ: {
-    how: 'a long zigzag',
-    pts: [
-      [-0.7, -1],
-      [0.7, -1],
-      [-0.7, 0],
-      [0.7, 0],
-      [-0.7, 1],
-      [0.7, 1],
-    ],
-  },
-  MM: {
-    how: 'a spiral',
-    pts: Array.from({ length: 50 }, (_, i) => {
-      const a = (i / 49) * 4.3 * Math.PI - Math.PI / 2,
-        r = 0.12 + (0.88 * i) / 49;
-      return [Math.cos(a) * r, Math.sin(a) * r];
-    }),
-  },
-  OO: {
-    how: 'a figure eight',
-    pts: Array.from({ length: 48 }, (_, i) => {
-      const t = Math.PI / 2 + (i / 47) * TAU;
-      return [Math.sin(2 * t) * 0.55, -Math.cos(t)];
-    }),
-  },
-  EO: {
-    how: 'a peak with a loop at its tip',
-    pts: [[-0.75, 1], ...arcPts(Math.PI * 0.15, -Math.PI * 1.15, 22, 0.42).map(([x, y]) => [x, y - 0.5]), [0.75, 1]],
-  },
-  FO: {
-    how: 'a valley with a loop at its tip',
-    pts: [[-0.75, -1], ...arcPts(-Math.PI * 0.15, Math.PI * 1.15, 22, 0.42).map(([x, y]) => [x, y + 0.5]), [0.75, -1]],
-  },
-  SO: {
-    how: 'a line down with a loop',
-    pts: [[-0.35, -1.1], ...arcPts(Math.PI, -Math.PI, 24, 0.4).map(([x, y]) => [x + 0.05, y]), [-0.35, 1.1]],
-  },
-  GO: {
-    how: 'a line across with a loop',
-    pts: [[-1.1, 0.35], ...arcPts(Math.PI / 2, -Math.PI * 1.5, 24, 0.4).map(([x, y]) => [x, y - 0.05]), [1.1, 0.35]],
-  },
-};
+/* ---------- reading a joined stroke ---------- */
 /* where two pieces of a stroke cross, if they do */
 function crossing(a, b, c, d) {
   const rx = b[0] - a[0],
@@ -394,8 +407,8 @@ function joinOf(raw) {
   if (ends < 0.32 && sw.length > 1) return 'OO';
   return u[1] + v[1] > 0 ? 'EO' : 'FO';
 }
-/* how far a stroke is from the drawn shape, as a share of its size, whichever way round it was drawn */
-function strayOf(p, k) {
+/* the finished shape laid the same way round as the stroke, and how far the stroke strays from it as a share of its size */
+function matchJoin(p, k) {
   const fit = l => {
       const xs = l.map(q => q[0]),
         ys = l.map(q => q[1]),
@@ -405,26 +418,26 @@ function strayOf(p, k) {
       return l.map(q => [(q[0] - x) / s, (q[1] - y) / s]);
     },
     a = fit(p),
-    g = fit(resample(JOINS[k].pts, p.length)),
-    n = p.length;
-  let best = 9;
+    g = fit(GLYPH[k]),
+    n = p.length,
+    best = { g, stray: 9 };
   for (const mx of [1, -1])
     /* an eight may start anywhere along itself */
     for (let from = 0; from < (k === 'OO' ? n : 1); from += 3)
-      for (const back of [0, 1]) {
-        let d = 0;
-        for (let i = 0; i < n; i++) {
-          const j = (i + from) % n,
-            q = g[back ? n - 1 - j : j];
-          d += Math.hypot(a[i][0] - q[0] * mx, a[i][1] - q[1]);
-        }
-        best = Math.min(best, d / n);
+      for (const l of [g, [...g].reverse()]) {
+        const way = l.map((_, i) => [l[(i + from) % n][0] * mx, l[(i + from) % n][1]]),
+          stray = way.reduce((s, q, i) => s + hyp(a[i][0] - q[0], a[i][1] - q[1]), 0) / n;
+        if (stray < best.stray) Object.assign(best, { g: way, stray });
       }
   return best;
 }
-/* the joined pair in a stroke and how clean it was, from 0 to 1, or null */
+/* the joined pair in a stroke, told the way readRune tells a rune, or null */
 function readJoined(raw) {
-  if (raw.length < 3) return null;
-  const k = joinOf(raw);
-  return k && { k, q: clamp(1.15 - strayOf(resample(raw, 40), k) * 1.2, 0, 1) };
+  const k = raw.length > 2 && joinOf(raw);
+  return k ? { k, q: clamp(1.15 - matchJoin(resample(raw, 40), k).stray * 1.2, 0, 1), why: 0 } : null;
 }
+/* what a stroke says to someone who knows these runes: a joined pair if they know both, or else one rune */
+const readStroke = (p, known) => {
+  const j = readJoined(p);
+  return j && [...j.k].every(k => known.includes(k)) ? j : readRune(p);
+};
