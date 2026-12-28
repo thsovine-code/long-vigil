@@ -50,7 +50,8 @@ const dayName = d => {
   return new Date(y, m - 1, n).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 };
 
-/* one palette a night, from first dusk on. Foes are always the pale opposite of the ground */
+/* one palette a night, from first dusk on. Foes are always the pale opposite of the ground.
+   mote: the light of a mote, which is dark itself, so it has to differ from the ground in color too */
 const PAL = [
   {
     sky: '#a4463f',
@@ -62,6 +63,7 @@ const PAL = [
     foe: '#e3f1e9',
     foeM: '#bdd8d1',
     foeL: '#8fb1b0',
+    mote: '#8ff0e0',
     moon: '#ffe2ac',
   },
   {
@@ -74,6 +76,7 @@ const PAL = [
     foe: '#ffe6ca',
     foeM: '#ebc3a0',
     foeL: '#c59a7a',
+    mote: '#ffc182',
     moon: '#f6f1cf',
   },
   {
@@ -86,6 +89,7 @@ const PAL = [
     foe: '#ffdcd1',
     foeM: '#ecb7ad',
     foeL: '#c68d89',
+    mote: '#ffd25e',
     moon: '#fdf0d0',
   },
   {
@@ -98,6 +102,7 @@ const PAL = [
     foe: '#f3e6ca',
     foeM: '#d6c09b',
     foeL: '#ab9272',
+    mote: '#ffc65c',
     moon: '#ff9c78',
   },
   {
@@ -110,6 +115,7 @@ const PAL = [
     foe: '#def1f4',
     foeM: '#b5d3dc',
     foeL: '#86a9b6',
+    mote: '#7fe3ff',
     moon: '#fff0c2',
   },
   {
@@ -122,6 +128,7 @@ const PAL = [
     foe: '#ffe8d2',
     foeM: '#eec7a9',
     foeL: '#c89b80',
+    mote: '#ffd09c',
     moon: '#fff6df',
   },
   {
@@ -134,6 +141,7 @@ const PAL = [
     foe: '#dff2da',
     foeM: '#b8d6b6',
     foeL: '#8bad8d',
+    mote: '#a8f58c',
     moon: '#ffdfc0',
   },
   {
@@ -146,6 +154,7 @@ const PAL = [
     foe: '#ffe3bf',
     foeM: '#e8bd91',
     foeL: '#bf9168',
+    mote: '#ffae80',
     moon: '#dffbee',
   },
 ];

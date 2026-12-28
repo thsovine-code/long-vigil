@@ -38,7 +38,6 @@ const BODY = {
   ),
   hood: P2('M0-1.300C.62-1.300 .95-.85 .9-.4C.86 .1 .4 .32 0 .32S-.86 .1-.9-.4C-.95-.85-.62-1.300 0-1.300z'),
   seed: P2('M-1.150 0A1.150 1.150 0 1 1 1.150 0A1.150 1.150 0 1 1-1.150 0z'),
-  mote: P2('M0-1.700Q.42-.42 1.700 0Q.42 .42 0 1.700Q-.42 .42-1.700 0Q-.42-.42 0-1.700z'),
 };
 /* device pixels to one unit of the foe being drawn, so a kept part is always sharp */
 let fine = 40;
@@ -101,6 +100,7 @@ function foeColors(p, how = '') {
     foeL: mixed(p.foeL),
     lit: mixed(blend(p.foe, '#ffffff', 0.7)),
     foeD: mixed(blend(p.foeL, p.deep, 0.55), u * 0.5),
+    mote: mixed(p.mote),
     blush: mixed(blend('#ff8f86', p.foe, 0.25)),
   });
 }
@@ -208,6 +208,27 @@ const antlers = (p, ...at) => {
 const EMBER = '#ff7d6b',
   LAMP = '#ffb27a';
 /* one entry a foe. f is missing when it is only a picture for a sheet; k is its age, w a beat of its own */
+/* where a mote has just been, in two flat steps that narrow to nothing. It bends as the mote sways, and grows as it sets out */
+function trail(p, f) {
+  const was = c.globalAlpha,
+    back = u => [((Math.sin((f.age - u) * 1.5 + f.ph) - Math.sin(f.age * 1.5 + f.ph)) * 12) / f.r, (-f.v * u) / f.r];
+  c.fillStyle = p.mote;
+  for (const [w, long, a] of [
+    [0.85, 0.62, 0.26],
+    [0.45, 0.4, 0.5],
+  ]) {
+    const t = Math.min(long, f.age),
+      [mx, my] = back(t / 2),
+      [x, y] = back(t);
+    c.globalAlpha = was * a;
+    c.beginPath();
+    c.moveTo(-w, 0);
+    c.quadraticCurveTo(mx - w * 0.6, my, x, y);
+    c.quadraticCurveTo(mx + w * 0.6, my, w, 0);
+    c.fill();
+  }
+  c.globalAlpha = was;
+}
 const ART = {
   wisp(p, f, k, w) {
     c.transform(1, 0, w * 0.1, 1, 0, 0);
@@ -875,18 +896,18 @@ const ART = {
     });
     c.restore();
   },
-  /* dark at heart, but edged in the night's pale foe color, so it stands out from any ground */
-  mote(p) {
-    glow(0, 0, 2.2, DARK, 0.7);
-    part('mote', p, 1.8, () => {
-      shape(BODY.mote, p);
+  /* a dark spark. The night's own mote color lights it from behind and trails after it, so it shows on any ground */
+  mote(p, f) {
+    if (f && f.stun <= 0) trail(p, f);
+    glow(0, 0, 2.2, p.mote, 0.8);
+    part('mote', p, 1.6, () => {
       c.fillStyle = DARK;
       c.beginPath();
-      star4(0, 0, 1.25);
+      star4(0, 0, 1.45);
       c.fill();
-      c.fillStyle = EMBER;
+      c.fillStyle = p.mote;
       oval(0, 0, 0.4);
-      c.fillStyle = '#ffe1cf';
+      c.fillStyle = '#fff6df';
       oval(-0.1, -0.12, 0.14);
     });
   },

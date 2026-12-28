@@ -4,8 +4,8 @@ Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 27 o
 
 ## 27. Motes you can see
 
-- Motes are edged in the pale color the other foes wear, which changes with the night and its weather, so they stand out on every ground. Their heart is still dark, with the same red eye.
-- They are drawn a little larger. What it takes to hit one has not changed.
+- Motes glow in a color picked for each night's ground and weather, such as pale teal on red earth and gold on blue, so they no longer sink into it.
+- A short trail follows each one, so a mote on the move is easier to notice and to aim ahead of.
 
 The nights are exactly as hard as before: 24 seeded simulated vigils came out the same.
 
