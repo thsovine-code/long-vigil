@@ -45,10 +45,13 @@ sh tools/build.sh
 | `3-tree.js` | The town's buildings and what each one does |
 | `4-state.js` | Saves and the rules of a night |
 | `4-share.js` | Progress codes, and talking to the daily board |
+| `5-paint.js` | Pictures drawn once and kept, soft light, and small motions |
 | `5-sound.js`, `5-town.js`, `5-wall.js` | Sound, the town's art, layout, map and wall |
-| `6-draw.js`, `6-fly.js` | The field, foes and spells, and the opening flight |
+| `6-draw.js`, `6-foes.js`, `6-fly.js` | The field and spells, the foes, and the opening flight |
 | `7-screens.js`, `8-input.js` | Menus, touch, and the main loop |
 | `9-end.html` | Closes the page |
+
+Anything detailed that holds still, such as a foe's body or the stones of the wall, goes through `kept` in `5-paint.js`: it is drawn once and then copied each frame. Only what moves is drawn live.
 
 The code is laid out by [Prettier](https://prettier.io), with its settings in `.prettierrc`. Run it before you build:
 

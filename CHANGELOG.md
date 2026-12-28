@@ -2,6 +2,14 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 15 on 28 December.
 
+## Unreleased. A richer look
+
+- Every foe is redrawn with an outline, soft light and more detail, and its rune sits below its face. Foes blink, step, squash when struck, and come apart in a puff.
+- The land has grass, flowers, mushrooms and lit ridges, under drifting clouds and a new moon. Leaves, snow, embers or fireflies drift by, depending on the place.
+- The keeper has a scarf and a raised sleeve when casting. The wall is cut stone with ivy, torches and a banner in the keeper's color.
+- Spells glow, and a rune you draw leaves a smooth ribbon of light.
+- Screens open and close with a short motion, and one night melts into the next. With reduced motion set on the device, these stay still.
+
 ## 15. Winter 0, and winters in a new order
 
 - Winter 0 is a zen mode, open from the start. The wall cannot fall, foes are few and slow, and no night gets hard. It goes on for as long as you like, for half the light. It wins no winter and stays off the best vigils.

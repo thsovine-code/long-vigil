@@ -916,6 +916,7 @@ function fell(f, q) {
     q.fell = (q.fell || 0) + 1;
     if (q.fell === 3) tune(pv('many'));
   }
+  fx('poof', f.x, f.y, { l: 0.5, f });
   bits(f.x, f.y, f.boss === 1 ? 46 : f.type === 'elder' ? 26 : 9, palOf(G.night).foe);
   ring(f.x, f.y, f.r * 0.6, f.r + 22, 0.4, palOf(G.night).foe);
   pluck();
@@ -949,6 +950,7 @@ function bossDown(f) {
   for (const g of G.foes)
     if (!g.dead) {
       g.dead = 1;
+      fx('poof', g.x, g.y, { l: 0.5, f: g });
       bits(g.x, g.y, 6, palOf(G.night).foe);
     }
   shake = soft() ? 0.3 : 1;

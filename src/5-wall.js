@@ -880,13 +880,11 @@ function rampart(dt) {
       ph: R() * 9,
     }));
   }
-  const st = blend(p.near, p.foe, 0.36),
-    li = blend(p.near, p.foe, 0.54),
-    sh = blend(p.near, p.foe, 0.22),
-    dk = blend(p.front, p.deep, 0.4);
+  const { st, li, sh, dk } = stoneOf(p);
   RAMP.tall = RAMP.tall === undefined || RAMP.g2 !== G ? tall : lerp(RAMP.tall, tall, Math.min(1, dt * 2));
   RAMP.g2 = G;
-  const h = RAMP.tall;
+  const h = Math.round(RAMP.tall),
+    face = rampFace(p, n, bw, h);
   RAMP.b.forEach((b, i) => {
     const gone = 1 - frac > b.o * 0.96 + 0.02,
       to = gone ? 0.16 + 0.34 * b.j : 1,
@@ -896,18 +894,11 @@ function rampart(dt) {
     if (gone && was > 0.98 && b.cur <= 0.98 && G.fx.length < 150) bits(x + bw / 2, base - h, 4, li);
     const t = base - h * b.cur,
       whole = b.cur > 0.94;
-    if (whole && i % 2 === 0) {
-      c.fillStyle = sh;
-      c.fillRect(x + 1, t - 7, bw - 2, 8);
-      c.fillStyle = st;
-      c.fillRect(x + 1, t - 7, bw - 2, 2);
-    }
-    c.fillStyle = st;
     if (whole) {
-      c.fillRect(x, t + 4, bw + 0.6, base - t + 8);
-      c.fillStyle = li;
-      c.fillRect(x, t, bw + 0.6, 5);
+      const u = face.width / n;
+      c.drawImage(face, i * u, 0, u, face.height, x, t - RAMP_UP, bw + 0.4, h + RAMP_UP + 12);
     } else {
+      c.fillStyle = st;
       c.beginPath();
       c.moveTo(x, base + 10);
       c.lineTo(x, t + 4 * b.k);
@@ -927,11 +918,11 @@ function rampart(dt) {
         c.lineTo(X + s, base - 1);
         c.fill();
       }
+      c.fillStyle = sh;
+      c.globalAlpha = 0.75;
+      for (let k = 0, q = t + 10; q < base - 1; q += 7, k++) c.fillRect(x + ((k + i) % 2) * 7 + 1, q, 8, 1.2);
+      c.globalAlpha = 1;
     }
-    c.fillStyle = sh;
-    c.globalAlpha = 0.75;
-    for (let k = 0, q = t + 10; q < base - 1; q += 7, k++) c.fillRect(x + ((k + i) % 2) * 7 + 1, q, 8, 1.2);
-    c.globalAlpha = 1;
     /* cracks run before stones fall */
     if (whole && 1 - frac > b.o * 0.6) {
       c.strokeStyle = dk;
@@ -951,45 +942,184 @@ function rampart(dt) {
     if (!b || b.cur < 0.9) continue;
     person(c, a.x, base - h * b.cur + 3, 1.15, 4, a.d, T * 7 + a.ph, !calm);
   }
+  /* torches along the top, while the stones under them stand */
+  for (const u of [0.07, 0.27, 0.73, 0.93]) {
+    const i = Math.round(u * (n - 1)) | 1,
+      b = RAMP.b[i];
+    if (!b || b.cur < 0.94) continue;
+    const x = -OX + (i + 0.5) * bw,
+      y = base - h - 5;
+    c.fillStyle = '#4b3226';
+    c.fillRect(x - 1, y, 2, 8);
+    glow(x, y - 3, 17 + sway(8, i) * 1.5, '#ffb45e', 0.5);
+    flameArt(x, y + 1, 2.7);
+  }
   /* the keeper's tower */
   const tx = W / 2,
     rx = 50,
     ty = y + 15,
     ry = 12,
-    body = (q, col) => {
-      c.fillStyle = col;
-      c.beginPath();
-      c.moveTo(tx - rx, ty);
-      c.lineTo(tx - rx - 3, base + 10);
-      c.quadraticCurveTo(tx, base + 24, tx + rx + 3, base + 10);
-      c.lineTo(tx + rx, ty);
-      c.fill();
-    };
-  body(0, st);
-  c.save();
-  c.beginPath();
-  c.rect(tx + 8, ty - 20, rx + 10, 200);
-  c.clip();
-  body(0, sh);
-  c.restore();
-  c.fillStyle = dk;
-  for (const x of [-28, 0, 28]) {
+    tall2 = base + 26 - ty + ry + 6;
+  c.drawImage(
+    kept(`tower${p.near} ${Math.round(tall2)}`, 124 * S, tall2 * S, () => {
+      c.scale(S, S);
+      c.translate(62 - tx, ry + 6 - ty);
+      towerArt(p, tx, ty, rx, ry, base);
+    }),
+    tx - 62,
+    ty - ry - 6,
+    124,
+    tall2,
+  );
+  /* its banner, in the keeper's color */
+  const k = keeper(),
+    f = sway(1.7) * 2.5,
+    g = sway(1.7, -0.8) * 3.5,
+    by = ty + ry + 8,
+    bh = Math.min(38, base - by - 4);
+  if (bh > 20) {
+    c.fillStyle = blend(k.trim, p.near, 0.25);
     c.beginPath();
-    c.roundRect(tx + x - 2, ty + ry + 9, 4, 10, 2);
+    c.moveTo(tx - 11, by);
+    c.lineTo(tx + 11, by);
+    c.quadraticCurveTo(tx + 11 + f, by + bh * 0.5, tx + 11 + g, by + bh);
+    c.lineTo(tx + g, by + bh - 7);
+    c.lineTo(tx - 11 + g, by + bh);
+    c.quadraticCurveTo(tx - 11 + f, by + bh * 0.5, tx - 11, by);
+    c.fill();
+    c.fillStyle = blend(p.deep, k.trim, 0.12);
+    c.beginPath();
+    star4(tx + f * 0.7, by + bh * 0.42, 6.5);
+    c.fill();
+    c.fillRect(tx - 13, by - 2, 26, 3);
+  }
+}
+/* the stone of the wall and tower on this night */
+const stoneOf = p => ({
+  st: blend(p.near, p.foe, 0.36),
+  li: blend(p.near, p.foe, 0.54),
+  sh: blend(p.near, p.foe, 0.22),
+  dk: blend(p.front, p.deep, 0.4),
+});
+/* courses of cut stone, each its own shade, between x0 and x1 */
+function courses(p, x0, x1, y0, y1, seed) {
+  const r = seedR(seed),
+    { st, li, sh } = stoneOf(p);
+  c.fillStyle = blend(st, sh, 0.75);
+  c.fillRect(x0, y0, x1 - x0, y1 - y0);
+  for (let y = y0, k = 0; y < y1; y += 8, k++)
+    for (let x = x0 - (k % 2) * 8; x < x1;) {
+      const w = 12 + r() * 9,
+        u = r();
+      c.fillStyle = u < 0.2 ? blend(st, li, 0.32) : u < 0.4 ? blend(st, sh, 0.32) : st;
+      c.beginPath();
+      c.roundRect(x + 0.6, y + 0.6, w - 1.2, 6.8, 1.6);
+      c.fill();
+      c.fillStyle = blend(st, li, 0.5);
+      c.fillRect(x + 2, y + 0.9, w - 4, 0.9);
+      x += w;
+    }
+}
+/* moss and hanging ivy, always in the same places */
+function ivy(p, x, y, len) {
+  const leaf = blend(p.near, '#7fb58a', 0.55);
+  c.strokeStyle = blend(leaf, p.deep, 0.35);
+  c.lineWidth = 1.1;
+  c.beginPath();
+  c.moveTo(x, y);
+  c.quadraticCurveTo(x + 3, y + len * 0.5, x - 1, y + len);
+  c.stroke();
+  for (let i = 0; i < len / 4; i++) {
+    c.fillStyle = i % 3 ? leaf : blend(leaf, p.moon, 0.22);
+    c.beginPath();
+    c.ellipse(x + 1.5 + (i % 2 ? 2.4 : -2.4), y + i * 4, 2.6, 1.8, i % 2 ? 0.5 : -0.5, 0, TAU);
     c.fill();
   }
-  c.fillStyle = sh;
+}
+/* the whole wall unbroken. Each standing block copies its own strip from this */
+const RAMP_UP = 9;
+const rampFace = (p, n, bw, h) =>
+  kept(`ramp${p.near} ${n} ${h}`, Math.round(bw * S) * n, (h + RAMP_UP + 12) * S, () => {
+    c.scale(Math.round(bw * S) / bw, S);
+    c.translate(0, RAMP_UP);
+    const { st, li, sh } = stoneOf(p),
+      w = n * bw;
+    courses(p, 0, w, 4, h + 12, 5);
+    const g = c.createLinearGradient(0, 0, 0, h + 12);
+    g.addColorStop(0, p.deep + '00');
+    g.addColorStop(1, p.deep + '66');
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h + 12);
+    for (let i = 0; i < n; i += 2) {
+      c.fillStyle = sh;
+      c.beginPath();
+      c.roundRect(i * bw + 1, -7, bw - 2, 10, 2);
+      c.fill();
+      c.fillStyle = st;
+      c.fillRect(i * bw + 2, -7, bw - 4, 2.4);
+    }
+    c.fillStyle = li;
+    c.fillRect(0, 0, w, 5);
+    c.fillStyle = blend(li, '#ffffff', 0.25);
+    c.fillRect(0, 0, w, 1.2);
+    c.fillStyle = sh;
+    c.fillRect(0, 5, w, 1.4);
+    const r = seedR(n);
+    for (let i = 0; i < n; i++) if (r() < 0.28) ivy(p, (i + 0.5) * bw, 4, 6 + r() * h * 0.5);
+  });
+function towerArt(p, tx, ty, rx, ry, base) {
+  const { st, li, sh, dk } = stoneOf(p);
+  c.save();
   c.beginPath();
-  c.ellipse(tx, ty + 3, rx + 4, ry + 3, 0, 0, TAU);
-  c.fill();
-  c.fillStyle = li;
+  c.moveTo(tx - rx, ty);
+  c.lineTo(tx - rx - 3, base + 10);
+  c.quadraticCurveTo(tx, base + 24, tx + rx + 3, base + 10);
+  c.lineTo(tx + rx, ty);
+  c.clip();
+  courses(p, tx - rx - 4, tx + rx + 4, ty + 6, base + 26, 11);
+  /* round, so it darkens toward the right */
+  const g = c.createLinearGradient(tx - rx, 0, tx + rx, 0);
+  g.addColorStop(0, li + '38');
+  g.addColorStop(0.35, p.near + '00');
+  g.addColorStop(1, p.near + 'c0');
+  c.fillStyle = g;
+  c.fillRect(tx - rx - 4, ty, rx * 2 + 8, base + 30 - ty);
+  c.restore();
+  for (const x of [-33, 33]) {
+    c.fillStyle = dk;
+    c.beginPath();
+    c.roundRect(tx + x - 4, ty + ry + 8, 8, 14, 4);
+    c.fill();
+    c.fillStyle = blend('#ffd07a', p.near, 0.18);
+    c.beginPath();
+    c.roundRect(tx + x - 2.4, ty + ry + 9.8, 4.8, 10.4, 2.4);
+    c.fill();
+    c.fillStyle = dk;
+    c.fillRect(tx + x - 0.5, ty + ry + 9, 1, 12);
+  }
+  ivy(p, tx - 45, ty + 10, 30);
+  ivy(p, tx + 46, ty + 10, 18);
+  for (const [dy, a, b, col] of [
+    [4, rx + 5, ry + 3, sh],
+    [0, rx + 4, ry + 3, li],
+    [0, rx - 3, ry - 1, blend(p.near, p.foe, 0.3)],
+  ]) {
+    c.fillStyle = col;
+    c.beginPath();
+    c.ellipse(tx, ty + dy, a, b, 0, 0, TAU);
+    c.fill();
+  }
+  /* flagstones underfoot */
+  c.strokeStyle = blend(p.near, p.foe, 0.2);
+  c.lineWidth = 1;
   c.beginPath();
-  c.ellipse(tx, ty, rx + 4, ry + 3, 0, 0, TAU);
-  c.fill();
-  c.fillStyle = blend(p.near, p.foe, 0.3);
-  c.beginPath();
-  c.ellipse(tx, ty, rx - 3, ry - 1, 0, 0, TAU);
-  c.fill();
+  c.ellipse(tx, ty, rx * 0.6, ry * 0.55, 0, 0, TAU);
+  for (let i = 0; i < 8; i++) {
+    const a = (i * TAU) / 8 + 0.2;
+    c.moveTo(tx + Math.cos(a) * rx * 0.6, ty + Math.sin(a) * ry * 0.55);
+    c.lineTo(tx + Math.cos(a) * (rx - 4), ty + Math.sin(a) * (ry - 1.5));
+  }
+  c.stroke();
 }
 /* low stones along the near rim of the tower, in front of the keeper */
 function rampRim() {

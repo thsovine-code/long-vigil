@@ -101,15 +101,8 @@ const foePic = t =>
                       ? 19
                       : 19;
     c.scale(s, s);
-    if (t === 'mote') {
-      c.fillStyle = '#ff7d6b';
-      c.beginPath();
-      c.moveTo(0, -1);
-      c.lineTo(0.8, 0);
-      c.lineTo(0, 1);
-      c.lineTo(-0.8, 0);
-      c.fill();
-    } else foeArt(t, null, PAL[0], 1);
+    fine = s * 2;
+    foeArt(t, null, foeColors(PAL[0]), 1);
   });
 const icon = d =>
   `<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="${d}"/></svg>`;

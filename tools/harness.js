@@ -12,7 +12,9 @@ const ctx = new Proxy(
           ? () => ({ width: 50 })
           : k === 'createRadialGradient' || k === 'createLinearGradient'
             ? () => ({ addColorStop: noop })
-            : noop,
+            : k === 'getImageData'
+              ? () => ({ data: [] })
+              : noop,
     set: (t, k, v) => {
       t[k] = v;
       return true;
