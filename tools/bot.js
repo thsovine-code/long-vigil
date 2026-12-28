@@ -3,6 +3,9 @@ window.BOT = o => {
     R = Math.random;
   V.save.seen.lesson = V.save.seen.trae = 1;
   V.save.keeper = o.keeper || 'hazel';
+  /* nothing carries over from the vigil before, not even one cut short */
+  V.save.watch = {};
+  V.save.cp = null;
   V.save.winter = o.winter ?? 1;
   V.save.beat = 19;
   V.save.total = o.pts ? V.pointAt(o.pts) + 1 : 0;

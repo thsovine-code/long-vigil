@@ -1386,6 +1386,8 @@ const TUNE = {
   hpAdd: 0.1,
   late: 1.17,
   dreadLight: 0.5 /* each dread adds this much to light */,
+  /* the same keeper vigil after vigil: how much less light each one in a row brings, and the most it can cost */
+  again: { step: 0.05, top: 0.15 },
   speed: 0.022,
   gap: [3.9, 0.2, 2],
   gather: 0.24,

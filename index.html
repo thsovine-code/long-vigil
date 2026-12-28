@@ -1669,7 +1669,7 @@ claude-share {
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 24;
+const EDITION = 25;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -3651,6 +3651,8 @@ const TUNE = {
   hpAdd: 0.1,
   late: 1.17,
   dreadLight: 0.5 /* each dread adds this much to light */,
+  /* the same keeper vigil after vigil: how much less light each one in a row brings, and the most it can cost */
+  again: { step: 0.05, top: 0.15 },
   speed: 0.022,
   gap: [3.9, 0.2, 2],
   gather: 0.24,
@@ -4254,6 +4256,7 @@ let save = {
   beat: 0,
   winter: 1,
   keeper: 'hazel',
+  watch: {} /* who kept the last vigil, and how many in a row */,
   mute: false,
   seen: {},
   cp: null,
@@ -4477,8 +4480,17 @@ const tune = n => {
 };
 /* what the winter does to light */
 const winterMul = () => (zen() ? TUNE.zen.light : 1 + 0.1 * (G.winter - 1) + TUNE.dreadLight * G.past);
+/* how much less light a keeper brings for having kept the last vigils too. Never Hazel, who everyone starts with */
+const staleOf = k =>
+  k !== 'hazel' && save.watch.k === k ? Math.min(TUNE.again.top, TUNE.again.step * save.watch.n) : 0;
+/* counts a vigil toward that, once, and only if a night was kept. The daily picks its own keeper, so it stays out */
+const countWatch = (q, nights) => {
+  if (q.daily || nights < 1 || save.watch.id === q.rid) return;
+  save.watch = { id: q.rid, k: q.keeper, n: save.watch.k === q.keeper ? save.watch.n + 1 : 1 };
+};
 const lightMul = () =>
   winterMul() *
+  (1 - G.stale) *
   ({ glade: 0.6, ruins: 1.6, gale: 2 }[G.path] || 1) *
   (1 + pp('far')) *
   (G.path === 'glade' ? 1 : 1 + pp('wayL'));
@@ -4512,6 +4524,7 @@ function fresh(cp, test, daily) {
       clean: 0,
       drawn: 0,
       keeper: who,
+      stale: cp || test || day ? 0 : staleOf(who),
       winter: test ? test.winter : day ? day.winter : save.winter,
       test: test || 0,
       daily: daily || '',
@@ -4673,6 +4686,7 @@ const CP = [
   'clean',
   'drawn',
   'keeper',
+  'stale',
   'winter',
   'flame',
   'max',
@@ -4911,7 +4925,7 @@ function makeGoal(n, ways) {
       n: 0,
       k: s.length ? s[(R() * Math.min(4, s.length)) | 0] : '',
       need: GOALS[id].need(n, see),
-      pay: Math.round(((10 + 62 * dread(n)) * (1 + 0.1 * (dread(n) - 1)) * winterMul()) / 5) * 5,
+      pay: Math.round(((10 + 62 * dread(n)) * (1 + 0.1 * (dread(n) - 1)) * winterMul() * (1 - G.stale)) / 5) * 5,
     };
   });
 }
@@ -13946,6 +13960,7 @@ function bank(q) {
   if (d <= had) return;
   const n = q.at === 'hearth' || q.at === 'won' ? q.night : q.night - 1;
   save.total = (save.total || 0) + d - had;
+  countWatch(q, n);
   if (q.daily) scoreDaily(q.daily, d, n, q.time);
   else if (n > 0 && q.winter > 0)
     save.runs = topRuns([
@@ -13967,6 +13982,7 @@ function settle(n) {
   /* winter 0 is not for marks, so it stays off the list of best vigils */
   if (!G.daily && !zen()) save.runs = topRuns([...save.runs, run]);
   save.total = (save.total || 0) + run.d - G.banked;
+  countWatch(G, n);
   G.banked = run.d;
   /* a short private note on each vigil, for tuning from real play */
   if (G.casts > 3)
@@ -14323,9 +14339,9 @@ function victory(kept) {
     `${NUM[G.won] || G.won * 8} nights kept, and the town still stands.` +
     (T0 ? ' This is a test, so nothing is saved.' : '');
   $('#wN').innerHTML =
-    open || friend
+    (open || friend
       ? `<div class="note">${open ? `<b>${winterName(save.beat + 1)} is open</b>${winterRule(save.beat + 1)[1]}` : ''}${friend ? `<b${open ? ' style="margin-top:8px"' : ''}>${friend.name} joins you</b>${friend.text}` : ''}</div>`
-      : '';
+      : '') + (T0 || G.daily ? '' : staleLine(G.keeper));
   $('#wF').innerHTML = tonightNote();
   $('#wT0').hidden = T0;
   $('#wT0').innerHTML = barTo() + `<button class="pill${n > 0 ? '' : ' tonal'}" data-tree>${townCall()}</button>`;
@@ -14491,7 +14507,8 @@ function finish() {
     (nw.length
       ? `<h3>${nw.length} new in your grimoire</h3><div class="chips">${nw.map(k => `<span>${[...k].map(x => glyphSvg(x)).join('')}${SPELLS[k][0]}</span>`).join('')}</div>`
       : '') +
-    (by ? `<p style="padding:10px 4px 0;color:var(--dim)">Most harm to the wall: ${FOES[by[0]].name}.</p>` : '');
+    (by ? `<p style="padding:10px 4px 0;color:var(--dim)">Most harm to the wall: ${FOES[by[0]].name}.</p>` : '') +
+    (date ? '' : staleLine(G.keeper));
   $('#oT').innerHTML = barTo() + `<button class="pill tonal" data-tree>${townCall()}</button>`;
   $('#oRh').textContent = date ? dayName(date) : 'Best vigils';
   if (date) board($('#oR'), date);
@@ -14857,7 +14874,7 @@ function openHow() {
     [
       s('<path d="M8 38V24l10-9 10 9v14zM28 38V28l7-6 7 6v10zM16 38v-7h4v7"/>'),
       'Build the town',
-      'The light you keep draws settlers. They build, and every building helps each vigil after. The town wall moves out to take each one in. In a vigil that wall is what you hold: it crumbles as foes reach it, and stands taller as you strengthen it.',
+      'The light you keep draws settlers. They build, and every building helps each vigil after. Any keeper but Hazel brings a little less light for each vigil in a row. The town wall moves out to take each one in. In a vigil that wall is what you hold: it crumbles as foes reach it, and stands taller as you strengthen it.',
     ],
     [
       s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),
@@ -14922,6 +14939,12 @@ $('#title h1').onclick = () => {
   if (!met) $('#best').textContent = 'Trae the Salvator joins you';
   chime(2, 4, 6, 8);
 };
+/* said before the next vigil begins, so less light is never a surprise */
+const staleNote = k =>
+  staleOf(k)
+    ? `${KEEPERS[k].name} kept the last vigil, so the next brings ${pct(staleOf(k))} less light. A vigil with anyone else brings it all back.`
+    : '';
+const staleLine = k => (staleOf(k) ? `<p style="padding:10px 4px 0;color:var(--dim)">${staleNote(k)}</p>` : '');
 function openKeepers() {
   $('#kL').innerHTML = keepersKnown()
     .map(([id, k]) => {
@@ -14930,7 +14953,7 @@ function openKeepers() {
     })
     .join('');
   const k = KEEPERS[save.keeper];
-  $('#kT').innerHTML = `<b>${k.name}</b>${k.text}`;
+  $('#kT').innerHTML = `<b>${k.name}</b>${k.text} ${staleNote(save.keeper)}`;
   $('#kB').innerHTML = buildRow();
   $('#wL').innerHTML = WINTERS.map(
     (w, i) =>
