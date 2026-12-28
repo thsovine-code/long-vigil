@@ -1891,7 +1891,7 @@ function fieldDraw(dt) {
     c.font = `600 25px ${FD}`;
     const w1 = c.measureText(pg.s).width;
     c.font = `500 15px ${FB}`;
-    const t = 'new in your grimoire',
+    const t = pg.sub || 'new in your grimoire',
       w2 = c.measureText(t).width,
       x = W / 2 - (w1 + w2 + 9) / 2;
     c.globalAlpha = a * 0.86;

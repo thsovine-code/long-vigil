@@ -13,6 +13,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - The light you keep draws settlers, who build the town. Every building helps later vigils.
 - When the wall falls, see which foes broke it and the runes that would have answered them.
 - Fell the boss of night 8 to win the winter, then go on into endless or begin the next one.
+- Earn feats, lasting badges for skilled play, each marked with the highest winter you have done it in.
 - Or rest in winter 0, a zen mode where the wall cannot fall.
 - Past winter 10 lies dread, where every winter's rule counts twice, then three times, and on.
 
@@ -56,7 +57,7 @@ sh tools/build.sh
 | --- | --- |
 | `0-head.html` | Styles and the markup of every sheet |
 | `1-base.js`, `2-runes.js` | Helpers, palettes, reading a drawn rune |
-| `3-content.js` | Spells, foes, gifts, paths, winters, keepers, goals and the numbers to tune |
+| `3-content.js` | Spells, foes, gifts, paths, winters, keepers, goals, feats and the numbers to tune |
 | `3-tree.js` | The town's buildings and what each one does |
 | `4-state.js` | Saves and the rules of a night |
 | `4-share.js` | Progress codes, and talking to the score server |

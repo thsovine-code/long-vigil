@@ -23,6 +23,7 @@ let save = {
   ends: [],
   cpD: null,
   book: {},
+  feats: {} /* each feat done, and the highest winter it was done in */,
   drill: {} /* the last few practice strokes of each rune, out of 100 */,
   beat: 0,
   winter: 1,
@@ -64,6 +65,7 @@ const record = () => ({
   v: VER,
   runs: save.runs,
   book: save.book,
+  feats: save.feats,
   beat: save.beat,
   seen: save.seen,
   total: Math.floor(save.total || 0),
@@ -83,6 +85,13 @@ const push = () => {
 };
 const lastRuns = l =>
   [...new Map(l.filter(q => q && q.id).map(q => [q.id, q])).values()].sort((a, b) => a.at - b.at).slice(-30);
+/* the feats of two saves together, each at its highest winter */
+const bothFeats = (a = {}, b = {}) =>
+  Object.fromEntries(
+    Object.keys(FEATS)
+      .map(k => [k, Math.max(+a[k] || 0, +b[k] || 0)])
+      .filter(q => q[1]),
+  );
 /* vigils from before the skill tree count toward its points */
 function tidy() {
   save.runs = topRuns(save.runs || []);
@@ -111,6 +120,7 @@ function tidy() {
     const d = s.exists ? s.data() : {};
     save.runs = topRuns([...save.runs, ...(d.runs || [])]);
     save.book = { ...(d.book || {}), ...save.book };
+    save.feats = bothFeats(save.feats, d.feats);
     save.beat = Math.max(save.beat || 0, +d.beat || 0);
     save.seen = { ...(d.seen || {}), ...save.seen };
     save.daily = { ...(save.daily || {}), ...(d.daily || {}) };
@@ -132,6 +142,7 @@ function tidy() {
           v: d.v,
           runs: d.runs,
           book: d.book,
+          feats: d.feats,
           beat: d.beat,
           seen: d.seen,
           total: d.total,
@@ -285,6 +296,10 @@ function fresh(cp, test, daily) {
       town: null,
       worn: {},
       trace: [],
+      feats: [],
+      /* gifts taken, and foes that reached the wall. A vigil saved before these were counted cannot say, so it is not taken for none */
+      taken: cp ? 1 : 0,
+      reached: cp ? 1 : 0,
     },
     cp ? JSON.parse(JSON.stringify(cp)) : {},
   );
@@ -313,7 +328,6 @@ function fresh(cp, test, daily) {
     ghost: null,
     end: 0,
     elderDown: 0,
-    toll: 0,
     row: [],
     deep: [],
     emberT: [],
@@ -427,6 +441,9 @@ const CP = [
   'nodes',
   'worn',
   'trace',
+  'feats',
+  'taken',
+  'reached',
   'endKey',
 ];
 function checkpoint(at) {
@@ -630,6 +647,20 @@ function goalStep(id, to) {
     chime(2, 4, 6, 8);
   }
 }
+/* feats: a test or winter 0 earns none. Told the first time, and again when it is done in a higher winter */
+function earn(id) {
+  const w = G.winter + G.past;
+  if (G.test || zen() || G.lesson || (save.feats[id] || 0) >= w) return;
+  save.feats[id] = w;
+  keep();
+  G.feats = [...G.feats.filter(q => q.id !== id), { id, w, night: G.night }];
+  fx('page', W / 2, 0, { l: 2.6, s: FEATS[id].name, sub: 'feat earned' });
+  G.later.push({ t: 0.2, f: () => chime(5, 7, 8) });
+}
+function dawnFeats() {
+  const tonight = Object.fromEntries(Object.entries(G.dusk).map(([k, n]) => [k, G[k] - n]));
+  for (const id in FEATS) if (FEATS[id].ok?.(tonight)) earn(id);
+}
 function spawn(k, x, y, o = {}) {
   const d = FOES[k],
     e0 = dread(G.night),
@@ -789,6 +820,7 @@ function hit(f, n, q, o = {}, echo) {
       /* each cast can take off one layer, however often it strikes */
       if (f.lockBy === q.c) return 0;
       f.lockBy = q.c;
+      G.struck.add(Math.floor(q.c));
       if (f.lock > 1) {
         crack(f);
         return 0;
@@ -842,6 +874,8 @@ function hit(f, n, q, o = {}, echo) {
   if (o.lag) f.lag = Math.max(f.lag, o.lag * wear);
   if (o.daze) f.daze = Math.max(f.daze, o.daze);
   if (pk.shock && q.k.includes('Z') && R() < pp('shock')) f.stun = Math.max(f.stun, big);
+  /* an echo counts for the cast it came from */
+  if (n > 0) G.struck.add(Math.floor(q.c));
   harm(f, n, q);
   if (f.hex > 0 && !echo)
     for (const g of [...G.foes]) if (g !== f && g.hex > 0 && !g.dead && !g.seal.length && !g.shut) harm(g, n * 0.45, q);
@@ -892,6 +926,8 @@ function unseal(f, q) {
   G.door = 1;
   goalStep('seals');
   G.seals++;
+  G.opening = { c: q.c, n: G.opening?.c === q.c ? G.opening.n + 1 : 1 };
+  if (G.opening.n === TUNE.feat.keys) earn('keys');
   f.kb = Math.max(f.kb, f.boss ? 56 * Math.max(0.15, 1 - f.age / 110) : 34);
   const l = f.seal;
   f.seal = [];
@@ -932,6 +968,7 @@ function fell(f, q) {
   if (q) {
     q.took = (q.took || 0) + 1;
     if (q.took === 3) goalStep('flock');
+    if (q.took === TUNE.feat.flock) earn('flock');
     if (d.air && /[GZ]/.test(q.k)) goalStep('air');
   }
   gain(d.light * (1 + 0.15 * (dread(G.night) - 1)) * (f.boss || f.type === 'elder' ? 1 + pp('bigL') : 1));
@@ -1853,7 +1890,11 @@ function moveBoss(f, dt, v, held) {
       shake = 0.5;
       bell(98, 0.3, 3.5);
       ring(f.x, f.y, 40, H, 1.1, '#fff6df');
-      if (G.chain.length) dropRune();
+      G.tolls++;
+      if (G.chain.length) {
+        G.shaken = 1;
+        dropRune();
+      }
       for (const d of [-1, 1]) spawn('mote', clamp(f.x + d * 84, 20, W - 20), f.y + 6, { born: 0.2 });
       if (half) spawn('wisp', W * (0.15 + R() * 0.7), horizon());
     } else if (k === 'stag') {
@@ -1880,6 +1921,7 @@ function moveBoss(f, dt, v, held) {
 }
 function hurt(n, f) {
   if (phase !== 'play') return;
+  G.reached++;
   /* in winter 0 a foe that arrives only fades */
   if (zen()) {
     ring(W / 2, G.y - 20, 30, 80, 0.8, RUNES.O.c);
@@ -1961,6 +2003,7 @@ function answerTo(blows) {
 }
 function endNight() {
   goalStep('hold');
+  dawnFeats();
   phase = 'clear';
   G.end = 0;
   G.zones = [];
@@ -2015,6 +2058,12 @@ function startNight() {
     pushT: -99,
     cleanN: 0,
     songs: 0,
+    pairs: 0,
+    tolls: 0,
+    shaken: 0,
+    struck: new Set() /* the casts that hurt a foe or opened a seal */,
+    opening: null /* the last cast to open a seal, and how many it opened */,
+    dusk: { drawn: G.drawn, kills: G.kills, reached: G.reached },
     fullT: 0,
     castT: -9,
     door: 0,

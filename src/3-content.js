@@ -1021,6 +1021,92 @@ const goalSpells = () => {
   ).sort((a, b) => (cast[a] || 0) - (cast[b] || 0));
 };
 
+/* ---------- feats: lasting badges for skilled play. They change nothing in a vigil, and each keeps the highest winter it was done in ----------
+   ok: whether the night just kept earned it. The ones without are earned the moment they happen, by a call to earn */
+const FEATS = {
+  flock: {
+    when: 'night',
+    name: 'One for many',
+    text: () => `Fell ${TUNE.feat.flock} foes with one spell.`,
+    d: 'M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM5 12a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM19 12a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM12 15a3 3 0 1 1 0 6 3 3 0 0 1 0-6z',
+  },
+  keys: {
+    when: 'night',
+    name: 'Master key',
+    text: () => `Open ${TUNE.feat.keys} seals with one spell.`,
+    d: GIFTS.key.d,
+  },
+  steady: {
+    when: 'night',
+    name: 'Steady hand',
+    text: () => `Keep a night drawing only clean runes, at least ${TUNE.feat.runes}.`,
+    d: 'M12 4l9 16h-4.200L12 11.400 7.200 20H3z',
+    ok: t => t.drawn >= TUNE.feat.runes && t.drawn === G.cleanN,
+  },
+  pairs: {
+    when: 'night',
+    name: 'Flowing hand',
+    text: () => `Draw ${TUNE.feat.pairs} clean pairs in one night, each in one stroke.`,
+    d: 'M7 5l5 7 5-7 6 14h-4l-2.600-7L12 18.500 7.600 12 5 19H1z',
+  },
+  far: {
+    when: 'night',
+    name: 'Kept at bay',
+    text: () => `From night ${TUNE.feat.from} on, let no foe reach the wall all night.`,
+    d: 'M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5z',
+    ok: t => G.night >= TUNE.feat.from && !t.reached,
+  },
+  few: {
+    when: 'night',
+    name: 'Few words',
+    text: () => `From night ${TUNE.feat.from} on, fell ${TUNE.feat.few} foes for every spell you cast that night.`,
+    d: 'M4 6h16v3.500H4zM4 14h8v3.500H4z',
+    ok: t => G.night >= TUNE.feat.from && t.kills >= G.nightCasts * TUNE.feat.few,
+  },
+  sure: {
+    when: 'night',
+    name: 'Nothing wasted',
+    text: () => `From night ${TUNE.feat.from} on, have every spell of a night hurt a foe or open a seal.`,
+    d: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm0 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+    ok: () => G.night >= TUNE.feat.from && G.struck.size === G.nightCasts,
+  },
+  never: {
+    when: 'boss',
+    name: 'Never twice',
+    text: () => 'Fell a boss without casting any spell twice that night.',
+    d: GIFTS.motley.d,
+    ok: () => bossNight(G.night) && Object.keys(G.tonight).length === G.nightCasts,
+  },
+  calm: {
+    when: 'boss',
+    name: 'Unshaken',
+    text: () => 'Fell the Drowned Bell with no rune lost to its toll.',
+    d: 'M12 2a2 2 0 0 1 2 2c3 1 5 4 5 8v4l2 2.500H3L5 16v-4c0-4 2-7 5-8a2 2 0 0 1 2-2zM9.500 20h5a2.500 2.500 0 0 1-5 0z',
+    ok: () => G.tolls > 0 && !G.shaken,
+  },
+  wide: {
+    when: 'boss',
+    name: 'No way through',
+    text: () => `From night ${TUNE.feat.from} on, fell a boss with no foe reaching the wall that night.`,
+    d: GIFTS.wick.d,
+    ok: t => bossNight(G.night) && G.night >= TUNE.feat.from && !t.reached,
+  },
+  bare: {
+    when: 'winter',
+    name: 'Empty hands',
+    text: () => 'Win a winter without taking a gift on the way.',
+    d: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 3a6 6 0 1 1 0 12 6 6 0 0 1 0-12z',
+    ok: () => G.night % 8 === 0 && !G.taken,
+  },
+  whole: {
+    when: 'winter',
+    name: 'Not a stone lost',
+    text: () => 'Win a winter with no foe ever reaching the wall.',
+    d: 'M12 2l3 6.500 7 .8-5.200 4.800 1.400 7L12 17.600l-6.200 3.500 1.400-7L2 9.300l7-.8z',
+    ok: () => G.night % 8 === 0 && !G.reached,
+  },
+};
+
 /* ---------- numbers to tune ---------- */
 const TUNE = {
   hp: 1.17,
@@ -1062,6 +1148,8 @@ const TUNE = {
      A round's foes start as if it were night from, rise by step a night, and start higher by more each round.
      Set so that a round is a little harder to come through than that same winter begun fresh. Past winter 10 a round is the next dread */
   round: { from: 4.8, step: 0.6, more: 1.4 },
+  /* what the feats ask for. from: the first night that counts for those an early night would give away */
+  feat: { from: 7, flock: 8, keys: 2, runes: 12, pairs: 8, few: 3 },
 };
 const calmOf = (l, n) => l[n - 1] || 1;
 const roundOf = n => Math.floor((n - 1) / 8);

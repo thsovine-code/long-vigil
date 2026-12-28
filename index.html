@@ -704,7 +704,7 @@ claude-share {
 </style>
 <div class="scrim" id="hearth" hidden><section class="sheet" tabindex="-1" aria-labelledby="heH">
   <h2 id="heH"></h2><p id="heP"></p>
-  <div id="grew" hidden></div>
+  <div id="heF"></div><div id="grew" hidden></div>
   <h3 id="wayH">The way on</h3><div id="ways"></div><div id="ahead" aria-live="polite"></div>
   <h3>Gifts</h3><div id="offers"></div>
   <div class="foot"><button class="pill tonal" id="bRoll"></button><button class="pill" id="bGo">Walk on</button></div>
@@ -735,7 +735,7 @@ claude-share {
   <div class="note" id="pNew" hidden><b>A new version is ready</b>Your vigil is kept. This night starts over.<button class="pill" id="bNew2">Load it</button></div>
   <div id="labT" hidden><button data-t="skip">Skip the night</button><button data-t="fell">Fell all foes</button><button data-t="full">Whole wall</button><button data-t="low">Wall at 25%</button><button data-t="cap">Longer chain</button><button data-t="stop">Hold foes still</button></div>
   <h3>With you on this vigil</h3><div class="chips" id="pL"></div>
-  <div class="stack"><button class="pill" id="bBack">Keep watch</button><button class="pill tonal" id="bBook2">Grimoire</button><button class="text" id="bHow2">How to play</button><button class="text" id="bDrill2">Practice runes</button><button class="text" id="bOpt2">Settings</button><button class="text" id="bSkip" hidden>Skip the lesson</button><button class="text" id="bQuit">End this vigil</button></div>
+  <div class="stack"><button class="pill" id="bBack">Keep watch</button><button class="pill tonal" id="bBook2">Grimoire</button><button class="text" id="bFeats2">Feats</button><button class="text" id="bHow2">How to play</button><button class="text" id="bDrill2">Practice runes</button><button class="text" id="bOpt2">Settings</button><button class="text" id="bSkip" hidden>Skip the lesson</button><button class="text" id="bQuit">End this vigil</button></div>
 </section></div>
 
 <style>
@@ -855,7 +855,7 @@ claude-share {
 </style>
 <div class="scrim" id="won" hidden><section class="sheet" tabindex="-1" aria-labelledby="wH">
   <h2 id="wH"></h2><p id="wP"></p><div class="big num" id="wD"></div>
-  <div id="wT0"></div><div id="wN"></div>
+  <div id="wF"></div><div id="wT0"></div><div id="wN"></div>
   <div class="stack" style="margin-top:20px"><div id="wE"></div><button class="pill" id="bEnd">Go on into endless</button><button class="pill tonal" id="bNext"></button><button class="text" id="bWonHome">Title screen</button></div>
   <p class="tiny" id="wL2" style="text-align:center">Endless waits on the title screen until you begin another vigil.</p>
 </section></div>
@@ -928,7 +928,7 @@ claude-share {
   <div id="dW"></div>
   <div class="stack"><button class="text" data-close>Back</button></div>
 </section></div>
-<div class="scrim" id="runs" hidden><section class="sheet" tabindex="-1" aria-labelledby="rH"><h2 id="rH">Best vigils</h2><div class="runs num" id="rL"></div><div class="stack"><button class="pill tonal" data-close>Close</button></div></section></div>
+<div class="scrim" id="runs" hidden><section class="sheet" tabindex="-1" aria-labelledby="rH"><h2 id="rH">Best vigils</h2><div class="runs num" id="rL"></div><div class="stack"><button class="pill" id="bFeats"></button><button class="pill tonal" data-close>Close</button></div></section></div>
 
 <style>
 #kL {
@@ -1201,6 +1201,38 @@ claude-share {
 .g b {
   font: 600 21px/1.05 var(--head);
 }
+.g em {
+  font-style: normal;
+  font-size: 15px;
+  color: var(--gold);
+}
+.badge {
+  width: 48px;
+  height: 48px;
+  margin: auto;
+  border-radius: 50%;
+  background: var(--deep);
+  color: var(--s3);
+  display: grid;
+  place-items: center;
+}
+.badge svg {
+  width: 28px;
+  height: 28px;
+}
+.feat .badge {
+  background: var(--gold);
+  color: var(--deep);
+}
+.chips .badge {
+  width: 26px;
+  height: 26px;
+  margin: 0 0 0 -6px;
+}
+.chips .badge svg {
+  width: 17px;
+  height: 17px;
+}
 .g span {
   color: var(--dim);
   display: block;
@@ -1210,6 +1242,9 @@ claude-share {
 </style>
 <div class="scrim" id="book" hidden><section class="sheet" tabindex="-1" aria-labelledby="bkH">
   <h2 id="bkH">Grimoire</h2><p id="bkT"></p><div id="bkP"><i></i></div><div id="bkL"></div><div class="stack"><button class="pill tonal" data-close>Close</button></div>
+</section></div>
+<div class="scrim" id="feats" hidden><section class="sheet" tabindex="-1" aria-labelledby="ftH">
+  <h2 id="ftH">Feats</h2><p id="ftT"></p><div id="ftL"></div><div class="stack"><button class="pill tonal" data-close>Close</button></div>
 </section></div>
 <div class="scrim" id="how" hidden><section class="sheet" tabindex="-1" aria-labelledby="hH">
   <h2 id="hH">How to play</h2><p>Foes of the dark come for your town. You stand on its wall, and the wall is all that keeps them out. Each night ends when the moon sets.</p><div id="hL"></div><div class="stack"><button class="pill tonal" data-close>Close</button></div>
@@ -1579,7 +1614,7 @@ claude-share {
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 19;
+const EDITION = 20;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -3196,6 +3231,92 @@ const goalSpells = () => {
   ).sort((a, b) => (cast[a] || 0) - (cast[b] || 0));
 };
 
+/* ---------- feats: lasting badges for skilled play. They change nothing in a vigil, and each keeps the highest winter it was done in ----------
+   ok: whether the night just kept earned it. The ones without are earned the moment they happen, by a call to earn */
+const FEATS = {
+  flock: {
+    when: 'night',
+    name: 'One for many',
+    text: () => `Fell ${TUNE.feat.flock} foes with one spell.`,
+    d: 'M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM5 12a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM19 12a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM12 15a3 3 0 1 1 0 6 3 3 0 0 1 0-6z',
+  },
+  keys: {
+    when: 'night',
+    name: 'Master key',
+    text: () => `Open ${TUNE.feat.keys} seals with one spell.`,
+    d: GIFTS.key.d,
+  },
+  steady: {
+    when: 'night',
+    name: 'Steady hand',
+    text: () => `Keep a night drawing only clean runes, at least ${TUNE.feat.runes}.`,
+    d: 'M12 4l9 16h-4.200L12 11.400 7.200 20H3z',
+    ok: t => t.drawn >= TUNE.feat.runes && t.drawn === G.cleanN,
+  },
+  pairs: {
+    when: 'night',
+    name: 'Flowing hand',
+    text: () => `Draw ${TUNE.feat.pairs} clean pairs in one night, each in one stroke.`,
+    d: 'M7 5l5 7 5-7 6 14h-4l-2.600-7L12 18.500 7.600 12 5 19H1z',
+  },
+  far: {
+    when: 'night',
+    name: 'Kept at bay',
+    text: () => `From night ${TUNE.feat.from} on, let no foe reach the wall all night.`,
+    d: 'M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5z',
+    ok: t => G.night >= TUNE.feat.from && !t.reached,
+  },
+  few: {
+    when: 'night',
+    name: 'Few words',
+    text: () => `From night ${TUNE.feat.from} on, fell ${TUNE.feat.few} foes for every spell you cast that night.`,
+    d: 'M4 6h16v3.500H4zM4 14h8v3.500H4z',
+    ok: t => G.night >= TUNE.feat.from && t.kills >= G.nightCasts * TUNE.feat.few,
+  },
+  sure: {
+    when: 'night',
+    name: 'Nothing wasted',
+    text: () => `From night ${TUNE.feat.from} on, have every spell of a night hurt a foe or open a seal.`,
+    d: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm0 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+    ok: () => G.night >= TUNE.feat.from && G.struck.size === G.nightCasts,
+  },
+  never: {
+    when: 'boss',
+    name: 'Never twice',
+    text: () => 'Fell a boss without casting any spell twice that night.',
+    d: GIFTS.motley.d,
+    ok: () => bossNight(G.night) && Object.keys(G.tonight).length === G.nightCasts,
+  },
+  calm: {
+    when: 'boss',
+    name: 'Unshaken',
+    text: () => 'Fell the Drowned Bell with no rune lost to its toll.',
+    d: 'M12 2a2 2 0 0 1 2 2c3 1 5 4 5 8v4l2 2.500H3L5 16v-4c0-4 2-7 5-8a2 2 0 0 1 2-2zM9.500 20h5a2.500 2.500 0 0 1-5 0z',
+    ok: () => G.tolls > 0 && !G.shaken,
+  },
+  wide: {
+    when: 'boss',
+    name: 'No way through',
+    text: () => `From night ${TUNE.feat.from} on, fell a boss with no foe reaching the wall that night.`,
+    d: GIFTS.wick.d,
+    ok: t => bossNight(G.night) && G.night >= TUNE.feat.from && !t.reached,
+  },
+  bare: {
+    when: 'winter',
+    name: 'Empty hands',
+    text: () => 'Win a winter without taking a gift on the way.',
+    d: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 3a6 6 0 1 1 0 12 6 6 0 0 1 0-12z',
+    ok: () => G.night % 8 === 0 && !G.taken,
+  },
+  whole: {
+    when: 'winter',
+    name: 'Not a stone lost',
+    text: () => 'Win a winter with no foe ever reaching the wall.',
+    d: 'M12 2l3 6.500 7 .8-5.200 4.800 1.400 7L12 17.600l-6.200 3.500 1.400-7L2 9.300l7-.8z',
+    ok: () => G.night % 8 === 0 && !G.reached,
+  },
+};
+
 /* ---------- numbers to tune ---------- */
 const TUNE = {
   hp: 1.17,
@@ -3237,6 +3358,8 @@ const TUNE = {
      A round's foes start as if it were night from, rise by step a night, and start higher by more each round.
      Set so that a round is a little harder to come through than that same winter begun fresh. Past winter 10 a round is the next dread */
   round: { from: 4.8, step: 0.6, more: 1.4 },
+  /* what the feats ask for. from: the first night that counts for those an early night would give away */
+  feat: { from: 7, flock: 8, keys: 2, runes: 12, pairs: 8, few: 3 },
 };
 const calmOf = (l, n) => l[n - 1] || 1;
 const roundOf = n => Math.floor((n - 1) / 8);
@@ -3792,6 +3915,7 @@ let save = {
   ends: [],
   cpD: null,
   book: {},
+  feats: {} /* each feat done, and the highest winter it was done in */,
   drill: {} /* the last few practice strokes of each rune, out of 100 */,
   beat: 0,
   winter: 1,
@@ -3833,6 +3957,7 @@ const record = () => ({
   v: VER,
   runs: save.runs,
   book: save.book,
+  feats: save.feats,
   beat: save.beat,
   seen: save.seen,
   total: Math.floor(save.total || 0),
@@ -3852,6 +3977,13 @@ const push = () => {
 };
 const lastRuns = l =>
   [...new Map(l.filter(q => q && q.id).map(q => [q.id, q])).values()].sort((a, b) => a.at - b.at).slice(-30);
+/* the feats of two saves together, each at its highest winter */
+const bothFeats = (a = {}, b = {}) =>
+  Object.fromEntries(
+    Object.keys(FEATS)
+      .map(k => [k, Math.max(+a[k] || 0, +b[k] || 0)])
+      .filter(q => q[1]),
+  );
 /* vigils from before the skill tree count toward its points */
 function tidy() {
   save.runs = topRuns(save.runs || []);
@@ -3880,6 +4012,7 @@ function tidy() {
     const d = s.exists ? s.data() : {};
     save.runs = topRuns([...save.runs, ...(d.runs || [])]);
     save.book = { ...(d.book || {}), ...save.book };
+    save.feats = bothFeats(save.feats, d.feats);
     save.beat = Math.max(save.beat || 0, +d.beat || 0);
     save.seen = { ...(d.seen || {}), ...save.seen };
     save.daily = { ...(save.daily || {}), ...(d.daily || {}) };
@@ -3901,6 +4034,7 @@ function tidy() {
           v: d.v,
           runs: d.runs,
           book: d.book,
+          feats: d.feats,
           beat: d.beat,
           seen: d.seen,
           total: d.total,
@@ -4054,6 +4188,10 @@ function fresh(cp, test, daily) {
       town: null,
       worn: {},
       trace: [],
+      feats: [],
+      /* gifts taken, and foes that reached the wall. A vigil saved before these were counted cannot say, so it is not taken for none */
+      taken: cp ? 1 : 0,
+      reached: cp ? 1 : 0,
     },
     cp ? JSON.parse(JSON.stringify(cp)) : {},
   );
@@ -4082,7 +4220,6 @@ function fresh(cp, test, daily) {
     ghost: null,
     end: 0,
     elderDown: 0,
-    toll: 0,
     row: [],
     deep: [],
     emberT: [],
@@ -4196,6 +4333,9 @@ const CP = [
   'nodes',
   'worn',
   'trace',
+  'feats',
+  'taken',
+  'reached',
   'endKey',
 ];
 function checkpoint(at) {
@@ -4399,6 +4539,20 @@ function goalStep(id, to) {
     chime(2, 4, 6, 8);
   }
 }
+/* feats: a test or winter 0 earns none. Told the first time, and again when it is done in a higher winter */
+function earn(id) {
+  const w = G.winter + G.past;
+  if (G.test || zen() || G.lesson || (save.feats[id] || 0) >= w) return;
+  save.feats[id] = w;
+  keep();
+  G.feats = [...G.feats.filter(q => q.id !== id), { id, w, night: G.night }];
+  fx('page', W / 2, 0, { l: 2.6, s: FEATS[id].name, sub: 'feat earned' });
+  G.later.push({ t: 0.2, f: () => chime(5, 7, 8) });
+}
+function dawnFeats() {
+  const tonight = Object.fromEntries(Object.entries(G.dusk).map(([k, n]) => [k, G[k] - n]));
+  for (const id in FEATS) if (FEATS[id].ok?.(tonight)) earn(id);
+}
 function spawn(k, x, y, o = {}) {
   const d = FOES[k],
     e0 = dread(G.night),
@@ -4558,6 +4712,7 @@ function hit(f, n, q, o = {}, echo) {
       /* each cast can take off one layer, however often it strikes */
       if (f.lockBy === q.c) return 0;
       f.lockBy = q.c;
+      G.struck.add(Math.floor(q.c));
       if (f.lock > 1) {
         crack(f);
         return 0;
@@ -4611,6 +4766,8 @@ function hit(f, n, q, o = {}, echo) {
   if (o.lag) f.lag = Math.max(f.lag, o.lag * wear);
   if (o.daze) f.daze = Math.max(f.daze, o.daze);
   if (pk.shock && q.k.includes('Z') && R() < pp('shock')) f.stun = Math.max(f.stun, big);
+  /* an echo counts for the cast it came from */
+  if (n > 0) G.struck.add(Math.floor(q.c));
   harm(f, n, q);
   if (f.hex > 0 && !echo)
     for (const g of [...G.foes]) if (g !== f && g.hex > 0 && !g.dead && !g.seal.length && !g.shut) harm(g, n * 0.45, q);
@@ -4661,6 +4818,8 @@ function unseal(f, q) {
   G.door = 1;
   goalStep('seals');
   G.seals++;
+  G.opening = { c: q.c, n: G.opening?.c === q.c ? G.opening.n + 1 : 1 };
+  if (G.opening.n === TUNE.feat.keys) earn('keys');
   f.kb = Math.max(f.kb, f.boss ? 56 * Math.max(0.15, 1 - f.age / 110) : 34);
   const l = f.seal;
   f.seal = [];
@@ -4701,6 +4860,7 @@ function fell(f, q) {
   if (q) {
     q.took = (q.took || 0) + 1;
     if (q.took === 3) goalStep('flock');
+    if (q.took === TUNE.feat.flock) earn('flock');
     if (d.air && /[GZ]/.test(q.k)) goalStep('air');
   }
   gain(d.light * (1 + 0.15 * (dread(G.night) - 1)) * (f.boss || f.type === 'elder' ? 1 + pp('bigL') : 1));
@@ -5622,7 +5782,11 @@ function moveBoss(f, dt, v, held) {
       shake = 0.5;
       bell(98, 0.3, 3.5);
       ring(f.x, f.y, 40, H, 1.1, '#fff6df');
-      if (G.chain.length) dropRune();
+      G.tolls++;
+      if (G.chain.length) {
+        G.shaken = 1;
+        dropRune();
+      }
       for (const d of [-1, 1]) spawn('mote', clamp(f.x + d * 84, 20, W - 20), f.y + 6, { born: 0.2 });
       if (half) spawn('wisp', W * (0.15 + R() * 0.7), horizon());
     } else if (k === 'stag') {
@@ -5649,6 +5813,7 @@ function moveBoss(f, dt, v, held) {
 }
 function hurt(n, f) {
   if (phase !== 'play') return;
+  G.reached++;
   /* in winter 0 a foe that arrives only fades */
   if (zen()) {
     ring(W / 2, G.y - 20, 30, 80, 0.8, RUNES.O.c);
@@ -5730,6 +5895,7 @@ function answerTo(blows) {
 }
 function endNight() {
   goalStep('hold');
+  dawnFeats();
   phase = 'clear';
   G.end = 0;
   G.zones = [];
@@ -5784,6 +5950,12 @@ function startNight() {
     pushT: -99,
     cleanN: 0,
     songs: 0,
+    pairs: 0,
+    tolls: 0,
+    shaken: 0,
+    struck: new Set() /* the casts that hurt a foe or opened a seal */,
+    opening: null /* the last cast to open a seal, and how many it opened */,
+    dusk: { drawn: G.drawn, kills: G.kills, reached: G.reached },
     fullT: 0,
     castT: -9,
     door: 0,
@@ -5830,6 +6002,7 @@ const parcel = () => ({
   total: Math.floor(save.total || 0),
   runs: save.runs,
   book: save.book,
+  feats: save.feats,
   beat: save.beat | 0,
   seen: save.seen,
   builds: save.builds,
@@ -5889,6 +6062,11 @@ function sift(d) {
         at: n(r.at, 0, 1e14),
       })),
     book: Object.fromEntries(SPELL_KEYS.filter(k => obj(d.book)[k] > 0).map(k => [k, n(d.book[k], 1, 1e6)])),
+    feats: Object.fromEntries(
+      Object.keys(FEATS)
+        .filter(k => obj(d.feats)[k] > 0)
+        .map(k => [k, n(d.feats[k], 1, TOP)]),
+    ),
     seen: Object.fromEntries(
       Object.keys(obj(d.seen))
         .filter(k => /^\w{1,12}$/.test(k))
@@ -5925,6 +6103,7 @@ function bringIn(d) {
   const more = d.total > (save.total || 0) || !save.builds?.some(b => idsOf(b?.r).length);
   save.total = Math.max(save.total || 0, d.total);
   save.runs = topRuns([...d.runs, ...save.runs]);
+  save.feats = bothFeats(save.feats, d.feats);
   save.beat = Math.max(save.beat || 0, d.beat);
   save.seen = { ...d.seen, ...save.seen };
   save.daily = { ...d.daily, ...save.daily };
@@ -11070,7 +11249,7 @@ function fieldDraw(dt) {
     c.font = `600 25px ${FD}`;
     const w1 = c.measureText(pg.s).width;
     c.font = `500 15px ${FB}`;
-    const t = 'new in your grimoire',
+    const t = pg.sub || 'new in your grimoire',
       w2 = c.measureText(t).width,
       x = W / 2 - (w1 + w2 + 9) / 2;
     c.globalAlpha = a * 0.86;
@@ -12528,6 +12707,7 @@ const SHEETS = [
   'keepers',
   'lab',
   'book',
+  'feats',
   'how',
   'drill',
   'opts',
@@ -12848,6 +13028,7 @@ function hearth() {
         ? `<b>Your chain now holds ${G.cap}</b>${G.cap === 4 ? 'Eight spells of four runes are waiting. Any other four still cast what is inside them.' : G.cap === 5 ? 'Three spells of five runes are waiting.' : 'Three runes in one spell.'}`
         : '';
   if (G.night > 8) gr.hidden = true;
+  $('#heF').innerHTML = featNote(G.feats.filter(q => q.night === G.night));
   see = foresee(nx, boss ? 'moor' : G.next);
   $('#offers').innerHTML = offers.map(offerCard).join('');
   $('#wayH').hidden = $('#ways').hidden = boss;
@@ -12923,6 +13104,7 @@ function take(o) {
 }
 $('#bGo').onclick = () => {
   for (const i of chosen) take(offers[i]);
+  G.taken += chosen.length;
   G.rare = 0;
   G.trace.push([G.night, Math.round(G.flame), Math.round(G.light), G.path]);
   G.night++;
@@ -13005,6 +13187,7 @@ function victory(kept) {
     open || friend
       ? `<div class="note">${open ? `<b>${winterName(save.beat + 1)} is open</b>${winterRule(save.beat + 1)[1]}` : ''}${friend ? `<b${open ? ' style="margin-top:8px"' : ''}>${friend.name} joins you</b>${friend.text}` : ''}</div>`
       : '';
+  $('#wF').innerHTML = featNote(G.feats.filter(q => q.night === G.night));
   $('#wT0').hidden = T0;
   $('#wT0').innerHTML = barTo() + `<button class="pill${n > 0 ? '' : ' tonal'}" data-tree>${townCall()}</button>`;
   const nx = winterName(w + 1).toLowerCase(),
@@ -13153,6 +13336,7 @@ function finish() {
     (G.won
       ? `<div class="note"><b>${wonNames()} won</b>Endless ends when the wall does. What you won stays won.</div>`
       : '') +
+    featNote(G.feats) +
     (nw.length
       ? `<h3>${nw.length} new in your grimoire</h3><div class="chips">${nw.map(k => `<span>${[...k].map(x => glyphSvg(x)).join('')}${SPELLS[k][0]}</span>`).join('')}</div>`
       : '') +
@@ -13350,6 +13534,31 @@ function openBook() {
     })
     .join('');
 }
+/* ---------- feats ---------- */
+const featIcon = id => `<i class="badge">${icon(FEATS[id].d)}</i>`;
+/* feats earned on this vigil, as a row of badges under a heading, or nothing */
+const featNote = l =>
+  l.length
+    ? `<h3>${l.length > 1 ? 'Feats' : 'Feat'} earned</h3><div class="chips">${l.map(q => `<span class="feat">${featIcon(q.id)}${FEATS[q.id].name}</span>`).join('')}</div>`
+    : '';
+const featCount = () => `${Object.keys(save.feats).length} of ${Object.keys(FEATS).length}`;
+function openFeats() {
+  $('#ftT').textContent =
+    `${featCount()} earned. Each keeps the highest winter you have done it in. Winter 0 and tests do not count.`;
+  $('#ftL').innerHTML = Object.entries({ night: 'In one night', boss: 'Against a boss', winter: 'Over a whole winter' })
+    .map(
+      ([when, title]) =>
+        `<h3>${title}</h3>` +
+        Object.keys(FEATS)
+          .filter(id => FEATS[id].when === when)
+          .map(id => {
+            const w = save.feats[id];
+            return `<div class="g${w ? ' feat' : ''}">${featIcon(id)}<div><b>${FEATS[id].name}</b><span>${FEATS[id].text()}</span>${w ? `<em>${winterName(w)}</em>` : ''}</div></div>`;
+          })
+          .join(''),
+    )
+    .join('');
+}
 const FOE_LIST = [
   'wisp',
   'moth',
@@ -13431,6 +13640,11 @@ function openHow() {
       s('<path d="M12 42V8M12 10h22l-6 8 6 8H12"/>'),
       'Meet the goal',
       'Each night has one small goal, under the wall\u2019s bar. Meeting it brings extra light, missing it costs nothing. The gift screen shows the next one, and who is coming.',
+    ],
+    [
+      s('<circle cx="24" cy="18" r="11"/><path d="M17 27l-4 15 11-5 11 5-4-15"/>'),
+      'Earn feats',
+      'Feats are lasting badges for playing well, such as keeping a night with only clean runes. Find them under Runs, or when paused. They change nothing in a vigil.',
     ],
     [
       s('<path d="M8 38V24l10-9 10 9v14zM28 38V28l7-6 7 6v10zM16 38v-7h4v7"/>'),
@@ -14039,6 +14253,8 @@ const go = (id, fn, to) =>
   });
 go('#bBook', openBook, 'book');
 go('#bBook2', openBook, 'book');
+go('#bFeats', openFeats, 'feats');
+go('#bFeats2', openFeats, 'feats');
 go('#bHow', openHow, 'how');
 go('#bHow2', openHow, 'how');
 go('#bDrill', openDrill, 'drill');
@@ -14077,6 +14293,7 @@ $('#nick').onchange = () => {
 go(
   '#bRuns',
   () => {
+    $('#bFeats').textContent = `Feats, ${featCount()}`;
     $('#rL').innerHTML = save.runs.length
       ? save.runs.map(r => runRow(r)).join('')
       : '<p style="padding:4px;color:var(--dim)">Your vigils will be kept here.</p>';
@@ -14561,6 +14778,7 @@ function lift() {
     const l = p.slice(i * 40, i * 40 + 40);
     addRune(k, r.q, { p: l, g: matchWay(l, k), ...spanOf(l), top: i ? null : [b.cx, b.cy - b.s - 16] });
   });
+  if (r.k.length > 1 && r.q > cleanAt() && ++G.pairs === TUNE.feat.pairs) earn('pairs');
 }
 cv.addEventListener('pointerdown', e => {
   if (phase === 'fly') return hurry();

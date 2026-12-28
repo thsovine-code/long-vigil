@@ -83,6 +83,7 @@ function lift() {
     const l = p.slice(i * 40, i * 40 + 40);
     addRune(k, r.q, { p: l, g: matchWay(l, k), ...spanOf(l), top: i ? null : [b.cx, b.cy - b.s - 16] });
   });
+  if (r.k.length > 1 && r.q > cleanAt() && ++G.pairs === TUNE.feat.pairs) earn('pairs');
 }
 cv.addEventListener('pointerdown', e => {
   if (phase === 'fly') return hurry();
