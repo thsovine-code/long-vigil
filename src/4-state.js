@@ -81,7 +81,7 @@ function tidy() {
   );
   save.builds = cleanBuilds(save.builds);
   save.build = clamp(save.build | 0, 0, 2);
-  save.winter = clamp(save.winter | 0 || 1, 1, topWinter());
+  save.winter = Number.isFinite(save.winter) ? clamp(save.winter | 0, 0, topWinter()) : 1;
   if (!KEEPERS[save.keeper] || KEEPERS[save.keeper].need > save.beat) save.keeper = 'hazel';
 }
 (async () => {
@@ -182,7 +182,7 @@ const has = k => G.gifts[k] || 0,
   keeper = () => KEEPERS[G?.keeper] || KEEPERS.hazel;
 /* only ever called between nights */
 const mend = n => {
-  n *= (WI(5) ? 0.5 : 1) * (1 + pp('mendT'));
+  n *= (WI(3) ? 0.5 : 1) * (1 + pp('mendT'));
   G.flame = Math.min(G.max, G.flame + n);
   if (n >= 1.5) fx('text', W / 2 + 34, G.y - 40, { s: '+' + Math.round(n), c: RUNES.O.c, l: 0.9 });
 };
@@ -202,8 +202,10 @@ const tune = n => {
     G.harmony + n * (1 + 0.4 * has('harmony') + pp('h1')) * (pk.cresc ? 2 : 1),
   );
 };
+/* what the winter does to light */
+const winterMul = () => (zen() ? TUNE.zen.light : 1 + 0.1 * (G.winter - 1));
 const lightMul = () =>
-  (1 + 0.1 * (G.winter - 1)) *
+  winterMul() *
   ({ glade: 0.6, ruins: 1.6, gale: 2 }[G.path] || 1) *
   (1 + pp('far')) *
   (G.path === 'glade' ? 1 : 1 + pp('wayL'));
@@ -310,7 +312,7 @@ function fresh(cp, test, daily) {
     held: 0,
   });
   /* a vigil saved before endless had rounds moves on to the winter its night belongs to */
-  if (!G.first) {
+  if (!G.first && !zen()) {
     G.first = G.winter;
     const r = test ? 0 : roundOf(G.night);
     G.past = Math.max(0, G.winter + r - 10);
@@ -354,8 +356,9 @@ function outfit(t) {
   G.harmony = Math.min(3, 1 + t.night * 0.15);
   if (t.chain) G.cap = t.chain;
 }
-/* each round of endless is the next winter */
+/* each round of endless is the next winter. Winter 0 stays as it is */
 function deepen() {
+  if (zen()) return;
   if (G.winter < 10) G.winter++;
   else G.past++;
 }
@@ -454,7 +457,7 @@ function layNight(n, way) {
   const gap =
     Math.max(TUNE.gap[2], TUNE.gap[0] - TUNE.gap[1] * e0) *
     (way === 'road' ? 0.66 : way === 'glade' ? 1.4 : 1) *
-    calmOf(TUNE.calm.gap, n);
+    (zen() ? TUNE.zen.gap : calmOf(TUNE.calm.gap, n));
   const only = G.test?.foe,
     kinds =
       only && FOES[only]
@@ -595,7 +598,7 @@ function makeGoal(n, ways) {
       n: 0,
       k: s.length ? s[(R() * Math.min(4, s.length)) | 0] : '',
       need: GOALS[id].need(n, see),
-      pay: Math.round(((10 + 62 * dread(n)) * (1 + 0.1 * (dread(n) - 1)) * (1 + 0.1 * (G.winter - 1))) / 5) * 5,
+      pay: Math.round(((10 + 62 * dread(n)) * (1 + 0.1 * (dread(n) - 1)) * winterMul()) / 5) * 5,
     };
   });
 }
@@ -617,8 +620,10 @@ function spawn(k, x, y, o = {}) {
     h =
       hpAt(e0) *
       (d.boss === 1
-        ? (1 + 0.35 * Math.max(0, e0 / 4 - 1)) * (WI(8) ? 1.5 : 1) * calmOf(TUNE.calm.boss, G.night / 4)
-        : calmOf(TUNE.calm.hp, G.night));
+        ? (1 + 0.35 * Math.max(0, e0 / 4 - 1)) * (WI(8) ? 1.5 : 1) * (zen() ? 1 : calmOf(TUNE.calm.boss, G.night / 4))
+        : zen()
+          ? 1
+          : calmOf(TUNE.calm.hp, G.night));
   const f = {
     id: ++uid,
     type: k,
@@ -626,7 +631,12 @@ function spawn(k, x, y, o = {}) {
     y,
     x0: x,
     r: d.r,
-    v: d.v * (1 + TUNE.speed * (e0 - 1)) * (WI(3) ? 1.12 : 1) * (G.path === 'gale' ? 1.25 : 1) * (0.94 + R() * 0.12),
+    v:
+      d.v *
+      (1 + TUNE.speed * (e0 - 1)) *
+      (zen() ? TUNE.zen.speed : WI(5) ? 1.12 : 1) *
+      (G.path === 'gale' ? 1.25 : 1) *
+      (0.94 + R() * 0.12),
     hp: d.hp * h,
     mhp: d.hp * h,
     weak: null,
@@ -694,9 +704,9 @@ const opens = (k, seal, pure) =>
   (!pure || holds(keyOf(seal), k) !== null);
 /* how many spells a seal takes, and whether it is pure. Both grow more common with the nights and the winters */
 const lockOdds = (n = G.night) =>
-    n < 4 ? 0 : clamp(0.12 + 0.035 * (dread(n) - 4) + 0.035 * (G.winter - 1) + (WI(4) ? 0.08 : 0), 0, 0.6),
+    n < 4 || zen() ? 0 : clamp(0.12 + 0.035 * (dread(n) - 4) + 0.035 * (G.winter - 1) + (WI(4) ? 0.08 : 0), 0, 0.6),
   pureOdds = (n = G.night) =>
-    n < 3 ? 0 : clamp(0.16 + 0.02 * (dread(n) - 3) + 0.02 * (G.winter - 1) + (WI(4) ? 0.06 : 0), 0, 0.42);
+    n < 3 || zen() ? 0 : clamp(0.16 + 0.02 * (dread(n) - 3) + 0.02 * (G.winter - 1) + (WI(4) ? 0.06 : 0), 0, 0.42);
 const reseal = (f, n) => {
   f.seal = sealOf(n);
   f.lock = 1;
@@ -1138,9 +1148,9 @@ function shards(q, num, n, o = {}, l = 0.7) {
   }
 }
 
-/* from winter 3 an Abyss leaves a dark stain. Where three overlap, something wakes that the moon cannot touch */
+/* from winter 5 an Abyss leaves a dark stain. Where three overlap, something wakes that the moon cannot touch */
 function stain(q) {
-  if (!WI(3) || q.again) return;
+  if (!WI(5) || q.again) return;
   const r = 86 * reach();
   G.deep.push({ x: q.x, y: q.y, r, t: 12, l: 12 });
   const l = G.deep.filter(d => hyp(d.x - q.x, d.y - q.y) < r * 1.15);
@@ -1846,6 +1856,11 @@ function moveBoss(f, dt, v, held) {
 }
 function hurt(n, by) {
   if (phase !== 'play') return;
+  /* in winter 0 a foe that arrives only fades */
+  if (zen()) {
+    ring(W / 2, G.y - 20, 30, 80, 0.8, RUNES.O.c);
+    return;
+  }
   if (G.ward > 0) {
     G.ward--;
     if (pk.ember) G.emberT.push((G.emberT.length ? Math.max(...G.emberT) : 0) + pv('ember'));
@@ -1976,10 +1991,10 @@ function startNight() {
   } else
     say(
       `Night ${G.night}`,
-      G.night > 8 && G.night % 8 === 1
+      G.night > 8 && G.night % 8 === 1 && !zen()
         ? G.past
           ? 'Harder than any winter'
-          : `Winter ${G.winter} begins, ${WINTERS[G.winter - 1][0].toLowerCase()}`
+          : `Winter ${G.winter} begins, ${WINTERS[G.winter][0].toLowerCase()}`
         : G.path !== 'moor'
           ? PATHS[G.path].name
           : bossNight(G.night)

@@ -30,7 +30,7 @@ function hud() {
       ? 'First night'
       : `${G.test ? 'Test, night' : G.daily ? 'Daily, night' : 'Night'} ${G.night}` +
           (G.winter > 1 ? `, winter ${G.winter}` : '') +
-          `, wall ${Math.max(0, Math.ceil(G.flame))}`,
+          (zen() ? ', zen' : `, wall ${Math.max(0, Math.ceil(G.flame))}`),
   );
   put('#harN', '×' + G.harmony.toFixed(1));
   if (G.harmony > harWas + 0.09) {
@@ -172,7 +172,7 @@ function showTitle() {
   const k = KEEPERS[save.keeper],
     b = save.runs[0];
   $('#bKeep').innerHTML =
-    `<img src="${keeperPic(save.keeper)}" alt=""><b style="font:600 23px/1 var(--head)">${k.name}</b><span>Winter ${save.winter}</span>`;
+    `<img src="${keeperPic(save.keeper)}" alt=""><b style="font:600 23px/1 var(--head)">${k.name}</b><span>Winter ${save.winter}${save.winter ? '' : ', zen'}</span>`;
   $('#best').textContent = b
     ? `Best ${fmt(b.d)} light, ${b.n} ${b.n === 1 ? 'night' : 'nights'}`
     : 'Draw runes. Hold the wall.';
@@ -230,7 +230,7 @@ function bank(q) {
   const n = q.at === 'hearth' || q.at === 'won' ? q.night : q.night - 1;
   save.total = (save.total || 0) + d - had;
   if (q.daily) scoreDaily(q.daily, d, n, q.time);
-  else if (n > 0)
+  else if (n > 0 && q.winter > 0)
     save.runs = topRuns([
       ...save.runs,
       {
@@ -247,7 +247,8 @@ function bank(q) {
 /* write this vigil down as it stands. It runs at each victory and again at the end, so only light not counted yet is added */
 function settle(n) {
   const run = { id: G.rid, d: Math.floor(G.light), n, k: G.keeper, w: G.first, at: Date.now(), t: Math.round(G.time) };
-  if (!G.daily) save.runs = topRuns([...save.runs, run]);
+  /* winter 0 is not for marks, so it stays off the list of best vigils */
+  if (!G.daily && !zen()) save.runs = topRuns([...save.runs, run]);
   save.total = (save.total || 0) + run.d - G.banked;
   G.banked = run.d;
   /* a short private note on each vigil, for tuning from real play */
@@ -342,6 +343,7 @@ function unpause() {
 const offerKey = o => o.t + (o.k || o.id);
 const makeOffers = () => fair(`gifts ${G.night} ${G.rolls}`, drawOffers),
   makeWays = () => fair('ways ' + G.night, drawWays);
+const WALL_GIFTS = new Set(['wick', 'mending', 'save', 'rush']);
 function drawOffers() {
   const out = [],
     put = o => {
@@ -349,7 +351,8 @@ function drawOffers() {
     },
     unknown = mix(ORDER.split('').filter(k => !G.runes.includes(k)));
   if (unknown.length && ([1, 2, 3, 5, 7, 9].includes(G.night) || R() < 0.35)) put({ t: 'rune', k: unknown[0] });
-  const ok = k => (G.gifts[k] || 0) < GIFTS[k].max && (!GIFTS[k].ok || GIFTS[k].ok()),
+  /* the wall never falls in winter 0, so nothing that leans on it is offered */
+  const ok = k => !(zen() && WALL_GIFTS.has(k)) && (G.gifts[k] || 0) < GIFTS[k].max && (!GIFTS[k].ok || GIFTS[k].ok()),
     gifts = mix(Object.keys(GIFTS).filter(k => ok(k) && !GIFTS[k].rare)),
     rares = mix(Object.keys(GIFTS).filter(k => ok(k) && GIFTS[k].rare));
   if ((G.rare || R() < pp('lucky')) && rares.length) put({ t: 'gift', id: rares[0] });
@@ -374,8 +377,12 @@ function drawOffers() {
   return out;
 }
 function drawWays() {
-  const l = mix(Object.keys(PATHS).filter(k => k !== 'moor' && k !== G.path && (k !== 'ruins' || G.runes.length > 2)));
-  if (G.flame < G.max * 0.45 && !l.slice(0, 2).includes('glade')) l[0] = 'glade';
+  const l = mix(
+    Object.keys(PATHS).filter(
+      k => k !== 'moor' && k !== G.path && !(zen() && k === 'glade') && (k !== 'ruins' || G.runes.length > 2),
+    ),
+  );
+  if (!zen() && G.flame < G.max * 0.45 && !l.slice(0, 2).includes('glade')) l[0] = 'glade';
   return ['moor', ...l.filter((k, i) => l.indexOf(k) === i).slice(0, 2)];
 }
 let offers = [],
@@ -540,7 +547,7 @@ const barTo = () => {
 /* A vigil from before night 8 was a victory may be past it with nothing said. It gets its win when it is picked up,
    then goes on from the night it had reached. 'late' is where that was */
 const nightsKept = () => (G.at === 'hearth' ? G.night : G.night - 1);
-const owedWin = () => !G.daily && !G.test && Math.floor(nightsKept() / 8) > G.won;
+const owedWin = () => !zen() && !G.daily && !G.test && Math.floor(nightsKept() / 8) > G.won;
 function lateWin(at) {
   const n = nightsKept();
   G.won = Math.floor(n / 8);
@@ -586,7 +593,7 @@ function victory(kept) {
     (T0 ? ' This is a test, so nothing is saved.' : '');
   $('#wN').innerHTML =
     open || friend
-      ? `<div class="note">${open ? `<b>Winter ${save.beat + 1} is open</b>${WINTERS[save.beat][1]}` : ''}${friend ? `<b${open ? ' style="margin-top:8px"' : ''}>${friend.name} joins you</b>${friend.text}` : ''}</div>`
+      ? `<div class="note">${open ? `<b>Winter ${save.beat + 1} is open</b>${WINTERS[save.beat + 1][1]}` : ''}${friend ? `<b${open ? ' style="margin-top:8px"' : ''}>${friend.name} joins you</b>${friend.text}` : ''}</div>`
       : '';
   $('#wT0').hidden = T0;
   $('#wT0').innerHTML = barTo() + `<button class="pill${n > 0 ? '' : ' tonal'}" data-tree>${townCall()}</button>`;
@@ -665,7 +672,10 @@ function finish() {
   phase = 'over';
   const date = G.daily,
     first = date ? scoreDaily(date, G.light, G.night - 1, G.time) : false,
-    best = !date && (!save.runs.length || Math.floor(G.light) > (save.runs.filter(r => r.id !== G.rid)[0]?.d ?? -1));
+    best =
+      !date &&
+      !zen() &&
+      (!save.runs.length || Math.floor(G.light) > (save.runs.filter(r => r.id !== G.rid)[0]?.d ?? -1));
   save[date ? 'cpD' : 'cp'] = null;
   const kept = G.night - 1,
     run = settle(kept);
@@ -678,7 +688,9 @@ function finish() {
       ? `You held to night ${G.night}`
       : best && kept
         ? 'Your brightest vigil'
-        : 'The wall has fallen';
+        : zen()
+          ? 'A quiet watch ends'
+          : 'The wall has fallen';
   $('#oD').innerHTML = `${fmt(run.d)}<small>light</small>`;
   $('#oS').innerHTML = [
     [kept, kept === 1 ? 'night kept' : 'nights kept'],
@@ -1011,13 +1023,13 @@ function openKeepers() {
   $('#kB').innerHTML = buildRow();
   $('#wL').innerHTML = WINTERS.map(
     (w, i) =>
-      `<button data-w="${i + 1}" class="${save.winter === i + 1 ? 'sel' : ''}${i + 1 > topWinter() ? ' off' : ''}" aria-label="Winter ${i + 1}">${i + 1}</button>`,
+      `<button data-w="${i}" class="${save.winter === i ? 'sel' : ''}${i > topWinter() ? ' off' : ''}" aria-label="Winter ${i}">${i}</button>`,
   ).join('');
   tellW(save.winter);
 }
 const tellW = n => {
   $('#wT').innerHTML =
-    `<b>${WINTERS[n - 1][0]}</b>${WINTERS[n - 1][1]}${n > topWinter() ? ` Opens when you win winter ${n - 1}, or in endless.` : n > 1 ? ` Keeps every rule before it. ${(n - 1) * 10}% more light.` : ''}`;
+    `<b>${WINTERS[n][0]}</b>${WINTERS[n][1]}${n > topWinter() ? ` Opens when you win winter ${n - 1}, or in endless.` : n > 1 ? ` Keeps every rule before it. ${(n - 1) * 10}% more light.` : ''}`;
 };
 $('#kL').onclick = e => {
   const b = e.target.closest('[data-k]');
@@ -1611,7 +1623,7 @@ $('#bQuit').onclick = () => {
   );
   opt(
     '#labWinter',
-    WINTERS.map((w, i) => [i + 1, `${i + 1}, ${w[0]}`]),
+    WINTERS.map((w, i) => [i, `${i}, ${w[0]}`]),
   );
   opt(
     '#labNight',

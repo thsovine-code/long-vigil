@@ -1,6 +1,12 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 14 on 28 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 15 on 28 December.
+
+## 15. Winter 0, and winters in a new order
+
+- Winter 0 is a zen mode, open from the start. The wall cannot fall, foes are few and slow, and no night gets hard. It goes on for as long as you like, for half the light. It wins no winter and stays off the best vigils.
+- Winters 3 and 5 have traded places. Cold mortar is now winter 3, and Quick feet, with the Moonless, is winter 5.
+- Winter 2 now says what it does: 17% more foes.
 
 ## 14. Tidying
 

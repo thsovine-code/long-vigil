@@ -3,7 +3,7 @@ window.BOT = o => {
     R = Math.random;
   V.save.seen.lesson = 1;
   V.save.keeper = o.keeper || 'hazel';
-  V.save.winter = o.winter || 1;
+  V.save.winter = o.winter ?? 1;
   V.save.beat = 9;
   V.save.total = o.pts ? V.pointAt(o.pts) + 1 : 0;
   V.save.builds = null;

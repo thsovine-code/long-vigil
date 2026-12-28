@@ -48,7 +48,7 @@ function sift(d) {
     total: n(d.total, 0, 1e10),
     beat: n(d.beat, 0, 10),
     build: n(d.build, 0, 2),
-    winter: n(d.winter, 1, 10),
+    winter: n(d.winter ?? 1, 0, 10),
     keeper: Object.hasOwn(KEEPERS, d.keeper) ? d.keeper : 'hazel',
     nick: typeof d.nick === 'string' ? d.nick.replace(/\s+/g, ' ').slice(0, 16) : '',
     runs: (Array.isArray(d.runs) ? d.runs : [])

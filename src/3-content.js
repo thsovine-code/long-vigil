@@ -859,23 +859,28 @@ const PATHS = {
   },
 };
 
-/* ---------- winters: each keeps every rule before it ---------- */
+/* ---------- winters, by number: each keeps every rule before it. 0 stands apart, a place to rest that never gets hard ---------- */
 const WINTERS = [
+  [
+    'Still snow',
+    'Zen mode. The wall cannot fall. Foes are few and slow, and no night gets hard. Half the light, and no winter is won here.',
+  ],
   ['First watch', 'The vigil as you know it.'],
-  ['Thicker dark', 'One foe in six brings another.'],
+  ['Thicker dark', '17% more foes.'],
+  ['Cold mortar', 'The wall mends half as much between nights.'],
+  ['Strange seals', 'Many more foes wear seals, and more of those are double or pure.'],
   [
     'Quick feet',
     'Foes come 12% faster. Three Abysses in one place wake the Moonless, and no Moon rune can touch them.',
   ],
-  ['Strange seals', 'Many more foes wear seals, and more of those are double or pure.'],
-  ['Cold mortar', 'The wall mends half as much between nights.'],
   ['Shifting marks', 'Some foes keep changing the rune that hurts them.'],
   ['Last breath', 'Falling foes sometimes leave a mote behind.'],
   ['Kept company', 'Bosses are 50% tougher, and never alone.'],
   ['Old stones', 'The wall holds 30 less.'],
   ['The longest night', 'Foes toughen much faster.'],
 ];
-const WI = n => (G?.winter || 1) >= n;
+const WI = n => (G?.winter ?? 1) >= n,
+  zen = () => G?.winter === 0;
 
 /* ---------- keepers: each knows different runes at the start ---------- */
 const KEEPERS = {
@@ -971,7 +976,12 @@ const GOALS = {
     ok: see => see.fly > 8 && (G.runes.includes('G') || G.runes.includes('Z')),
   },
   clean: { w: 1, need: n => (bossNight(n) ? 6 : 12), text: g => `Draw ${g.need} clean runes` },
-  hold: { w: 1, need: () => 1, text: () => 'Let nothing touch the wall', ok: (see, n) => n > 1 && !bossNight(n) },
+  hold: {
+    w: 1,
+    need: () => 1,
+    text: () => 'Let nothing touch the wall',
+    ok: (see, n) => n > 1 && !bossNight(n) && !zen(),
+  },
 };
 /* spells of two or three runes that mix, least cast first. A daily goes by this vigil alone, so it stays the same for everyone */
 const goalSpells = () => {
@@ -1014,7 +1024,9 @@ const TUNE = {
   rune: 0.16,
   learn: 0.08,
   etch: 0.5,
-  tough: [1, 1.15, 1.3, 1.46, 1.64, 1.84, 2.08, 2.36, 2.7, 3.1] /* by winter */,
+  /* winter 0. Nights rise by step until they are as hard as night top of an ordinary vigil, and no further */
+  zen: { step: 0.15, top: 2.5, gap: 1.6, speed: 0.75, light: 0.5 },
+  tough: [0.7, 1, 1.15, 1.3, 1.46, 1.64, 1.84, 2.08, 2.36, 2.7, 3.1] /* by winter */,
   /* endless: after night 8 every eight nights are a round, and each round is the next winter, met with everything you have gathered.
      A round's foes start as if it were night from, rise by step a night, and start higher by more each round.
      Set so that a round is a little harder to come through than that same winter begun fresh. Past winter 10 foes toughen by past instead */
@@ -1025,6 +1037,7 @@ const calmOf = (l, n) => l[n - 1] || 1;
 const roundOf = n => Math.floor((n - 1) / 8);
 /* how hard a night is, in nights of an ordinary vigil */
 const dread = n => {
+  if (zen()) return Math.min(TUNE.zen.top, 1 + (n - 1) * TUNE.zen.step);
   const r = roundOf(n),
     q = TUNE.round;
   return r < 1 ? n : q.from + ((n - 1) % 8) * q.step + (r - 1) * q.more;
@@ -1034,5 +1047,5 @@ const hpAt = n =>
   (1 + TUNE.hpAdd * (n - 1)) *
   Math.pow(TUNE.late, Math.max(0, n - 8)) *
   (WI(10) ? 1 + 0.12 * (n - 1) : 1) *
-  TUNE.tough[(G?.winter || 1) - 1] *
+  TUNE.tough[G?.winter ?? 1] *
   Math.pow(TUNE.past, G?.past || 0);
