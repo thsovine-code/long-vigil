@@ -3843,13 +3843,17 @@ const once = k => {
 const knows = k => !!((G?.test && !G.test.solo) || save.book[k]);
 /* the bosses this player has met. Kept with the hints already seen, so it travels with their progress */
 const met = k => !!save.seen['met' + k];
-/* saves from before this was written down: the stag always came on night 4, and by night 16 all of the first four had */
+/* saves from before this was written down, going only by what is sure: through winter 3 the stag comes on night 4,
+   and the other three first bosses by night 16. Later winters may bring others */
 const recallBosses = () => {
-  const far = Math.max(0, ...save.runs.map(r => r.n)),
+  const far = w => Math.max(0, ...save.runs.filter(r => r.w <= w).map(r => r.n)),
     cp = save.cp,
-    was = cp?.bosses ? cp.bosses.slice(0, Math.floor((cp.at === 'night' ? cp.night - 1 : cp.night) / 4)) : [];
-  if (far >= 4) was.push('stag');
-  if (far >= 16) was.push('bell', 'wyrm', 'mask');
+    was =
+      cp?.bosses && cp.winter <= 3
+        ? cp.bosses.slice(0, Math.floor((cp.at === 'night' ? cp.night - 1 : cp.night) / 4))
+        : [];
+  if (save.beat || far(3) >= 4) was.push('stag');
+  if (far(2) >= 16) was.push('bell', 'wyrm', 'mask');
   for (const r of save.log || []) was.push(...Object.keys(r.hurt || {}).filter(k => FOES[k]?.boss === 1));
   for (const k of was) save.seen['met' + k] = 1;
 };
