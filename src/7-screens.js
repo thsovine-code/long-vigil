@@ -29,6 +29,16 @@ function show(id,back){
 }
 const open=()=>SHEETS.find(s=>!$('#'+s).hidden)||null;
 function shut(){const b=stackS.pop();for(const s of SHEETS)$('#'+s).hidden=s!==b;if(!b&&phase==='title')showTitle()}
+/* the button in the corner of a sheet, and Escape. The hearth has neither: a way has to be chosen there */
+function leave(){
+  const s=open();if(!s||s==='hearth')return;
+  if(s==='pause')unpause();else if(s==='won')leaveWon();else if(s==='over')home();else if(s==='tree')leaveTown();else shut();
+}
+for(const s of SHEETS)if(s!=='hearth'){
+  const b=document.createElement('button');b.className='round shut';b.dataset.close='';b.setAttribute('aria-label','Close');
+  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  $('#'+s+' .sheet').prepend(b);
+}
 function showTitle(){
   const k=KEEPERS[save.keeper],b=save.runs[0];$('#bKeep').innerHTML=`<img src="${keeperPic(save.keeper)}" alt=""><b style="font:600 23px/1 var(--head)">${k.name}</b><span>Winter ${save.winter}</span>`;
   $('#best').textContent=b?`Best ${fmt(b.d)} light, ${b.n} ${b.n===1?'night':'nights'}`:'Draw runes. Hold the wall.';if(newer)showNewer();$('#bResume').hidden=!save.cp;$('#bResume').textContent=save.cp?.at==='won'?'Endless':'Resume';$('#bPlay').textContent=save.cp?'Begin anew':'Begin the vigil';
@@ -149,7 +159,8 @@ function victory(kept){
 }
 $('#bEnd').onclick=()=>{wake();retown();G.flame=G.max;G.opened=0;if(G.late){G.late=0;show(null);checkpoint(G.at);return goOn(save.cp,true)}openHearth()};
 $('#bNext').onclick=()=>begin(null,null,true);
-$('#bWonHome').onclick=()=>{if(G.test){show(null);return finish()}home()};
+function leaveWon(){if(G.test){show(null);return finish()}home()}
+$('#bWonHome').onclick=leaveWon;
 
 /* ---------- the end of a vigil ---------- */
 const townCall=()=>purse()>0?`Build with ${folk(purse())}`:'See your town';
@@ -314,16 +325,16 @@ function tree(){
   lookT();
 }
 const saveTree=()=>{save.treeT=Date.now();push()};
-$('#tN').onclick=$('#tP').onclick=$('#tH').onclick=e=>{
+$('#tN').onclick=$('#tP').onclick=e=>{
   const a=e.target.closest('[data-act]');if(!a||a.disabled)return;const b=build(),k=a.dataset.act;
   if(k==='on'){const d=deal2(star);if(d.cost>purse())return;for(const q of d.drop)delete b.r[q];for(const q of d.way)b.r[q]=1;popped=star;if(NODE[star].kit!==undefined)b.kit=star;saveTree();wake();chime(...(rim(star)?[1,3,5,8]:[2,4,6]))}
   if(k==='up'){if(b.r[star]>=NODE[star].max||rankCost(star,b.r[star]+1)>purse())return;b.r[star]++;popped=star;saveTree();wake();chime(1+b.r[star],3+b.r[star])}
   if(k==='off'){b.r=less(b.r,star);for(let l=rimsOf(b.r);l.length>(b.r.twin?2:1);l=rimsOf(b.r))delete b.r[l[l.length-1]];if(!b.r[b.kit])b.kit=null;saveTree();tone(330,.05,.4,'triangle')}
   if(k==='kit'){b.kit=star;saveTree();wake();chime(2,4)}
   if(k==='wipe'){if(wipe){b.r={};b.kit=null;saveTree();wipe=false}else{wipe=true;return tree()}}
-  wipe=false;if(k==='done'){if(under==='over'){const q=$('#oT [data-tree]');if(q)q.textContent=townCall();return show('over')}if(under==='won')return victory(true);show(null);return showTitle()}
-  tree();
+  wipe=false;tree();
 };
+function leaveTown(){wipe=false;if(under==='over'){const q=$('#oT [data-tree]');if(q)q.textContent=townCall();return show('over')}if(under==='won')return victory(true);show(null);showTitle()}
 const swapBuild=e=>{const b=e.target.closest('[data-b]');if(!b)return false;save.build=+b.dataset.b;saveTree();tone(440,.05,.4,'triangle');return true};
 $('#tB').onclick=e=>{if(swapBuild(e)){wipe=false;tree()}};
 $('#tZ').onclick=()=>isFar()?goTo(NODE[star]):glide(0,0,1);
@@ -352,7 +363,7 @@ go('#bDay',openDay,'day');$('#bDaily').onclick=()=>save.cpD?begin(save.cpD,null,
 $('#nick').oninput=e=>{save.nick=e.target.value.replace(/\s+/g,' ').slice(0,16);keep()};$('#nick').onchange=()=>{push();if(Object.keys(save.daily).length)postDaily();board($('#dB'),today())};
 go('#bRuns',()=>{$('#rL').innerHTML=save.runs.length?save.runs.map(r=>runRow(r)).join(''):'<p style="padding:4px;color:var(--dim)">Your vigils will be kept here.</p>'},'runs');
 $('#bKeep2').onclick=()=>{const t=G?.test;home();openKeepers();show('keepers');if(t)show('lab','keepers')};
-for(const b of document.querySelectorAll('[data-close]'))b.onclick=shut;
+for(const b of document.querySelectorAll('[data-close]'))b.onclick=leave;
 $('#bPlay').onclick=()=>begin(null,null,true);$('#bStart').onclick=()=>begin(null,null,true);$('#bAgain').onclick=()=>begin(null,G?.test||undefined,true,G?.daily||undefined);$('#bResume').onclick=()=>begin(save.cp,null,true);$('#bHome').onclick=home;
 $('#bPause').onclick=pauseRun;$('#bBack').onclick=unpause;$('#bQuit').onclick=()=>{show(null);finish()};
 /* ---------- the test vigil ---------- */
