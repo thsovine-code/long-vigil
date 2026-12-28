@@ -1188,9 +1188,9 @@ const KEEPERS = {
     most: 3,
     brim: 0.2,
     text: 'The Salvator. Knows Storm, Sun and Stone. The chain never holds more than three, but each time it would grow, spells of three runes hit 20% harder.',
-    a: '#8fd3cf',
-    b: '#4f9a9c',
-    trim: '#ff8fa3',
+    a: '#ffa24a',
+    b: '#e2602f',
+    trim: '#a85fc0',
   },
 };
 const CHAIN_MOST = 5,

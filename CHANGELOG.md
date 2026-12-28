@@ -1,6 +1,12 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 30 on 28 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 31 on 28 December.
+
+## 31. Sunset colors
+
+- The mage behind the title's secret now wears sunset orange, with a dusk violet scarf.
+
+Only colors changed, so the nights are exactly as hard as before.
 
 ## 30. A gentler Sanctuary
 
