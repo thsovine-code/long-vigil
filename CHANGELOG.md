@@ -1,6 +1,6 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 15 on 28 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 16 on 28 December.
 
 ## Unreleased. A richer look
 
@@ -9,6 +9,13 @@ Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 15 o
 - The keeper has a scarf and a raised sleeve when casting. The wall is cut stone with ivy, torches and a banner in the keeper's color.
 - Spells glow, and a rune you draw leaves a smooth ribbon of light.
 - Screens open and close with a short motion, and one night melts into the next. With reduced motion set on the device, these stay still.
+
+## 16. Dread
+
+- Winning winter 10 opens dread. Dread 1 keeps every rule of the ten winters at twice its strength, and each dread after it adds them once more: three times, four times, and on. There are ten.
+- Some rules stop where they cannot go further: the wall never holds under 20, foes come at most three times as many and twice as fast, and a chance stops at certain.
+- Winning a dread opens the next, begun fresh or in endless. Each adds 50% more light.
+- Endless past winter 10 now goes on through the dreads. It used to make foes 14% tougher each round.
 
 ## 15. Winter 0, and winters in a new order
 

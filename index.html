@@ -940,26 +940,33 @@ claude-share {
   filter: brightness(0.35);
 }
 #kL .sel,
-#wL .sel {
+#wL .sel,
+#dL .sel {
   border-color: var(--gold);
   background: var(--s3);
 }
-#wL {
+#wL,
+#dL {
   display: grid;
   grid-template-columns: repeat(11, 1fr);
   gap: 4px;
 }
-#wL button {
+#wL button,
+#dL button {
   min-height: 44px;
   border-radius: 12px;
   background: var(--s2);
   border: 2px solid transparent;
   font: 600 21px var(--head);
 }
-#wL .off {
+#wL .off,
+#dL .off {
   background: none;
   border: 2px dashed var(--s2);
   color: var(--dim);
+}
+#dL {
+  grid-template-columns: repeat(10, 1fr);
 }
 .tell {
   border-radius: 18px;
@@ -979,7 +986,7 @@ claude-share {
   <h2 id="kH">Who keeps watch</h2><p>Fell the boss of night 8 to open the next winter.</p>
   <div id="kL"></div><div class="tell" id="kT" aria-live="polite"></div>
   <h3>Town plan</h3><div class="builds" id="kB"></div>
-  <h3>Winter</h3><div id="wL"></div><div class="tell" id="wT" aria-live="polite"></div>
+  <h3>Winter</h3><div id="wL"></div><div id="wD2" hidden><h3>Dread</h3><div id="dL"></div></div><div class="tell" id="wT" aria-live="polite"></div>
   <div class="stack"><button class="pill" id="bStart">Begin the vigil</button><button class="pill tonal" id="bLab">Test vigil</button><button class="text" data-close>Back</button></div>
 </section></div>
 
@@ -1453,7 +1460,7 @@ claude-share {
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 15;
+const EDITION = 16;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -2693,6 +2700,35 @@ const WINTERS = [
 ];
 const WI = n => (G?.winter ?? 1) >= n,
   zen = () => G?.winter === 0;
+/* ---------- dread: past winter 10 every rule of the ten is kept, and each dread adds them all once more ----------
+   A dread is numbered on from the winters, so 11 is dread 1. In a vigil winter stays at 10 and past counts the dreads.
+   Some rules cannot grow for ever: a chance stops at certain, a wall needs some height, and a phone can only draw so many foes */
+const TOP = 20;
+const fold = (past = G?.past || 0) => 1 + past;
+const RULE = {
+  more: (g = fold()) => Math.min(2, 0.17 * g),
+  mend: (g = fold()) => 0.5 / g,
+  sealed: (g = fold()) => Math.min(0.9, 0.22 * g),
+  lock: (g = fold()) => 0.08 * g,
+  pure: (g = fold()) => 0.06 * g,
+  fast: (g = fold()) => Math.min(1, 0.12 * g),
+  shift: (g = fold()) => Math.min(1, 0.3 * g),
+  mote: (g = fold()) => Math.min(1, 0.25 * g),
+  boss: (g = fold()) => 0.5 * g,
+  elders: (g = fold()) => Math.min(4, 2 * g),
+  wall: (g = fold()) => 30 * g,
+  tough: (g = fold()) => 0.12 * g,
+};
+const winterName = w => (w > 10 ? `Dread ${w - 10}` : `Winter ${w}`);
+const pct = n => Math.round(n * 100) + '%';
+const winterRule = w => {
+  if (w <= 10) return WINTERS[w];
+  const g = fold(w - 10);
+  return [
+    winterName(w),
+    `All ten winters, each rule ${g === 2 ? 'twice' : g + ' times'} as strong, or as strong as it can get. ${pct(RULE.more(g))} more foes, ${pct(RULE.fast(g))} faster. Bosses are ${pct(RULE.boss(g))} tougher, and the wall holds ${RULE.wall(g)} less, but never under 20.`,
+  ];
+};
 
 /* ---------- keepers: each knows different runes at the start ---------- */
 const KEEPERS = {
@@ -2809,6 +2845,7 @@ const TUNE = {
   hp: 1.17,
   hpAdd: 0.1,
   late: 1.17,
+  dreadLight: 0.5 /* each dread adds this much to light */,
   speed: 0.022,
   gap: [3.9, 0.2, 2],
   gather: 0.24,
@@ -2841,9 +2878,8 @@ const TUNE = {
   tough: [0.7, 1, 1.15, 1.3, 1.46, 1.64, 1.84, 2.08, 2.36, 2.7, 3.1] /* by winter */,
   /* endless: after night 8 every eight nights are a round, and each round is the next winter, met with everything you have gathered.
      A round's foes start as if it were night from, rise by step a night, and start higher by more each round.
-     Set so that a round is a little harder to come through than that same winter begun fresh. Past winter 10 foes toughen by past instead */
+     Set so that a round is a little harder to come through than that same winter begun fresh. Past winter 10 a round is the next dread */
   round: { from: 4.8, step: 0.6, more: 1.4 },
-  past: 1.14,
 };
 const calmOf = (l, n) => l[n - 1] || 1;
 const roundOf = n => Math.floor((n - 1) / 8);
@@ -2858,9 +2894,8 @@ const hpAt = n =>
   Math.pow(TUNE.hp, Math.min(n, 8) - 1) *
   (1 + TUNE.hpAdd * (n - 1)) *
   Math.pow(TUNE.late, Math.max(0, n - 8)) *
-  (WI(10) ? 1 + 0.12 * (n - 1) : 1) *
-  TUNE.tough[G?.winter ?? 1] *
-  Math.pow(TUNE.past, G?.past || 0);
+  (WI(10) ? 1 + RULE.tough() * (n - 1) : 1) *
+  TUNE.tough[G?.winter ?? 1];
 /* ---------- the town: six districts around the square, each a branch of the same skill tree. A building is a skill, its level is the skill's rank.
    All the light ever kept draws settlers, who are the points. Each of the three plans may use every settler ---------- */
 const tg = k => GIFTS[k].d,
@@ -3424,7 +3459,7 @@ const once = k => {
 };
 /* in a test every spell is known by name */
 const knows = k => !!(G?.test || save.book[k]);
-const topWinter = () => Math.min(10, (save.beat || 0) + 1),
+const topWinter = () => Math.min(TOP, (save.beat || 0) + 1),
   found = () => SPELL_KEYS.filter(k => save.book[k]).length;
 const record = () => ({
   v: VER,
@@ -3559,7 +3594,7 @@ const has = k => G.gifts[k] || 0,
   keeper = () => KEEPERS[G?.keeper] || KEEPERS.hazel;
 /* only ever called between nights */
 const mend = n => {
-  n *= (WI(3) ? 0.5 : 1) * (1 + pp('mendT'));
+  n *= (WI(3) ? RULE.mend() : 1) * (1 + pp('mendT'));
   G.flame = Math.min(G.max, G.flame + n);
   if (n >= 1.5) fx('text', W / 2 + 34, G.y - 40, { s: '+' + Math.round(n), c: RUNES.O.c, l: 0.9 });
 };
@@ -3570,7 +3605,8 @@ const maxFlame = () =>
   pk.ember
     ? 1
     : Math.round(
-        Math.max(20, (keeper().flame || 100) + 20 * has('wick') + pv('f1') - (WI(9) ? 30 : 0)) * (1 + pp('bonfire')),
+        Math.max(20, (keeper().flame || 100) + 20 * has('wick') + pv('f1') - (WI(9) ? RULE.wall() : 0)) *
+          (1 + pp('bonfire')),
       );
 const hCap = () => (pk.bonfire ? 3 : pk.cresc ? 9 : 5 + pv('top'));
 const tune = n => {
@@ -3580,7 +3616,7 @@ const tune = n => {
   );
 };
 /* what the winter does to light */
-const winterMul = () => (zen() ? TUNE.zen.light : 1 + 0.1 * (G.winter - 1));
+const winterMul = () => (zen() ? TUNE.zen.light : 1 + 0.1 * (G.winter - 1) + TUNE.dreadLight * G.past);
 const lightMul = () =>
   winterMul() *
   ({ glade: 0.6, ruins: 1.6, gale: 2 }[G.path] || 1) *
@@ -3853,7 +3889,7 @@ function layNight(n, way) {
     }
     return 'wisp';
   };
-  const sealed = (way === 'ruins' ? 0.55 : 0) + (WI(4) ? 0.22 : 0) + (pk.keyer ? 0.3 : 0);
+  const sealed = (way === 'ruins' ? 0.55 : 0) + (WI(4) ? RULE.sealed() : 0) + (pk.keyer ? 0.3 : 0);
   let t = 0.8,
     i = 0;
   while (t < len) {
@@ -3884,8 +3920,9 @@ function layNight(n, way) {
         lock: s ? lock : 1,
         pure: s ? pure : 0,
       });
-      if (WI(2) && R() < 0.17)
-        ev.push({ t: t + j * 0.3 + 0.9, k: 'wisp', u: 0.12 + R() * 0.76, weak: mark('wisp'), seal: 0 });
+      if (WI(2))
+        for (let q = RULE.more() - R(), at = 0.9; q > 0; q--, at += 0.6)
+          ev.push({ t: t + j * 0.3 + at, k: 'wisp', u: 0.12 + R() * 0.76, weak: mark('wisp'), seal: 0 });
     }
     /* others come along: walkers with flyers, flyers with walkers, so no one spell answers it all */
     const mate = R(),
@@ -3934,7 +3971,9 @@ function layNight(n, way) {
   if (boss) {
     const b = G.bosses[(n / 4 - 1) % 4];
     ev.push({ t: len + 1.5, boss: b });
-    if (WI(8)) for (const u of [0.2, 0.8]) ev.push({ t: len + 3, k: 'elder', u, seal: 2 });
+    if (WI(8))
+      for (const u of [0.2, 0.8, 0.35, 0.65].slice(0, RULE.elders()))
+        ev.push({ t: len + (u === 0.2 || u === 0.8 ? 3 : 9), k: 'elder', u, seal: 2 });
   }
   ev.sort((a, b) => a.t - b.t);
   ev.len = len + (boss ? 2 : 5);
@@ -3997,7 +4036,9 @@ function spawn(k, x, y, o = {}) {
     h =
       hpAt(e0) *
       (d.boss === 1
-        ? (1 + 0.35 * Math.max(0, e0 / 4 - 1)) * (WI(8) ? 1.5 : 1) * (zen() ? 1 : calmOf(TUNE.calm.boss, G.night / 4))
+        ? (1 + 0.35 * Math.max(0, e0 / 4 - 1)) *
+          (WI(8) ? 1 + RULE.boss() : 1) *
+          (zen() ? 1 : calmOf(TUNE.calm.boss, G.night / 4))
         : zen()
           ? 1
           : calmOf(TUNE.calm.hp, G.night));
@@ -4011,7 +4052,7 @@ function spawn(k, x, y, o = {}) {
     v:
       d.v *
       (1 + TUNE.speed * (e0 - 1)) *
-      (zen() ? TUNE.zen.speed : WI(5) ? 1.12 : 1) *
+      (zen() ? TUNE.zen.speed : WI(5) ? 1 + RULE.fast() : 1) *
       (G.path === 'gale' ? 1.25 : 1) *
       (0.94 + R() * 0.12),
     hp: d.hp * h,
@@ -4047,7 +4088,7 @@ function spawn(k, x, y, o = {}) {
   };
   if (k === 'spore' || k === 'mote') f.hp = f.mhp = d.hp * Math.min(h, 3);
   if (!f.seal.length && !f.weak && !f.boss && k !== 'mote') f.weak = markFor(k);
-  if (WI(6) && !f.boss && f.weak && R() < 0.3 && !f.deep) f.shift = 1;
+  if (WI(6) && !f.boss && f.weak && R() < RULE.shift() && !f.deep) f.shift = 1;
   G.foes.push(f);
   return f;
 }
@@ -4081,9 +4122,13 @@ const opens = (k, seal, pure) =>
   (!pure || holds(keyOf(seal), k) !== null);
 /* how many spells a seal takes, and whether it is pure. Both grow more common with the nights and the winters */
 const lockOdds = (n = G.night) =>
-    n < 4 || zen() ? 0 : clamp(0.12 + 0.035 * (dread(n) - 4) + 0.035 * (G.winter - 1) + (WI(4) ? 0.08 : 0), 0, 0.6),
+    n < 4 || zen()
+      ? 0
+      : clamp(0.12 + 0.035 * (dread(n) - 4) + 0.035 * (G.winter - 1) + (WI(4) ? RULE.lock() : 0), 0, 0.6),
   pureOdds = (n = G.night) =>
-    n < 3 || zen() ? 0 : clamp(0.16 + 0.02 * (dread(n) - 3) + 0.02 * (G.winter - 1) + (WI(4) ? 0.06 : 0), 0, 0.42);
+    n < 3 || zen()
+      ? 0
+      : clamp(0.16 + 0.02 * (dread(n) - 3) + 0.02 * (G.winter - 1) + (WI(4) ? RULE.pure() : 0), 0, 0.42);
 const reseal = (f, n) => {
   f.seal = sealOf(n);
   f.lock = 1;
@@ -4307,7 +4352,7 @@ function fell(f, q) {
     const g = closest(f.x, f.y, 160, new Set([f]));
     if (g) g.burn = Math.max(g.burn, f.burn * pp('pass'));
   }
-  if (WI(7) && !f.boss && f.type !== 'mote' && f.type !== 'spore' && R() < 0.25) spawn('mote', f.x, f.y);
+  if (WI(7) && !f.boss && f.type !== 'mote' && f.type !== 'spore' && R() < RULE.mote()) spawn('mote', f.x, f.y);
   if (f.type === 'elder') {
     G.elderDown = 1;
     say('The elder falls', 'It leaves you a second gift', 2.6);
@@ -4335,8 +4380,8 @@ function bossDown(f) {
   strum(['S', 'E', 'G', 'M', 'O'], 0.09, 0.12);
   G.zones = [];
   G.falls = [];
-  if (G.night % 8 === 0 && G.winter > save.beat && !G.test && !G.daily) {
-    save.beat = G.winter;
+  if (G.night % 8 === 0 && G.winter + G.past > save.beat && !G.test && !G.daily) {
+    save.beat = Math.min(TOP, G.winter + G.past);
     G.opened = 1;
     push();
   }
@@ -4536,7 +4581,7 @@ function stain(q) {
   if (l.length < 3) return;
   G.deep = G.deep.filter(d => !l.includes(d));
   G.zones = G.zones.filter(z => z.k !== 'well' || hyp(z.x - q.x, z.y - q.y) > r * 1.5);
-  const n = WI(9) ? 4 : WI(6) ? 3 : 2;
+  const n = G.past ? 8 : WI(9) ? 4 : WI(6) ? 3 : 2;
   for (let i = 0; i < n; i++)
     spawn('moonless', clamp(q.x + (i - (n - 1) / 2) * 52, 30, W - 30), q.y - 20 - (i % 2) * 24);
   shake = 0.8;
@@ -5372,7 +5417,7 @@ function startNight() {
       `Night ${G.night}`,
       G.night > 8 && G.night % 8 === 1 && !zen()
         ? G.past
-          ? 'Harder than any winter'
+          ? `Dread ${G.past} begins`
           : `Winter ${G.winter} begins, ${WINTERS[G.winter][0].toLowerCase()}`
         : G.path !== 'moor'
           ? PATHS[G.path].name
@@ -5430,9 +5475,9 @@ function sift(d) {
     obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
   return {
     total: n(d.total, 0, 1e10),
-    beat: n(d.beat, 0, 10),
+    beat: n(d.beat, 0, TOP),
     build: n(d.build, 0, 2),
-    winter: n(d.winter ?? 1, 0, 10),
+    winter: n(d.winter ?? 1, 0, TOP),
     keeper: Object.hasOwn(KEEPERS, d.keeper) ? d.keeper : 'hazel',
     nick: typeof d.nick === 'string' ? d.nick.replace(/\s+/g, ' ').slice(0, 16) : '',
     runs: (Array.isArray(d.runs) ? d.runs : [])
@@ -5443,7 +5488,7 @@ function sift(d) {
         d: n(r.d, 0, 1e9),
         n: n(r.n, 0, 999),
         k: Object.hasOwn(KEEPERS, r.k) ? r.k : 'hazel',
-        w: n(r.w, 1, 10),
+        w: n(r.w, 1, 99),
         t: n(r.t, 0, 1e6),
         at: n(r.at, 0, 1e14),
       })),
@@ -11568,7 +11613,7 @@ function hud() {
     G.lesson
       ? 'First night'
       : `${G.test ? 'Test, night' : G.daily ? 'Daily, night' : 'Night'} ${G.night}` +
-          (G.winter > 1 ? `, winter ${G.winter}` : '') +
+          (G.winter > 1 ? `, ${winterName(G.winter + G.past).toLowerCase()}` : '') +
           (zen() ? ', zen' : `, wall ${Math.max(0, Math.ceil(G.flame))}`),
   );
   put('#harN', '×' + G.harmony.toFixed(1));
@@ -11704,7 +11749,7 @@ function showTitle() {
   const k = KEEPERS[save.keeper],
     b = save.runs[0];
   $('#bKeep').innerHTML =
-    `<img src="${keeperPic(save.keeper)}" alt=""><b style="font:600 23px/1 var(--head)">${k.name}</b><span>Winter ${save.winter}${save.winter ? '' : ', zen'}</span>`;
+    `<img src="${keeperPic(save.keeper)}" alt=""><b style="font:600 23px/1 var(--head)">${k.name}</b><span>${winterName(save.winter)}${save.winter ? '' : ', zen'}</span>`;
   $('#best').textContent = b
     ? `Best ${fmt(b.d)} light, ${b.n} ${b.n === 1 ? 'night' : 'nights'}`
     : 'Draw runes. Hold the wall.';
@@ -12066,8 +12111,12 @@ $('#bGo').onclick = () => {
 /* ---------- night 8 is a victory. After it you can build, go on into endless, or begin the next winter ---------- */
 const wonNames = () => {
   const a = G.first,
-    b = Math.min(10, G.first + G.won - 1);
-  return a === b ? `Winter ${a}` : `Winters ${a} to ${b}`;
+    b = G.first + G.won - 1;
+  return a === b
+    ? winterName(a)
+    : b <= 10
+      ? `Winters ${a} to ${b}`
+      : `${winterName(a)} to ${winterName(b).toLowerCase()}`;
 };
 const NUM = ['', 'Eight', 'Sixteen', 'Twenty-four', 'Thirty-two'];
 const barTo = () => {
@@ -12085,7 +12134,7 @@ function lateWin(at) {
   G.won = Math.floor(n / 8);
   G.late = 1;
   G.flame = G.max;
-  const w = Math.min(10, G.first + G.won - 1);
+  const w = Math.min(TOP, G.first + G.won - 1);
   if (w > save.beat) save.beat = w;
   save.winter = Math.max(save.winter, Math.min(topWinter(), w + 1));
   settle(n);
@@ -12111,31 +12160,31 @@ function victory(kept) {
     }
     strum(['O', 'E', 'G', 'M', 'O'], 0.12, 0.12);
   }
-  const w = Math.min(10, G.first + G.won - 1),
-    past = Math.max(0, G.first + G.won - 11),
+  const w = G.first + G.won - 1,
     on = G.late && G.at !== 'hearth' ? G.night : G.night + 1,
     mid = G.late && on % 8 !== 1;
-  const open = G.opened && save.beat < 10,
+  const open = G.opened && save.beat < TOP,
     friend = G.opened && Object.values(KEEPERS).find(k => k.need === save.beat),
     n = purse();
-  $('#wH').textContent = past ? `Night ${G.won * 8} is won` : `Winter ${w} is won`;
+  $('#wH').textContent = `${winterName(w)} is won`;
   $('#wD').innerHTML = `${fmt(G.light)}<small>light</small>`;
   $('#wP').textContent =
     `${NUM[G.won] || G.won * 8} nights kept, and the town still stands.` +
     (T0 ? ' This is a test, so nothing is saved.' : '');
   $('#wN').innerHTML =
     open || friend
-      ? `<div class="note">${open ? `<b>Winter ${save.beat + 1} is open</b>${WINTERS[save.beat + 1][1]}` : ''}${friend ? `<b${open ? ' style="margin-top:8px"' : ''}>${friend.name} joins you</b>${friend.text}` : ''}</div>`
+      ? `<div class="note">${open ? `<b>${winterName(save.beat + 1)} is open</b>${winterRule(save.beat + 1)[1]}` : ''}${friend ? `<b${open ? ' style="margin-top:8px"' : ''}>${friend.name} joins you</b>${friend.text}` : ''}</div>`
       : '';
   $('#wT0').hidden = T0;
   $('#wT0').innerHTML = barTo() + `<button class="pill${n > 0 ? '' : ' tonal'}" data-tree>${townCall()}</button>`;
-  const nx = Math.min(10, w + 1),
-    far = w >= 10;
+  const nx = winterName(w + 1).toLowerCase(),
+    opens = w + 1 >= topWinter() && w + 1 < TOP && !T0;
   $('#wE').innerHTML =
-    `<b>Endless</b><span>${mid ? `Go on from night ${on}` : `Night ${on} on`}, with your runes, gifts and a whole wall. ${far ? 'Foes grow tougher every eight nights.' : `It is ${mid ? '' : `winter ${nx} at once, `}${mid ? `winter ${nx} now` : 'a little harder than begun fresh'}. ${nx >= topWinter() && nx < 10 && !T0 ? `${mid ? `Hold through night ${G.won * 8 + 8} to` : 'Eight more nights'} open winter ${nx + 1}.` : 'Every eight nights is another winter.'}`}${T0 ? '' : ' The light you have is safe.'}</span>`;
+    `<b>Endless</b><span>${mid ? `Go on from night ${on}` : `Night ${on} on`}, with your runes, gifts and a whole wall. It is ${mid ? `${nx} now` : `${nx} at once, a little harder than begun fresh`}. ${opens ? `${mid ? `Hold through night ${G.won * 8 + 8} to` : 'Eight more nights'} open ${winterName(w + 2).toLowerCase()}.` : `Every eight nights is another ${w >= 10 ? 'dread' : 'winter'}.`}${T0 ? '' : ' The light you have is safe.'}</span>`;
   $('#bEnd').className = n > 0 && !T0 ? 'pill tonal' : 'pill';
   $('#bNext').hidden = T0;
-  $('#bNext').textContent = save.winter !== G.first ? `Begin winter ${save.winter}` : 'Stand watch again';
+  $('#bNext').textContent =
+    save.winter !== G.first ? `Begin ${winterName(save.winter).toLowerCase()}` : 'Stand watch again';
   $('#bWonHome').textContent = T0 ? 'End this test' : 'Title screen';
   $('#wL2').hidden = T0;
   show('won');
@@ -12166,7 +12215,7 @@ $('#bWonHome').onclick = leaveWon;
 /* ---------- the end of a vigil ---------- */
 const townCall = () => (purse() > 0 ? `Build with ${folk(purse())}` : 'See your town');
 const runRow = (r, me) =>
-  `<div class="${me ? 'me' : ''}"><b>${fmt(r.d)}</b><span>${KEEPERS[r.k]?.name || ''}${r.w > 1 ? ', winter ' + r.w : ''}</span><span${r.n >= 8 ? ' class="w"' : ''}>${r.n >= 8 ? 'won, ' : ''}${r.n} ${r.n === 1 ? 'night' : 'nights'}</span></div>`;
+  `<div class="${me ? 'me' : ''}"><b>${fmt(r.d)}</b><span>${KEEPERS[r.k]?.name || ''}${r.w > 1 ? ', ' + winterName(r.w).toLowerCase() : ''}</span><span${r.n >= 8 ? ' class="w"' : ''}>${r.n >= 8 ? 'won, ' : ''}${r.n} ${r.n === 1 ? 'night' : 'nights'}</span></div>`;
 function finish() {
   const T0 = G.test,
     stat = l => ($('#oS').innerHTML = l.map(([n, t]) => `<div><b class="num">${n}</b>${t}</div>`).join(''));
@@ -12515,7 +12564,7 @@ function openHow() {
     [
       s('<path d="M10 40V14l5 4 4-6 5 6 5-6 4 6 5-4v26z"/><path d="M10 33h28"/>'),
       'Win at night 8',
-      'Fell the boss of night 8 and the winter is won. Build with what you earned, then go on into endless or begin the next winter. In endless every eight nights is another winter, a little harder than begun fresh, and winning one opens the next.',
+      'Fell the boss of night 8 and the winter is won. Build with what you earned, then go on into endless or begin the next winter. In endless every eight nights is another winter, a little harder than begun fresh, and winning one opens the next. Past winter 10 lies dread, where every winter\u2019s rule counts twice, then once more each time you win.',
     ],
     [
       s('<path d="M8 40V20h6v5h6v-5h8v5h6v-5h6v20zM18 40v-8h12v8"/><path d="M24 14V4M19 9h10"/>'),
@@ -12557,11 +12606,19 @@ function openKeepers() {
     (w, i) =>
       `<button data-w="${i}" class="${save.winter === i ? 'sel' : ''}${i > topWinter() ? ' off' : ''}" aria-label="Winter ${i}">${i}</button>`,
   ).join('');
+  /* dread stays out of sight until winter 10 is won */
+  $('#wD2').hidden = save.beat < 10;
+  $('#dL').innerHTML = Array.from({ length: TOP - 10 }, (_, i) => i + 11)
+    .map(
+      w =>
+        `<button data-w="${w}" class="${save.winter === w ? 'sel' : ''}${w > topWinter() ? ' off' : ''}" aria-label="${winterName(w)}">${w - 10}</button>`,
+    )
+    .join('');
   tellW(save.winter);
 }
 const tellW = n => {
   $('#wT').innerHTML =
-    `<b>${WINTERS[n][0]}</b>${WINTERS[n][1]}${n > topWinter() ? ` Opens when you win winter ${n - 1}, or in endless.` : n > 1 ? ` Keeps every rule before it. ${(n - 1) * 10}% more light.` : ''}`;
+    `<b>${winterRule(n)[0]}</b>${winterRule(n)[1]}${n > topWinter() ? ` Opens when you win ${winterName(n - 1).toLowerCase()}, or in endless.` : n > 10 ? ` ${pct(0.9 + TUNE.dreadLight * (n - 10))} more light.` : n > 1 ? ` Keeps every rule before it. ${(n - 1) * 10}% more light.` : ''}`;
 };
 $('#kL').onclick = e => {
   const b = e.target.closest('[data-k]');
@@ -12575,7 +12632,7 @@ $('#kL').onclick = e => {
   keep();
   openKeepers();
 };
-$('#wL').onclick = e => {
+$('#wL').onclick = $('#dL').onclick = e => {
   const b = e.target.closest('[data-w]');
   if (!b) return;
   const n = +b.dataset.w;
@@ -13153,10 +13210,10 @@ $('#bQuit').onclick = () => {
     '#labKeeper',
     Object.entries(KEEPERS).map(([k, q]) => [k, q.name]),
   );
-  opt(
-    '#labWinter',
-    WINTERS.map((w, i) => [i, `${i}, ${w[0]}`]),
-  );
+  opt('#labWinter', [
+    ...WINTERS.map((w, i) => [i, `${i}, ${w[0]}`]),
+    ...Array.from({ length: TOP - 10 }, (_, i) => [i + 11, winterName(i + 11)]),
+  ]);
   opt(
     '#labNight',
     Array.from({ length: 24 }, (_, i) => [i + 1, (i + 1) % 4 ? i + 1 : `${i + 1}, boss`]),

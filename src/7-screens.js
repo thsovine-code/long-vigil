@@ -29,7 +29,7 @@ function hud() {
     G.lesson
       ? 'First night'
       : `${G.test ? 'Test, night' : G.daily ? 'Daily, night' : 'Night'} ${G.night}` +
-          (G.winter > 1 ? `, winter ${G.winter}` : '') +
+          (G.winter > 1 ? `, ${winterName(G.winter + G.past).toLowerCase()}` : '') +
           (zen() ? ', zen' : `, wall ${Math.max(0, Math.ceil(G.flame))}`),
   );
   put('#harN', '×' + G.harmony.toFixed(1));
@@ -165,7 +165,7 @@ function showTitle() {
   const k = KEEPERS[save.keeper],
     b = save.runs[0];
   $('#bKeep').innerHTML =
-    `<img src="${keeperPic(save.keeper)}" alt=""><b style="font:600 23px/1 var(--head)">${k.name}</b><span>Winter ${save.winter}${save.winter ? '' : ', zen'}</span>`;
+    `<img src="${keeperPic(save.keeper)}" alt=""><b style="font:600 23px/1 var(--head)">${k.name}</b><span>${winterName(save.winter)}${save.winter ? '' : ', zen'}</span>`;
   $('#best').textContent = b
     ? `Best ${fmt(b.d)} light, ${b.n} ${b.n === 1 ? 'night' : 'nights'}`
     : 'Draw runes. Hold the wall.';
@@ -527,8 +527,12 @@ $('#bGo').onclick = () => {
 /* ---------- night 8 is a victory. After it you can build, go on into endless, or begin the next winter ---------- */
 const wonNames = () => {
   const a = G.first,
-    b = Math.min(10, G.first + G.won - 1);
-  return a === b ? `Winter ${a}` : `Winters ${a} to ${b}`;
+    b = G.first + G.won - 1;
+  return a === b
+    ? winterName(a)
+    : b <= 10
+      ? `Winters ${a} to ${b}`
+      : `${winterName(a)} to ${winterName(b).toLowerCase()}`;
 };
 const NUM = ['', 'Eight', 'Sixteen', 'Twenty-four', 'Thirty-two'];
 const barTo = () => {
@@ -546,7 +550,7 @@ function lateWin(at) {
   G.won = Math.floor(n / 8);
   G.late = 1;
   G.flame = G.max;
-  const w = Math.min(10, G.first + G.won - 1);
+  const w = Math.min(TOP, G.first + G.won - 1);
   if (w > save.beat) save.beat = w;
   save.winter = Math.max(save.winter, Math.min(topWinter(), w + 1));
   settle(n);
@@ -572,31 +576,31 @@ function victory(kept) {
     }
     strum(['O', 'E', 'G', 'M', 'O'], 0.12, 0.12);
   }
-  const w = Math.min(10, G.first + G.won - 1),
-    past = Math.max(0, G.first + G.won - 11),
+  const w = G.first + G.won - 1,
     on = G.late && G.at !== 'hearth' ? G.night : G.night + 1,
     mid = G.late && on % 8 !== 1;
-  const open = G.opened && save.beat < 10,
+  const open = G.opened && save.beat < TOP,
     friend = G.opened && Object.values(KEEPERS).find(k => k.need === save.beat),
     n = purse();
-  $('#wH').textContent = past ? `Night ${G.won * 8} is won` : `Winter ${w} is won`;
+  $('#wH').textContent = `${winterName(w)} is won`;
   $('#wD').innerHTML = `${fmt(G.light)}<small>light</small>`;
   $('#wP').textContent =
     `${NUM[G.won] || G.won * 8} nights kept, and the town still stands.` +
     (T0 ? ' This is a test, so nothing is saved.' : '');
   $('#wN').innerHTML =
     open || friend
-      ? `<div class="note">${open ? `<b>Winter ${save.beat + 1} is open</b>${WINTERS[save.beat + 1][1]}` : ''}${friend ? `<b${open ? ' style="margin-top:8px"' : ''}>${friend.name} joins you</b>${friend.text}` : ''}</div>`
+      ? `<div class="note">${open ? `<b>${winterName(save.beat + 1)} is open</b>${winterRule(save.beat + 1)[1]}` : ''}${friend ? `<b${open ? ' style="margin-top:8px"' : ''}>${friend.name} joins you</b>${friend.text}` : ''}</div>`
       : '';
   $('#wT0').hidden = T0;
   $('#wT0').innerHTML = barTo() + `<button class="pill${n > 0 ? '' : ' tonal'}" data-tree>${townCall()}</button>`;
-  const nx = Math.min(10, w + 1),
-    far = w >= 10;
+  const nx = winterName(w + 1).toLowerCase(),
+    opens = w + 1 >= topWinter() && w + 1 < TOP && !T0;
   $('#wE').innerHTML =
-    `<b>Endless</b><span>${mid ? `Go on from night ${on}` : `Night ${on} on`}, with your runes, gifts and a whole wall. ${far ? 'Foes grow tougher every eight nights.' : `It is ${mid ? '' : `winter ${nx} at once, `}${mid ? `winter ${nx} now` : 'a little harder than begun fresh'}. ${nx >= topWinter() && nx < 10 && !T0 ? `${mid ? `Hold through night ${G.won * 8 + 8} to` : 'Eight more nights'} open winter ${nx + 1}.` : 'Every eight nights is another winter.'}`}${T0 ? '' : ' The light you have is safe.'}</span>`;
+    `<b>Endless</b><span>${mid ? `Go on from night ${on}` : `Night ${on} on`}, with your runes, gifts and a whole wall. It is ${mid ? `${nx} now` : `${nx} at once, a little harder than begun fresh`}. ${opens ? `${mid ? `Hold through night ${G.won * 8 + 8} to` : 'Eight more nights'} open ${winterName(w + 2).toLowerCase()}.` : `Every eight nights is another ${w >= 10 ? 'dread' : 'winter'}.`}${T0 ? '' : ' The light you have is safe.'}</span>`;
   $('#bEnd').className = n > 0 && !T0 ? 'pill tonal' : 'pill';
   $('#bNext').hidden = T0;
-  $('#bNext').textContent = save.winter !== G.first ? `Begin winter ${save.winter}` : 'Stand watch again';
+  $('#bNext').textContent =
+    save.winter !== G.first ? `Begin ${winterName(save.winter).toLowerCase()}` : 'Stand watch again';
   $('#bWonHome').textContent = T0 ? 'End this test' : 'Title screen';
   $('#wL2').hidden = T0;
   show('won');
@@ -627,7 +631,7 @@ $('#bWonHome').onclick = leaveWon;
 /* ---------- the end of a vigil ---------- */
 const townCall = () => (purse() > 0 ? `Build with ${folk(purse())}` : 'See your town');
 const runRow = (r, me) =>
-  `<div class="${me ? 'me' : ''}"><b>${fmt(r.d)}</b><span>${KEEPERS[r.k]?.name || ''}${r.w > 1 ? ', winter ' + r.w : ''}</span><span${r.n >= 8 ? ' class="w"' : ''}>${r.n >= 8 ? 'won, ' : ''}${r.n} ${r.n === 1 ? 'night' : 'nights'}</span></div>`;
+  `<div class="${me ? 'me' : ''}"><b>${fmt(r.d)}</b><span>${KEEPERS[r.k]?.name || ''}${r.w > 1 ? ', ' + winterName(r.w).toLowerCase() : ''}</span><span${r.n >= 8 ? ' class="w"' : ''}>${r.n >= 8 ? 'won, ' : ''}${r.n} ${r.n === 1 ? 'night' : 'nights'}</span></div>`;
 function finish() {
   const T0 = G.test,
     stat = l => ($('#oS').innerHTML = l.map(([n, t]) => `<div><b class="num">${n}</b>${t}</div>`).join(''));
@@ -976,7 +980,7 @@ function openHow() {
     [
       s('<path d="M10 40V14l5 4 4-6 5 6 5-6 4 6 5-4v26z"/><path d="M10 33h28"/>'),
       'Win at night 8',
-      'Fell the boss of night 8 and the winter is won. Build with what you earned, then go on into endless or begin the next winter. In endless every eight nights is another winter, a little harder than begun fresh, and winning one opens the next.',
+      'Fell the boss of night 8 and the winter is won. Build with what you earned, then go on into endless or begin the next winter. In endless every eight nights is another winter, a little harder than begun fresh, and winning one opens the next. Past winter 10 lies dread, where every winter\u2019s rule counts twice, then once more each time you win.',
     ],
     [
       s('<path d="M8 40V20h6v5h6v-5h8v5h6v-5h6v20zM18 40v-8h12v8"/><path d="M24 14V4M19 9h10"/>'),
@@ -1018,11 +1022,19 @@ function openKeepers() {
     (w, i) =>
       `<button data-w="${i}" class="${save.winter === i ? 'sel' : ''}${i > topWinter() ? ' off' : ''}" aria-label="Winter ${i}">${i}</button>`,
   ).join('');
+  /* dread stays out of sight until winter 10 is won */
+  $('#wD2').hidden = save.beat < 10;
+  $('#dL').innerHTML = Array.from({ length: TOP - 10 }, (_, i) => i + 11)
+    .map(
+      w =>
+        `<button data-w="${w}" class="${save.winter === w ? 'sel' : ''}${w > topWinter() ? ' off' : ''}" aria-label="${winterName(w)}">${w - 10}</button>`,
+    )
+    .join('');
   tellW(save.winter);
 }
 const tellW = n => {
   $('#wT').innerHTML =
-    `<b>${WINTERS[n][0]}</b>${WINTERS[n][1]}${n > topWinter() ? ` Opens when you win winter ${n - 1}, or in endless.` : n > 1 ? ` Keeps every rule before it. ${(n - 1) * 10}% more light.` : ''}`;
+    `<b>${winterRule(n)[0]}</b>${winterRule(n)[1]}${n > topWinter() ? ` Opens when you win ${winterName(n - 1).toLowerCase()}, or in endless.` : n > 10 ? ` ${pct(0.9 + TUNE.dreadLight * (n - 10))} more light.` : n > 1 ? ` Keeps every rule before it. ${(n - 1) * 10}% more light.` : ''}`;
 };
 $('#kL').onclick = e => {
   const b = e.target.closest('[data-k]');
@@ -1036,7 +1048,7 @@ $('#kL').onclick = e => {
   keep();
   openKeepers();
 };
-$('#wL').onclick = e => {
+$('#wL').onclick = $('#dL').onclick = e => {
   const b = e.target.closest('[data-w]');
   if (!b) return;
   const n = +b.dataset.w;
@@ -1614,10 +1626,10 @@ $('#bQuit').onclick = () => {
     '#labKeeper',
     Object.entries(KEEPERS).map(([k, q]) => [k, q.name]),
   );
-  opt(
-    '#labWinter',
-    WINTERS.map((w, i) => [i, `${i}, ${w[0]}`]),
-  );
+  opt('#labWinter', [
+    ...WINTERS.map((w, i) => [i, `${i}, ${w[0]}`]),
+    ...Array.from({ length: TOP - 10 }, (_, i) => [i + 11, winterName(i + 11)]),
+  ]);
   opt(
     '#labNight',
     Array.from({ length: 24 }, (_, i) => [i + 1, (i + 1) % 4 ? i + 1 : `${i + 1}, boss`]),
