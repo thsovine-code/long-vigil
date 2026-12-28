@@ -32,14 +32,7 @@ for(const t of['pointerup','pointercancel'])cv.addEventListener(t,e=>{
   if(pen.far<14){const p=pen.p[0];pen=null;scratch(false);tapAt(p)}else lift();
 });
 addEventListener('keydown',e=>{const k=e.key.toLowerCase(),typing=e.target.closest?.('input,select,textarea');if(e.repeat)return;
-  if(k==='escape'||k==='p'&&!typing){
-    const s=open();
-    if(phase==='play')pauseRun();
-    else if(phase==='pause'&&s==='pause')unpause();
-    else if(s==='tree')$('#tH [data-act=done]').click(); /* the town goes back to whatever opened it */
-    else if(s&&!['hearth','won','over'].includes(s))shut(); /* these three have nothing behind them, so they wait for a choice */
-    return;
-  }
+  if(k==='escape'||k==='p'&&!typing){if(phase==='play')pauseRun();else leave();return}
   if(phase==='fly')return hurry();if(phase!=='play'||typing)return;const l=ORDER.split('').filter(q=>G.runes.includes(q));
   if(+k>=1&&+k<=l.length)addRune(l[+k-1],0);if(k==='backspace'){dropRune();e.preventDefault()}
   if(k===' '){const f=[...G.foes].filter(f=>!f.dead).sort((a,b)=>b.y-a.y)[0];if(f)castAt(f.x,f.y);e.preventDefault()}});

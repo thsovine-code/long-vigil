@@ -83,6 +83,8 @@ claude-share{--claude-background:var(--s1);--claude-color:var(--ink);--claude-ra
 @media(min-height:900px) and (min-width:600px){.scrim{align-items:center}.sheet{border-radius:28px}}
 .sheet h2{font-size:34px;padding:0 4px}.sheet h2+p{color:var(--dim);padding:4px 4px 0}
 .sheet h3{font:500 17px var(--body);color:var(--dim);padding:0 4px;margin:14px 0 6px}
+/* stays in the corner while the sheet scrolls under it */
+.shut{position:sticky;top:-10px;float:right;z-index:1;margin:-10px -2px 0 8px;background:var(--s3);box-shadow:0 2px 8px #0004}
 .stack{display:grid;gap:10px;margin-top:18px}
 .card{display:grid;grid-template-columns:54px 1fr;gap:12px;align-items:center;text-align:left;width:100%;padding:10px 14px 10px 10px;border-radius:18px;background:var(--s2);border:2px solid transparent;box-shadow:0 1px 3px #0003}
 .card .ic{width:54px;height:54px;border-radius:50%;background:var(--deep);display:grid;place-items:center}.card .ic svg{width:34px;height:34px;fill:var(--ink)}
@@ -199,7 +201,7 @@ claude-share{--claude-background:var(--s1);--claude-color:var(--ink);--claude-ra
 
 <style>
 #tree .sheet{padding-bottom:0;height:100%;display:flex;flex-direction:column;border-radius:0}
-#tH{display:flex;justify-content:space-between;align-items:center}#tH .text{margin:-6px -10px -6px 0}
+#tree .shut{flex:none;align-self:flex-end;margin-bottom:-38px}
 #tP{display:flex;align-items:center;gap:12px;padding:0 4px;color:var(--dim);font-size:16px;min-height:40px}#tP b{font:600 22px/1 var(--head);color:var(--ink);white-space:nowrap}#tP span{flex:1}#tP .text{min-height:44px;margin:-4px -12px -4px 0;padding:0 12px;font-size:17px}
 .builds{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px}.builds button{min-height:50px;border-radius:14px;background:var(--s2);border:2px solid transparent;font-size:16px;line-height:1.1;padding:4px 8px}.builds .sel{border-color:var(--gold);background:var(--s3)}.builds span{display:block;font-size:14px;font-weight:400;color:var(--dim)}
 #tM{position:relative;flex:1;min-height:250px;margin:8px -16px 0}#tS{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
@@ -212,7 +214,7 @@ claude-share{--claude-background:var(--s1);--claude-color:var(--ink);--claude-ra
 #tN strong{font:600 24px/1 var(--head)}#tN p b{font-weight:700;color:var(--ink)}#tN p i{font-style:normal;color:var(--gold)}#tN .kind{font-size:15px;color:var(--dim)}#tN p{font-size:17px;line-height:1.3;min-height:66px;padding-top:4px}#tN .row{display:flex;gap:6px;margin-top:8px}#tN .pill{flex:1;min-height:50px;padding:0 12px;font-size:21px}
 </style>
 <div class="scrim" id="tree" hidden><section class="sheet" tabindex="-1" aria-labelledby="jH">
-  <div id="tH"><h2 id="jH">Your town</h2><button class="text" data-act="done">Done</button></div><div id="tP"></div><div class="builds" id="tB"></div>
+  <h2 id="jH">Your town</h2><div id="tP"></div><div class="builds" id="tB"></div>
   <div id="tM"><canvas id="tC" aria-hidden="true"></canvas><svg id="tS" role="group" aria-label="Map of your town. Drag to move, pinch to zoom. Each piece of an outline is one level of a building."></svg><button class="round" id="tZ" aria-label="Show the whole town"></button></div>
   <div id="tN" aria-live="polite"></div>
 </section></div>
@@ -247,7 +249,7 @@ claude-share{--claude-background:var(--s1);--claude-color:var(--ink);--claude-ra
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION=12;
+const EDITION=13;
 
 /* ---------- small helpers ---------- */
 const $=s=>document.querySelector(s), TAU=Math.PI*2;
@@ -1943,6 +1945,16 @@ function show(id,back){
 }
 const open=()=>SHEETS.find(s=>!$('#'+s).hidden)||null;
 function shut(){const b=stackS.pop();for(const s of SHEETS)$('#'+s).hidden=s!==b;if(!b&&phase==='title')showTitle()}
+/* the button in the corner of a sheet, and Escape. The hearth has neither: a way has to be chosen there */
+function leave(){
+  const s=open();if(!s||s==='hearth')return;
+  if(s==='pause')unpause();else if(s==='won')leaveWon();else if(s==='over')home();else if(s==='tree')leaveTown();else shut();
+}
+for(const s of SHEETS)if(s!=='hearth'){
+  const b=document.createElement('button');b.className='round shut';b.dataset.close='';b.setAttribute('aria-label','Close');
+  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  $('#'+s+' .sheet').prepend(b);
+}
 function showTitle(){
   const k=KEEPERS[save.keeper],b=save.runs[0];$('#bKeep').innerHTML=`<img src="${keeperPic(save.keeper)}" alt=""><b style="font:600 23px/1 var(--head)">${k.name}</b><span>Winter ${save.winter}</span>`;
   $('#best').textContent=b?`Best ${fmt(b.d)} light, ${b.n} ${b.n===1?'night':'nights'}`:'Draw runes. Hold the wall.';if(newer)showNewer();$('#bResume').hidden=!save.cp;$('#bResume').textContent=save.cp?.at==='won'?'Endless':'Resume';$('#bPlay').textContent=save.cp?'Begin anew':'Begin the vigil';
@@ -2063,7 +2075,8 @@ function victory(kept){
 }
 $('#bEnd').onclick=()=>{wake();retown();G.flame=G.max;G.opened=0;if(G.late){G.late=0;show(null);checkpoint(G.at);return goOn(save.cp,true)}openHearth()};
 $('#bNext').onclick=()=>begin(null,null,true);
-$('#bWonHome').onclick=()=>{if(G.test){show(null);return finish()}home()};
+function leaveWon(){if(G.test){show(null);return finish()}home()}
+$('#bWonHome').onclick=leaveWon;
 
 /* ---------- the end of a vigil ---------- */
 const townCall=()=>purse()>0?`Build with ${folk(purse())}`:'See your town';
@@ -2228,16 +2241,16 @@ function tree(){
   lookT();
 }
 const saveTree=()=>{save.treeT=Date.now();push()};
-$('#tN').onclick=$('#tP').onclick=$('#tH').onclick=e=>{
+$('#tN').onclick=$('#tP').onclick=e=>{
   const a=e.target.closest('[data-act]');if(!a||a.disabled)return;const b=build(),k=a.dataset.act;
   if(k==='on'){const d=deal2(star);if(d.cost>purse())return;for(const q of d.drop)delete b.r[q];for(const q of d.way)b.r[q]=1;popped=star;if(NODE[star].kit!==undefined)b.kit=star;saveTree();wake();chime(...(rim(star)?[1,3,5,8]:[2,4,6]))}
   if(k==='up'){if(b.r[star]>=NODE[star].max||rankCost(star,b.r[star]+1)>purse())return;b.r[star]++;popped=star;saveTree();wake();chime(1+b.r[star],3+b.r[star])}
   if(k==='off'){b.r=less(b.r,star);for(let l=rimsOf(b.r);l.length>(b.r.twin?2:1);l=rimsOf(b.r))delete b.r[l[l.length-1]];if(!b.r[b.kit])b.kit=null;saveTree();tone(330,.05,.4,'triangle')}
   if(k==='kit'){b.kit=star;saveTree();wake();chime(2,4)}
   if(k==='wipe'){if(wipe){b.r={};b.kit=null;saveTree();wipe=false}else{wipe=true;return tree()}}
-  wipe=false;if(k==='done'){if(under==='over'){const q=$('#oT [data-tree]');if(q)q.textContent=townCall();return show('over')}if(under==='won')return victory(true);show(null);return showTitle()}
-  tree();
+  wipe=false;tree();
 };
+function leaveTown(){wipe=false;if(under==='over'){const q=$('#oT [data-tree]');if(q)q.textContent=townCall();return show('over')}if(under==='won')return victory(true);show(null);showTitle()}
 const swapBuild=e=>{const b=e.target.closest('[data-b]');if(!b)return false;save.build=+b.dataset.b;saveTree();tone(440,.05,.4,'triangle');return true};
 $('#tB').onclick=e=>{if(swapBuild(e)){wipe=false;tree()}};
 $('#tZ').onclick=()=>isFar()?goTo(NODE[star]):glide(0,0,1);
@@ -2266,7 +2279,7 @@ go('#bDay',openDay,'day');$('#bDaily').onclick=()=>save.cpD?begin(save.cpD,null,
 $('#nick').oninput=e=>{save.nick=e.target.value.replace(/\s+/g,' ').slice(0,16);keep()};$('#nick').onchange=()=>{push();if(Object.keys(save.daily).length)postDaily();board($('#dB'),today())};
 go('#bRuns',()=>{$('#rL').innerHTML=save.runs.length?save.runs.map(r=>runRow(r)).join(''):'<p style="padding:4px;color:var(--dim)">Your vigils will be kept here.</p>'},'runs');
 $('#bKeep2').onclick=()=>{const t=G?.test;home();openKeepers();show('keepers');if(t)show('lab','keepers')};
-for(const b of document.querySelectorAll('[data-close]'))b.onclick=shut;
+for(const b of document.querySelectorAll('[data-close]'))b.onclick=leave;
 $('#bPlay').onclick=()=>begin(null,null,true);$('#bStart').onclick=()=>begin(null,null,true);$('#bAgain').onclick=()=>begin(null,G?.test||undefined,true,G?.daily||undefined);$('#bResume').onclick=()=>begin(save.cp,null,true);$('#bHome').onclick=home;
 $('#bPause').onclick=pauseRun;$('#bBack').onclick=unpause;$('#bQuit').onclick=()=>{show(null);finish()};
 /* ---------- the test vigil ---------- */
@@ -2319,14 +2332,7 @@ for(const t of['pointerup','pointercancel'])cv.addEventListener(t,e=>{
   if(pen.far<14){const p=pen.p[0];pen=null;scratch(false);tapAt(p)}else lift();
 });
 addEventListener('keydown',e=>{const k=e.key.toLowerCase(),typing=e.target.closest?.('input,select,textarea');if(e.repeat)return;
-  if(k==='escape'||k==='p'&&!typing){
-    const s=open();
-    if(phase==='play')pauseRun();
-    else if(phase==='pause'&&s==='pause')unpause();
-    else if(s==='tree')$('#tH [data-act=done]').click(); /* the town goes back to whatever opened it */
-    else if(s&&!['hearth','won','over'].includes(s))shut(); /* these three have nothing behind them, so they wait for a choice */
-    return;
-  }
+  if(k==='escape'||k==='p'&&!typing){if(phase==='play')pauseRun();else leave();return}
   if(phase==='fly')return hurry();if(phase!=='play'||typing)return;const l=ORDER.split('').filter(q=>G.runes.includes(q));
   if(+k>=1&&+k<=l.length)addRune(l[+k-1],0);if(k==='backspace'){dropRune();e.preventDefault()}
   if(k===' '){const f=[...G.foes].filter(f=>!f.dead).sort((a,b)=>b.y-a.y)[0];if(f)castAt(f.x,f.y);e.preventDefault()}});

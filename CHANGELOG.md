@@ -1,12 +1,16 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, and version 12 on 28 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026.
 
-## 12. Tidying
+## 13. Tidying
 
 - Typing a p in a name or a code no longer closes the screen.
-- Escape on the victory screen, or in the town after a vigil, no longer leaves an empty screen.
 - The game opens faster.
+
+## 12. A way out of every menu
+
+- Menus have a close button in the top right, which stays there as they scroll. Only the hearth goes without, since a way on has to be chosen.
+- Escape does the same as the close button. It used to leave a blank screen on the victory screen, and in the town after a vigil.
 
 ## 11. The shared daily board
 
