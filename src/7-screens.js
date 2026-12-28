@@ -391,16 +391,18 @@ let offers = [],
 function offerCard(o, i) {
   const n = chosen.includes(i) ? ' sel' : '',
     b = (o.t === 'rune' || o.t === 'master') && see ? see.bitten(o.k) : 0,
-    bite = b >= Math.max(4, see?.n * 0.3) ? `<em class="b">Bites ${b} of the ${see.n} foes ahead</em>` : '';
+    bite = b >= Math.max(4, see?.n * 0.3) ? `<em class="b">Bites ${b} of the ${see.n} foes ahead</em>` : '',
+    /* the runes tomorrow's event lifts */
+    lift = EVENTS[eventOf(G.night + 1)]?.runes.includes(o.k) ? '<em class="b">Stronger tomorrow night</em>' : '';
   if (o.t === 'rune') {
     const r = RUNES[o.k],
       w = G.runes.map(k => SPELLS[keyOf([k, o.k])][0]);
-    return `<button class="card${n}" data-i="${i}"><i class="ic">${glyphSvg(o.k)}</i><div><b>Learn ${r.name}</b><span>Drawn as ${r.how}. ${r.text}</span><em>Every spell 8% stronger. Opens ${w.slice(0, 3).join(', ')}${w.length > 3 ? ' and more' : ''}</em>${bite}</div></button>`;
+    return `<button class="card${n}" data-i="${i}"><i class="ic">${glyphSvg(o.k)}</i><div><b>Learn ${r.name}</b><span>Drawn as ${r.how}. ${r.text}</span><em>Every spell 8% stronger. Opens ${w.slice(0, 3).join(', ')}${w.length > 3 ? ' and more' : ''}</em>${bite}${lift}</div></button>`;
   }
   if (o.t === 'master') {
     const r = RUNES[o.k],
       lv = G.lv[o.k] || 0;
-    return `<button class="card${n}" data-i="${i}"><i class="ic">${glyphSvg(o.k)}</i><div><b>${r.name} ${lv + 2}</b><span>Every ${r.name} in a spell makes it 16% stronger${lv ? `, on top of ${lv * 16}%` : ''}</span>${bite}</div></button>`;
+    return `<button class="card${n}" data-i="${i}"><i class="ic">${glyphSvg(o.k)}</i><div><b>${r.name} ${lv + 2}</b><span>Every ${r.name} in a spell makes it 16% stronger${lv ? `, on top of ${lv * 16}%` : ''}</span>${bite}${lift}</div></button>`;
   }
   if (o.t === 'etch') {
     const s = SPELLS[o.k],
@@ -447,9 +449,10 @@ function hearth() {
   const b = boss ? FOES[bossAt(nx)] : null,
     who = Object.entries(see.kinds).sort((a, b) => b[1] - a[1]),
     sum =
-      see.fly > see.walk * 1.6 ? 'Mostly flyers' : see.walk > see.fly * 1.6 ? 'Mostly on foot' : 'Some fly, some walk';
+      see.fly > see.walk * 1.6 ? 'Mostly flyers' : see.walk > see.fly * 1.6 ? 'Mostly on foot' : 'Some fly, some walk',
+    event = eventOf(nx);
   $('#ahead').innerHTML =
-    `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p><div class="who">${(boss
+    `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p>${event ? `<p class="event"><b>${EVENTS[event].name}</b>${eventText(event)}.</p>` : ''}<div class="who">${(boss
       ? [[bossAt(nx), 0], ...who]
       : who
     )
@@ -649,7 +652,7 @@ function whyRow(k, blows) {
     all = a.pure ? 'these and nothing more' : 'all of these',
     text = {
       deep: `It was underground. ${a.learn ? 'Learn one of these to bring it up:' : 'Brought up by:'}`,
-      seal: `Its seal held. ${a.lock > 1 ? `Open it with ${a.lock} spells, each` : 'Open it with one spell'} holding ${all}:`,
+      seal: `Its seal held. ${k === 'weaver' && a.lock > 1 ? `Open it with one joined stroke, or ${a.lock} spells, each` : a.lock > 1 ? `Open it with ${a.lock} spells, each` : 'Open it with one spell'} holding ${all}:`,
       mark: a.runes.length ? 'Hurt most by:' : FOES[k].text || FOES[k].hint + '.',
     }[a.how];
   return `<div class="g"><img src="${foePic(k)}" alt=""><div><b>${FOES[k].name}</b><span>Struck the wall ${['once', 'twice'][n - 1] || n + ' times'}, for ${Math.round(harmOf(blows))}. ${k === 'wraith' ? FOES[k].text + ' ' : ''}${text}</span><span class="bite">${a.runes.map(q => `<i class="up">${glyphSvg(q)}${RUNES[q].name}</i>`).join('')}</span></div></div>`;
@@ -1053,6 +1056,11 @@ function openHow() {
       s('<path d="M14 14l20 20M34 14 14 34"/>'),
       'Take one back',
       'Tap a rune in the chain, or your keeper, to let it go. Tap one in the bottom row to see how it is drawn.',
+    ],
+    [
+      s('<path d="M31 9a17 17 0 1 0 8 23A14 14 0 0 1 31 9z"/><path d="M38 8v8M34 12h8"/>'),
+      'Watch the sky',
+      'Now and then a night brings an event, such as a blizzard or a full moon. It makes spells that hold either of two runes stronger, and those runes glow in the bottom row. The gift screen tells you the day before.',
     ],
     [
       s('<path d="M18 34V12l18-4v22"/><circle cx="13" cy="34" r="5"/><circle cx="31" cy="30" r="5"/>'),
@@ -1787,6 +1795,7 @@ $('#bQuit').onclick = () => {
     '#labWay',
     Object.entries(PATHS).map(([k, q]) => [k, q.name]),
   );
+  opt('#labEvent', [['', 'By chance'], ['none', 'None'], ...Object.entries(EVENTS).map(([k, q]) => [k, q.name])]);
   opt('#labBoss', [
     ['', 'Shuffled'],
     ...Object.entries(FOES)
@@ -1825,6 +1834,7 @@ $('#bTest').onclick = () => {
       chain: +v('Chain'),
       foe: v('Foe'),
       path: v('Way'),
+      event: v('Event'),
       boss: v('Boss'),
       mark: v('Mark'),
       safe: $('#labSafe').checked,

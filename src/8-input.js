@@ -77,11 +77,12 @@ function lift() {
     return;
   }
   const b = spanOf(q.p),
-    p = resample(q.p, 40 * r.k.length);
+    p = resample(q.p, 40 * r.k.length),
+    pair = r.k.length > 1 ? { k: r.k } : null;
   /* the stroke folds itself into the finished rune, or each half of a joined one into its own. How clean it was is said once, above it */
   [...r.k].forEach((k, i) => {
     const l = p.slice(i * 40, i * 40 + 40);
-    addRune(k, r.q, { p: l, g: matchWay(l, k), ...spanOf(l), top: i ? null : [b.cx, b.cy - b.s - 16] });
+    addRune(k, r.q, { p: l, g: matchWay(l, k), ...spanOf(l), top: i ? null : [b.cx, b.cy - b.s - 16], pair });
   });
   if (r.k.length > 1 && r.q > cleanAt() && ++G.pairs === TUNE.feat.pairs) earn('pairs');
 }

@@ -694,7 +694,7 @@ const FOES = {
   weaver: {
     name: 'Knot Weaver',
     body: 'beast',
-    hp: 840,
+    hp: 780,
     r: 42,
     v: 6,
     leak: 45,
@@ -702,7 +702,7 @@ const FOES = {
     w: 0,
     boss: 1,
     winter: 6,
-    hint: 'One stroke can draw its knot. The sooner it breaks, the longer it stays open',
+    hint: 'Draw its knot in one stroke, or break it twice with single runes. Be quick, and it stays open longer',
   },
 };
 /* what a foe is made of: one rune bites deeper, one barely bites. Flyers add their own: Gale and Storm bite, Stone does not */
@@ -886,6 +886,125 @@ const PATHS = {
     d: 'M2 8h12a3 3 0 1 0-3-3H8.500a5.500 5.500 0 1 1 5.500 5.500H2zM2 13h15a4 4 0 1 1-4 4h2.500a1.500 1.500 0 1 0 1.500-1.500H2z',
   },
 };
+
+/* ---------- night events: rare, and never on a boss night. Each has its own colors and weather, and lifts two runes ----------
+   Every rune is lifted by two of them. runes: a spell that holds either is stronger. p: the night's palette, as in PAL. How they look is in 6-events.js */
+const EVENTS = {
+  blizzard: {
+    name: 'Blizzard',
+    runes: 'FG',
+    p: {
+      sky: '#7698b3',
+      far: '#6c93b0',
+      mid: '#54799a',
+      near: '#416280',
+      front: '#2f4c66',
+      deep: '#1c3145',
+      foe: '#fff0da',
+      foeM: '#f0cdab',
+      foeL: '#c79d7c',
+      moon: '#f4fbff',
+    },
+  },
+  firestorm: {
+    name: 'Fire storm',
+    runes: 'EZ',
+    p: {
+      sky: '#b8472a',
+      far: '#83302a',
+      mid: '#5f2428',
+      near: '#471c25',
+      front: '#31141d',
+      deep: '#1d0b12',
+      foe: '#dcf4f0',
+      foeM: '#acd2d2',
+      foeL: '#7da4aa',
+      moon: '#ffc873',
+    },
+  },
+  landslide: {
+    name: 'Landslide',
+    runes: 'SM',
+    p: {
+      sky: '#a8946c',
+      far: '#83704f',
+      mid: '#665640',
+      near: '#4e4234',
+      front: '#393029',
+      deep: '#231d1a',
+      foe: '#e4f4f2',
+      foeM: '#b9d5d6',
+      foeL: '#8aabb0',
+      moon: '#f6e2b0',
+    },
+  },
+  fullmoon: {
+    name: 'Full moon',
+    runes: 'MO',
+    p: {
+      sky: '#3c4a86',
+      far: '#56679e',
+      mid: '#435388',
+      near: '#323f6e',
+      front: '#232d52',
+      deep: '#141a33',
+      foe: '#ffeccb',
+      foeM: '#ecc7a0',
+      foeL: '#c49a77',
+      moon: '#f3f2ff',
+    },
+  },
+  thunder: {
+    name: 'Thunderstorm',
+    runes: 'ZG',
+    p: {
+      sky: '#4b4f68',
+      far: '#40455c',
+      mid: '#343950',
+      near: '#292d42',
+      front: '#1d2031',
+      deep: '#10121d',
+      foe: '#ffe9bd',
+      foeM: '#e9c491',
+      foeL: '#bd976a',
+      moon: '#ffe894',
+    },
+  },
+  stars: {
+    name: 'Falling stars',
+    runes: 'SE',
+    p: {
+      sky: '#3a2768',
+      far: '#48306f',
+      mid: '#3b275d',
+      near: '#2d1e4a',
+      front: '#1f1535',
+      deep: '#110b20',
+      foe: '#e4f8dc',
+      foeM: '#bcdcb8',
+      foeL: '#8eb18f',
+      moon: '#ffdc96',
+    },
+  },
+  lights: {
+    name: 'Northern lights',
+    runes: 'FO',
+    p: {
+      sky: '#16304f',
+      far: '#1d4456',
+      mid: '#183848',
+      near: '#132b3a',
+      front: '#0d1f2b',
+      deep: '#07131c',
+      foe: '#ffe2c6',
+      foeM: '#eabb98',
+      foeL: '#c1916f',
+      moon: '#d2ffe6',
+    },
+  },
+};
+const eventText = k =>
+  `Spells with ${[...EVENTS[k].runes].map(r => RUNES[r].name).join(' or ')} are ${Math.round(TUNE.event.lift * 100)}% stronger`;
 
 /* ---------- winters, by number: each keeps every rule before it. 0 stands apart, a place to rest that never gets hard ---------- */
 const WINTERS = [
@@ -1180,7 +1299,7 @@ const TUNE = {
   thief: { burn: [4.4, 3.4], warn: 1.2, flinch: 0.12, spill: 0.8, turn: [0.5, 0.75] },
   /* the Knot Weaver. tie: seconds before a knot pulls tight, and the same past half. open: how much of the usual opening a late and an early break give.
      climb: how far down the field a tight knot pulls it */
-  weaver: { tie: [6, 4.6], open: [0.55, 1.25], climb: 0.05 },
+  weaver: { tie: [6, 4.6], open: [0.8, 1.25], climb: 0.05 },
   /* boss practice: how many seconds pass before the boss walks in */
   bout: 2.5,
   /* winter 0. Nights rise by step until they are as hard as night top of an ordinary vigil, and no further */
@@ -1190,6 +1309,8 @@ const TUNE = {
      A round's foes start as if it were night from, rise by step a night, and start higher by more each round.
      Set so that a round is a little harder to come through than that same winter begun fresh. Past winter 10 a round is the next dread */
   round: { from: 4.8, step: 0.6, more: 1.4 },
+  /* night events. from: the first night one can come. odds: the chance of one on any night after that. lift: how much stronger its runes are */
+  event: { from: 2, odds: 0.16, lift: 0.3 },
   /* what the feats ask for. from: the first night that counts for those an early night would give away */
   feat: { from: 7, flock: 8, keys: 2, runes: 12, pairs: 8, few: 3 },
 };

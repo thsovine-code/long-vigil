@@ -677,6 +677,17 @@ claude-share {
   height: 34px;
   object-fit: contain;
 }
+#ahead .event {
+  color: var(--gold);
+}
+#ahead .event b {
+  display: inline;
+  font: inherit;
+  font-weight: 700;
+}
+#ahead .event b::after {
+  content: '. ';
+}
 #ahead .goal {
   border-top: 1px solid #fff2;
   margin-top: 6px;
@@ -1070,7 +1081,7 @@ claude-share {
   <div id="labF">
     <label>Keeper<select id="labKeeper"></select></label><label>Winter<select id="labWinter"></select></label><label>Night<select id="labNight"></select></label>
     <label>Runes<select id="labRunes"></select></label><label>Chain<select id="labChain"></select></label><label>Foes<select id="labFoe"></select></label>
-    <label>Way<select id="labWay"></select></label><label>Boss<select id="labBoss"></select></label><label>Landmark<select id="labMark"></select></label>
+    <label>Way<select id="labWay"></select></label><label>Event<select id="labEvent"></select></label><label>Boss<select id="labBoss"></select></label><label>Landmark<select id="labMark"></select></label>
     <label class="tick">The wall can’t fall<input type="checkbox" id="labSafe" checked></label><label class="tick">Use my town<input type="checkbox" id="labTown" checked></label><label class="tick">Show harm as numbers<input type="checkbox" id="labNums"></label>
   </div>
   <div class="stack"><button class="pill" id="bTest">Begin the test</button><button class="text" data-close>Back</button></div>

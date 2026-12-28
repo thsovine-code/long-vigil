@@ -58,7 +58,7 @@ function stone(x, y, r, k, on, a = 1) {
 }
 
 /* ---------- the land: painted once a night, then only the sky moves behind it ---------- */
-const land = { now: null, was: null, skyWas: null, grass: [], f: 1, kind: 'moor', n: 1, p: PAL[0] };
+const land = { now: null, was: null, skyWas: null, grass: [], f: 1, kind: 'moor', event: '', n: 1, p: PAL[0] };
 const blend = (a, b, t) => {
   const h = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)),
     x = h(a),
@@ -478,9 +478,11 @@ function paintLand(kind, p, seed) {
     },
   ];
   deco[0]();
+  eventFar(g, p, L, yy(0));
   for (let i = 0; i < 5; i++) {
     hill(i, [9, 12, 14, 13, 9][i]);
     scatter(i);
+    eventHill(g, p, i, hills[i], L, Q);
     if (i < 4) deco[i + 1](i);
     if (kind === 'road' && i > 0 && i < 4) {
       const w = [0, 9, 17, 32][i],
@@ -514,7 +516,8 @@ function setLand(title) {
   land.f = land.now ? 0 : 1;
   land.kind = kind;
   land.n = n;
-  land.p = palOf(n);
+  land.event = title ? '' : eventOf(n);
+  land.p = EVENTS[land.event]?.p || palOf(n);
   land.now = null;
   const p = land.p,
     r = document.documentElement.style;
@@ -743,11 +746,18 @@ function sky(dt) {
     moon(W * 0.57, H * 0.42, Math.min(W * 0.36, H * 0.215), p);
   } else {
     const boss = bossNight(land.n),
+      /* larger, and lower, so it stays clear of the words above it */
+      full = land.event === 'fullmoon',
       u = boss ? 0.5 : clamp(phase === 'clear' ? 1 + G.end * 0.1 : G.clock / G.len, 0, 1.1);
     moonAt = moonAt === null ? u : lerp(moonAt, u, Math.min(1, dt * 3));
     boss
       ? moon(W / 2, hz - 18, W * 0.24, p, 1)
-      : moon(-10 + (W + 20) * moonAt, hz + 12 - Math.sin(Math.PI * clamp(moonAt, 0, 1)) * 74, 25, p);
+      : moon(
+          -10 + (W + 20) * moonAt,
+          hz + 12 - Math.sin(Math.PI * clamp(moonAt, 0, 1)) * (full ? 48 : 74),
+          full ? 50 : 25,
+          p,
+        );
   }
   for (const [i, u, z] of [
     [0, 0.44, 1],
@@ -759,6 +769,7 @@ function sky(dt) {
     c.drawImage(cloudPic(p), x * VW - OX, hz * u, 150 * z, 46 * z);
   }
   c.globalAlpha = 1;
+  eventSky(p, mixed);
   c.save();
   c.setTransform(1, 0, 0, 1, 0, 0);
   if (melting) {
@@ -770,7 +781,7 @@ function sky(dt) {
   c.globalAlpha = 1;
   if (land.f >= 1) land.was = null;
   grassDraw(p);
-  driftDraw(p);
+  land.event ? eventAir(p, mixed) : driftDraw(p);
 }
 
 /* ---------- the keeper ---------- */
@@ -1011,7 +1022,8 @@ function chainDraw(dt) {
       s =
         nameOf(hand) +
         (known && tired >= 8 ? `, ${tired}% worn` : '') +
-        (known && push < 95 ? (push < 5 ? ', no push' : `, ${push}% push`) : '');
+        (known && push < 95 ? (push < 5 ? ', no push' : `, ${push}% push`) : '') +
+        (known && lifted(hand) ? `, +${Math.round(TUNE.event.lift * 100)}%` : '');
     c.font = `600 19px ${FD}`;
     c.textAlign = 'center';
     const y = G.y - 138,
@@ -1045,6 +1057,10 @@ function shelfDraw() {
       next = G.chain.length && !full ? keyOf([...hand, k]) : '',
       ps = next ? resolve(next) : [],
       own = ps.length === 1;
+    if (EVENTS[land.event]?.runes.includes(k)) {
+      /* a rune tonight's event lifts */
+      glow(x, y - 4, 34 + sway(2.4) * 3, RUNES[k].c, 0.75);
+    }
     glyph(x, y - 4, 10, k, RUNES[k].c, 3);
     if (!save.opt.names) return;
     c.font = `500 13px ${FB}`;

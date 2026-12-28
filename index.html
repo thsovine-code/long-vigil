@@ -677,6 +677,17 @@ claude-share {
   height: 34px;
   object-fit: contain;
 }
+#ahead .event {
+  color: var(--gold);
+}
+#ahead .event b {
+  display: inline;
+  font: inherit;
+  font-weight: 700;
+}
+#ahead .event b::after {
+  content: '. ';
+}
 #ahead .goal {
   border-top: 1px solid #fff2;
   margin-top: 6px;
@@ -1070,7 +1081,7 @@ claude-share {
   <div id="labF">
     <label>Keeper<select id="labKeeper"></select></label><label>Winter<select id="labWinter"></select></label><label>Night<select id="labNight"></select></label>
     <label>Runes<select id="labRunes"></select></label><label>Chain<select id="labChain"></select></label><label>Foes<select id="labFoe"></select></label>
-    <label>Way<select id="labWay"></select></label><label>Boss<select id="labBoss"></select></label><label>Landmark<select id="labMark"></select></label>
+    <label>Way<select id="labWay"></select></label><label>Event<select id="labEvent"></select></label><label>Boss<select id="labBoss"></select></label><label>Landmark<select id="labMark"></select></label>
     <label class="tick">The wall can’t fall<input type="checkbox" id="labSafe" checked></label><label class="tick">Use my town<input type="checkbox" id="labTown" checked></label><label class="tick">Show harm as numbers<input type="checkbox" id="labNums"></label>
   </div>
   <div class="stack"><button class="pill" id="bTest">Begin the test</button><button class="text" data-close>Back</button></div>
@@ -1626,7 +1637,7 @@ claude-share {
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 22;
+const EDITION = 23;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -2916,7 +2927,7 @@ const FOES = {
   weaver: {
     name: 'Knot Weaver',
     body: 'beast',
-    hp: 840,
+    hp: 780,
     r: 42,
     v: 6,
     leak: 45,
@@ -2924,7 +2935,7 @@ const FOES = {
     w: 0,
     boss: 1,
     winter: 6,
-    hint: 'One stroke can draw its knot. The sooner it breaks, the longer it stays open',
+    hint: 'Draw its knot in one stroke, or break it twice with single runes. Be quick, and it stays open longer',
   },
 };
 /* what a foe is made of: one rune bites deeper, one barely bites. Flyers add their own: Gale and Storm bite, Stone does not */
@@ -3108,6 +3119,125 @@ const PATHS = {
     d: 'M2 8h12a3 3 0 1 0-3-3H8.500a5.500 5.500 0 1 1 5.500 5.500H2zM2 13h15a4 4 0 1 1-4 4h2.500a1.500 1.500 0 1 0 1.500-1.500H2z',
   },
 };
+
+/* ---------- night events: rare, and never on a boss night. Each has its own colors and weather, and lifts two runes ----------
+   Every rune is lifted by two of them. runes: a spell that holds either is stronger. p: the night's palette, as in PAL. How they look is in 6-events.js */
+const EVENTS = {
+  blizzard: {
+    name: 'Blizzard',
+    runes: 'FG',
+    p: {
+      sky: '#7698b3',
+      far: '#6c93b0',
+      mid: '#54799a',
+      near: '#416280',
+      front: '#2f4c66',
+      deep: '#1c3145',
+      foe: '#fff0da',
+      foeM: '#f0cdab',
+      foeL: '#c79d7c',
+      moon: '#f4fbff',
+    },
+  },
+  firestorm: {
+    name: 'Fire storm',
+    runes: 'EZ',
+    p: {
+      sky: '#b8472a',
+      far: '#83302a',
+      mid: '#5f2428',
+      near: '#471c25',
+      front: '#31141d',
+      deep: '#1d0b12',
+      foe: '#dcf4f0',
+      foeM: '#acd2d2',
+      foeL: '#7da4aa',
+      moon: '#ffc873',
+    },
+  },
+  landslide: {
+    name: 'Landslide',
+    runes: 'SM',
+    p: {
+      sky: '#a8946c',
+      far: '#83704f',
+      mid: '#665640',
+      near: '#4e4234',
+      front: '#393029',
+      deep: '#231d1a',
+      foe: '#e4f4f2',
+      foeM: '#b9d5d6',
+      foeL: '#8aabb0',
+      moon: '#f6e2b0',
+    },
+  },
+  fullmoon: {
+    name: 'Full moon',
+    runes: 'MO',
+    p: {
+      sky: '#3c4a86',
+      far: '#56679e',
+      mid: '#435388',
+      near: '#323f6e',
+      front: '#232d52',
+      deep: '#141a33',
+      foe: '#ffeccb',
+      foeM: '#ecc7a0',
+      foeL: '#c49a77',
+      moon: '#f3f2ff',
+    },
+  },
+  thunder: {
+    name: 'Thunderstorm',
+    runes: 'ZG',
+    p: {
+      sky: '#4b4f68',
+      far: '#40455c',
+      mid: '#343950',
+      near: '#292d42',
+      front: '#1d2031',
+      deep: '#10121d',
+      foe: '#ffe9bd',
+      foeM: '#e9c491',
+      foeL: '#bd976a',
+      moon: '#ffe894',
+    },
+  },
+  stars: {
+    name: 'Falling stars',
+    runes: 'SE',
+    p: {
+      sky: '#3a2768',
+      far: '#48306f',
+      mid: '#3b275d',
+      near: '#2d1e4a',
+      front: '#1f1535',
+      deep: '#110b20',
+      foe: '#e4f8dc',
+      foeM: '#bcdcb8',
+      foeL: '#8eb18f',
+      moon: '#ffdc96',
+    },
+  },
+  lights: {
+    name: 'Northern lights',
+    runes: 'FO',
+    p: {
+      sky: '#16304f',
+      far: '#1d4456',
+      mid: '#183848',
+      near: '#132b3a',
+      front: '#0d1f2b',
+      deep: '#07131c',
+      foe: '#ffe2c6',
+      foeM: '#eabb98',
+      foeL: '#c1916f',
+      moon: '#d2ffe6',
+    },
+  },
+};
+const eventText = k =>
+  `Spells with ${[...EVENTS[k].runes].map(r => RUNES[r].name).join(' or ')} are ${Math.round(TUNE.event.lift * 100)}% stronger`;
 
 /* ---------- winters, by number: each keeps every rule before it. 0 stands apart, a place to rest that never gets hard ---------- */
 const WINTERS = [
@@ -3402,7 +3532,7 @@ const TUNE = {
   thief: { burn: [4.4, 3.4], warn: 1.2, flinch: 0.12, spill: 0.8, turn: [0.5, 0.75] },
   /* the Knot Weaver. tie: seconds before a knot pulls tight, and the same past half. open: how much of the usual opening a late and an early break give.
      climb: how far down the field a tight knot pulls it */
-  weaver: { tie: [6, 4.6], open: [0.55, 1.25], climb: 0.05 },
+  weaver: { tie: [6, 4.6], open: [0.8, 1.25], climb: 0.05 },
   /* boss practice: how many seconds pass before the boss walks in */
   bout: 2.5,
   /* winter 0. Nights rise by step until they are as hard as night top of an ordinary vigil, and no further */
@@ -3412,6 +3542,8 @@ const TUNE = {
      A round's foes start as if it were night from, rise by step a night, and start higher by more each round.
      Set so that a round is a little harder to come through than that same winter begun fresh. Past winter 10 a round is the next dread */
   round: { from: 4.8, step: 0.6, more: 1.4 },
+  /* night events. from: the first night one can come. odds: the chance of one on any night after that. lift: how much stronger its runes are */
+  event: { from: 2, odds: 0.16, lift: 0.3 },
   /* what the feats ask for. from: the first night that counts for those an early night would give away */
   feat: { from: 7, flock: 8, keys: 2, runes: 12, pairs: 8, few: 3 },
 };
@@ -4440,6 +4572,19 @@ function sealOf(n) {
 function planNight(n, way = G.path) {
   return withSeed(G.seed + n * 7919 + Object.keys(PATHS).indexOf(way) * 131, () => layNight(n, way));
 }
+/* The event of a night, if it has one. It comes from the seed alone, so it can be foretold, is the same in everyone's daily,
+   and changes nothing about who is coming. A test vigil can ask for one */
+function eventOf(n = G.night) {
+  if (bossNight(n)) return '';
+  if (G.test?.event) return EVENTS[G.test.event] ? G.test.event : '';
+  if (n < TUNE.event.from) return '';
+  return withSeed(G.seed ^ hashOf('event ' + n), () => (R() < TUNE.event.odds ? pick(Object.keys(EVENTS)) : ''));
+}
+/* whether tonight's event lifts a spell. Holding both of its runes does no more than holding one */
+const lifted = k => {
+  const e = eventOf();
+  return !!e && [...EVENTS[e].runes].some(r => k.includes(r));
+};
 function layNight(n, way) {
   const ev = [],
     e0 = dread(n),
@@ -4751,11 +4896,13 @@ const reseal = (f, n) => {
   if (u < lockOdds() * (f.boss ? 0.8 : 1)) f.lock = 2;
   else if (u > 1 - pureOdds() * 0.8) f.pure = 1;
 };
-/* the Knot Weaver's seal is always two runes that one stroke can draw, and never the same two twice in a row */
+/* the Knot Weaver's seal is always two runes that one stroke can draw, and never the same two twice in a row.
+   It has two layers: runes drawn one by one take off one a cast, the joined stroke takes off both */
 function tie(f) {
   const l = Object.keys(JOINS).filter(k => k !== f.knot && [...k].every(r => G.runes.includes(r)));
   f.knot = pick(l);
   f.seal = [...f.knot];
+  f.lock = 2;
   f.lockBy = -1;
   f.tie = f.tied = TUNE.weaver.tie[f.hp < f.mhp * 0.5 ? 1 : 0];
 }
@@ -4845,7 +4992,7 @@ function hit(f, n, q, o = {}, echo) {
       if (f.lockBy === q.c) return 0;
       f.lockBy = q.c;
       G.struck.add(Math.floor(q.c));
-      if (f.lock > 1) {
+      if (f.lock > 1 && !(f.knot && G.joint.get(Math.floor(q.c))?.includes(f.knot))) {
         crack(f);
         return 0;
       }
@@ -4927,6 +5074,7 @@ function harm(f, n, q) {
 /* one layer of a seal comes away */
 function crack(f) {
   f.lock--;
+  if (f.knot) f.tie = f.tied;
   f.stun = Math.max(f.stun, f.boss ? 0.15 : 0.4);
   f.hit = 0.6;
   ring(f.x, f.y, f.r * 1.5, f.r + 30, 0.35, '#fff6df');
@@ -5002,8 +5150,8 @@ function fell(f, q) {
     if (q.fell === 3) tune(pv('many'));
   }
   fx('poof', f.x, f.y, { l: 0.5, f });
-  bits(f.x, f.y, f.boss === 1 ? 46 : f.type === 'elder' ? 26 : 9, palOf(G.night).foe);
-  ring(f.x, f.y, f.r * 0.6, f.r + 22, 0.4, palOf(G.night).foe);
+  bits(f.x, f.y, f.boss === 1 ? 46 : f.type === 'elder' ? 26 : 9, land.p.foe);
+  ring(f.x, f.y, f.r * 0.6, f.r + 22, 0.4, land.p.foe);
   pluck();
   if (f.type === 'puff')
     for (let i = -1; i < 2; i++)
@@ -5036,10 +5184,10 @@ function bossDown(f) {
     if (!g.dead) {
       g.dead = 1;
       fx('poof', g.x, g.y, { l: 0.5, f: g });
-      bits(g.x, g.y, 6, palOf(G.night).foe);
+      bits(g.x, g.y, 6, land.p.foe);
     }
   shake = soft() ? 0.3 : 1;
-  disc2(f.x, f.y, 190, 0.9, palOf(G.night).moon);
+  disc2(f.x, f.y, 190, 0.9, land.p.moon);
   strum(['S', 'E', 'G', 'M', 'O'], 0.09, 0.12);
   G.zones = [];
   G.falls = [];
@@ -5273,12 +5421,22 @@ function addRune(k, q, from) {
     G.cleanN++;
     goalStep('clean');
   }
-  G.chain.push({ k, clean: clean || !!(pk.callig && !from), t: 0, from: from || null, x: W / 2, y: G.y - 60 });
+  G.chain.push({
+    k,
+    clean: clean || !!(pk.callig && !from),
+    t: 0,
+    from: from || null,
+    x: W / 2,
+    y: G.y - 60,
+    pair: from?.pair,
+  });
   runeNote(k, clean);
   if (clean && from?.top) fx('text', ...from.top, { s: 'clean', c: RUNES[k].c, l: 0.7 });
   if (G.lesson) lessonRune();
   return true;
 }
+/* the joined strokes whose two runes are both still in the chain */
+const jointsOf = l => l.filter((r, i) => r.pair && l.findIndex(q => q.pair === r.pair) < i).map(r => r.pair.k);
 const chainKey = () => keyOf(G.chain.map(r => r.k));
 /* how much of itself a spell has left: casting it again and again wears it out, casting others brings it back */
 const wearOf = k =>
@@ -5290,6 +5448,7 @@ function powerOf(k, clean = 0) {
   let r = 0;
   for (const c of k) r += (G.lv[c] || 0) * TUNE.rune * (1 + pp('raise'));
   p *= 1 + r;
+  if (lifted(k)) p *= 1 + TUNE.event.lift;
   p *= 1 + (TUNE.clean * (1 + has('chisel')) + pp('clean')) * clean;
   if (kinds < n) p *= 1 + 0.35 * has('kindred') + pp('dup');
   if (n > 1 && kinds === n) p *= 1 + 0.25 * has('motley');
@@ -5343,6 +5502,7 @@ function castAt(x, y) {
     parts = resolve(k),
     list = G.chain.map(r => r.k),
     id = G.casts + 1;
+  G.joint.set(id, jointsOf(G.chain));
   G.shots.push({
     t: 0,
     l: 0.17,
@@ -6126,6 +6286,7 @@ function startNight() {
     pairs: 0,
     tolls: 0,
     shaken: 0,
+    joint: new Map() /* the joined strokes in each cast */,
     struck: new Set() /* the casts that hurt a foe or opened a seal */,
     opening: null /* the last cast to open a seal, and how many it opened */,
     dusk: { drawn: G.drawn, kills: G.kills, reached: G.reached },
@@ -6149,12 +6310,16 @@ function startNight() {
   G.plan = planNight(G.night);
   if (G.test?.solo) G.plan = onlyBoss(G.plan);
   G.len = G.plan.len;
+  const event = eventOf(),
+    tell = () => say(EVENTS[event].name, eventText(event), 3.6);
   if (G.fresh) {
     const r = RUNES[G.fresh];
     say(r.name, `Draw ${r.how}`, 3.6);
     G.ghost = { k: G.fresh, t: 0, life: 3.6 };
     G.fresh = null;
-  } else
+    if (event) G.later.push({ t: 3.8, f: tell });
+  } else if (event) tell();
+  else
     say(
       `Night ${G.night}`,
       G.night > 8 && G.night % 8 === 1 && !zen()
@@ -9590,7 +9755,7 @@ function stone(x, y, r, k, on, a = 1) {
 }
 
 /* ---------- the land: painted once a night, then only the sky moves behind it ---------- */
-const land = { now: null, was: null, skyWas: null, grass: [], f: 1, kind: 'moor', n: 1, p: PAL[0] };
+const land = { now: null, was: null, skyWas: null, grass: [], f: 1, kind: 'moor', event: '', n: 1, p: PAL[0] };
 const blend = (a, b, t) => {
   const h = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)),
     x = h(a),
@@ -10010,9 +10175,11 @@ function paintLand(kind, p, seed) {
     },
   ];
   deco[0]();
+  eventFar(g, p, L, yy(0));
   for (let i = 0; i < 5; i++) {
     hill(i, [9, 12, 14, 13, 9][i]);
     scatter(i);
+    eventHill(g, p, i, hills[i], L, Q);
     if (i < 4) deco[i + 1](i);
     if (kind === 'road' && i > 0 && i < 4) {
       const w = [0, 9, 17, 32][i],
@@ -10046,7 +10213,8 @@ function setLand(title) {
   land.f = land.now ? 0 : 1;
   land.kind = kind;
   land.n = n;
-  land.p = palOf(n);
+  land.event = title ? '' : eventOf(n);
+  land.p = EVENTS[land.event]?.p || palOf(n);
   land.now = null;
   const p = land.p,
     r = document.documentElement.style;
@@ -10275,11 +10443,18 @@ function sky(dt) {
     moon(W * 0.57, H * 0.42, Math.min(W * 0.36, H * 0.215), p);
   } else {
     const boss = bossNight(land.n),
+      /* larger, and lower, so it stays clear of the words above it */
+      full = land.event === 'fullmoon',
       u = boss ? 0.5 : clamp(phase === 'clear' ? 1 + G.end * 0.1 : G.clock / G.len, 0, 1.1);
     moonAt = moonAt === null ? u : lerp(moonAt, u, Math.min(1, dt * 3));
     boss
       ? moon(W / 2, hz - 18, W * 0.24, p, 1)
-      : moon(-10 + (W + 20) * moonAt, hz + 12 - Math.sin(Math.PI * clamp(moonAt, 0, 1)) * 74, 25, p);
+      : moon(
+          -10 + (W + 20) * moonAt,
+          hz + 12 - Math.sin(Math.PI * clamp(moonAt, 0, 1)) * (full ? 48 : 74),
+          full ? 50 : 25,
+          p,
+        );
   }
   for (const [i, u, z] of [
     [0, 0.44, 1],
@@ -10291,6 +10466,7 @@ function sky(dt) {
     c.drawImage(cloudPic(p), x * VW - OX, hz * u, 150 * z, 46 * z);
   }
   c.globalAlpha = 1;
+  eventSky(p, mixed);
   c.save();
   c.setTransform(1, 0, 0, 1, 0, 0);
   if (melting) {
@@ -10302,7 +10478,7 @@ function sky(dt) {
   c.globalAlpha = 1;
   if (land.f >= 1) land.was = null;
   grassDraw(p);
-  driftDraw(p);
+  land.event ? eventAir(p, mixed) : driftDraw(p);
 }
 
 /* ---------- the keeper ---------- */
@@ -10543,7 +10719,8 @@ function chainDraw(dt) {
       s =
         nameOf(hand) +
         (known && tired >= 8 ? `, ${tired}% worn` : '') +
-        (known && push < 95 ? (push < 5 ? ', no push' : `, ${push}% push`) : '');
+        (known && push < 95 ? (push < 5 ? ', no push' : `, ${push}% push`) : '') +
+        (known && lifted(hand) ? `, +${Math.round(TUNE.event.lift * 100)}%` : '');
     c.font = `600 19px ${FD}`;
     c.textAlign = 'center';
     const y = G.y - 138,
@@ -10577,6 +10754,10 @@ function shelfDraw() {
       next = G.chain.length && !full ? keyOf([...hand, k]) : '',
       ps = next ? resolve(next) : [],
       own = ps.length === 1;
+    if (EVENTS[land.event]?.runes.includes(k)) {
+      /* a rune tonight's event lifts */
+      glow(x, y - 4, 34 + sway(2.4) * 3, RUNES[k].c, 0.75);
+    }
     glyph(x, y - 4, 10, k, RUNES[k].c, 3);
     if (!save.opt.names) return;
     c.font = `500 13px ${FB}`;
@@ -11501,6 +11682,452 @@ function titleDraw() {
     glow(x, Y, 38, RUNES[k].c, 0.4);
     stone(x, Y, l.length > 5 ? 15 : 19, k, true);
   });
+}
+/* ---------- how the night events look: flat shapes in the sky, on the ridges and on the air, all behind the foes ----------
+   eventFar and eventHill paint what holds still, once a night, into the land's own picture. eventSky and eventAir move */
+const frac = u => ((u % 1) + 1) % 1;
+/* 0.755 and 0.57 below spread things evenly over a plane, one for across and one for down. Speeds go in fives, since every fourth lands in line */
+/* fewer things on the air when motion is to be kept low */
+const airy = n => (soft() ? n >> 1 : n);
+const LIGHTS = ['#5ff0b0', '#6fc6ff', '#c79bff'];
+/* the slope the landslide comes down: from its broken top to its foot, on the left of the field */
+const slope = u => [-OX + VW * lerp(0.2, 0.47, u) + Math.sin(u * 9) * 4, horizon() + lerp(-84, 16, u ** 1.25)];
+
+/* behind the first ridge */
+function eventFar(g, p, L, y) {
+  if (land.event !== 'landslide') return;
+  const X = u => -OX + VW * u,
+    shape = (col, ...a) => {
+      g.fillStyle = col;
+      g.beginPath();
+      for (const [u, h] of a) g.lineTo(X(u), y - h);
+      g.fill();
+    },
+    col = blend(p.sky, p.far, 0.8);
+  shape(blend(p.sky, p.far, 0.45), [0.5, -30], [0.72, 52], [0.8, 44], [0.9, 66], [1.1, -30]);
+  shape(col, [-0.1, -30], [-0.05, 74], [0.06, 108], [0.13, 96], [0.21, 84], [0.34, 34], [0.56, -30]);
+  shape(blend(p.far, p.mid, 0.5), [0.06, 108], [0.13, 96], [0.21, 84], [0.34, 34], [0.56, -30], [0.2, -30], [0.1, 50]);
+  /* the raw face it broke from, and the track below */
+  shape(blend(p.sky, p.moon, 0.35), [0.13, 96], [0.21, 84], [0.3, 46], [0.5, -20], [0.36, -20], [0.23, 36], [0.17, 62]);
+  shape(blend(p.sky, p.moon, 0.12), [0.17, 62], [0.23, 36], [0.36, -20], [0.42, -20], [0.27, 40], [0.19, 70]);
+}
+/* on ridge i, whose top is f(x) */
+function eventHill(g, p, i, f, L, Q) {
+  const k = land.event,
+    band = (col, w, wave) => {
+      g.fillStyle = col;
+      g.beginPath();
+      for (let x = L; x <= Q; x += 6) g.lineTo(x, f(x) - 1);
+      for (let x = Q; x >= L; x -= 6) g.lineTo(x, f(x) + w * (1 + wave * Math.sin(x / (9 + i * 3) + i)));
+      g.fill();
+    };
+  if (k === 'blizzard') {
+    /* snow lies on every ridge, in two shades */
+    band(blend(p.far, p.moon, 0.42 - i * 0.05), 13 + i * 5, 0.45);
+    band(blend(p.far, p.moon, 0.72 - i * 0.09), 6 + i * 2.4, 0.4);
+  }
+  if (k === 'fullmoon') band(blend(p.far, p.moon, 0.5 - i * 0.08), 2.6 + i * 0.5, 0.2);
+  if (k === 'firestorm' && i < 3) band(blend(p.far, '#ff9a4d', 0.6 - i * 0.18), 3.4 - i * 0.4, 0.5);
+  if (k === 'landslide' && i < 4) {
+    /* rubble, thickest below the slide */
+    const r = seedR(land.n * 31 + i),
+      z = 0.5 + i * 0.3;
+    for (let j = 0; j < 20; j++) {
+      const x = L + (Q - L) * r() ** (j % 3 ? 1.9 : 1),
+        y = f(x) + 4 + r() * 46 * z,
+        w = (3 + r() * 6) * z;
+      for (const [d, col] of [
+        [0, blend(p.near, p.deep, 0.35)],
+        [-w * 0.3, blend(p.mid, p.moon, 0.36 - i * 0.05)],
+      ]) {
+        g.fillStyle = col;
+        g.beginPath();
+        for (const [a, b] of [
+          [-1, 0.5],
+          [-0.7, -0.5],
+          [0.1, -0.8],
+          [0.8, -0.3],
+          [1, 0.5],
+        ])
+          g.lineTo(x + a * w, y + d + b * w);
+        g.fill();
+      }
+    }
+  }
+}
+
+/* a heavy bank of cloud along the top of the sky */
+function bankDraw(low, high, deep) {
+  for (const [d, col, v] of [
+    [0, low, 0.012],
+    [-15, high, 0.02],
+  ]) {
+    c.fillStyle = col;
+    c.beginPath();
+    c.rect(-OX, -10, VW, deep * 0.55 + d + 10);
+    for (let i = 0; i < 11; i++) {
+      const x = (frac(i / 11 + (calm ? 0 : T * v)) * 1.3 - 0.15) * VW - OX,
+        r = deep * (0.3 + 0.13 * Math.sin(i * 2.6));
+      c.moveTo(x + r * 1.7, deep * 0.55 + d);
+      c.ellipse(x, deep * 0.55 + d, r * 1.7, r, 0, 0, TAU);
+    }
+    c.fill();
+  }
+}
+/* the bolt of the moment, or null: how long since it struck, and where */
+const STRIKE = { every: 4.6, last: 0.45 };
+function strike() {
+  const n = Math.floor(T / STRIKE.every),
+    u = (T - n * STRIKE.every) / STRIKE.last;
+  return u < 1 ? { u, n, x: (0.08 + 0.84 * frac(n * 0.618)) * VW - OX } : null;
+}
+const EVENT_SKY = {
+  blizzard(p) {
+    bankDraw(blend(p.sky, p.deep, 0.24), blend(p.sky, p.deep, 0.4), horizon() * 0.44);
+  },
+  thunder(p) {
+    const s = strike(),
+      hz = horizon();
+    bankDraw(blend(p.sky, p.deep, 0.35), blend(p.sky, p.deep, 0.6), hz * 0.5);
+    if (!s) return;
+    c.lineJoin = 'round';
+    for (const [w, col, a] of [
+      [9, '#ffe894', 0.3],
+      [3, '#fffbe6', 1],
+    ]) {
+      c.globalAlpha *= a * (1 - s.u);
+      c.strokeStyle = col;
+      c.lineWidth = w;
+      c.beginPath();
+      for (let i = 0; i <= 6; i++)
+        c.lineTo(s.x + (i % 2 ? 11 : -9) * frac(s.n * 0.37 + i * 0.29), hz * (0.54 + i * 0.09));
+      c.stroke();
+      c.globalAlpha = land.f;
+    }
+  },
+  firestorm(p) {
+    const hz = horizon(),
+      a = c.globalAlpha;
+    bankDraw(blend(p.sky, p.deep, 0.45), blend(p.sky, p.deep, 0.68), hz * 0.42);
+    /* the far country burns: tongues of flame above the first ridge */
+    for (const [k, col] of [
+      [1, '#e8602f'],
+      [0.62, '#ffab4a'],
+      [0.3, '#ffe39a'],
+    ]) {
+      c.fillStyle = col;
+      c.beginPath();
+      c.moveTo(-OX, hz + 40);
+      for (let i = 0; i < 13; i++) {
+        const w = VW / 13,
+          x = -OX + i * w,
+          h = (38 + 30 * Math.abs(Math.sin(i * 1.7)) + sway(3 + (i % 3), i) * 7) * k;
+        c.quadraticCurveTo(x + w * 0.1, hz + 8 - h * 0.5, x + w * 0.5 + sway(2.6, i) * 5, hz + 10 - h);
+        c.quadraticCurveTo(x + w * 0.9, hz + 8 - h * 0.5, x + w, hz + 12);
+      }
+      c.lineTo(VW - OX, hz + 40);
+      c.fill();
+    }
+    /* two whirls of fire walk along it */
+    for (const [u, z, v] of [
+      [0.17, 0.95, 0.21],
+      [0.84, 0.75, 0.17],
+    ]) {
+      const x = (u + sway(v, u * 9) * 0.07) * VW - OX,
+        /* its middle and half its width at height i, from 0 at the ground to 8 */
+        mid = i => x + sway(2.4, i * 0.5) * i * 1.3 * z,
+        half = i => (4 + i * i * 0.42) * z,
+        up = i => hz + 14 - i * 11 * z;
+      c.fillStyle = '#e8602f';
+      c.beginPath();
+      for (let i = 0; i <= 8; i++) c.lineTo(mid(i) - half(i), up(i));
+      for (let i = 8; i >= 0; i--) c.lineTo(mid(i) + half(i), up(i));
+      c.fill();
+      c.fillStyle = blend('#e8602f', p.deep, 0.4);
+      c.beginPath();
+      c.ellipse(mid(8), up(8), half(8), 5 * z, 0, 0, TAU);
+      c.fill();
+      /* bands that climb as it turns */
+      c.fillStyle = '#ffab4a';
+      c.beginPath();
+      for (let j = 0; j < 4; j++) {
+        const i = frac(j / 4 + (calm ? 0 : T * 0.35)) * 7;
+        c.moveTo(mid(i) - half(i), up(i));
+        c.quadraticCurveTo(mid(i), up(i) + 5 * z, mid(i + 0.7) + half(i + 0.7), up(i + 0.7));
+        c.quadraticCurveTo(mid(i) + half(i) * 0.4, up(i) + 13 * z, mid(i) - half(i), up(i));
+      }
+      c.fill();
+    }
+    c.globalAlpha = a;
+  },
+  fullmoon(p) {
+    /* bats, passing before the moon */
+    c.fillStyle = p.deep;
+    c.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const x = (frac(i * 0.07 + T * 0.022 + (i % 2) * 0.5) * 1.2 - 0.1) * VW - OX,
+        y = horizon() * (0.52 + 0.07 * Math.sin(i * 2.2)) + sway(1.3, i) * 9,
+        z = 5 + (i % 3) * 1.6,
+        w = sway(11, i * 2) * z * 0.6;
+      c.moveTo(x, y + z * 0.45);
+      c.quadraticCurveTo(x - z * 0.5, y - z * 0.1, x - z * 1.7, y - w);
+      c.quadraticCurveTo(x - z * 0.9, y - z * 0.6, x, y - z * 0.35);
+      c.quadraticCurveTo(x + z * 0.9, y - z * 0.6, x + z * 1.7, y - w);
+      c.quadraticCurveTo(x + z * 0.5, y - z * 0.1, x, y + z * 0.45);
+    }
+    c.fill();
+  },
+  stars(p) {
+    const hz = horizon(),
+      a = c.globalAlpha;
+    for (let i = 0; i < airy(12); i++) {
+      const v = T * (0.3 + (i % 4) * 0.07) + i * 0.381,
+        u = frac(v),
+        z = 0.7 + (i % 3) * 0.35,
+        x = (frac(i * 0.755 + Math.floor(v) * 0.27) * 1.15 - 0.25) * VW - OX + u * 120,
+        y = -10 + u * (hz + 34);
+      c.globalAlpha = a * Math.min(1, u * 5);
+      const col = ['#ffdc96', '#ffb7a0', '#cdb8ff'][i % 3];
+      /* a tail that narrows to nothing */
+      for (const [w, l, q] of [
+        [3.4, 62, blend(p.sky, col, 0.45)],
+        [2, 36, col],
+      ]) {
+        c.fillStyle = q;
+        c.beginPath();
+        c.moveTo(x - l * z * 0.62, y - l * z);
+        c.lineTo(x + w * z, y - w * z * 0.6);
+        c.lineTo(x - w * z, y + w * z * 0.6);
+        c.fill();
+      }
+      c.fillStyle = '#fff8e6';
+      c.beginPath();
+      star4(x, y, 6.5 * z);
+      c.fill();
+    }
+    c.globalAlpha = a;
+  },
+  lights() {
+    const hz = horizon(),
+      a = c.globalAlpha,
+      N = 44;
+    LIGHTS.forEach((col, j) => {
+      const top = i => hz * (0.2 + j * 0.13) + Math.sin(i * 0.25 + j * 2.1) * 15 + sway(0.45, i * 0.21 + j * 2) * 13,
+        tall = i => hz * 0.46 + Math.sin(i * 0.45 + j) * 14;
+      c.fillStyle = col;
+      for (const [q, from, to] of [
+        [0.2, 0, 1],
+        [0.28, 0.42, 1],
+        [0.42, 0.78, 1],
+      ]) {
+        c.globalAlpha = a * q;
+        c.beginPath();
+        for (let i = 0; i <= N; i++) c.lineTo((i / N) * VW - OX, top(i) + tall(i) * from);
+        for (let i = N; i >= 0; i--) c.lineTo((i / N) * VW - OX, top(i) + tall(i) * to);
+        c.fill();
+      }
+    });
+    c.globalAlpha = a;
+  },
+};
+const EVENT_AIR = {
+  blizzard(p) {
+    const hz = horizon() - 50,
+      a = c.globalAlpha;
+    /* long gusts, then the snow they carry */
+    c.fillStyle = p.moon;
+    c.globalAlpha = a * 0.1;
+    c.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const x = (1.4 - frac(i * 0.37 + T * (0.1 + i * 0.013)) * 1.9) * VW - OX,
+        y = hz + 80 + (H - hz - 260) * frac(i * 0.755);
+      c.moveTo(x + 150, y);
+      c.ellipse(x, y, 150, 13 + (i % 3) * 5, -0.12, 0, TAU);
+    }
+    c.fill();
+    c.strokeStyle = '#ffffff';
+    c.lineCap = 'round';
+    for (const [w, l, n, q] of [
+      [1.7, 5, 64, 0.6],
+      [3, 9, 32, 0.7],
+    ]) {
+      c.globalAlpha = a * q;
+      c.lineWidth = w;
+      c.beginPath();
+      for (let i = 0; i < airy(n); i++) {
+        const v = 0.16 + (i % 5) * 0.03 + l * 0.01,
+          x = (1.1 - frac(i * 0.755 + T * v * 1.5) * 1.2) * VW - OX,
+          y = hz + frac(i * 0.57 + T * v) * (H - hz);
+        c.moveTo(x, y);
+        c.lineTo(x + l, y - l * 0.75);
+      }
+      c.stroke();
+    }
+  },
+  thunder(p) {
+    const a = c.globalAlpha,
+      s = strike();
+    c.strokeStyle = blend(p.sky, '#cfe0ff', 0.6);
+    c.lineCap = 'round';
+    c.lineWidth = 1.5;
+    c.globalAlpha = a * 0.42;
+    c.beginPath();
+    for (let i = 0; i < airy(60); i++) {
+      const v = 0.95 + (i % 5) * 0.09,
+        y = frac(i * 0.57 + T * v) * (H + 20),
+        x = frac(i * 0.755 - T * v * 0.22) * (VW + 40) - OX;
+      c.moveTo(x, y);
+      c.lineTo(x + 4, y - 17);
+    }
+    c.stroke();
+    /* one soft flash that only fades */
+    if (s && !soft()) {
+      c.globalAlpha = a * 0.13 * (1 - s.u);
+      c.fillStyle = p.moon;
+      c.fillRect(-OX, 0, VW, H);
+    }
+  },
+  firestorm() {
+    const hz = horizon() - 40,
+      a = c.globalAlpha;
+    for (const [n, col, q] of [
+      [26, '#ff8a4a', 0.8],
+      [14, '#ffd08a', 0.9],
+    ]) {
+      c.fillStyle = col;
+      c.globalAlpha = a * q;
+      c.beginPath();
+      for (let i = 0; i < airy(n); i++) {
+        const u = frac(i * 0.57 + n * 0.1 + T * (0.07 + (i % 5) * 0.016)),
+          x = frac(i * 0.755 + n * 0.21 + T * 0.035) * VW - OX + sway(1.4, i) * 12,
+          y = H - 90 - u * (H - 90 - hz),
+          r = (1.2 + (i % 3) * 0.75) * Math.min(1, u * 8, (1 - u) * 4);
+        c.moveTo(x + r, y);
+        c.arc(x, y, r, 0, TAU);
+      }
+      c.fill();
+    }
+  },
+  landslide(p) {
+    const a = c.globalAlpha,
+      hz = horizon();
+    /* boulders bound down the track and burst into dust at its foot */
+    for (let i = 0; i < 7; i++) {
+      const u = frac(i / 7 + (calm ? 0 : T * 0.3)),
+        [x, y] = slope(u),
+        r = 4.5 + (i % 3) * 2.4,
+        up = Math.abs(Math.sin(u * 13 + i)) * 9;
+      c.save();
+      c.translate(x, y - up);
+      c.rotate(u * 16 + i);
+      c.globalAlpha = a * Math.min(1, u * 8, (1 - u) * 9);
+      for (const [q, col] of [
+        [1, blend(p.near, p.deep, 0.1)],
+        [0.68, blend(p.near, p.mid, 0.6)],
+      ]) {
+        c.fillStyle = col;
+        c.beginPath();
+        for (let j = 0; j < 6; j++)
+          c.lineTo(Math.cos(j * 1.047) * r * q * (j % 2 ? 1 : 0.84), Math.sin(j * 1.047) * r * q);
+        c.fill();
+      }
+      c.restore();
+    }
+    c.fillStyle = blend(p.sky, p.moon, 0.42);
+    for (let i = 0; i < 8; i++) {
+      const u = frac(i / 8 + T * 0.16),
+        [x, y] = slope(1);
+      c.globalAlpha = a * 0.3 * Math.min(1, u * 5) * (1 - u);
+      disc(x + (i % 2 ? -1 : 1) * u * 62, y + 2 - u * 20, 7 + u * 20);
+      c.fill();
+    }
+    /* dust rolls out over the field, in low flat banks */
+    c.fillStyle = blend(p.sky, p.moon, 0.3);
+    c.globalAlpha = a * 0.1;
+    c.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const x = (frac(i * 0.29 + T * 0.022 * (1 + (i % 3) * 0.4)) * 1.6 - 0.3) * VW - OX,
+        y = hz + 34 + i * (H - hz) * 0.09;
+      c.moveTo(x + 130, y);
+      c.ellipse(x, y, 130, 17 + i * 2, 0, 0, TAU);
+    }
+    c.fill();
+    c.fillStyle = blend(p.mid, p.moon, 0.5);
+    c.globalAlpha = a * 0.6;
+    c.beginPath();
+    for (let i = 0; i < airy(30); i++) {
+      const x = frac(i * 0.755 + T * (0.03 + (i % 3) * 0.012)) * VW - OX,
+        y = hz + frac(i * 0.57 + T * 0.02) * (H - hz - 120),
+        r = 1 + (i % 3) * 0.6;
+      c.moveTo(x + r, y);
+      c.arc(x, y, r, 0, TAU);
+    }
+    c.fill();
+  },
+  fullmoon(p) {
+    /* moonlight catches on the grass */
+    const a = c.globalAlpha,
+      hz = horizon();
+    c.fillStyle = p.moon;
+    for (let i = 0; i < 26; i++) {
+      const u = Math.sin(T * (0.5 + (i % 4) * 0.13) + i * 1.9);
+      if (u < 0.1) continue;
+      c.globalAlpha = a * u * 0.7;
+      c.beginPath();
+      star4(frac(i * 0.755) * VW - OX, hz + 26 + frac(i * 0.57) * (H - hz - 190), 2.6 + (i % 3) * 1.3);
+      c.fill();
+    }
+  },
+  stars(p) {
+    const a = c.globalAlpha,
+      hz = horizon();
+    for (let i = 0; i < airy(28); i++) {
+      const u = frac(i * 0.57 + T * (0.03 + (i % 5) * 0.007));
+      c.globalAlpha = a * 0.75 * Math.min(1, u * 6, (1 - u) * 4) * (0.6 + 0.4 * Math.sin(T * 2 + i));
+      c.fillStyle = ['#ffdc96', '#ffb7a0', '#cdb8ff'][i % 3];
+      c.beginPath();
+      star4(frac(i * 0.755 + u * 0.08) * VW - OX, hz + u * (H - hz - 120), 2.6 + (i % 3) * 1.2);
+      c.fill();
+    }
+  },
+  lights() {
+    /* the colors of the sky lie over the ground, and slide with it */
+    const a = c.globalAlpha,
+      hz = horizon();
+    for (let i = 0; i < 6; i++) {
+      c.globalAlpha = a * 0.1;
+      c.fillStyle = LIGHTS[i % 3];
+      c.beginPath();
+      c.ellipse(
+        (0.12 + frac(i * 0.37) * 0.8) * VW - OX + sway(0.35, i * 1.7) * 46,
+        hz + 50 + i * (H - hz) * 0.095,
+        120,
+        24 + i * 3,
+        -0.08,
+        0,
+        TAU,
+      );
+      c.fill();
+    }
+    for (let i = 0; i < airy(24); i++) {
+      const u = frac(i * 0.57 + T * (0.02 + (i % 3) * 0.008));
+      c.globalAlpha = a * 0.7 * Math.min(1, u * 6, (1 - u) * 4);
+      c.fillStyle = LIGHTS[i % 3];
+      disc(frac(i * 0.755) * VW - OX + sway(0.7, i) * 10, H - 130 - u * (H - 130 - hz), 1.3 + (i % 3) * 0.5);
+      c.fill();
+    }
+  },
+};
+/* behind the ridges, and over the ground. a: how far the night has come in */
+function eventSky(p, a) {
+  c.globalAlpha = a;
+  EVENT_SKY[land.event]?.(p);
+  c.globalAlpha = 1;
+}
+function eventAir(p, a) {
+  c.globalAlpha = a;
+  EVENT_AIR[land.event]?.(p);
+  c.globalAlpha = 1;
 }
 /* ---------- foes: unit shapes, scaled by each foe's size ---------- */
 const P2 = s => new Path2D(s);
@@ -13287,16 +13914,18 @@ let offers = [],
 function offerCard(o, i) {
   const n = chosen.includes(i) ? ' sel' : '',
     b = (o.t === 'rune' || o.t === 'master') && see ? see.bitten(o.k) : 0,
-    bite = b >= Math.max(4, see?.n * 0.3) ? `<em class="b">Bites ${b} of the ${see.n} foes ahead</em>` : '';
+    bite = b >= Math.max(4, see?.n * 0.3) ? `<em class="b">Bites ${b} of the ${see.n} foes ahead</em>` : '',
+    /* the runes tomorrow's event lifts */
+    lift = EVENTS[eventOf(G.night + 1)]?.runes.includes(o.k) ? '<em class="b">Stronger tomorrow night</em>' : '';
   if (o.t === 'rune') {
     const r = RUNES[o.k],
       w = G.runes.map(k => SPELLS[keyOf([k, o.k])][0]);
-    return `<button class="card${n}" data-i="${i}"><i class="ic">${glyphSvg(o.k)}</i><div><b>Learn ${r.name}</b><span>Drawn as ${r.how}. ${r.text}</span><em>Every spell 8% stronger. Opens ${w.slice(0, 3).join(', ')}${w.length > 3 ? ' and more' : ''}</em>${bite}</div></button>`;
+    return `<button class="card${n}" data-i="${i}"><i class="ic">${glyphSvg(o.k)}</i><div><b>Learn ${r.name}</b><span>Drawn as ${r.how}. ${r.text}</span><em>Every spell 8% stronger. Opens ${w.slice(0, 3).join(', ')}${w.length > 3 ? ' and more' : ''}</em>${bite}${lift}</div></button>`;
   }
   if (o.t === 'master') {
     const r = RUNES[o.k],
       lv = G.lv[o.k] || 0;
-    return `<button class="card${n}" data-i="${i}"><i class="ic">${glyphSvg(o.k)}</i><div><b>${r.name} ${lv + 2}</b><span>Every ${r.name} in a spell makes it 16% stronger${lv ? `, on top of ${lv * 16}%` : ''}</span>${bite}</div></button>`;
+    return `<button class="card${n}" data-i="${i}"><i class="ic">${glyphSvg(o.k)}</i><div><b>${r.name} ${lv + 2}</b><span>Every ${r.name} in a spell makes it 16% stronger${lv ? `, on top of ${lv * 16}%` : ''}</span>${bite}${lift}</div></button>`;
   }
   if (o.t === 'etch') {
     const s = SPELLS[o.k],
@@ -13343,9 +13972,10 @@ function hearth() {
   const b = boss ? FOES[bossAt(nx)] : null,
     who = Object.entries(see.kinds).sort((a, b) => b[1] - a[1]),
     sum =
-      see.fly > see.walk * 1.6 ? 'Mostly flyers' : see.walk > see.fly * 1.6 ? 'Mostly on foot' : 'Some fly, some walk';
+      see.fly > see.walk * 1.6 ? 'Mostly flyers' : see.walk > see.fly * 1.6 ? 'Mostly on foot' : 'Some fly, some walk',
+    event = eventOf(nx);
   $('#ahead').innerHTML =
-    `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p><div class="who">${(boss
+    `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p>${event ? `<p class="event"><b>${EVENTS[event].name}</b>${eventText(event)}.</p>` : ''}<div class="who">${(boss
       ? [[bossAt(nx), 0], ...who]
       : who
     )
@@ -13545,7 +14175,7 @@ function whyRow(k, blows) {
     all = a.pure ? 'these and nothing more' : 'all of these',
     text = {
       deep: `It was underground. ${a.learn ? 'Learn one of these to bring it up:' : 'Brought up by:'}`,
-      seal: `Its seal held. ${a.lock > 1 ? `Open it with ${a.lock} spells, each` : 'Open it with one spell'} holding ${all}:`,
+      seal: `Its seal held. ${k === 'weaver' && a.lock > 1 ? `Open it with one joined stroke, or ${a.lock} spells, each` : a.lock > 1 ? `Open it with ${a.lock} spells, each` : 'Open it with one spell'} holding ${all}:`,
       mark: a.runes.length ? 'Hurt most by:' : FOES[k].text || FOES[k].hint + '.',
     }[a.how];
   return `<div class="g"><img src="${foePic(k)}" alt=""><div><b>${FOES[k].name}</b><span>Struck the wall ${['once', 'twice'][n - 1] || n + ' times'}, for ${Math.round(harmOf(blows))}. ${k === 'wraith' ? FOES[k].text + ' ' : ''}${text}</span><span class="bite">${a.runes.map(q => `<i class="up">${glyphSvg(q)}${RUNES[q].name}</i>`).join('')}</span></div></div>`;
@@ -13949,6 +14579,11 @@ function openHow() {
       s('<path d="M14 14l20 20M34 14 14 34"/>'),
       'Take one back',
       'Tap a rune in the chain, or your keeper, to let it go. Tap one in the bottom row to see how it is drawn.',
+    ],
+    [
+      s('<path d="M31 9a17 17 0 1 0 8 23A14 14 0 0 1 31 9z"/><path d="M38 8v8M34 12h8"/>'),
+      'Watch the sky',
+      'Now and then a night brings an event, such as a blizzard or a full moon. It makes spells that hold either of two runes stronger, and those runes glow in the bottom row. The gift screen tells you the day before.',
     ],
     [
       s('<path d="M18 34V12l18-4v22"/><circle cx="13" cy="34" r="5"/><circle cx="31" cy="30" r="5"/>'),
@@ -14683,6 +15318,7 @@ $('#bQuit').onclick = () => {
     '#labWay',
     Object.entries(PATHS).map(([k, q]) => [k, q.name]),
   );
+  opt('#labEvent', [['', 'By chance'], ['none', 'None'], ...Object.entries(EVENTS).map(([k, q]) => [k, q.name])]);
   opt('#labBoss', [
     ['', 'Shuffled'],
     ...Object.entries(FOES)
@@ -14721,6 +15357,7 @@ $('#bTest').onclick = () => {
       chain: +v('Chain'),
       foe: v('Foe'),
       path: v('Way'),
+      event: v('Event'),
       boss: v('Boss'),
       mark: v('Mark'),
       safe: $('#labSafe').checked,
@@ -15157,11 +15794,12 @@ function lift() {
     return;
   }
   const b = spanOf(q.p),
-    p = resample(q.p, 40 * r.k.length);
+    p = resample(q.p, 40 * r.k.length),
+    pair = r.k.length > 1 ? { k: r.k } : null;
   /* the stroke folds itself into the finished rune, or each half of a joined one into its own. How clean it was is said once, above it */
   [...r.k].forEach((k, i) => {
     const l = p.slice(i * 40, i * 40 + 40);
-    addRune(k, r.q, { p: l, g: matchWay(l, k), ...spanOf(l), top: i ? null : [b.cx, b.cy - b.s - 16] });
+    addRune(k, r.q, { p: l, g: matchWay(l, k), ...spanOf(l), top: i ? null : [b.cx, b.cy - b.s - 16], pair });
   });
   if (r.k.length > 1 && r.q > cleanAt() && ++G.pairs === TUNE.feat.pairs) earn('pairs');
 }

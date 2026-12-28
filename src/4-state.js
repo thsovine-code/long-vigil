@@ -494,6 +494,19 @@ function sealOf(n) {
 function planNight(n, way = G.path) {
   return withSeed(G.seed + n * 7919 + Object.keys(PATHS).indexOf(way) * 131, () => layNight(n, way));
 }
+/* The event of a night, if it has one. It comes from the seed alone, so it can be foretold, is the same in everyone's daily,
+   and changes nothing about who is coming. A test vigil can ask for one */
+function eventOf(n = G.night) {
+  if (bossNight(n)) return '';
+  if (G.test?.event) return EVENTS[G.test.event] ? G.test.event : '';
+  if (n < TUNE.event.from) return '';
+  return withSeed(G.seed ^ hashOf('event ' + n), () => (R() < TUNE.event.odds ? pick(Object.keys(EVENTS)) : ''));
+}
+/* whether tonight's event lifts a spell. Holding both of its runes does no more than holding one */
+const lifted = k => {
+  const e = eventOf();
+  return !!e && [...EVENTS[e].runes].some(r => k.includes(r));
+};
 function layNight(n, way) {
   const ev = [],
     e0 = dread(n),
@@ -805,11 +818,13 @@ const reseal = (f, n) => {
   if (u < lockOdds() * (f.boss ? 0.8 : 1)) f.lock = 2;
   else if (u > 1 - pureOdds() * 0.8) f.pure = 1;
 };
-/* the Knot Weaver's seal is always two runes that one stroke can draw, and never the same two twice in a row */
+/* the Knot Weaver's seal is always two runes that one stroke can draw, and never the same two twice in a row.
+   It has two layers: runes drawn one by one take off one a cast, the joined stroke takes off both */
 function tie(f) {
   const l = Object.keys(JOINS).filter(k => k !== f.knot && [...k].every(r => G.runes.includes(r)));
   f.knot = pick(l);
   f.seal = [...f.knot];
+  f.lock = 2;
   f.lockBy = -1;
   f.tie = f.tied = TUNE.weaver.tie[f.hp < f.mhp * 0.5 ? 1 : 0];
 }
@@ -899,7 +914,7 @@ function hit(f, n, q, o = {}, echo) {
       if (f.lockBy === q.c) return 0;
       f.lockBy = q.c;
       G.struck.add(Math.floor(q.c));
-      if (f.lock > 1) {
+      if (f.lock > 1 && !(f.knot && G.joint.get(Math.floor(q.c))?.includes(f.knot))) {
         crack(f);
         return 0;
       }
@@ -981,6 +996,7 @@ function harm(f, n, q) {
 /* one layer of a seal comes away */
 function crack(f) {
   f.lock--;
+  if (f.knot) f.tie = f.tied;
   f.stun = Math.max(f.stun, f.boss ? 0.15 : 0.4);
   f.hit = 0.6;
   ring(f.x, f.y, f.r * 1.5, f.r + 30, 0.35, '#fff6df');
@@ -1056,8 +1072,8 @@ function fell(f, q) {
     if (q.fell === 3) tune(pv('many'));
   }
   fx('poof', f.x, f.y, { l: 0.5, f });
-  bits(f.x, f.y, f.boss === 1 ? 46 : f.type === 'elder' ? 26 : 9, palOf(G.night).foe);
-  ring(f.x, f.y, f.r * 0.6, f.r + 22, 0.4, palOf(G.night).foe);
+  bits(f.x, f.y, f.boss === 1 ? 46 : f.type === 'elder' ? 26 : 9, land.p.foe);
+  ring(f.x, f.y, f.r * 0.6, f.r + 22, 0.4, land.p.foe);
   pluck();
   if (f.type === 'puff')
     for (let i = -1; i < 2; i++)
@@ -1090,10 +1106,10 @@ function bossDown(f) {
     if (!g.dead) {
       g.dead = 1;
       fx('poof', g.x, g.y, { l: 0.5, f: g });
-      bits(g.x, g.y, 6, palOf(G.night).foe);
+      bits(g.x, g.y, 6, land.p.foe);
     }
   shake = soft() ? 0.3 : 1;
-  disc2(f.x, f.y, 190, 0.9, palOf(G.night).moon);
+  disc2(f.x, f.y, 190, 0.9, land.p.moon);
   strum(['S', 'E', 'G', 'M', 'O'], 0.09, 0.12);
   G.zones = [];
   G.falls = [];
@@ -1327,12 +1343,22 @@ function addRune(k, q, from) {
     G.cleanN++;
     goalStep('clean');
   }
-  G.chain.push({ k, clean: clean || !!(pk.callig && !from), t: 0, from: from || null, x: W / 2, y: G.y - 60 });
+  G.chain.push({
+    k,
+    clean: clean || !!(pk.callig && !from),
+    t: 0,
+    from: from || null,
+    x: W / 2,
+    y: G.y - 60,
+    pair: from?.pair,
+  });
   runeNote(k, clean);
   if (clean && from?.top) fx('text', ...from.top, { s: 'clean', c: RUNES[k].c, l: 0.7 });
   if (G.lesson) lessonRune();
   return true;
 }
+/* the joined strokes whose two runes are both still in the chain */
+const jointsOf = l => l.filter((r, i) => r.pair && l.findIndex(q => q.pair === r.pair) < i).map(r => r.pair.k);
 const chainKey = () => keyOf(G.chain.map(r => r.k));
 /* how much of itself a spell has left: casting it again and again wears it out, casting others brings it back */
 const wearOf = k =>
@@ -1344,6 +1370,7 @@ function powerOf(k, clean = 0) {
   let r = 0;
   for (const c of k) r += (G.lv[c] || 0) * TUNE.rune * (1 + pp('raise'));
   p *= 1 + r;
+  if (lifted(k)) p *= 1 + TUNE.event.lift;
   p *= 1 + (TUNE.clean * (1 + has('chisel')) + pp('clean')) * clean;
   if (kinds < n) p *= 1 + 0.35 * has('kindred') + pp('dup');
   if (n > 1 && kinds === n) p *= 1 + 0.25 * has('motley');
@@ -1397,6 +1424,7 @@ function castAt(x, y) {
     parts = resolve(k),
     list = G.chain.map(r => r.k),
     id = G.casts + 1;
+  G.joint.set(id, jointsOf(G.chain));
   G.shots.push({
     t: 0,
     l: 0.17,
@@ -2180,6 +2208,7 @@ function startNight() {
     pairs: 0,
     tolls: 0,
     shaken: 0,
+    joint: new Map() /* the joined strokes in each cast */,
     struck: new Set() /* the casts that hurt a foe or opened a seal */,
     opening: null /* the last cast to open a seal, and how many it opened */,
     dusk: { drawn: G.drawn, kills: G.kills, reached: G.reached },
@@ -2203,12 +2232,16 @@ function startNight() {
   G.plan = planNight(G.night);
   if (G.test?.solo) G.plan = onlyBoss(G.plan);
   G.len = G.plan.len;
+  const event = eventOf(),
+    tell = () => say(EVENTS[event].name, eventText(event), 3.6);
   if (G.fresh) {
     const r = RUNES[G.fresh];
     say(r.name, `Draw ${r.how}`, 3.6);
     G.ghost = { k: G.fresh, t: 0, life: 3.6 };
     G.fresh = null;
-  } else
+    if (event) G.later.push({ t: 3.8, f: tell });
+  } else if (event) tell();
+  else
     say(
       `Night ${G.night}`,
       G.night > 8 && G.night % 8 === 1 && !zen()

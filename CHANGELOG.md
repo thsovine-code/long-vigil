@@ -1,15 +1,25 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 22 on 28 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 23 on 28 December.
 
-## 22. New bosses for later winters
+## 23. New bosses for later winters
 
 - **Lantern Thief**, from winter 4. Three stolen lanterns circle it and only the lit one can hurt it. The light moves on every few seconds, sooner if you strike it hard, and the next lantern flickers and shows its rune first. A spell that touches a dark lantern lets a mote out, so a wide or careless one costs you.
-- **Knot Weaver**, from winter 6. It carries a knot on its back, always two runes that one stroke can draw, and drawn as that very stroke. Drawing them one by one works too. The sooner you break the knot, the longer the weaver stays open. A knot left too long pulls tight and hauls the weaver closer.
+- **Knot Weaver**, from winter 6. It carries a knot on its back, drawn as the very stroke that opens it. Draw that joined stroke and the knot breaks at once. Runes drawn one by one break only half of it, so they need two spells, and the clock starts again after the first. The sooner the knot breaks, the longer the weaver stays open. One left too long pulls tight and hauls the weaver closer.
 - From winter 4 the last night of a winter, in endless too, belongs to these two, and the other four bosses take turns on its fourth night. Winters 0 to 3 keep the bosses they had.
 - Smite, Judgment and Stormcall no longer waste a strike on a boss that is closed to harm.
 
-Winters 1 to 3 are as hard as before. In 400 simulated vigils of each kind, a strong player's chance to win went from 93% to 93% in winter 4, 78% to 81% in winter 5, 74% to 81% in winter 6 and 37% to 38% in winter 8. Against the Lantern Thief, one who strikes any lantern wins about 22% of the time, and one who picks the lit one 79%.
+Winters 1 to 3 are as hard as before. In 300 simulated vigils of each kind, a strong player who draws joined strokes went from 83% to 86% wins in winter 6, and stayed at 46% in winter 8. One who draws every rune singly went from 74% to 76% in winter 6, and from 39% to 27% in winter 8. In winter 4 the chance stayed about 93%.
+
+## 22. Night events
+
+- Now and then a night brings an event: a blizzard, a fire storm, a landslide, a full moon, a thunderstorm, falling stars or the northern lights. Each has its own colors, sky and weather.
+- An event makes spells that hold either of two runes 30% stronger, and those runes glow in the bottom row. Holding both does no more than holding one, so any mix with one of them gains as much. Each rune has two events that lift it.
+- The gift screen tells you the evening before, and marks the runes on offer that would gain.
+- They come from night 2 on, never on a boss night, and about one night in six. Who is coming does not change. In the daily everyone meets the same events.
+- A test vigil can be given an event of your choice.
+
+Simulated players, who do not know about events and so never plan for them, win about as often as before: an average player wins winter 1 63% of the time (64% before) and winter 2 47% (46%). An expert wins winter 3 99% (98%), winter 5 86% (81%) and winter 8 62% (66%). Casting one spell over and over still never wins.
 
 ## 21. Feats
 
