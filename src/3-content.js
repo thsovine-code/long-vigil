@@ -126,7 +126,7 @@ const SPELLS = {
     'Smite',
     'Light falls on the strongest foe near.',
     q => {
-      const f = [...G.foes].filter(f => !f.deep && hyp(f.x - q.x, f.y - q.y) < 84).sort((a, b) => b.hp - a.hp)[0];
+      const f = [...G.foes].filter(f => bared(f) && hyp(f.x - q.x, f.y - q.y) < 84).sort((a, b) => b.hp - a.hp)[0];
       smite(q, f?.x ?? q.x, f?.y ?? q.y, 60, f);
     },
   ],
@@ -273,7 +273,7 @@ const SPELLS = {
         G.later.push({
           t: 0.1 + i * 0.13,
           f: () => {
-            const f = pick(G.foes.filter(f => !f.deep && hyp(f.x - q.x, f.y - q.y) < 128 * reach()));
+            const f = pick(G.foes.filter(f => bared(f) && hyp(f.x - q.x, f.y - q.y) < 128 * reach()));
             if (f) smite(q, f.x, f.y, 22, f, 1);
             else smite(q, q.x + (R() - 0.5) * 150, q.y + (R() - 0.5) * 150, 22, null, 1);
           },
@@ -285,7 +285,7 @@ const SPELLS = {
     'Three pillars of light fall on the three strongest near.',
     q => {
       [...G.foes]
-        .filter(f => !f.deep && hyp(f.x - q.x, f.y - q.y) < 150 * reach())
+        .filter(f => bared(f) && hyp(f.x - q.x, f.y - q.y) < 150 * reach())
         .sort((a, b) => b.hp - a.hp)
         .slice(0, 3)
         .forEach((f, i) => G.later.push({ t: 0.1 + i * 0.18, f: () => smite(q, f.x, f.y, 88, f) }));
@@ -676,6 +676,34 @@ const FOES = {
     boss: 1,
     hint: 'Each wears its own seal. One spell can hold both',
   },
+  /* winter: the first winter a boss can close */
+  thief: {
+    name: 'Lantern Thief',
+    body: 'spirit',
+    hp: 640,
+    r: 36,
+    v: 6,
+    leak: 45,
+    light: 160,
+    w: 0,
+    boss: 1,
+    winter: 4,
+    hint: 'Strike the lit lantern. The dark ones let motes out',
+  },
+  lamp: { name: 'Stolen lantern', body: 'spirit', hp: 1, r: 17, v: 0, leak: 0, light: 0, w: 0, boss: 2 },
+  weaver: {
+    name: 'Knot Weaver',
+    body: 'beast',
+    hp: 840,
+    r: 42,
+    v: 6,
+    leak: 45,
+    light: 160,
+    w: 0,
+    boss: 1,
+    winter: 6,
+    hint: 'One stroke can draw its knot. The sooner it breaks, the longer it stays open',
+  },
 };
 /* what a foe is made of: one rune bites deeper, one barely bites. Flyers add their own: Gale and Storm bite, Stone does not */
 const BODIES = {
@@ -868,12 +896,18 @@ const WINTERS = [
   ['First watch', 'The vigil as you know it.'],
   ['Thicker dark', '17% more foes.'],
   ['Cold mortar', 'The wall mends half as much between nights.'],
-  ['Strange seals', 'Many more foes wear seals, and more of those are double or pure.'],
+  [
+    'Strange seals',
+    'Many more foes wear seals, and more of those are double or pure. The Lantern Thief comes on night 8.',
+  ],
   [
     'Quick feet',
     'Foes come 12% faster. Three Abysses in one place wake the Moonless, and no Moon rune can touch them.',
   ],
-  ['Shifting marks', 'Some foes keep changing the rune that hurts them.'],
+  [
+    'Shifting marks',
+    'Some foes keep changing the rune that hurts them. On night 8 it may be the Knot Weaver who comes.',
+  ],
   ['Last breath', 'Falling foes sometimes leave a mote behind.'],
   ['Kept company', 'Bosses are 50% tougher, and never alone.'],
   ['Old stones', 'The wall holds 30 less.'],
@@ -1055,6 +1089,12 @@ const TUNE = {
   rune: 0.16,
   learn: 0.08,
   etch: 0.5,
+  /* the Lantern Thief. burn: seconds one lantern stays lit, and the same once half its health is gone. warn: how long the next one flickers first.
+     flinch: the share of its health that sends the light on early. spill: seconds between motes let out of dark lanterns */
+  thief: { burn: [4.4, 3.4], warn: 1.2, flinch: 0.12, spill: 0.8, turn: [0.5, 0.75] },
+  /* the Knot Weaver. tie: seconds before a knot pulls tight, and the same past half. open: how much of the usual opening a late and an early break give.
+     climb: how far down the field a tight knot pulls it */
+  weaver: { tie: [6, 4.6], open: [0.55, 1.25], climb: 0.05 },
   /* winter 0. Nights rise by step until they are as hard as night top of an ordinary vigil, and no further */
   zen: { step: 0.15, top: 2.5, gap: 1.6, speed: 0.75, light: 0.5 },
   tough: [0.7, 1, 1.15, 1.3, 1.46, 1.64, 1.84, 2.08, 2.36, 2.7, 3.1] /* by winter */,

@@ -91,7 +91,7 @@ const foePic = t =>
             ? 13
             : t === 'hexer'
               ? 16
-              : t === 'mask'
+              : t === 'mask' || t === 'weaver'
                 ? 17
                 : t === 'owl' || t === 'garg'
                   ? 14
@@ -442,13 +442,13 @@ function hearth() {
   see = foresee(nx, boss ? 'moor' : G.next);
   $('#offers').innerHTML = offers.map(offerCard).join('');
   $('#wayH').hidden = $('#ways').hidden = boss;
-  const b = boss ? FOES[G.bosses[(nx / 4 - 1) % 4]] : null,
+  const b = boss ? FOES[bossAt(nx)] : null,
     who = Object.entries(see.kinds).sort((a, b) => b[1] - a[1]),
     sum =
       see.fly > see.walk * 1.6 ? 'Mostly flyers' : see.walk > see.fly * 1.6 ? 'Mostly on foot' : 'Some fly, some walk';
   $('#ahead').innerHTML =
     `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p><div class="who">${(boss
-      ? [[G.bosses[(nx / 4 - 1) % 4], 0], ...who]
+      ? [[bossAt(nx), 0], ...who]
       : who
     )
       .filter(([k], i) => i < (see.kinds.mole ? 4 : 5) || k === 'mole')
@@ -962,7 +962,7 @@ const bites = (up, no, never) =>
 const foeRow = k => {
   const f = FOES[k],
     b = BODIES[f.body];
-  return `<div class="g"><img src="${foePic(k)}" alt=""><div><b>${f.name}</b><span>${f.text || f.hint + (f.air ? '. Flies' : '') + '.'}</span>${b ? bites(b.up, b.down || b.none, b.none) : ''}</div></div>`;
+  return `<div class="g"><img src="${foePic(k)}" alt=""><div><b>${f.name}</b><span>${f.text || f.hint + (f.air ? '. Flies' : '') + '.'}${f.winter ? ` Comes from winter ${f.winter}.` : ''}</span>${b ? bites(b.up, b.down || b.none, b.none) : ''}</div></div>`;
 };
 const strokeRow = (k, text) => {
   const { name, how } = formOf(k);
@@ -1066,7 +1066,10 @@ function openHow() {
       .map(foeRow)
       .join('') +
     '<h3>Bosses, every fourth night</h3>' +
-    ['stag', 'bell', 'wyrm', 'mask'].map(k => foeRow(k)).join('');
+    Object.keys(FOES)
+      .filter(k => FOES[k].boss === 1)
+      .map(foeRow)
+      .join('');
 }
 function openKeepers() {
   $('#kL').innerHTML = Object.entries(KEEPERS)

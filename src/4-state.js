@@ -334,7 +334,6 @@ function fresh(cp, test, daily) {
   G.town = idsOf(G.nodes).length ? G.nodes : build().r;
   if (day && !cp) G.gifts[day.gift] = (G.gifts[day.gift] || 0) + 1;
   if (!G.bosses) G.bosses = fair('bosses', () => ['stag', ...mix(['bell', 'wyrm', 'mask'])]);
-  if (test?.boss) G.bosses = Array(4).fill(test.boss);
   if (!cp) {
     G.rolls += pv('roll');
     G.harmony = 1 + pv('start');
@@ -439,6 +438,15 @@ function checkpoint(at) {
 /* ---------- a night's plan ---------- */
 const bossNight = n => n % 4 === 0,
   rune = () => pick(G.runes);
+/* who comes on a boss night. From winter 4 the last night of a winter belongs to the later bosses, and the first four share the one before it */
+function bossAt(n) {
+  if (G.test?.boss) return G.test.boss;
+  const i = n / 4 - 1,
+    round = roundOf(n),
+    late = zen() ? [] : Object.keys(FOES).filter(k => FOES[k].winter <= G.first + round);
+  if (!late.length) return G.bosses[i % 4];
+  return n % 8 ? G.bosses[(round + 1) % 4] : late[((G.seed >>> 0) + round) % late.length];
+}
 function sealOf(n) {
   n = Math.min(n, G.cap);
   const l = mix(G.runes);
@@ -569,8 +577,7 @@ function layNight(n, way) {
       });
   }
   if (boss) {
-    const b = G.bosses[(n / 4 - 1) % 4];
-    ev.push({ t: len + 1.5, boss: b });
+    ev.push({ t: len + 1.5, boss: bossAt(n) });
     if (WI(8))
       for (const u of [0.2, 0.8, 0.35, 0.65].slice(0, RULE.elders()))
         ev.push({ t: len + (u === 0.2 || u === 0.8 ? 3 : 9), k: 'elder', u, seal: 2 });
@@ -701,7 +708,11 @@ function spawnBoss(k) {
   } else if (k === 'mask') {
     spawn(k, W * 0.3, y, { side: -1, seal: sealOf(2) });
     spawn(k, W * 0.7, y, { side: 1, seal: sealOf(2) });
-  } else spawn(k, W / 2, y, { seal: sealOf(2), gun: 4 });
+  } else if (k === 'thief') {
+    const h = spawn(k, W / 2, y, { shut: 1, on: 0, next: 1, leap: TUNE.thief.burn[0] + 1, spilt: 0, gun: 5 });
+    for (let i = 0; i < 3; i++) spawn('lamp', W / 2, y, { lead: h.id, at: i, shut: 1, weak: markFor(k) });
+  } else if (k === 'weaver') tie(spawn(k, W / 2, y, { gun: 5 }));
+  else spawn(k, W / 2, y, { seal: sealOf(2), gun: 4 });
   say(FOES[k].name, FOES[k].hint, 4.2, 54);
   bell(73.4, 0.22, 3);
 }
@@ -738,6 +749,47 @@ const reseal = (f, n) => {
   if (u < lockOdds() * (f.boss ? 0.8 : 1)) f.lock = 2;
   else if (u > 1 - pureOdds() * 0.8) f.pure = 1;
 };
+/* the Knot Weaver's seal is always two runes that one stroke can draw, and never the same two twice in a row */
+function tie(f) {
+  const l = Object.keys(JOINS).filter(k => k !== f.knot && [...k].every(r => G.runes.includes(r)));
+  f.knot = pick(l);
+  f.seal = [...f.knot];
+  f.lockBy = -1;
+  f.tie = f.tied = TUNE.weaver.tie[f.hp < f.mhp * 0.5 ? 1 : 0];
+}
+/* a knot left too long pulls tight: the weaver hauls itself closer, two motes shake loose, and it ties another */
+function tighten(f) {
+  f.base += H * TUNE.weaver.climb;
+  for (const d of [-1, 1]) spawn('mote', clamp(f.x + d * 70, 20, W - 20), f.y + 6, { born: 0.2 });
+  ring(f.x, f.y, f.r + 50, f.r, 0.5, EMBER);
+  shake = Math.max(shake, 0.3);
+  thud(60);
+  tie(f);
+}
+/* only the lantern that burns carries a blow to the thief. A dark one lets a mote out, once for each cast */
+function strikeLamp(f, n, q, o, echo) {
+  const h = G.foes.find(g => g.id === f.lead);
+  if (!h || h.dead) return 0;
+  if (f.lit) {
+    f.hit = 1;
+    h.shut = 0;
+    const was = h.hp;
+    n = hit(h, n, q, o, echo);
+    h.shut = 1;
+    h.struck = (h.struck || 0) + was - h.hp;
+    if (h.struck > h.mhp * TUNE.thief.flinch) h.leap = Math.min(h.leap, TUNE.thief.warn);
+    return n;
+  }
+  if (f.lockBy === q.c) return 0;
+  f.lockBy = q.c;
+  f.nope = 1;
+  tone(196, 0.03, 0.15, 'triangle');
+  if (T >= h.spilt) {
+    h.spilt = T + TUNE.thief.spill;
+    spawn('mote', f.x, f.y + 10, { born: 0.2 });
+  }
+  return 0;
+}
 const fx = (k, x, y, o = {}) => {
   if (G.fx.length < 220) G.fx.push({ k, x, y, t: 0, l: 0.5, ...o });
 };
@@ -776,6 +828,7 @@ function hit(f, n, q, o = {}, echo) {
     unearth(f);
   }
   if (f.type === 'wraith' && f.fade > 0.5 && !echo && !q.k.includes('O')) return 0;
+  if (f.type === 'lamp') return strikeLamp(f, n, q, o, echo);
   if (f.shut) {
     if (f.nope <= 0) {
       f.nope = 1;
@@ -896,6 +949,7 @@ function unseal(f, q) {
   const l = f.seal;
   f.seal = [];
   f.open = f.boss || f.type === 'elder' ? 6 + pv('agape') : 0;
+  if (f.type === 'weaver') f.open *= lerp(...TUNE.weaver.open, clamp(f.tie / f.tied, 0, 1));
   l.forEach((k, i) => {
     const a = -Math.PI / 2 + (i - (l.length - 1) / 2) * 0.7;
     fx('chip', f.x + Math.cos(a) * f.r, f.y - f.r - 12, {
@@ -992,6 +1046,8 @@ function bossDown(f) {
 const close = (x, y, r, fn) => {
   for (const f of [...G.foes]) if (!f.dead && hyp(f.x - x, f.y - y) < r + f.r * 0.8) fn(f);
 };
+/* a foe that a blow could reach. A closed boss cannot be hurt, but a lit lantern can */
+const bared = f => !f.deep && (!f.shut || f.lit);
 /* q: a spell that digs can find what is under the ground */
 const closest = (x, y, r = 60, not, q) => {
   let b = null,
@@ -1670,7 +1726,7 @@ function moveFoe(f, dt) {
   f.born = Math.min(1, f.born + dt * 1.8);
   f.hit = Math.max(0, f.hit - dt * 5);
   f.nope = Math.max(0, f.nope - dt * 2.5);
-  if (f.burn > 0 && !f.seal.length && !f.shut && !f.deep) {
+  if (f.burn > 0 && !f.seal.length && (!f.shut || f.type === 'thief') && !f.deep) {
     const n = Math.min(f.burn, Math.max(2, f.burn * 0.55) * dt);
     f.burn -= n;
     if (f.burn < 0.3) f.burn = 0;
@@ -1812,6 +1868,20 @@ function moveBoss(f, dt, v, held) {
     }
     return;
   }
+  if (k === 'lamp') {
+    const h = G.foes.find(g => g.id === f.lead);
+    if (!h) {
+      f.dead = 1;
+      return;
+    }
+    const a = (h.turn || 0) + (f.at * TAU) / 3;
+    f.x = clamp(h.x + Math.cos(a) * 94, 22, W - 22);
+    f.y = h.y + 10 + Math.sin(a) * 66;
+    f.lit = h.on === f.at ? 1 : 0;
+    f.due = h.next === f.at ? clamp(1 - h.leap / TUNE.thief.warn, 0, 1) : 0;
+    if (f.lit) h.weak = f.weak;
+    return;
+  }
   f.base = f.base === undefined ? f.y : f.base;
   f.base += (f.base < top ? 60 : held ? 0 : v * (1 + (f.age / 60) ** 2)) * dt;
   /* a boss presses harder the longer it stands */ if (f.kb > 0.5)
@@ -1836,10 +1906,30 @@ function moveBoss(f, dt, v, held) {
         : W / 2 + Math.sin(f.age * 0.5) * W * 0.13;
     f.y = f.base + Math.sin(f.age * 1.1 + (f.side || 0)) * 7;
   }
-  if (f.seal.length === 0 && k !== 'wyrm') {
+  /* what a boss does in its own time. Cold and Long Night slow it, and a frozen one waits */
+  const beat = dt * (G.still > 0 ? 0.35 : 1) * (1 - 0.5 * f.chill) * (f.stun > 0 ? 0 : 1);
+  if (k === 'thief') {
+    f.turn = (f.turn || 0) + beat * TUNE.thief.turn[half ? 1 : 0];
+    f.leap -= beat;
+    if (f.leap <= 0) {
+      const was = G.foes.find(g => g.lead === f.id && g.at === f.on);
+      if (was) was.weak = markFor(k);
+      f.on = f.next;
+      f.next = (f.on + 1 + ((R() * 2) | 0)) % 3;
+      f.leap = TUNE.thief.burn[half ? 1 : 0];
+      f.struck = 0;
+      tone(587, 0.04, 0.3, 'triangle');
+    }
+  }
+  if (k === 'weaver' && f.seal.length && f.base >= top - 12) {
+    f.tie -= beat;
+    if (f.tie <= 0) tighten(f);
+  }
+  if (f.seal.length === 0 && !f.shut && k !== 'wyrm') {
     f.open -= dt;
     if (f.open <= 0 && f.stun <= 0) {
-      reseal(f, (half && G.cap > 2 && k !== 'mask') || G.night > 8 ? 3 : 2);
+      if (k === 'weaver') tie(f);
+      else reseal(f, (half && G.cap > 2 && k !== 'mask') || G.night > 8 ? 3 : 2);
       f.open = 0;
       f.bare = 0;
       tone(147, 0.07, 1, 'triangle');
@@ -1866,6 +1956,14 @@ function moveBoss(f, dt, v, held) {
       spawn('mote', f.x - 46, f.y + 8, { born: 0.2 });
       spawn('mote', f.x + 46, f.y + 8, { born: 0.2 });
       if (half) spawn('moth', f.x, f.y + 20);
+    } else if (k === 'thief') {
+      f.gun = half ? 4.8 : 6;
+      const l = G.foes.filter(g => g.lead === f.id && !g.lit);
+      for (const g of half ? l : l.slice(0, 1)) spawn('moth', g.x, g.y, { born: 0.2 });
+    } else if (k === 'weaver') {
+      f.gun = half ? 5 : 6.4;
+      const w = markFor('root');
+      for (const u of half ? [0.2, 0.8] : [R() < 0.5 ? 0.2 : 0.8]) spawn('root', W * u, horizon() + 10, { weak: w });
     } else {
       f.gun = f.shut ? 6 : 3.4;
       spawn(f.shut ? 'wisp' : 'mote', f.x, f.y + 14, { born: 0.2 });
@@ -1980,11 +2078,7 @@ function endNight() {
       pp('coal') * (G.max - G.flame),
   );
   G.mended = Math.round(G.flame - low);
-  say(
-    b ? `${FOES[G.bosses[(G.night / 4 - 1) % 4]].name} is gone` : 'The moon sets',
-    b ? '' : `Night ${G.night} is kept`,
-    2,
-  );
+  say(b ? `${FOES[bossAt(G.night)].name} is gone` : 'The moon sets', b ? '' : `Night ${G.night} is kept`, 2);
   chime(2, 4, 6, 8);
 }
 function startNight() {

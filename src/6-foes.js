@@ -33,6 +33,10 @@ const BODY = {
   muzzle: P2('M-.8-.72Q0-.86 .8-.72L1-.1L.5 .5L.24 1.150L-.24 1.150L-.5 .5L-1-.1z'),
   fin: P2('M-.4-.8L0-1.500L.4-.8z'),
   ball: P2('M-1.010 0A1.010 1.010 0 1 1 1.010 0A1.010 1.010 0 1 1-1.010 0z'),
+  cloak: P2(
+    'M-.5-.3C-1.050 .1-1.180 .7-1.150 1.080Q-.85 1.260-.58 1.080Q-.3 1.300 0 1.140Q.3 1.300 .58 1.080Q.85 1.260 1.150 1.080C1.180 .7 1.050 .1 .5-.3z',
+  ),
+  hood: P2('M0-1.300C.62-1.300 .95-.85 .9-.4C.86 .1 .4 .32 0 .32S-.86 .1-.9-.4C-.95-.85-.62-1.300 0-1.300z'),
   seed: P2('M-1.150 0A1.150 1.150 0 1 1 1.150 0A1.150 1.150 0 1 1-1.150 0z'),
 };
 /* device pixels to one unit of the foe being drawn, so a kept part is always sharp */
@@ -741,6 +745,135 @@ const ART = {
     });
     if (s > 0) eyes(f, 0.38, -0.2, 0.2, DARK, 1.05, EMBER);
   },
+  /* a small hooded thief with a raccoon's mask */
+  thief(p, f, k, w) {
+    c.save();
+    c.translate(0, 0.95);
+    c.rotate(w * 0.03);
+    c.translate(0, -0.95);
+    part('thief', p, 1.9, () => {
+      shape(BODY.cloak, p, p.foeM, p.foeL);
+      c.strokeStyle = blend(p.foeL, DARK, 0.3);
+      c.lineWidth = 0.06;
+      lines([-0.5, 0.4, -0.62, 1.02], [0, 0.5, 0, 1.14], [0.5, 0.4, 0.62, 1.02]);
+      for (const s of [-1, 1]) {
+        c.save();
+        c.scale(s, 1);
+        c.fillStyle = p.foeL;
+        c.beginPath();
+        c.moveTo(0.18, -1.12);
+        c.lineTo(0.78, -1.6);
+        c.lineTo(0.86, -0.72);
+        c.fill();
+        c.fillStyle = blend(p.foeL, DARK, 0.45);
+        c.beginPath();
+        c.moveTo(0.42, -1.1);
+        c.lineTo(0.7, -1.38);
+        c.lineTo(0.74, -0.86);
+        c.fill();
+        c.restore();
+      }
+      shape(BODY.hood, p);
+      cheeks(p, 0.6, -0.2, 0.13);
+      c.fillStyle = DARK;
+      for (const s of [-1, 1]) oval(s * 0.36, -0.5, 0.32, 0.23, s * 0.35);
+      oval(0, -0.2, 0.1, 0.075);
+      c.strokeStyle = DARK;
+      c.lineWidth = 0.06;
+      lines([-0.17, -0.04, 0, 0.04, 0.17, -0.04]);
+    });
+    eyes(f, 0.34, -0.5, 0.12, '#ffd659', 1.1, '#fff6d0');
+    c.restore();
+  },
+  /* lit: it burns. due: how near it is to catching light */
+  lamp(p, f, k) {
+    const lit = f?.lit ?? 1,
+      due = f?.due || 0,
+      fire = lit || due * (0.55 + 0.45 * Math.sin(k * 16));
+    if (fire > 0) glow(0, 0.1, 2.7 * (0.6 + 0.4 * fire), LAMP, 0.9 * fire);
+    part(lit ? 'lamp lit' : 'lamp', p, 1.9, () => {
+      const metal = blend(p.foeL, DARK, 0.8);
+      c.strokeStyle = p.foeL;
+      c.lineWidth = 0.12;
+      disc(0, -1.3, 0.24);
+      c.stroke();
+      c.fillStyle = lit ? '#ffd9a0' : metal;
+      c.beginPath();
+      c.roundRect(-0.82, -0.8, 1.64, 1.72, 0.3);
+      c.fill();
+      c.fillStyle = lit ? LAMP : blend(metal, p.foeL, 0.18);
+      c.beginPath();
+      c.roundRect(0.2, -0.8, 0.62, 1.72, [0, 0.3, 0.3, 0]);
+      c.fill();
+      c.fillStyle = lit ? p.foe : p.foeL;
+      c.beginPath();
+      c.moveTo(-0.95, -0.72);
+      c.lineTo(-0.35, -1.16);
+      c.lineTo(0.35, -1.16);
+      c.lineTo(0.95, -0.72);
+      c.fill();
+      c.beginPath();
+      c.roundRect(-0.95, 0.84, 1.9, 0.24, 0.08);
+      c.fill();
+    });
+    /* the ring closes as the light comes */
+    if (due > 0) {
+      c.strokeStyle = '#ffd9a0';
+      c.lineWidth = 0.13;
+      disc(0, 0, 2.3 - 0.8 * due);
+      c.stroke();
+    }
+  },
+  /* a round spider with its knot drawn on its back, in the very stroke that breaks it. The ring around it is the time left */
+  weaver(p, f, k) {
+    const knot = f ? f.seal.length && f.knot : 'OO',
+      left = f ? f.tie / f.tied : 1;
+    c.strokeStyle = p.foeL;
+    c.lineWidth = 0.13;
+    pair(s => {
+      for (let i = 0; i < 4; i++) {
+        const y = -0.55 + i * 0.36,
+          q = Math.sin(k * 2.2 + i * 1.6 + s) * 0.07;
+        lines([0.7, y, 1.28, y - 0.34 + i * 0.12 + q, 1.62, y + 0.12 + i * 0.16 + q]);
+      }
+    });
+    part('weaver', p, 1.5, () => {
+      c.save();
+      c.translate(0, -0.2);
+      shape(BODY.ball, p);
+      c.fillStyle = DARK;
+      disc(0, 0, 0.77);
+      c.fill();
+      c.restore();
+      c.save();
+      c.translate(0, 0.86);
+      c.scale(0.46, 0.36);
+      shape(BODY.ball, p, p.foeM, p.foeL, 0);
+      c.restore();
+      cheeks(p, 0.3, 0.98, 0.07);
+      c.fillStyle = DARK;
+      for (const s of [-1, 1]) oval(s * 0.3, 0.76, 0.05);
+    });
+    eyes(f, 0.13, 0.84, 0.08, DARK, 1.1, '#fff6d0');
+    if (!knot) return;
+    c.save();
+    c.translate(0, -0.2);
+    c.lineWidth = 0.09;
+    c.strokeStyle = left < 0.3 ? EMBER : p.foe;
+    c.beginPath();
+    c.arc(0, 0, 0.7, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(left, 0, 1));
+    c.stroke();
+    const g = GLYPH[knot],
+      n = g.length >> 1;
+    c.lineWidth = 0.13;
+    [g.slice(0, n + 1), g.slice(n)].forEach((l, i) => {
+      c.strokeStyle = RUNES[knot[i]].c;
+      c.beginPath();
+      for (const [x, y] of l) c.lineTo(x * 0.43, y * 0.43);
+      c.stroke();
+    });
+    c.restore();
+  },
   mote(p) {
     glow(0, 0, 2.2, EMBER, 0.55);
     part('mote', p, 1.6, () => {
@@ -786,6 +919,7 @@ const RUNE_AT = {
   bell: 0.36,
   mask: -0.64,
   wyrm: -0.3,
+  lamp: 0.08,
 };
 const depth = y => lerp(0.86, 1.08, clamp((y - horizon()) / (H * 0.55), 0, 1));
 /* the chain in hand, counted once a frame: which signs would it answer? */
@@ -987,7 +1121,7 @@ function foeDraw(f, dt) {
   }
   c.globalAlpha = a;
   const my = r * (RUNE_AT[t] || 0);
-  if (f.weak && !f.seal.length && !f.shut) {
+  if (f.weak && !f.seal.length && (!f.shut || f.lit || f.due)) {
     const on = hand.includes(f.weak),
       z = t === 'spore' ? 8.5 : f.boss === 1 ? 14 : 10.5;
     stone(0, my, z, f.weak, on, a);
@@ -999,7 +1133,7 @@ function foeDraw(f, dt) {
       c.stroke();
     }
   }
-  if (f.shut) {
+  if (f.shut && t !== 'lamp') {
     c.strokeStyle = p.foe;
     c.lineWidth = 3;
     disc(0, 0, r * 1.6);

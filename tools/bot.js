@@ -28,7 +28,7 @@ window.BOT = o => {
           !f.dead &&
           f.born > 0.4 &&
           !(f.type === 'wraith' && f.fade > 0.5) &&
-          !f.shut &&
+          (!f.shut || f.lit) &&
           !(
             f.deep &&
             !(
