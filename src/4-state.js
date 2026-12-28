@@ -29,6 +29,7 @@ let save = {
   beat: 0,
   winter: 1,
   keeper: 'hazel',
+  watch: {} /* who kept the last vigil, and how many in a row */,
   mute: false,
   seen: {},
   cp: null,
@@ -248,8 +249,17 @@ const tune = n => {
 };
 /* what the winter does to light */
 const winterMul = () => (zen() ? TUNE.zen.light : 1 + 0.1 * (G.winter - 1) + TUNE.dreadLight * G.past);
+/* how much less light a keeper brings for having kept the last vigils too. Never Hazel, who everyone starts with */
+const staleOf = k =>
+  k !== 'hazel' && save.watch.k === k ? Math.min(TUNE.again.top, TUNE.again.step * save.watch.n) : 0;
+/* counts a vigil toward that, once, and only if a night was kept. The daily picks its own keeper, so it stays out */
+const countWatch = (q, nights) => {
+  if (q.daily || nights < 1 || save.watch.id === q.rid) return;
+  save.watch = { id: q.rid, k: q.keeper, n: save.watch.k === q.keeper ? save.watch.n + 1 : 1 };
+};
 const lightMul = () =>
   winterMul() *
+  (1 - G.stale) *
   ({ glade: 0.6, ruins: 1.6, gale: 2 }[G.path] || 1) *
   (1 + pp('far')) *
   (G.path === 'glade' ? 1 : 1 + pp('wayL'));
@@ -283,6 +293,7 @@ function fresh(cp, test, daily) {
       clean: 0,
       drawn: 0,
       keeper: who,
+      stale: cp || test || day ? 0 : staleOf(who),
       winter: test ? test.winter : day ? day.winter : save.winter,
       test: test || 0,
       daily: daily || '',
@@ -437,6 +448,7 @@ const CP = [
   'clean',
   'drawn',
   'keeper',
+  'stale',
   'winter',
   'flame',
   'max',
@@ -674,7 +686,7 @@ function makeGoal(n, ways) {
       n: 0,
       k: s.length ? s[(R() * Math.min(4, s.length)) | 0] : '',
       need: GOALS[id].need(n, see),
-      pay: Math.round(((10 + 62 * dread(n)) * (1 + 0.1 * (dread(n) - 1)) * winterMul()) / 5) * 5,
+      pay: Math.round(((10 + 62 * dread(n)) * (1 + 0.1 * (dread(n) - 1)) * winterMul() * (1 - G.stale)) / 5) * 5,
     };
   });
 }

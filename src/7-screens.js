@@ -228,6 +228,7 @@ function bank(q) {
   if (d <= had) return;
   const n = q.at === 'hearth' || q.at === 'won' ? q.night : q.night - 1;
   save.total = (save.total || 0) + d - had;
+  countWatch(q, n);
   if (q.daily) scoreDaily(q.daily, d, n, q.time);
   else if (n > 0 && q.winter > 0)
     save.runs = topRuns([
@@ -249,6 +250,7 @@ function settle(n) {
   /* winter 0 is not for marks, so it stays off the list of best vigils */
   if (!G.daily && !zen()) save.runs = topRuns([...save.runs, run]);
   save.total = (save.total || 0) + run.d - G.banked;
+  countWatch(G, n);
   G.banked = run.d;
   /* a short private note on each vigil, for tuning from real play */
   if (G.casts > 3)
@@ -602,9 +604,9 @@ function victory(kept) {
     `${NUM[G.won] || G.won * 8} nights kept, and the town still stands.` +
     (T0 ? ' This is a test, so nothing is saved.' : '');
   $('#wN').innerHTML =
-    open || friend
+    (open || friend
       ? `<div class="note">${open ? `<b>${winterName(save.beat + 1)} is open</b>${winterRule(save.beat + 1)[1]}` : ''}${friend ? `<b${open ? ' style="margin-top:8px"' : ''}>${friend.name} joins you</b>${friend.text}` : ''}</div>`
-      : '';
+      : '') + (T0 || G.daily ? '' : staleLine(G.keeper));
   $('#wF').innerHTML = tonightNote();
   $('#wT0').hidden = T0;
   $('#wT0').innerHTML = barTo() + `<button class="pill${n > 0 ? '' : ' tonal'}" data-tree>${townCall()}</button>`;
@@ -770,7 +772,8 @@ function finish() {
     (nw.length
       ? `<h3>${nw.length} new in your grimoire</h3><div class="chips">${nw.map(k => `<span>${[...k].map(x => glyphSvg(x)).join('')}${SPELLS[k][0]}</span>`).join('')}</div>`
       : '') +
-    (by ? `<p style="padding:10px 4px 0;color:var(--dim)">Most harm to the wall: ${FOES[by[0]].name}.</p>` : '');
+    (by ? `<p style="padding:10px 4px 0;color:var(--dim)">Most harm to the wall: ${FOES[by[0]].name}.</p>` : '') +
+    (date ? '' : staleLine(G.keeper));
   $('#oT').innerHTML = barTo() + `<button class="pill tonal" data-tree>${townCall()}</button>`;
   $('#oRh').textContent = date ? dayName(date) : 'Best vigils';
   if (date) board($('#oR'), date);
@@ -1136,7 +1139,7 @@ function openHow() {
     [
       s('<path d="M8 38V24l10-9 10 9v14zM28 38V28l7-6 7 6v10zM16 38v-7h4v7"/>'),
       'Build the town',
-      'The light you keep draws settlers. They build, and every building helps each vigil after. The town wall moves out to take each one in. In a vigil that wall is what you hold: it crumbles as foes reach it, and stands taller as you strengthen it.',
+      'The light you keep draws settlers. They build, and every building helps each vigil after. Any keeper but Hazel brings a little less light for each vigil in a row. The town wall moves out to take each one in. In a vigil that wall is what you hold: it crumbles as foes reach it, and stands taller as you strengthen it.',
     ],
     [
       s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),
@@ -1178,6 +1181,12 @@ function openHow() {
     '<h3>Bosses, every fourth night</h3>' +
     ['stag', 'bell', 'wyrm', 'mask'].map(k => foeRow(k)).join('');
 }
+/* said before the next vigil begins, so less light is never a surprise */
+const staleNote = k =>
+  staleOf(k)
+    ? `${KEEPERS[k].name} kept the last vigil, so the next brings ${pct(staleOf(k))} less light. A vigil with anyone else brings it all back.`
+    : '';
+const staleLine = k => (staleOf(k) ? `<p style="padding:10px 4px 0;color:var(--dim)">${staleNote(k)}</p>` : '');
 function openKeepers() {
   $('#kL').innerHTML = Object.entries(KEEPERS)
     .map(([id, k]) => {
@@ -1186,7 +1195,7 @@ function openKeepers() {
     })
     .join('');
   const k = KEEPERS[save.keeper];
-  $('#kT').innerHTML = `<b>${k.name}</b>${k.text}`;
+  $('#kT').innerHTML = `<b>${k.name}</b>${k.text} ${staleNote(save.keeper)}`;
   $('#kB').innerHTML = buildRow();
   $('#wL').innerHTML = WINTERS.map(
     (w, i) =>
