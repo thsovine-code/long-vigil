@@ -11,7 +11,7 @@ Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 27 o
 - The gift screen names the spell and the foes, and the count of who is coming already includes them.
 - Winter 0 and the daily have no such answer from the foes, so the daily stays the same for everyone.
 
-Varied play is about as hard as before. In 150 simulated vigils of each kind, a strong player who varies their spells went from 94% to 93% wins in winter 4 and from 86% to 88% in winter 5, and a middling one from 68% to 65% in winter 1. Leaning on one spell for half of all casts in winter 4 went from 43% to 32% with Inferno, 97% to 92% with Aurora, 69% to 71% with Sunrise and 36% to 39% with Winter. Gaps of a few points are within chance.
+Varied play is as hard as before or slightly easier. In 500 simulated vigils of each kind, a middling player went from 63% to 64% wins in winter 1 and from 41% to 44% in winter 2, and a strong one from 84% to 89% in winter 5 and from 8% to 10% in winter 8. In 150 vigils of each kind, leaning on one spell for half of all casts in winter 4 went from 43% to 32% with Inferno, 97% to 92% with Aurora, 69% to 71% with Sunrise and 36% to 39% with Winter. Gaps of a few points are within chance.
 
 ## 26. New bosses for later winters
 
