@@ -682,9 +682,21 @@ claude-share {
   margin-top: 6px;
   padding-top: 6px;
 }
-#ahead .goal i {
+#ahead .goal i,
+#ahead .ask i {
   font-style: normal;
   color: var(--gold);
+}
+#ahead .ask {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  gap: 8px;
+  align-items: center;
+  margin-top: 5px;
+}
+#ahead .ask img {
+  width: 26px;
+  height: 26px;
 }
 .foot {
   display: flex;
@@ -729,13 +741,18 @@ claude-share {
   width: 20px;
   height: 20px;
 }
+.chips img {
+  width: 40px;
+  height: 40px;
+  margin: -4px 0 -4px -8px;
+}
 </style>
 <div class="scrim" id="pause" hidden><section class="sheet" tabindex="-1" aria-labelledby="pH">
   <h2 id="pH">Paused</h2><p>The night waits for you.</p>
   <div class="note" id="pNew" hidden><b>A new version is ready</b>Your vigil is kept. This night starts over.<button class="pill" id="bNew2">Load it</button></div>
   <div id="labT" hidden><button data-t="skip">Skip the night</button><button data-t="fell">Fell all foes</button><button data-t="full">Whole wall</button><button data-t="low">Wall at 25%</button><button data-t="cap">Longer chain</button><button data-t="stop">Hold foes still</button></div>
   <h3>With you on this vigil</h3><div class="chips" id="pL"></div>
-  <div class="stack"><button class="pill" id="bBack">Keep watch</button><button class="pill tonal" id="bBook2">Grimoire</button><button class="text" id="bFeats2">Feats</button><button class="text" id="bHow2">How to play</button><button class="text" id="bDrill2">Practice runes</button><button class="text" id="bOpt2">Settings</button><button class="text" id="bSkip" hidden>Skip the lesson</button><button class="text" id="bQuit">End this vigil</button></div>
+  <div class="stack"><button class="pill" id="bBack">Keep watch</button><button class="pill tonal" id="bBook2">Grimoire</button><button class="text" id="bAsks2">Town requests</button><button class="text" id="bFeats2">Feats</button><button class="text" id="bHow2">How to play</button><button class="text" id="bDrill2">Practice runes</button><button class="text" id="bOpt2">Settings</button><button class="text" id="bSkip" hidden>Skip the lesson</button><button class="text" id="bQuit">End this vigil</button></div>
 </section></div>
 
 <style>
@@ -1246,6 +1263,9 @@ claude-share {
 <div class="scrim" id="feats" hidden><section class="sheet" tabindex="-1" aria-labelledby="ftH">
   <h2 id="ftH">Feats</h2><p id="ftT"></p><div id="ftL"></div><div class="stack"><button class="pill tonal" data-close>Close</button></div>
 </section></div>
+<div class="scrim" id="asks" hidden><section class="sheet" tabindex="-1" aria-labelledby="asH">
+  <h2 id="asH">Town requests</h2><p id="asT"></p><div id="asL"></div><div class="stack"><button class="pill tonal" data-close>Close</button></div>
+</section></div>
 <div class="scrim" id="how" hidden><section class="sheet" tabindex="-1" aria-labelledby="hH">
   <h2 id="hH">How to play</h2><p>Foes of the dark come for your town. You stand on its wall, and the wall is all that keeps them out. Each night ends when the moon sets.</p><div id="hL"></div><div class="stack"><button class="pill tonal" data-close>Close</button></div>
 </section></div>
@@ -1454,6 +1474,13 @@ claude-share {
 #tS.named .nd:not(.got) .nm {
   fill: var(--dim);
 }
+#bAsks {
+  position: absolute;
+  left: 12px;
+  top: 10px;
+  background: var(--s2);
+  box-shadow: 0 2px 8px #0004;
+}
 #tZ {
   position: absolute;
   right: 12px;
@@ -1509,7 +1536,7 @@ claude-share {
 </style>
 <div class="scrim" id="tree" hidden><section class="sheet" tabindex="-1" aria-labelledby="jH">
   <h2 id="jH">Your town</h2><div id="tP"></div><div class="builds" id="tB"></div>
-  <div id="tM"><canvas id="tC" aria-hidden="true"></canvas><svg id="tS" role="group" aria-label="Map of your town. Drag to move, pinch to zoom. Each piece of an outline is one level of a building."></svg><button class="round" id="tZ" aria-label="Show the whole town"></button></div>
+  <div id="tM"><canvas id="tC" aria-hidden="true"></canvas><svg id="tS" role="group" aria-label="Map of your town. Drag to move, pinch to zoom. Each piece of an outline is one level of a building."></svg><button class="text" id="bAsks"></button><button class="round" id="tZ" aria-label="Show the whole town"></button></div>
   <div id="tN" aria-live="polite"></div>
 </section></div>
 
@@ -1626,7 +1653,7 @@ claude-share {
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 21;
+const EDITION = 22;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -3329,6 +3356,144 @@ const FEATS = {
   },
 };
 
+/* ---------- requests: small favors the town asks for, in this order, with TUNE.asks of them open at once ----------
+   They have no end and cannot fail, and each one met puts a keepsake by the square. They give no light and no strength.
+   who asks, and from which district (b, as in BRANCH). kind: only foes of this kind. dig: counts foes brought up, not felled.
+   ok: whether felling f with the spell q counts. at: where the keepsake stands on the map, clear of plots and streets.
+   A need that is raised later would take back keepsakes already earned */
+const ASKS = {
+  root: {
+    who: 'Odo',
+    b: 1,
+    kind: 'root',
+    need: 12,
+    says: 'Those stumps were my firewood before they learned to walk.',
+    text: n => `Fell ${n} Rootlings with Ember in the spell`,
+    gift: 'Bonfire',
+    at: [39, -21],
+    ok: (f, q) => q.k.includes('E'),
+  },
+  far: {
+    who: 'Maud',
+    b: 3,
+    need: 50,
+    says: 'They trample my turnips. Stop them before they get this far.',
+    text: n => `Fell ${n} foes before they are halfway to the wall`,
+    gift: 'Scarecrow',
+    at: [-42, 33],
+    ok: f => f.y < (horizon() + G.y) / 2,
+  },
+  steam: {
+    who: 'Tilly',
+    b: 5,
+    need: 10,
+    says: 'My washing has frozen stiff. A little steam would help.',
+    text: n => `Fell ${n} foes with Steam, which is Ember and Frost`,
+    gift: 'Washing line',
+    at: [-39, -21],
+    ok: (f, q) => q.s === 'EF',
+  },
+  moth: {
+    who: 'Nell',
+    b: 0,
+    kind: 'moth',
+    need: 8,
+    says: 'The moths keep putting out my candles. Let the wind have them.',
+    text: n => `Fell ${n} Dust moths with Gale in the spell`,
+    gift: 'Candle tree',
+    at: [12, -30],
+    ok: (f, q) => q.k.includes('G'),
+  },
+  owl: {
+    who: 'Perrin',
+    b: 4,
+    kind: 'owl',
+    need: 3,
+    says: 'An owl flew off with my hat. It was a good hat.',
+    text: n => `Fell ${n} Hollow owls with Frost in the spell`,
+    gift: 'Owl post',
+    at: [-54, 15],
+    ok: (f, q) => q.k.includes('F'),
+  },
+  husk: {
+    who: 'Greta',
+    b: 1,
+    kind: 'husk',
+    need: 8,
+    says: 'I could mend that old armor, if it came to me in one piece.',
+    text: n => `Fell ${n} Husks with the same spell that opens their seal`,
+    gift: 'Mended armor',
+    at: [63, -18],
+    ok: (f, q) => Math.floor(f.lockBy) === Math.floor(q.c),
+  },
+  mole: {
+    who: 'Ansel',
+    b: 3,
+    kind: 'mole',
+    dig: 1,
+    need: 3,
+    says: 'Something is digging under my flower beds.',
+    text: n => `Bring ${n} Delvers up out of the ground`,
+    gift: 'Beehives',
+    at: [24, 36],
+  },
+  hound: {
+    who: 'Wilf',
+    b: 5,
+    kind: 'hound',
+    need: 5,
+    says: 'The hounds scare my sheep. Hold them still first.',
+    text: n => `Fell ${n} Hounds while they are slowed, stunned or frozen`,
+    gift: 'Two sheep',
+    at: [-78, -6],
+    ok: f => f.stun > 0 || f.chill > 0.15 || f.lag > 0,
+  },
+  puff: {
+    who: 'Juna',
+    b: 5,
+    kind: 'puff',
+    need: 5,
+    says: 'Puffcaps make a fine soup, if they are picked by moonlight.',
+    text: n => `Fell ${n} Puffcaps with Moon in the spell`,
+    gift: 'Soup pot',
+    at: [-63, -27],
+    ok: (f, q) => q.k.includes('M'),
+  },
+  hexer: {
+    who: 'Lotte',
+    b: 2,
+    kind: 'hexer',
+    need: 4,
+    says: 'A witch has charmed my cat. Try something she has not seen.',
+    text: n => `Fell ${n} Hedge witches with a spell you cast for the first time that night`,
+    gift: 'Lotte\u2019s cat',
+    at: [54, 15],
+    ok: (f, q) => G.tonight[q.k] === 1,
+  },
+  wraith: {
+    who: 'Ivo',
+    b: 0,
+    kind: 'wraith',
+    need: 5,
+    says: 'I am too old to be afraid of the dark. Show them the sun.',
+    text: n => `Fell ${n} Wraiths with Sun in the spell`,
+    gift: 'Sundial',
+    at: [-15, -30],
+    ok: (f, q) => q.k.includes('O'),
+  },
+  garg: {
+    who: 'Corwin',
+    b: 4,
+    kind: 'garg',
+    need: 4,
+    says: 'Good stone, those gargoyles. Lightning brings it down clean.',
+    text: n => `Fell ${n} Gargoyles with Storm in the spell`,
+    gift: 'Kind gargoyle',
+    at: [30, -42],
+    ok: (f, q) => q.k.includes('Z'),
+  },
+};
+
 /* ---------- numbers to tune ---------- */
 const TUNE = {
   hp: 1.17,
@@ -3374,6 +3539,7 @@ const TUNE = {
   round: { from: 4.8, step: 0.6, more: 1.4 },
   /* what the feats ask for. from: the first night that counts for those an early night would give away */
   feat: { from: 7, flock: 8, keys: 2, runes: 12, pairs: 8, few: 3 },
+  asks: 3 /* how many requests are open at once */,
 };
 const calmOf = (l, n) => l[n - 1] || 1;
 const roundOf = n => Math.floor((n - 1) / 8);
@@ -3930,6 +4096,7 @@ let save = {
   cpD: null,
   book: {},
   feats: {} /* each feat done, and the highest winter it was done in */,
+  asks: {} /* how far along each request is */,
   drill: {} /* the last few practice strokes of each rune, out of 100 */,
   beat: 0,
   winter: 1,
@@ -3988,6 +4155,7 @@ const record = () => ({
   runs: save.runs,
   book: save.book,
   feats: save.feats,
+  asks: save.asks,
   beat: save.beat,
   seen: save.seen,
   total: Math.floor(save.total || 0),
@@ -4007,10 +4175,10 @@ const push = () => {
 };
 const lastRuns = l =>
   [...new Map(l.filter(q => q && q.id).map(q => [q.id, q])).values()].sort((a, b) => a.at - b.at).slice(-30);
-/* the feats of two saves together, each at its highest winter */
-const bothFeats = (a = {}, b = {}) =>
+/* the feats or requests of two saves together, each as far along as either has it */
+const furthest = (all, a = {}, b = {}) =>
   Object.fromEntries(
-    Object.keys(FEATS)
+    Object.keys(all)
       .map(k => [k, Math.max(+a[k] || 0, +b[k] || 0)])
       .filter(q => q[1]),
   );
@@ -4043,7 +4211,8 @@ function tidy() {
     const d = s.exists ? s.data() : {};
     save.runs = topRuns([...save.runs, ...(d.runs || [])]);
     save.book = { ...(d.book || {}), ...save.book };
-    save.feats = bothFeats(save.feats, d.feats);
+    save.feats = furthest(FEATS, save.feats, d.feats);
+    save.asks = furthest(ASKS, save.asks, d.asks);
     save.beat = Math.max(save.beat || 0, +d.beat || 0);
     save.seen = { ...(d.seen || {}), ...save.seen };
     save.daily = { ...(save.daily || {}), ...(d.daily || {}) };
@@ -4066,6 +4235,7 @@ function tidy() {
           runs: d.runs,
           book: d.book,
           feats: d.feats,
+          asks: d.asks,
           beat: d.beat,
           seen: d.seen,
           total: d.total,
@@ -4220,6 +4390,7 @@ function fresh(cp, test, daily) {
       worn: {},
       trace: [],
       feats: [],
+      asks: [],
       /* gifts taken, and foes that reached the wall. A vigil saved before these were counted cannot say, so it is not taken for none */
       taken: cp ? 1 : 0,
       reached: cp ? 1 : 0,
@@ -4365,6 +4536,7 @@ const CP = [
   'worn',
   'trace',
   'feats',
+  'asks',
   'taken',
   'reached',
   'endKey',
@@ -4590,6 +4762,31 @@ function earn(id) {
 function dawnFeats() {
   const tonight = Object.fromEntries(Object.entries(G.dusk).map(([k, n]) => [k, G[k] - n]));
   for (const id in FEATS) if (FEATS[id].ok?.(tonight)) earn(id);
+}
+/* requests: how far along each is, and which are open. Winter 0 counts here, since there is nothing to win but company */
+const askMet = id => (save.asks[id] || 0) >= ASKS[id].need,
+  openAsks = () =>
+    Object.keys(ASKS)
+      .filter(id => !askMet(id))
+      .slice(0, TUNE.asks);
+/* a foe was felled by the spell q, or brought up out of the ground. Counts are written down with the next save */
+function askStep(f, q, dig = 0) {
+  if (G.test || G.lesson) return;
+  for (const id of openAsks()) {
+    const a = ASKS[id];
+    if ((a.dig || 0) !== dig || (a.kind && a.kind !== f.type) || (a.ok && !(q && a.ok(f, q)))) continue;
+    const n = (save.asks[id] = (save.asks[id] || 0) + 1);
+    if (n < a.need) {
+      /* a long count is told at every fifth */
+      if (a.need < 10 || n % 5 === 0)
+        fx('text', f.x, f.y - f.r - 10, { s: `${a.who}, ${n} of ${a.need}`, c: '#ffe08a', l: 1.1 });
+      continue;
+    }
+    keep();
+    G.asks.push({ id, night: G.night });
+    fx('page', W / 2, 0, { l: 3, s: a.gift, sub: `thanks from ${a.who}` });
+    G.later.push({ t: 0.2, f: () => chime(3, 5, 8) });
+  }
 }
 function spawn(k, x, y, o = {}) {
   const d = FOES[k],
@@ -4825,6 +5022,7 @@ function shove(f, n, q) {
 const throws = k => resolve(k).some(s => THROWS.has(s)),
   pushOf = k => (throws(k) ? clamp(1 - 0.5 * G.push, 0, 1) : 1);
 function harm(f, n, q) {
+  if (q) f.by = q; /* a burn finishes what this spell began */
   f.hp -= n;
   f.hit = 1;
   if (G.test?.nums && n >= 0.5)
@@ -4851,6 +5049,7 @@ function unearth(f) {
   bits(f.x, f.y, 14, '#a5845f');
   ring(f.x, f.y, 8, f.r + 26, 0.4, '#c9a06b');
   thud(40);
+  askStep(f, null, 1);
 }
 function unseal(f, q) {
   f.bare = 1;
@@ -4896,6 +5095,7 @@ function fell(f, q) {
   f.dead = 1;
   G.kills++;
   const d = FOES[f.type];
+  askStep(f, q || f.by);
   if (q) {
     q.took = (q.took || 0) + 1;
     if (q.took === 3) goalStep('flock');
@@ -5276,7 +5476,8 @@ function castAt(x, y) {
   } else G.push = Math.max(0, G.push - 1);
   for (const q in G.worn) if (q !== k) G.worn[q] = Math.max(0, G.worn[q] - 1);
   G.worn[k] = (G.worn[k] || 0) + 1;
-  (G.tonight ||= {})[k] = 1;
+  G.tonight ||= {};
+  G.tonight[k] = (G.tonight[k] || 0) + 1;
   /* harmony: a different spell each time builds it, bigger spells more */
   if (!G.last.includes(k)) tune(0.03 + 0.045 * n);
   G.last = [k, G.last[0]];
@@ -6043,6 +6244,7 @@ const parcel = () => ({
   runs: save.runs,
   book: save.book,
   feats: save.feats,
+  asks: save.asks,
   beat: save.beat | 0,
   seen: save.seen,
   builds: save.builds,
@@ -6107,6 +6309,11 @@ function sift(d) {
         .filter(k => obj(d.feats)[k] > 0)
         .map(k => [k, n(d.feats[k], 1, TOP)]),
     ),
+    asks: Object.fromEntries(
+      Object.keys(ASKS)
+        .filter(k => obj(d.asks)[k] > 0)
+        .map(k => [k, n(d.asks[k], 1, ASKS[k].need)]),
+    ),
     seen: Object.fromEntries(
       Object.keys(obj(d.seen))
         .filter(k => /^\w{1,12}$/.test(k))
@@ -6143,7 +6350,8 @@ function bringIn(d) {
   const more = d.total > (save.total || 0) || !save.builds?.some(b => idsOf(b?.r).length);
   save.total = Math.max(save.total || 0, d.total);
   save.runs = topRuns([...d.runs, ...save.runs]);
-  save.feats = bothFeats(save.feats, d.feats);
+  save.feats = furthest(FEATS, save.feats, d.feats);
+  save.asks = furthest(ASKS, save.asks, d.asks);
   save.beat = Math.max(save.beat || 0, d.beat);
   save.seen = { ...d.seen, ...save.seen };
   save.daily = { ...d.daily, ...save.daily };
@@ -7414,6 +7622,234 @@ const decorArt = (i, k) =>
     return o.map(([p, d]) => [p, new Path2D(d)]);
   })());
 
+/* ---------- keepsakes: what the town puts up when a request is met. One for each of ASKS, in its asker's color ---------- */
+const post = (o, x, y, h, w = 0.7, k = 'k') => o.push([k, pg([x - w, y], [x + w, y], [x + w, y - h], [x - w, y - h])]),
+  ground = (o, w, h = w * 0.42) => o.push(['d', `M${-w} 0a${w} ${h} 0 1 0 ${2 * w} 0a${w} ${h} 0 1 0 ${-2 * w} 0z`]),
+  /* a flat oval, middle, half width and half height */
+  egg = (x, y, w, h) => `M${x - w} ${y}a${w} ${h} 0 1 0 ${2 * w} 0a${w} ${h} 0 1 0 ${-2 * w} 0z`;
+const KEEPSAKES = {
+  root: o => {
+    ground(o, 11);
+    for (let i = 0; i < 9; i++) {
+      const a = (i * TAU) / 9;
+      o.push([i % 2 ? 'b' : 's', egg(Math.cos(a) * 9, Math.sin(a) * 4, 2.2, 1.6)]);
+    }
+    for (const s of [-1, 1])
+      o.push([s < 0 ? 'k' : 'q', pg([-7 * s, 1.5], [-5.6 * s, 2.6], [3.4 * s, -9], [2 * s, -9.6])]);
+    fire(o, 0, 0, 0, 0.95);
+  },
+  far: o => {
+    ground(o, 9);
+    post(o, 0, 0, 13);
+    o.push(
+      ['k', pg([-9, -15], [9, -15], [9, -13.7], [-9, -13.7])],
+      [
+        'r',
+        pg([-8, -16.4], [8, -16.4], [7.4, -11.6], [3.4, -12], [4.2, -5.4], [-4.2, -5.4], [-3.4, -12], [-7.4, -11.6]),
+      ],
+      ['q', pg([1, -16.4], [8, -16.4], [7.4, -11.6], [3.4, -12], [4.2, -5.4], [1.4, -5.4])],
+      [
+        'g',
+        pg([-9.6, -15.6], [-7.8, -15.6], [-7.8, -12.6], [-9.6, -12.6]) +
+          pg([9.6, -15.6], [7.8, -15.6], [7.8, -12.6], [9.6, -12.6]),
+      ],
+      ['t', orb(0, -19.5, 3.6)],
+      ['o', orb(-1.3, -19.6, 0.6) + orb(1.3, -19.6, 0.6)],
+      ['k', egg(0, -22, 6, 1.5) + pg([-3.4, -22], [3.4, -22], [1.6, -27], [-1, -26.4])],
+    );
+    /* and the turnips it looks after */
+    for (const x of [-8, -3.5, 6])
+      o.push(
+        ['l', pg([x, 1], [x - 2.4, -4.4], [x, -2.8], [x + 2.4, -4.4])],
+        ['e', orb(x, 1, 2)],
+        ['r', egg(x, 0, 1.7, 0.8)],
+      );
+  },
+  steam: o => {
+    ground(o, 13, 3.4);
+    for (const x of [-12, 12]) post(o, x, 1, 18);
+    o.push(['k', 'M-12 -17Q0 -13 12 -17V-16.300Q0 -12.300-12-16.300z']);
+    for (const [x, y, w, h, k] of [
+      [-9.4, -15.8, 5, 8, 'e'],
+      [-3.2, -14.9, 6, 9.5, 'r'],
+      [4, -15, 5.4, 7, 'a'],
+    ])
+      o.push([k, `M${x} ${y}h${w}l.6 ${h}q${-w * 0.3}-1.400${-w * 0.6} 0t${-w * 0.6} 0z`]);
+    /* a basket */
+    o.push(['q', pg([-3, -1], [4, -1], [3, 3], [-2, 3])], ['e', egg(0.5, -1, 3.5, 1.5)]);
+  },
+  moth: o => {
+    ground(o, 9);
+    leafy(o, 1.3);
+    for (const [x, y] of [
+      [-6.4, -8],
+      [-1, -7.5],
+      [4.6, -10],
+      [-3.6, -13.5],
+      [2, -15.5],
+      [-0.6, -21],
+    ])
+      o.push(
+        ['e', pg([x - 0.9, y], [x + 0.9, y], [x + 0.9, y - 2.6], [x - 0.9, y - 2.6])],
+        ['f', `M${x} ${y - 6.8}q2.600 2.600 0 4.200q-2.600-1.600 0-4.200z`],
+        ['g', orb(x, y - 3.7, 0.7)],
+      );
+  },
+  owl: o => {
+    ground(o, 6);
+    post(o, 0, 0, 12, 1);
+    o.push(
+      ['k', pg([-6, -12], [6, -12], [6, -10.4], [-6, -10.4])],
+      ['x', egg(0, -17.6, 5, 5.8)],
+      ['s', egg(-4, -16.6, 1.6, 4) + egg(4, -16.6, 1.6, 4)],
+      ['e', egg(0, -15.8, 3, 3.6)],
+      ['e', orb(-2, -19.8, 2.2) + orb(2, -19.8, 2.2)],
+      ['o', orb(-1.8, -19.8, 1.1) + orb(1.8, -19.8, 1.1)],
+      ['f', pg([-0.9, -18.8], [0.9, -18.8], [0, -17])],
+      [
+        'g',
+        pg([-2.6, -11.6], [-0.8, -11.6], [-0.8, -12.8], [-2.6, -12.8]) +
+          pg([2.6, -11.6], [0.8, -11.6], [0.8, -12.8], [2.6, -12.8]),
+      ],
+      /* Perrin's hat. The owl kept it */
+      ['q', egg(0, -22.8, 5.8, 1.4)],
+      ['r', pg([-3.4, -22.8], [3.4, -22.8], [2.6, -28], [-2.6, -28])],
+      ['t', pg([-3.3, -23.4], [3.3, -23.4], [3.1, -24.8], [-3.1, -24.8])],
+    );
+  },
+  husk: o => {
+    ground(o, 7);
+    block(o, 0, 0, 0, 7, 7, 2.5, 't', 'k', 'q');
+    post(o, 0, -2.5, 4);
+    o.push(
+      ['b', pg([-5, -15], [5, -15], [3.6, -6], [-3.6, -6])],
+      ['s', pg([0.6, -15], [5, -15], [3.6, -6], [0.6, -6])],
+      ['r', pg([-3.8, -7.6], [3.8, -7.6], [3.6, -6], [-3.6, -6])],
+      ['t', orb(-5.4, -13.8, 2.4)],
+      ['s', orb(5.4, -13.8, 2.4)],
+      ['b', `M-3.400-15.500V-19a3.400 3.400 0 0 1 6.800 0V-15.500z`],
+      ['o', pg([-2.4, -19], [2.4, -19], [2.4, -17.8], [-2.4, -17.8])],
+      ['r', 'M-.8-22Q0-28 6-26.500Q3.500-24 1-22z'],
+    );
+  },
+  mole: o => {
+    ground(o, 12, 4);
+    o.push(['k', pg([-11, -4.4], [11, -4.4], [11, -3], [-11, -3])]);
+    for (const x of [-9, 8.4]) post(o, x + 0.3, 1, 5);
+    for (const [x, s] of [
+      [-5, 1],
+      [5.2, 0.9],
+    ]) {
+      [5.2, 4.9, 4, 2.6].forEach((w, i) =>
+        o.push([
+          i % 2 ? 'g' : 'n',
+          `M${x - w * s} ${-4.4 - i * 2.6 * s}a${w * s} 2.200 0 0 0 ${2 * w * s} 0v${-2.6 * s}h${-2 * w * s}z`,
+        ]),
+      );
+      o.push(['n', egg(x, -4.4 - 10.2 * s, 2.6 * s, 1.4)], ['o', orb(x, -6.4, 1.2)]);
+    }
+    for (const [x, y] of [
+      [0, -17],
+      [10.5, -13],
+      [-11, -11],
+    ])
+      o.push(
+        ['e', egg(x + 0.6, y - 1.2, 1, 0.8)],
+        ['g', egg(x, y, 1.3, 0.9)],
+        ['o', pg([x, y - 0.9], [x + 0.6, y - 0.9], [x + 0.6, y + 0.9], [x, y + 0.9])],
+      );
+  },
+  hound: o => {
+    ground(o, 12, 4);
+    for (const [x, y, s, d] of [
+      [5, -2.5, 0.85, 1],
+      [-4, 1, 1, -1],
+    ]) {
+      const e = (a, b, w, h) => egg(x + a * s * d, y + b * s, w * s, h * s);
+      for (const a of [-3, -1, 2, 3.8]) post(o, x + a * s, y, 3.6 * s, 0.6, 'o');
+      o.push(
+        ['v', e(0, -5.6, 6, 4)],
+        ['e', e(-3.4, -7, 3, 2.8) + e(0, -8.4, 3.4, 2.8) + e(3.2, -7, 3, 2.8) + e(0, -6, 5, 3)],
+        ['o', e(6, -8.4, 2.2, 2.6)],
+        ['q', e(4.2, -9.4, 1.5, 0.8)],
+        ['e', e(5.2, -10.8, 1.9, 1.3) + e(6.6, -8.8, 0.55, 0.6)],
+        ['r', e(4.4, -6.2, 1.2, 1.2)],
+      );
+    }
+  },
+  puff: o => {
+    ground(o, 9);
+    fire(o, -3, 3, 0, 0.42);
+    fire(o, 3, -3, 0, 0.42);
+    for (const s of [-1, 1]) o.push(['k', pg([9 * s, 1], [7.8 * s, 1], [-0.6 * s, -22], [0.6 * s, -22])]);
+    o.push(
+      ['k', pg([-0.4, -21], [0.4, -21], [0.4, -13], [-0.4, -13])],
+      ['o', 'M-7-12Q-8.500-3 0-3Q8.500-3 7-12z'],
+      ['s', egg(0, -12, 7.6, 2.4)],
+      ['r', egg(0, -12, 6.2, 1.7)],
+      ['t', egg(-2.6, -12.6, 1.6, 1.2) + egg(2.4, -12.2, 1.4, 1)],
+      ['e', orb(-3, -17, 1.4) + orb(3.4, -19, 1.8) + orb(1.4, -15.6, 1)],
+    );
+  },
+  hexer: o => {
+    ground(o, 9);
+    block(o, 0, 0, 0, 10, 6, 4, 't', 'b', 's');
+    o.push(
+      ['r', egg(0, -4.6, 7, 2.6)],
+      /* tail, body, head and ears, then a collar */
+      ['o', 'M4-5.500Q11-6 9.500-12Q9.200-14 7.600-13.200Q8.600-8 3.500-8z'],
+      ['o', 'M-4.500-4.500Q-5.500-13 0-14Q5.500-12 5-4.500z'],
+      [
+        'o',
+        orb(-1.2, -15.4, 3.9) +
+          pg([-5, -16], [-4.6, -21.5], [-1.6, -18.6]) +
+          pg([2.6, -16], [2.2, -21.5], [-0.8, -18.6]),
+      ],
+      ['g', egg(-2.8, -15.6, 0.9, 1.1) + egg(0.5, -15.6, 0.9, 1.1)],
+      ['h', pg([-4, -12.6], [1.8, -12.6], [1.8, -11.4], [-4, -11.4])],
+      ['g', orb(-1.2, -11, 1)],
+    );
+  },
+  wraith: o => {
+    ground(o, 9);
+    drum(o, 0, 0, 0, 6.5, 2, 't', 'b', 's');
+    drum(o, 0, 0, 2, 2.4, 7, 'b', 'b', 's');
+    o.push(
+      ['s', egg(0, -9, 8.5, 4.4)],
+      ['t', egg(0, -10, 8.5, 4.4)],
+      ['r', egg(0, -10, 6.8, 3.4)],
+      ['t', egg(0, -10, 5.8, 2.8)],
+      ['d', pg([0, -10], [6, -8.6], [1, -9])],
+      ['g', pg([-3.6, -9.6], [1.4, -10], [1.2, -18])],
+      ['k', pg([0.6, -10], [1.4, -10], [1.2, -18])],
+    );
+  },
+  garg: o => {
+    ground(o, 8);
+    block(o, 0, 0, 0, 8, 8, 5, 't', 'b', 's');
+    o.push(
+      ['s', 'M2-12Q8-22 12-19Q10-16 11-13Q8-13 7-9Q4-9 2-7z'],
+      ['s', 'M-2-12Q-8-22-12-19Q-10-16-11-13Q-8-13-7-9Q-4-9-2-7z'],
+      ['b', 'M-4.500-5Q-5.500-13 0-14Q5.500-13 4.500-5z'],
+      ['s', 'M1-13.800Q5.500-13 4.500-5H2z'],
+      ['b', orb(0, -16, 4.2)],
+      ['s', pg([-3.8, -17.6], [-5.4, -22.5], [-1.6, -19.6]) + pg([3.8, -17.6], [5.4, -22.5], [1.6, -19.6])],
+      ['o', orb(-1.6, -16.4, 0.8) + orb(1.6, -16.4, 0.8)],
+      ['o', 'M-1.800-14.200Q0-12.600 1.800-14.200Q0-13.400-1.800-14.200z'],
+    );
+    /* a garland around its neck */
+    for (let i = 0; i < 5; i++) o.push([i % 2 ? 'g' : 'r', orb(-3.6 + i * 1.8, -11 + (i % 4 ? 1.2 : 0), 1.2)]);
+  },
+};
+const keepsakeArt = id =>
+  artS['ask' + id] ||
+  (artS['ask' + id] = (() => {
+    const o = [];
+    KEEPSAKES[id](o);
+    return o.map(([p, d]) => [p, new Path2D(d)]);
+  })());
+const keepsakes = () => Object.keys(ASKS).filter(askMet);
+
 /* a citizen: a hood, a cloak and something from the trade */
 const TRADE = [
   (g, s) => {
@@ -7882,7 +8318,9 @@ const TOWN = (() => {
   return {
     roads,
     decor,
-    woods: woods.filter(w => dry(...w)).sort((a, b) => a[1] - b[1]),
+    woods: woods
+      .filter(w => dry(...w) && Object.values(ASKS).every(a => hyp(a.at[0] - w[0], a.at[1] - w[1]) > 18))
+      .sort((a, b) => a[1] - b[1]),
     fields,
     river,
     lily,
@@ -7896,7 +8334,7 @@ const roadOf = (a, b) => TOWN.roads.find(r => (r.a === a && r.b === b) || (r.a =
    unless the streets already run around one, and then it waits inside as an empty lot.
    The wall is the edge of a soft field around those places, so it bends the way an old wall does */
 function wallLine(m, tall = 14) {
-  const src = [[0, 2, 66]],
+  const src = [[0, 2, 66], ...keepsakes().map(id => [...ASKS[id].at, 34])],
     keep = new Set(['']),
     built = idsOf(m).filter(id => NODE[id] && id !== 'twin'),
     from = {},
@@ -8164,7 +8602,7 @@ const girth = (id, m, got) => {
 const done1 = (m, a) => a === '' || !!m[a];
 /* everything that depends on the plan, worked out again only when it changes */
 function mapPlan(m = build().r) {
-  const key = JSON.stringify(m);
+  const key = JSON.stringify([m, keepsakes()]);
   if (key === MAP.key) return;
   const old = MAP.key ? MAP.wall.pts : [],
     oldH = MAP.hw;
@@ -8351,6 +8789,11 @@ function mapPlan(m = build().r) {
       const sp = sprite('d' + d.i + d.k, decorArt(d.i, d.k), paints(BRANCH[d.i].c), 16, 26, 9);
       still.push({ x: d.x, y: d.y, f: (g, t, P) => stamp(g, sp, ...P(d.x, d.y), 1.05) });
     }
+  for (const id of keepsakes()) {
+    const { at, b } = ASKS[id],
+      sp = sprite('ask' + id, keepsakeArt(id), paints(BRANCH[b].c), 16, 32, 8);
+    still.push({ x: at[0], y: at[1], f: (g, t, P) => stamp(g, sp, ...P(...at), 1.15) });
+  }
   MAP.still = still;
   /* people: more of them as a district fills, in its colors, on its streets */
   const walk = [];
@@ -12748,6 +13191,7 @@ const SHEETS = [
   'lab',
   'book',
   'feats',
+  'asks',
   'how',
   'drill',
   'opts',
@@ -13068,7 +13512,7 @@ function hearth() {
         ? `<b>Your chain now holds ${G.cap}</b>${G.cap === 4 ? 'Eight spells of four runes are waiting. Any other four still cast what is inside them.' : G.cap === 5 ? 'Three spells of five runes are waiting.' : 'Three runes in one spell.'}`
         : '';
   if (G.night > 8) gr.hidden = true;
-  $('#heF').innerHTML = featNote(G.feats.filter(q => q.night === G.night));
+  $('#heF').innerHTML = tonightNote();
   see = foresee(nx, boss ? 'moor' : G.next);
   $('#offers').innerHTML = offers.map(offerCard).join('');
   $('#wayH').hidden = $('#ways').hidden = boss;
@@ -13083,7 +13527,9 @@ function hearth() {
     )
       .filter(([k], i) => i < (see.kinds.mole ? 4 : 5) || k === 'mole')
       .map(([k, n]) => `<span><img src="${foePic(k)}" alt="${FOES[k].name}">${n || ''}</span>`)
-      .join('')}</div><p class="goal">${GOALS[G.goal.id].text(G.goal)}: <i>${fmt(G.goal.pay)} light</i></p>`;
+      .join(
+        '',
+      )}</div><p class="goal">${GOALS[G.goal.id].text(G.goal)}: <i>${fmt(G.goal.pay)} light</i></p>${askAhead(see)}`;
   if (!boss) {
     $('#ways').innerHTML = ways
       .map(
@@ -13227,7 +13673,7 @@ function victory(kept) {
     open || friend
       ? `<div class="note">${open ? `<b>${winterName(save.beat + 1)} is open</b>${winterRule(save.beat + 1)[1]}` : ''}${friend ? `<b${open ? ' style="margin-top:8px"' : ''}>${friend.name} joins you</b>${friend.text}` : ''}</div>`
       : '';
-  $('#wF').innerHTML = featNote(G.feats.filter(q => q.night === G.night));
+  $('#wF').innerHTML = tonightNote();
   $('#wT0').hidden = T0;
   $('#wT0').innerHTML = barTo() + `<button class="pill${n > 0 ? '' : ' tonal'}" data-tree>${townCall()}</button>`;
   const nx = winterName(w + 1).toLowerCase(),
@@ -13388,6 +13834,7 @@ function finish() {
       ? `<div class="note"><b>${wonNames()} won</b>Endless ends when the wall does. What you won stays won.</div>`
       : '') +
     featNote(G.feats) +
+    askNote(G.asks) +
     (nw.length
       ? `<h3>${nw.length} new in your grimoire</h3><div class="chips">${nw.map(k => `<span>${[...k].map(x => glyphSvg(x)).join('')}${SPELLS[k][0]}</span>`).join('')}</div>`
       : '') +
@@ -13610,6 +14057,53 @@ function openFeats() {
     )
     .join('');
 }
+/* ---------- requests ---------- */
+const villagerPic = id => picture('v' + id, 52, 52, () => person(c, 26, 49, 3.9, ASKS[id].b, 1, 0, false));
+const keepsakePic = id =>
+  picture('g' + id, 52, 52, () => {
+    c.translate(26, 45);
+    c.scale(1.5, 1.5);
+    paint(c, keepsakeArt(id), paints(BRANCH[ASKS[id].b].c));
+  });
+const askCount = () => `${keepsakes().length} of ${Object.keys(ASKS).length}`;
+/* requests met on this vigil, each with its keepsake, or nothing */
+const askNote = l =>
+  l.length
+    ? `<h3>New by the town square</h3><div class="chips">${l.map(q => `<span><img src="${keepsakePic(q.id)}" alt="">${ASKS[q.id].gift}, from ${ASKS[q.id].who}</span>`).join('')}</div>`
+    : '';
+const tonightNote = () => {
+  const now = l => l.filter(q => q.night === G.night);
+  return featNote(now(G.feats)) + askNote(now(G.asks));
+};
+/* the open requests that the night ahead could move along: first those about a foe that is coming, and two at most */
+const askAhead = see =>
+  openAsks()
+    .filter(id => !ASKS[id].kind || see.kinds[ASKS[id].kind])
+    .sort((a, b) => !ASKS[a].kind - !ASKS[b].kind)
+    .slice(0, 2)
+    .map(
+      id =>
+        `<p class="ask"><img src="${villagerPic(id)}" alt=""><span>${ASKS[id].who} asks: ${ASKS[id].text(ASKS[id].need)}, <i>${save.asks[id] || 0} of ${ASKS[id].need}</i></span></p>`,
+    )
+    .join('');
+function openAskList() {
+  const l = openAsks(),
+    met = keepsakes();
+  $('#asT').textContent = l.length
+    ? 'Small favors for the people you guard. There is no hurry, and they count in every vigil.'
+    : 'Every request is met. The town is glad of you.';
+  $('#asL').innerHTML =
+    l
+      .map(id => {
+        const a = ASKS[id],
+          n = save.asks[id] || 0;
+        return `<div class="g"><img src="${villagerPic(id)}" alt=""><div><b>${a.who}</b><span>\u201c${a.says}\u201d</span><em>${a.text(a.need)}</em><div class="bar"><i style="width:${(n / a.need) * 100}%"></i></div><span class="num">${n} of ${a.need}</span></div></div>`;
+      })
+      .join('') +
+    (met.length
+      ? `<h3>By the town square, ${askCount()}</h3><div class="chips">${met.map(id => `<span><img src="${keepsakePic(id)}" alt="">${ASKS[id].gift}, from ${ASKS[id].who}</span>`).join('')}</div>`
+      : '<h3>Each one met puts something new by the town square.</h3>');
+}
 const FOE_LIST = [
   'wisp',
   'moth',
@@ -13691,6 +14185,11 @@ function openHow() {
       s('<path d="M12 42V8M12 10h22l-6 8 6 8H12"/>'),
       'Meet the goal',
       'Each night has one small goal, under the wall\u2019s bar. Meeting it brings extra light, missing it costs nothing. The gift screen shows the next one, and who is coming.',
+    ],
+    [
+      s('<path d="M7 10h34v22H24l-9 8v-8H7z"/><path d="M15 18h18M15 25h11"/>'),
+      'Answer requests',
+      'Three people in the town each have a small favor to ask, such as felling an owl with Frost. Take as many nights as you like. Each thanks you with a keepsake that stands by the square. Find them in Town, or when paused.',
     ],
     [
       s('<circle cx="24" cy="18" r="11"/><path d="M17 27l-4 15 11-5 11 5-4-15"/>'),
@@ -14294,6 +14793,7 @@ const openTree = from => {
   eyeT.x = NODE[star].x * 0.6;
   eyeT.y = NODE[star].y * 0.6;
   MAP.key = '';
+  $('#bAsks').textContent = `Requests, ${askCount()}`;
   tree();
 };
 const go = (id, fn, to) =>
@@ -14306,6 +14806,8 @@ go('#bBook', openBook, 'book');
 go('#bBook2', openBook, 'book');
 go('#bFeats', openFeats, 'feats');
 go('#bFeats2', openFeats, 'feats');
+go('#bAsks', openAskList, 'asks');
+go('#bAsks2', openAskList, 'asks');
 go('#bHow', openHow, 'how');
 go('#bHow2', openHow, 'how');
 go('#bDrill', openDrill, 'drill');

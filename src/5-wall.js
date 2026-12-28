@@ -117,7 +117,7 @@ const girth = (id, m, got) => {
 const done1 = (m, a) => a === '' || !!m[a];
 /* everything that depends on the plan, worked out again only when it changes */
 function mapPlan(m = build().r) {
-  const key = JSON.stringify(m);
+  const key = JSON.stringify([m, keepsakes()]);
   if (key === MAP.key) return;
   const old = MAP.key ? MAP.wall.pts : [],
     oldH = MAP.hw;
@@ -304,6 +304,11 @@ function mapPlan(m = build().r) {
       const sp = sprite('d' + d.i + d.k, decorArt(d.i, d.k), paints(BRANCH[d.i].c), 16, 26, 9);
       still.push({ x: d.x, y: d.y, f: (g, t, P) => stamp(g, sp, ...P(d.x, d.y), 1.05) });
     }
+  for (const id of keepsakes()) {
+    const { at, b } = ASKS[id],
+      sp = sprite('ask' + id, keepsakeArt(id), paints(BRANCH[b].c), 16, 32, 8);
+    still.push({ x: at[0], y: at[1], f: (g, t, P) => stamp(g, sp, ...P(...at), 1.15) });
+  }
   MAP.still = still;
   /* people: more of them as a district fills, in its colors, on its streets */
   const walk = [];

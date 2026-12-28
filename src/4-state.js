@@ -24,6 +24,7 @@ let save = {
   cpD: null,
   book: {},
   feats: {} /* each feat done, and the highest winter it was done in */,
+  asks: {} /* how far along each request is */,
   drill: {} /* the last few practice strokes of each rune, out of 100 */,
   beat: 0,
   winter: 1,
@@ -82,6 +83,7 @@ const record = () => ({
   runs: save.runs,
   book: save.book,
   feats: save.feats,
+  asks: save.asks,
   beat: save.beat,
   seen: save.seen,
   total: Math.floor(save.total || 0),
@@ -101,10 +103,10 @@ const push = () => {
 };
 const lastRuns = l =>
   [...new Map(l.filter(q => q && q.id).map(q => [q.id, q])).values()].sort((a, b) => a.at - b.at).slice(-30);
-/* the feats of two saves together, each at its highest winter */
-const bothFeats = (a = {}, b = {}) =>
+/* the feats or requests of two saves together, each as far along as either has it */
+const furthest = (all, a = {}, b = {}) =>
   Object.fromEntries(
-    Object.keys(FEATS)
+    Object.keys(all)
       .map(k => [k, Math.max(+a[k] || 0, +b[k] || 0)])
       .filter(q => q[1]),
   );
@@ -137,7 +139,8 @@ function tidy() {
     const d = s.exists ? s.data() : {};
     save.runs = topRuns([...save.runs, ...(d.runs || [])]);
     save.book = { ...(d.book || {}), ...save.book };
-    save.feats = bothFeats(save.feats, d.feats);
+    save.feats = furthest(FEATS, save.feats, d.feats);
+    save.asks = furthest(ASKS, save.asks, d.asks);
     save.beat = Math.max(save.beat || 0, +d.beat || 0);
     save.seen = { ...(d.seen || {}), ...save.seen };
     save.daily = { ...(save.daily || {}), ...(d.daily || {}) };
@@ -160,6 +163,7 @@ function tidy() {
           runs: d.runs,
           book: d.book,
           feats: d.feats,
+          asks: d.asks,
           beat: d.beat,
           seen: d.seen,
           total: d.total,
@@ -314,6 +318,7 @@ function fresh(cp, test, daily) {
       worn: {},
       trace: [],
       feats: [],
+      asks: [],
       /* gifts taken, and foes that reached the wall. A vigil saved before these were counted cannot say, so it is not taken for none */
       taken: cp ? 1 : 0,
       reached: cp ? 1 : 0,
@@ -459,6 +464,7 @@ const CP = [
   'worn',
   'trace',
   'feats',
+  'asks',
   'taken',
   'reached',
   'endKey',
@@ -684,6 +690,31 @@ function earn(id) {
 function dawnFeats() {
   const tonight = Object.fromEntries(Object.entries(G.dusk).map(([k, n]) => [k, G[k] - n]));
   for (const id in FEATS) if (FEATS[id].ok?.(tonight)) earn(id);
+}
+/* requests: how far along each is, and which are open. Winter 0 counts here, since there is nothing to win but company */
+const askMet = id => (save.asks[id] || 0) >= ASKS[id].need,
+  openAsks = () =>
+    Object.keys(ASKS)
+      .filter(id => !askMet(id))
+      .slice(0, TUNE.asks);
+/* a foe was felled by the spell q, or brought up out of the ground. Counts are written down with the next save */
+function askStep(f, q, dig = 0) {
+  if (G.test || G.lesson) return;
+  for (const id of openAsks()) {
+    const a = ASKS[id];
+    if ((a.dig || 0) !== dig || (a.kind && a.kind !== f.type) || (a.ok && !(q && a.ok(f, q)))) continue;
+    const n = (save.asks[id] = (save.asks[id] || 0) + 1);
+    if (n < a.need) {
+      /* a long count is told at every fifth */
+      if (a.need < 10 || n % 5 === 0)
+        fx('text', f.x, f.y - f.r - 10, { s: `${a.who}, ${n} of ${a.need}`, c: '#ffe08a', l: 1.1 });
+      continue;
+    }
+    keep();
+    G.asks.push({ id, night: G.night });
+    fx('page', W / 2, 0, { l: 3, s: a.gift, sub: `thanks from ${a.who}` });
+    G.later.push({ t: 0.2, f: () => chime(3, 5, 8) });
+  }
 }
 function spawn(k, x, y, o = {}) {
   const d = FOES[k],
@@ -919,6 +950,7 @@ function shove(f, n, q) {
 const throws = k => resolve(k).some(s => THROWS.has(s)),
   pushOf = k => (throws(k) ? clamp(1 - 0.5 * G.push, 0, 1) : 1);
 function harm(f, n, q) {
+  if (q) f.by = q; /* a burn finishes what this spell began */
   f.hp -= n;
   f.hit = 1;
   if (G.test?.nums && n >= 0.5)
@@ -945,6 +977,7 @@ function unearth(f) {
   bits(f.x, f.y, 14, '#a5845f');
   ring(f.x, f.y, 8, f.r + 26, 0.4, '#c9a06b');
   thud(40);
+  askStep(f, null, 1);
 }
 function unseal(f, q) {
   f.bare = 1;
@@ -990,6 +1023,7 @@ function fell(f, q) {
   f.dead = 1;
   G.kills++;
   const d = FOES[f.type];
+  askStep(f, q || f.by);
   if (q) {
     q.took = (q.took || 0) + 1;
     if (q.took === 3) goalStep('flock');
@@ -1370,7 +1404,8 @@ function castAt(x, y) {
   } else G.push = Math.max(0, G.push - 1);
   for (const q in G.worn) if (q !== k) G.worn[q] = Math.max(0, G.worn[q] - 1);
   G.worn[k] = (G.worn[k] || 0) + 1;
-  (G.tonight ||= {})[k] = 1;
+  G.tonight ||= {};
+  G.tonight[k] = (G.tonight[k] || 0) + 1;
   /* harmony: a different spell each time builds it, bigger spells more */
   if (!G.last.includes(k)) tune(0.03 + 0.045 * n);
   G.last = [k, G.last[0]];

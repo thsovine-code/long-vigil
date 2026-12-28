@@ -120,6 +120,7 @@ const SHEETS = [
   'lab',
   'book',
   'feats',
+  'asks',
   'how',
   'drill',
   'opts',
@@ -440,7 +441,7 @@ function hearth() {
         ? `<b>Your chain now holds ${G.cap}</b>${G.cap === 4 ? 'Eight spells of four runes are waiting. Any other four still cast what is inside them.' : G.cap === 5 ? 'Three spells of five runes are waiting.' : 'Three runes in one spell.'}`
         : '';
   if (G.night > 8) gr.hidden = true;
-  $('#heF').innerHTML = featNote(G.feats.filter(q => q.night === G.night));
+  $('#heF').innerHTML = tonightNote();
   see = foresee(nx, boss ? 'moor' : G.next);
   $('#offers').innerHTML = offers.map(offerCard).join('');
   $('#wayH').hidden = $('#ways').hidden = boss;
@@ -455,7 +456,9 @@ function hearth() {
     )
       .filter(([k], i) => i < (see.kinds.mole ? 4 : 5) || k === 'mole')
       .map(([k, n]) => `<span><img src="${foePic(k)}" alt="${FOES[k].name}">${n || ''}</span>`)
-      .join('')}</div><p class="goal">${GOALS[G.goal.id].text(G.goal)}: <i>${fmt(G.goal.pay)} light</i></p>`;
+      .join(
+        '',
+      )}</div><p class="goal">${GOALS[G.goal.id].text(G.goal)}: <i>${fmt(G.goal.pay)} light</i></p>${askAhead(see)}`;
   if (!boss) {
     $('#ways').innerHTML = ways
       .map(
@@ -599,7 +602,7 @@ function victory(kept) {
     open || friend
       ? `<div class="note">${open ? `<b>${winterName(save.beat + 1)} is open</b>${winterRule(save.beat + 1)[1]}` : ''}${friend ? `<b${open ? ' style="margin-top:8px"' : ''}>${friend.name} joins you</b>${friend.text}` : ''}</div>`
       : '';
-  $('#wF').innerHTML = featNote(G.feats.filter(q => q.night === G.night));
+  $('#wF').innerHTML = tonightNote();
   $('#wT0').hidden = T0;
   $('#wT0').innerHTML = barTo() + `<button class="pill${n > 0 ? '' : ' tonal'}" data-tree>${townCall()}</button>`;
   const nx = winterName(w + 1).toLowerCase(),
@@ -760,6 +763,7 @@ function finish() {
       ? `<div class="note"><b>${wonNames()} won</b>Endless ends when the wall does. What you won stays won.</div>`
       : '') +
     featNote(G.feats) +
+    askNote(G.asks) +
     (nw.length
       ? `<h3>${nw.length} new in your grimoire</h3><div class="chips">${nw.map(k => `<span>${[...k].map(x => glyphSvg(x)).join('')}${SPELLS[k][0]}</span>`).join('')}</div>`
       : '') +
@@ -982,6 +986,53 @@ function openFeats() {
     )
     .join('');
 }
+/* ---------- requests ---------- */
+const villagerPic = id => picture('v' + id, 52, 52, () => person(c, 26, 49, 3.9, ASKS[id].b, 1, 0, false));
+const keepsakePic = id =>
+  picture('g' + id, 52, 52, () => {
+    c.translate(26, 45);
+    c.scale(1.5, 1.5);
+    paint(c, keepsakeArt(id), paints(BRANCH[ASKS[id].b].c));
+  });
+const askCount = () => `${keepsakes().length} of ${Object.keys(ASKS).length}`;
+/* requests met on this vigil, each with its keepsake, or nothing */
+const askNote = l =>
+  l.length
+    ? `<h3>New by the town square</h3><div class="chips">${l.map(q => `<span><img src="${keepsakePic(q.id)}" alt="">${ASKS[q.id].gift}, from ${ASKS[q.id].who}</span>`).join('')}</div>`
+    : '';
+const tonightNote = () => {
+  const now = l => l.filter(q => q.night === G.night);
+  return featNote(now(G.feats)) + askNote(now(G.asks));
+};
+/* the open requests that the night ahead could move along: first those about a foe that is coming, and two at most */
+const askAhead = see =>
+  openAsks()
+    .filter(id => !ASKS[id].kind || see.kinds[ASKS[id].kind])
+    .sort((a, b) => !ASKS[a].kind - !ASKS[b].kind)
+    .slice(0, 2)
+    .map(
+      id =>
+        `<p class="ask"><img src="${villagerPic(id)}" alt=""><span>${ASKS[id].who} asks: ${ASKS[id].text(ASKS[id].need)}, <i>${save.asks[id] || 0} of ${ASKS[id].need}</i></span></p>`,
+    )
+    .join('');
+function openAskList() {
+  const l = openAsks(),
+    met = keepsakes();
+  $('#asT').textContent = l.length
+    ? 'Small favors for the people you guard. There is no hurry, and they count in every vigil.'
+    : 'Every request is met. The town is glad of you.';
+  $('#asL').innerHTML =
+    l
+      .map(id => {
+        const a = ASKS[id],
+          n = save.asks[id] || 0;
+        return `<div class="g"><img src="${villagerPic(id)}" alt=""><div><b>${a.who}</b><span>\u201c${a.says}\u201d</span><em>${a.text(a.need)}</em><div class="bar"><i style="width:${(n / a.need) * 100}%"></i></div><span class="num">${n} of ${a.need}</span></div></div>`;
+      })
+      .join('') +
+    (met.length
+      ? `<h3>By the town square, ${askCount()}</h3><div class="chips">${met.map(id => `<span><img src="${keepsakePic(id)}" alt="">${ASKS[id].gift}, from ${ASKS[id].who}</span>`).join('')}</div>`
+      : '<h3>Each one met puts something new by the town square.</h3>');
+}
 const FOE_LIST = [
   'wisp',
   'moth',
@@ -1063,6 +1114,11 @@ function openHow() {
       s('<path d="M12 42V8M12 10h22l-6 8 6 8H12"/>'),
       'Meet the goal',
       'Each night has one small goal, under the wall\u2019s bar. Meeting it brings extra light, missing it costs nothing. The gift screen shows the next one, and who is coming.',
+    ],
+    [
+      s('<path d="M7 10h34v22H24l-9 8v-8H7z"/><path d="M15 18h18M15 25h11"/>'),
+      'Answer requests',
+      'Three people in the town each have a small favor to ask, such as felling an owl with Frost. Take as many nights as you like. Each thanks you with a keepsake that stands by the square. Find them in Town, or when paused.',
     ],
     [
       s('<circle cx="24" cy="18" r="11"/><path d="M17 27l-4 15 11-5 11 5-4-15"/>'),
@@ -1666,6 +1722,7 @@ const openTree = from => {
   eyeT.x = NODE[star].x * 0.6;
   eyeT.y = NODE[star].y * 0.6;
   MAP.key = '';
+  $('#bAsks').textContent = `Requests, ${askCount()}`;
   tree();
 };
 const go = (id, fn, to) =>
@@ -1678,6 +1735,8 @@ go('#bBook', openBook, 'book');
 go('#bBook2', openBook, 'book');
 go('#bFeats', openFeats, 'feats');
 go('#bFeats2', openFeats, 'feats');
+go('#bAsks', openAskList, 'asks');
+go('#bAsks2', openAskList, 'asks');
 go('#bHow', openHow, 'how');
 go('#bHow2', openHow, 'how');
 go('#bDrill', openDrill, 'drill');

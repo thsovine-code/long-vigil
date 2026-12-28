@@ -1,6 +1,16 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 21 on 28 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 22 on 28 December.
+
+## 22. Town requests
+
+- Three people in the town each have a small favor to ask, such as felling Hollow owls with Frost or bringing Delvers up out of the ground. When one is met, someone else comes forward. There are twelve in all, and together they call for all seven runes.
+- Each one met puts a keepsake by the town square: a bonfire, a scarecrow, an owl in a borrowed hat, and more. They give no light and no strength.
+- Requests carry over from vigil to vigil, with no time limit and nothing to lose. They count in winter 0 and the daily too, but not in tests or boss practice.
+- Find them in Town or when paused. The gift screen names up to two that the night ahead could help with.
+- Requests travel with your progress code.
+
+The nights are exactly as hard as before: 24 seeded simulated vigils came out the same.
 
 ## 21. Feats
 
