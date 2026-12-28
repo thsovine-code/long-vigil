@@ -1,6 +1,11 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 17 on 28 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 18 on 28 December.
+
+## 18. A calmer square
+
+- The cobbles on the town's streets hold still. They crawled along since version 17.
+- People in the town walk around the square instead of through the keeper.
 
 ## 17. A richer look, practice, and a place on your home screen
 
