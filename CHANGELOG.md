@@ -8,6 +8,11 @@ Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 on 28 D
 - The boss of night 4 is a quarter weaker, and the boss of night 8 is almost a fifth tougher.
 - The Delver first comes on night 5 instead of 3, and Gargoyles on night 7 instead of 6.
 
+## 12. A way out of every menu
+
+- Menus have a close button in the top right, which stays there as they scroll. Only the hearth goes without, since a way on has to be chosen.
+- Escape does the same as the close button. It used to leave a blank screen on the victory screen, and in the town after a vigil.
+
 ## 11. The shared daily board
 
 - The daily on the GitHub page now has a board everyone shares. The first try of the day sets your mark, and you can type a name to go with it.

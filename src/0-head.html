@@ -83,6 +83,8 @@ claude-share{--claude-background:var(--s1);--claude-color:var(--ink);--claude-ra
 @media(min-height:900px) and (min-width:600px){.scrim{align-items:center}.sheet{border-radius:28px}}
 .sheet h2{font-size:34px;padding:0 4px}.sheet h2+p{color:var(--dim);padding:4px 4px 0}
 .sheet h3{font:500 17px var(--body);color:var(--dim);padding:0 4px;margin:14px 0 6px}
+/* stays in the corner while the sheet scrolls under it */
+.shut{position:sticky;top:-10px;float:right;z-index:1;margin:-10px -2px 0 8px;background:var(--s3);box-shadow:0 2px 8px #0004}
 .stack{display:grid;gap:10px;margin-top:18px}
 .card{display:grid;grid-template-columns:54px 1fr;gap:12px;align-items:center;text-align:left;width:100%;padding:10px 14px 10px 10px;border-radius:18px;background:var(--s2);border:2px solid transparent;box-shadow:0 1px 3px #0003}
 .card .ic{width:54px;height:54px;border-radius:50%;background:var(--deep);display:grid;place-items:center}.card .ic svg{width:34px;height:34px;fill:var(--ink)}
@@ -199,7 +201,7 @@ claude-share{--claude-background:var(--s1);--claude-color:var(--ink);--claude-ra
 
 <style>
 #tree .sheet{padding-bottom:0;height:100%;display:flex;flex-direction:column;border-radius:0}
-#tH{display:flex;justify-content:space-between;align-items:center}#tH .text{margin:-6px -10px -6px 0}
+#tree .shut{flex:none;align-self:flex-end;margin-bottom:-38px}
 #tP{display:flex;align-items:center;gap:12px;padding:0 4px;color:var(--dim);font-size:16px;min-height:40px}#tP b{font:600 22px/1 var(--head);color:var(--ink);white-space:nowrap}#tP span{flex:1}#tP .text{min-height:44px;margin:-4px -12px -4px 0;padding:0 12px;font-size:17px}
 .builds{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px}.builds button{min-height:50px;border-radius:14px;background:var(--s2);border:2px solid transparent;font-size:16px;line-height:1.1;padding:4px 8px}.builds .sel{border-color:var(--gold);background:var(--s3)}.builds span{display:block;font-size:14px;font-weight:400;color:var(--dim)}
 #tM{position:relative;flex:1;min-height:250px;margin:8px -16px 0}#tS{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
@@ -212,7 +214,7 @@ claude-share{--claude-background:var(--s1);--claude-color:var(--ink);--claude-ra
 #tN strong{font:600 24px/1 var(--head)}#tN p b{font-weight:700;color:var(--ink)}#tN p i{font-style:normal;color:var(--gold)}#tN .kind{font-size:15px;color:var(--dim)}#tN p{font-size:17px;line-height:1.3;min-height:66px;padding-top:4px}#tN .row{display:flex;gap:6px;margin-top:8px}#tN .pill{flex:1;min-height:50px;padding:0 12px;font-size:21px}
 </style>
 <div class="scrim" id="tree" hidden><section class="sheet" tabindex="-1" aria-labelledby="jH">
-  <div id="tH"><h2 id="jH">Your town</h2><button class="text" data-act="done">Done</button></div><div id="tP"></div><div class="builds" id="tB"></div>
+  <h2 id="jH">Your town</h2><div id="tP"></div><div class="builds" id="tB"></div>
   <div id="tM"><canvas id="tC" aria-hidden="true"></canvas><svg id="tS" role="group" aria-label="Map of your town. Drag to move, pinch to zoom. Each piece of an outline is one level of a building."></svg><button class="round" id="tZ" aria-label="Show the whole town"></button></div>
   <div id="tN" aria-live="polite"></div>
 </section></div>
