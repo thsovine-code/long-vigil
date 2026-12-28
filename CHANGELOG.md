@@ -7,6 +7,8 @@ Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 16 o
 - Every foe is redrawn in flat shades with more detail, and its rune sits below its face. Foes blink, step, squash when struck, and come apart in a puff.
 - The land has grass, flowers, mushrooms and lit ridges, under drifting clouds and a new moon. Leaves, snow, embers or fireflies drift by, depending on the place.
 - The keeper has a scarf and a raised sleeve when casting. The wall is cut stone with ivy, torches and a banner in the keeper's color.
+- The town is redrawn to match: tiled roofs, framed windows, flower boxes, paved streets and a star in the square, with woods, crops and a river around it.
+- The flight that opens a vigil now tips up from the town to the very field you will defend, as dusk settles over the roofs.
 - Spells light up in flat rings, and a rune you draw leaves a smooth ribbon of light.
 - Screens open and close with a short motion, and one night melts into the next. With reduced motion set on the device, these stay still.
 

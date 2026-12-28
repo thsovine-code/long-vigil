@@ -70,6 +70,10 @@ global.devicePixelRatio = 1;
 global.Path2D = class {
   rect() {}
   addPath() {}
+  moveTo() {}
+  quadraticCurveTo() {}
+  arc() {}
+  ellipse() {}
 };
 const src = fs.readFileSync(process.env.SRC || __dirname + '/../test.html', 'utf8');
 const js = src.slice(src.lastIndexOf('<script>') + 8, src.lastIndexOf('</script>'));

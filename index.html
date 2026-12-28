@@ -5791,7 +5791,9 @@ function star4(x, y, r) {
 /* ---------- the town, 1: isometric drawing ----------
    Everything is made of solids on a floor: x runs down to the right, y down to the left, z up. Light comes from the left.
    A drawing is a list of [paint, path]: w wall, s wall in shade, r roof, q roof in shade, t pale trim, n window, o opening,
-   f fire, g heart of a fire, k wood, b stone, l leaves, m leaves in shade, a water */
+   f fire, g heart of a fire, k wood, b stone, l leaves, m leaves in shade, a water.
+   Each has steps of its own shade for the details: e wall in full light, v and x walls under the eaves, h and i roof tiles lighter
+   and darker, p tiles in shade, j leaves in full light, d the shadow on the ground */
 const IX = 0.87,
   IY = 0.45,
   P3 = (x, y, z = 0) => [(x - y) * IX, (x + y) * IY - z];
@@ -5808,7 +5810,43 @@ function block(o, x, y, z, w, d, h, top = 't', L = 'w', S_ = 's') {
     [L, p3([a, f, z], [b, f, z], [b, f, z + h], [a, f, z + h])],
     [S_, p3([b, f, z], [b, e, z], [b, e, z + h], [b, f, z + h])],
   );
+  /* a wall has a stone foot, and is a step darker under whatever it carries */
+  if (L === 'w' && h > 6 && w > 5) {
+    const y0 = z + h - (top ? 1 : 1.9);
+    o.push(
+      ['v', p3([a, f, y0], [b, f, y0], [b, f, z + h], [a, f, z + h])],
+      ['x', p3([b, f, y0], [b, e, y0], [b, e, z + h], [b, f, z + h])],
+    );
+    if (!z)
+      o.push(
+        ['b', p3([a, f, 0], [b, f, 0], [b, f, 1.5], [a, f, 1.5])],
+        ['x', p3([b, f, 0], [b, e, 0], [b, e, 1.5], [b, f, 1.5])],
+      );
+  }
   if (top) o.push([top, p3([a, f, z + h], [b, f, z + h], [b, e, z + h], [a, e, z + h])]);
+}
+/* tiles over one slope of a roof, a few a shade apart, always the same ones. A and B are the ends of the eave, C and D the ridge above them */
+function tiles(o, A, B, C, D, dark) {
+  const on = (u, v) => A.map((_, i) => lerp(lerp(A[i], B[i], u), lerp(D[i], C[i], u), v)),
+    n = Math.max(2, Math.round(Math.hypot(...A.map((v, i) => v - B[i])) / 3.4)),
+    m = Math.max(3, Math.round(Math.hypot(...A.map((v, i) => v - D[i])) / 2.8)),
+    l = { i: '', h: '', p: '' };
+  for (let k = 0; k < m; k++)
+    for (let j = 0; j < n; j++) {
+      const q = (j * 7 + k * 5 + ((j * k) % 3)) % 11,
+        c1 = dark ? (q < 3 ? 'p' : '') : q < 3 ? 'i' : q === 6 ? 'h' : '',
+        u = (j + (k % 2) * 0.5) / n;
+      if (c1)
+        l[c1] += p3(
+          on(u, k / m),
+          on(Math.min(1, u + 0.9 / n), k / m),
+          on(Math.min(1, u + 0.9 / n), (k + 0.82) / m),
+          on(u, (k + 0.82) / m),
+        );
+    }
+  for (const k in l) if (l[k]) o.push([k, l[k]]);
+  o.push([dark ? 'p' : 'i', p3(on(0, 0), on(1, 0), on(1, 0.07), on(0, 0.07))]);
+  if (!dark) o.push(['h', p3(on(0, 0.93), on(1, 0.93), on(1, 1), on(0, 1))]);
 }
 /* a gabled roof on a block. dir 0: the ridge runs along x and the slope faces left; dir 1: it runs along y and the gable faces left */
 function gabled(o, x, y, z, w, d, h, dir = 0, v = 1.3) {
@@ -5816,43 +5854,90 @@ function gabled(o, x, y, z, w, d, h, dir = 0, v = 1.3) {
     b = x + w / 2,
     e = y - d / 2,
     f = y + d / 2;
-  if (dir)
+  const lo = z - 0.7,
+    hi = z + h;
+  if (dir) {
+    const l = [
+        [a - v, e - v, lo],
+        [a - v, f + v, lo],
+        [x, f + v, hi],
+        [x, e - v, hi],
+      ],
+      r = [
+        [b + v, f + v, lo],
+        [b + v, e - v, lo],
+        [x, e - v, hi],
+        [x, f + v, hi],
+      ];
+    o.push(['r', p3(...l)]);
+    tiles(o, ...l);
+    o.push(['w', p3([a, f, z], [b, f, z], [x, f, hi - 1])]);
+    /* the two boards along the edge of the gable */
     o.push(
-      ['r', p3([a - v, f + v, z - 0.7], [a - v, e - v, z - 0.7], [x, e - v, z + h], [x, f + v, z + h])],
-      ['w', p3([a, f, z], [b, f, z], [x, f, z + h - 1])],
-      ['q', p3([b + v, f + v, z - 0.7], [b + v, e - v, z - 0.7], [x, e - v, z + h], [x, f + v, z + h])],
+      ['t', p3([a - v, f + v, lo], [a - v + 1.5, f + v, lo], [x, f + v, hi - 1.8], [x, f + v, hi])],
+      ['q', p3(...r)],
     );
-  else
+    tiles(o, ...r, 1);
+  } else {
+    const l = [
+      [a - v, f + v, lo],
+      [b + v, f + v, lo],
+      [b + v, y, hi],
+      [a - v, y, hi],
+    ];
     o.push(
-      ['q', p3([a - v, e - v, z - 0.7], [b + v, e - v, z - 0.7], [b + v, y, z + h], [a - v, y, z + h])],
-      ['s', p3([b, f, z], [b, e, z], [b, y, z + h - 1])],
-      ['r', p3([a - v, f + v, z - 0.7], [b + v, f + v, z - 0.7], [b + v, y, z + h], [a - v, y, z + h])],
+      ['q', p3([a - v, e - v, lo], [b + v, e - v, lo], [b + v, y, hi], [a - v, y, hi])],
+      ['s', p3([b, f, z], [b, e, z], [b, y, hi - 1])],
+      ['r', p3(...l)],
     );
+    tiles(o, ...l);
+  }
 }
 function hipped(o, x, y, z, w, d, h, v = 1.3) {
   const a = x - w / 2 - v,
     b = x + w / 2 + v,
     e = y - d / 2 - v,
     f = y + d / 2 + v;
-  o.push(['r', p3([a, f, z], [b, f, z], [x, y, z + h])], ['q', p3([b, f, z], [b, e, z], [x, y, z + h])]);
+  const top = [x, y, z + h];
+  o.push(['r', p3([a, f, z], [b, f, z], top)], ['q', p3([b, f, z], [b, e, z], top)]);
+  tiles(o, [a, f, z], [b, f, z], top, top);
+  tiles(o, [b, f, z], [b, e, z], top, top, 1);
 }
-const onL = (o, x, y, z, w, h, k = 'n') =>
-    o.push([k, p3([x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y, z + h], [x - w / 2, y, z + h])]),
-  onR = (o, x, y, z, w, h, k = 'n') =>
-    o.push([k, p3([x, y + w / 2, z], [x, y - w / 2, z], [x, y - w / 2, z + h], [x, y + w / 2, z + h])]);
-const archL = (o, x, y, z, w, h, k = 'o') =>
-  o.push([
-    k,
-    p3(
-      [x - w / 2, y, z],
-      [x + w / 2, y, z],
-      [x + w / 2, y, z + h * 0.68],
-      [x + w * 0.3, y, z + h * 0.92],
-      [x, y, z + h],
-      [x - w * 0.3, y, z + h * 0.92],
-      [x - w / 2, y, z + h * 0.68],
-    ),
-  ]);
+/* a window has a frame around it, and a doorway a step */
+const FRAME = 0.55,
+  rimOf = (k, w, h) => (k === 'n' && w > 2 && h > 2.5 ? FRAME : 0);
+function onL(o, x, y, z, w, h, k = 'n') {
+  const q = (w, z, h, k) =>
+      o.push([k, p3([x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y, z + h], [x - w / 2, y, z + h])]),
+    e = rimOf(k, w, h);
+  if (e) q(w + 2 * e, z - e, h + 2 * e, 'k');
+  q(w, z, h, k);
+}
+function onR(o, x, y, z, w, h, k = 'n') {
+  const q = (w, z, h, k) =>
+      o.push([k, p3([x, y + w / 2, z], [x, y - w / 2, z], [x, y - w / 2, z + h], [x, y + w / 2, z + h])]),
+    e = rimOf(k, w, h);
+  if (e) q(w + 2 * e, z - e, h + 2 * e, 'k');
+  q(w, z, h, k);
+}
+function archL(o, x, y, z, w, h, k = 'o') {
+  const q = (w, z, h, k) =>
+    o.push([
+      k,
+      p3(
+        [x - w / 2, y, z],
+        [x + w / 2, y, z],
+        [x + w / 2, y, z + h * 0.68],
+        [x + w * 0.3, y, z + h * 0.92],
+        [x, y, z + h],
+        [x - w * 0.3, y, z + h * 0.92],
+        [x - w / 2, y, z + h * 0.68],
+      ),
+    ]);
+  q(w + 1.3, z, h + 0.8, k === 'n' ? 'v' : 'k');
+  q(w, z, h, k);
+  if (k === 'o' && !z) block(o, x, y + 0.9, 0, w + 1.4, 1.8, 0.8, 't', 'b', 'x');
+}
 const roundL = (o, x, y, z, r, k) =>
   o.push([
     k,
@@ -5870,6 +5955,11 @@ function drum(o, x, y, z, r, h, top = 't', L = 'w', S_ = 's') {
     [L, `M${R(X - r)} ${R(Y - h)}V${R(Y)}A${r} ${R(ry)} 0 0 0 ${R(X + r)} ${R(Y)}V${R(Y - h)}z`],
     [S_, `M${R(X + u)} ${R(Y - h)}V${R(Y + ry * 0.98)}A${r} ${R(ry)} 0 0 0 ${R(X + r)} ${R(Y)}V${R(Y - h)}z`],
   );
+  if (r > 3.5 && h > 6)
+    o.push([
+      { w: 'e', b: 't' }[L] || L,
+      `M${R(X - r)} ${R(Y - h)}V${R(Y)}A${r} ${R(ry)} 0 0 0 ${R(X - r * 0.62)} ${R(Y + ry * 0.78)}V${R(Y - h + ry * 0.78)}A${r} ${R(ry)} 0 0 1 ${R(X - r)} ${R(Y - h)}z`,
+    ]);
   if (top) o.push([top, `M${R(X - r)} ${R(Y - h)}a${r} ${R(ry)} 0 1 0 ${2 * r} 0a${r} ${R(ry)} 0 1 0 ${-2 * r} 0z`]);
 }
 function cone(o, x, y, z, r, h) {
@@ -5879,7 +5969,17 @@ function cone(o, x, y, z, r, h) {
   o.push(
     ['r', `M${R(X - r)} ${R(Y)}A${r} ${R(ry)} 0 0 0 ${R(X + r)} ${R(Y)}L${R(X)} ${R(Y - h)}z`],
     ['q', `M${R(X + r * 0.2)} ${R(Y + ry * 0.98)}A${r} ${R(ry)} 0 0 0 ${R(X + r)} ${R(Y)}L${R(X)} ${R(Y - h)}z`],
+    ['h', `M${R(X - r)} ${R(Y)}A${r} ${R(ry)} 0 0 0 ${R(X - r * 0.6)} ${R(Y + ry * 0.8)}L${R(X)} ${R(Y - h)}z`],
   );
+  /* two courses of tiles */
+  for (const u of [0.3, 0.6]) {
+    const q = r * (1 - u),
+      y1 = Y - h * u;
+    o.push([
+      'i',
+      `M${R(X - q)} ${R(y1)}A${R(q)} ${R(q * 0.52)} 0 0 0 ${R(X + q)} ${R(y1)}V${R(y1 - 1)}A${R(q)} ${R(q * 0.52)} 0 0 1 ${R(X - q)} ${R(y1 - 1)}z`,
+    ]);
+  }
 }
 function dome(o, x, y, z, r, h, L = 'r', S_ = 'q') {
   const [X, Y] = P3(x, y, z),
@@ -5893,6 +5993,10 @@ function dome(o, x, y, z, r, h, L = 'r', S_ = 'q') {
     [
       S_,
       `M${R(X + r * 0.2)} ${R(Y + ry * 0.98)}A${r} ${R(ry)} 0 0 0 ${R(X + r)} ${R(Y)}C${R(X + r)} ${R(Y - h * 0.75)} ${R(X + r * 0.5)} ${R(Y - h)} ${R(X)} ${R(Y - h)}C${R(X + r * 0.35)} ${R(Y - h * 0.7)} ${R(X + r * 0.35)} ${R(Y - h * 0.3)} ${R(X + r * 0.2)} ${R(Y + ry * 0.98)}z`,
+    ],
+    [
+      L === 'w' ? 'e' : 'h',
+      `M${R(X - r * 0.86)} ${R(Y - h * 0.1)}C${R(X - r * 0.86)} ${R(Y - h * 0.7)} ${R(X - r * 0.45)} ${R(Y - h * 0.92)} ${R(X - r * 0.1)} ${R(Y - h * 0.94)}C${R(X - r * 0.45)} ${R(Y - h * 0.76)} ${R(X - r * 0.62)} ${R(Y - h * 0.5)} ${R(X - r * 0.62)} ${R(Y + ry * 0.2)}z`,
     ],
   );
 }
@@ -5938,7 +6042,17 @@ const awning = (o, x, y, z, w, n = 5) => {
 
 /* ---------- the town, 2: buildings. Each district has its own way of building ---------- */
 /* 0 Scribes' Row: tidy gables. 1 Kiln Street: a chimney on every roof. 2 The College: steep roofs and finials. 3 Song Green: round and pointed roofs. 4 Old Gate: flat roofs with battlements. 5 The Market: awnings */
+/* the shadow a building throws to its right */
+const shadow = (o, x, y, w, d, h) => {
+  const b = x + w / 2,
+    q = Math.min(7, 2 + h * 0.3);
+  o.push([
+    'd',
+    p3([b - 1, y + d / 2, 0], [b + q, y + d / 2 - q * 0.45, 0], [b + q, y - d / 2 - q * 0.3, 0], [b - 1, y - d / 2, 0]),
+  ]);
+};
 function house(o, st, x, y, w, d, h, { fl = 1, dir = st === 0 ? 0 : st === 2 ? 1 : 0, open = 1 } = {}) {
+  shadow(o, x, y, w, d, h);
   block(o, x, y, 0, w, d, h, null);
   const n = Math.max(1, Math.round(w / 6)),
     m = Math.max(1, Math.round(d / 7)),
@@ -5947,7 +6061,20 @@ function house(o, st, x, y, w, d, h, { fl = 1, dir = st === 0 ? 0 : st === 2 ? 1
     for (let i = 0; i < n; i++) {
       const X = x - w / 2 + (w * (i + 0.5)) / n;
       if (open && !k && i === n >> 1) archL(o, X, y + d / 2, 0, 3.2, Math.min(5.5, h - 1.5));
-      else onL(o, X, y + d / 2, k * f + f * 0.36, 2.3, 3);
+      else {
+        onL(o, X, y + d / 2, k * f + f * 0.36, 2.3, 3);
+        /* Song Green keeps flowers under its windows */
+        if (st === 3) {
+          onL(o, X, y + d / 2 + 0.6, k * f + f * 0.36 - 1.4, 3.6, 1.1, 'm');
+          for (const e of [-1.1, 0.1, 1.2])
+            at(o, e > 0.5 ? 't' : 'r', X + e, y + d / 2 + 0.6, k * f + f * 0.36 - 0.1, 0.62);
+        }
+      }
+    }
+    /* a beam between floors */
+    if (k) {
+      onL(o, x, y + d / 2, k * f - 0.5, w, 1, 'k');
+      onR(o, x + w / 2, y, k * f - 0.5, d, 1, 'x');
     }
     for (let i = 0; i < m; i++) onR(o, x + w / 2, y + d / 2 - (d * (i + 0.5)) / m, k * f + f * 0.36, 2.3, 3);
   }
@@ -6380,8 +6507,11 @@ function art(id, lv = 1) {
   const o = [],
     n = NODE[id],
     v = [...id].reduce((t, ch) => t + ch.charCodeAt(0), 0) % 2;
-  if (MARK[id]) MARK[id](o, s);
-  else PLACE[n ? (n.kit !== undefined ? 'kit' : n.tier) : 1]?.(o, s, n ? Math.max(0, n.b) : 0, v);
+  if (MARK[id]) {
+    const [X, Y] = P3(0, 0);
+    o.push(['d', `M${X - 24} ${Y + 1}a29 15 0 1 0 58 0a29 15 0 1 0-58 0z`]);
+    MARK[id](o, s);
+  } else PLACE[n ? (n.kit !== undefined ? 'kit' : n.tier) : 1]?.(o, s, n ? Math.max(0, n.b) : 0, v);
   return (artS[key] = o.map(([k, d]) => [k, new Path2D(d)]));
 }
 /* scaffolding around a building that is not finished yet */
@@ -6405,6 +6535,7 @@ const lamp = o => {
       ['l', orb(X, Y - 11 * h, 6.2 * h)],
       ['m', `M${X + 1} ${Y - 17.2 * h}a${6.2 * h} ${6.2 * h} 0 0 1 0 ${12.4 * h}q4-6 0-${12.4 * h}z`],
       ['l', orb(X - 3.5 * h, Y - 8 * h, 3.8 * h)],
+      ['j', orb(X - 2.2 * h, Y - 13.4 * h, 2.5 * h) + orb(X - 5 * h, Y - 8.8 * h, 1.5 * h)],
     );
   };
 const bench = o => {
@@ -6677,6 +6808,11 @@ function person(g, x, y, z, b, dir, t, moving) {
   g.beginPath();
   g.arc(-0.3 * dir, -8.3, 2.1, Math.PI * 0.95, Math.PI * 2.05);
   g.fill();
+  /* a scarf, and two eyes looking where they go */
+  g.fillStyle = '#fff6df';
+  g.fillRect(-1.5, -6.4, 3, 1);
+  g.fillStyle = '#3b1a2b';
+  for (const e of [-0.7, 0.8]) g.fillRect(0.6 * dir + e - 0.3, -7.9, 0.6, 0.9);
   TRADE[b](g, dir, c1);
   g.restore();
 }
@@ -6702,6 +6838,13 @@ const paints = (tint, ground, foe) => {
     l: blend(tint, '#5f8f6a', 0.62),
     m: blend(tint, '#2f5a48', 0.72),
     a: '#7fc4e0',
+    e: '#fff4e0',
+    v: '#e2ccab',
+    x: '#b5987a',
+    h: blend(tint, '#fff6df', 0.3),
+    i: blend(tint, '#3f1a30', 0.13),
+    p: blend(tint, '#3f1a30', 0.48),
+    j: blend(blend(tint, '#5f8f6a', 0.62), '#fff6df', 0.24),
   };
   return (mixC[k] = ground
     ? {
@@ -6709,8 +6852,9 @@ const paints = (tint, ground, foe) => {
           Object.entries(a).map(([p, v]) => [p, blend(v, ground, p === 'f' || p === 'g' ? 0.1 : 0.52)]),
         ),
         n: blend('#3b1a2b', ground, 0.4),
+        d: '#00000026',
       }
-    : a);
+    : { ...a, d: '#2a112252' });
 };
 const paint = (g, l, col) => {
   for (const [k, d] of l) {
@@ -6974,7 +7118,104 @@ const TOWN = (() => {
     if (plots.some(n => hyp(n.x - x, n.y - y) < 74) || fields.some(f => hyp(f[0] - x, f[1] - y) < 110)) continue;
     fields.push([x, y, 34 + r() * 22, 26 + r() * 14]);
   }
-  return { roads, decor, woods: woods.sort((a, b) => a[1] - b[1]), fields };
+  /* a river past the edge of town */
+  const river = [
+    [-1500, -160],
+    [-760, 110],
+    [-640, 150],
+  ];
+  const bend = (...q) => {
+    for (let i = 1; i < 13; i++) {
+      const t = i / 12,
+        at = k =>
+          (1 - t) ** 3 * q[0][k] + 3 * t * (1 - t) ** 2 * q[1][k] + 3 * t * t * (1 - t) * q[2][k] + t ** 3 * q[3][k];
+      river.push([at(0), at(1)]);
+    }
+  };
+  bend([-640, 150], [-470, 230], [-480, 350], [-330, 400]);
+  bend([-330, 400], [-190, 450], [-120, 420], [20, 500]);
+  bend([20, 500], [107, 553], [160, 627], [180, 720]);
+  const dry = (x, y) =>
+    river.every(([a, b]) => hyp(a - x, b - y) > 36) &&
+    fields.every(([a, b, u, v]) => Math.abs(a - x) > u * 1.9 || Math.abs(b - y) > v * 1.5);
+  const lily = [5, 8, 11, 13, 17, 21, 24, 29, 32].map((k, i) => [
+    river[k][0] + (i % 3) * 5 - 4,
+    river[k][1] + (i % 2 ? 9 : -4),
+  ]);
+  /* low growth between the streets, in squares of land so that only those in view are drawn. Each has one path for each color */
+  const MEAD = 155,
+    meadow = [];
+  for (let y = -542; y < 542; y += MEAD)
+    for (let x = -620; x < 620; x += MEAD)
+      meadow.push({
+        x: x + MEAD / 2,
+        y: y + MEAD / 2,
+        low: new Path2D(),
+        lit: new Path2D(),
+        petal: new Path2D(),
+        heart: new Path2D(),
+        pebble: new Path2D(),
+      });
+  const bare = (x, y) => {
+    for (const dx of [-G0, 0, G0])
+      for (const dy of [-G0, 0, G0]) {
+        const k = cell(x + dx, y + dy);
+        if (hard[k] > 1 || worn[k] < 1) return false;
+      }
+    return hyp(x, y * 1.5) > 66 && dry(x, y);
+  };
+  for (let k = 0; k < 4800; k++) {
+    const m = meadow[k % meadow.length],
+      x = m.x + (r() - 0.5) * MEAD,
+      y = m.y + (r() - 0.5) * MEAD,
+      z = 0.8 + r() * 0.5,
+      u = r();
+    if (!bare(x, y)) continue;
+    if (u < 0.62) {
+      const q = u < 0.32 ? m.lit : m.low;
+      for (const a of [-1, 0, 1]) {
+        q.moveTo(x + (a * 1.3 - 0.7) * z, y);
+        q.quadraticCurveTo(x + a * 1.8 * z, y - 3 * z, x + a * 3.4 * z, y - (a ? 4.4 : 6.2) * z);
+        q.quadraticCurveTo(x + (a * 1.9 + 0.8) * z, y - 2.4 * z, x + (a * 1.3 + 0.7) * z, y);
+      }
+    } else if (u < 0.84) {
+      for (let a = 0; a < 5; a++) {
+        const X = x + Math.cos(a * 1.257) * 1.5 * z,
+          Y = y + Math.sin(a * 1.257) * 1.2 * z;
+        m.petal.moveTo(X + z, Y);
+        m.petal.arc(X, Y, z, 0, TAU);
+      }
+      m.heart.moveTo(x + 0.9 * z, y);
+      m.heart.arc(x, y, 0.9 * z, 0, TAU);
+    } else
+      for (const [q, dy, w] of [
+        [m.low, 0.8, 3.4],
+        [m.pebble, 0, 2.9],
+      ]) {
+        q.moveTo(x + w * z, y + dy);
+        q.ellipse(x, y + dy, w * z, w * 0.55 * z, 0, 0, TAU);
+      }
+  }
+  /* the land rises to the north in long bands, like the field beyond the wall */
+  const crest = Array.from({ length: 10 }, (_, i) => {
+      const a = r() * 9,
+        l = [];
+      for (let x = -1400; x <= 1400; x += 20)
+        l.push([x, -560 + i * 135 + Math.sin(x / 130 + a) * 20 + Math.sin(x / 57 + a * 2) * 6]);
+      return l;
+    }),
+    /* every other one, so they never lie over one another */
+    bands = [0, 2, 4, 6, 8].map(i => new Path2D(pg(...crest[i], ...crest[i + 1].reverse())));
+  return {
+    roads,
+    decor,
+    woods: woods.filter(w => dry(...w)).sort((a, b) => a[1] - b[1]),
+    fields,
+    river,
+    lily,
+    meadow,
+    bands,
+  };
 })();
 const roadOf = (a, b) => TOWN.roads.find(r => (r.a === a && r.b === b) || (r.a === b && r.b === a));
 
@@ -7162,6 +7403,41 @@ function sprite(key, list, col, w = 30, up = 54, dn = 18) {
 }
 const stamp = (g, s, x, y, k = 1, ky = k) =>
   g.drawImage(s.q, x - s.w * k, y - s.up * ky, s.w * 2 * k, (s.up + s.dn) * ky);
+/* a tree of the woods, s high: a pine in three tiers, or a round one */
+const TREE = [
+  o => {
+    o.push(['d', 'M-6 0a8 3 0 1 0 16 0a8 3 0 1 0-16 0z'], ['o', 'M-1.2 0V-5H1.2V0z']);
+    for (const [y, w, h] of [
+      [-3, 8, 11],
+      [-9, 6.4, 10],
+      [-15, 4.6, 9],
+    ])
+      o.push(
+        [
+          'l',
+          `M${-w} ${y}Q${-w * 0.3} ${y - h * 0.4} 0 ${y - h}Q${w * 0.3} ${y - h * 0.4} ${w} ${y}Q${w / 2} ${y + 1.6} 0 ${y + 0.6}Q${-w / 2} ${y + 1.6} ${-w} ${y}z`,
+        ],
+        [
+          'm',
+          `M${w * 0.1} ${y + 0.7}L0 ${y - h}Q${w * 0.3} ${y - h * 0.4} ${w} ${y}Q${w / 2} ${y + 1.6} ${w * 0.1} ${y + 0.7}z`,
+        ],
+        ['j', `M${-w} ${y}Q${-w * 0.3} ${y - h * 0.4} 0 ${y - h}Q${-w * 0.16} ${y - h * 0.3} ${-w * 0.5} ${y + 1}z`],
+      );
+  },
+  o => {
+    o.push(
+      ['d', 'M-6 0a9 3.300 0 1 0 18 0a9 3.300 0 1 0-18 0z'],
+      ['o', 'M-1.400 0V-8H1.400V0z'],
+      ['m', orb(1, -12.5, 8) + orb(5.5, -9, 4.5)],
+      ['l', orb(-1.2, -13.5, 7) + orb(-5, -9.5, 4.2)],
+      ['j', orb(-3.2, -16, 3.2) + orb(-6.4, -10.6, 1.8)],
+    );
+  },
+].map(fn => {
+  const o = [];
+  fn(o);
+  return o.map(([k, d]) => [k, new Path2D(d)]);
+});
 const TOWER = h => {
   const o = [];
   drum(o, 0, 0, 0, 6.5, h, 'o', 'b', 's');
@@ -7181,11 +7457,13 @@ const GATE = h => {
     b = (x, w, t, k) => o.push([k, pg([x - w / 2, 3], [x + w / 2, 3], [x + w / 2, -t], [x - w / 2, -t])]);
   b(0, 17, h + 2, 'b');
   b(4.5, 8, h + 2, 's');
-  o.push(['o', `M-5 3V${-h * 0.45}a5 5 0 0 1 10 0V3z`]);
+  o.push(['o', `M-5 3V${-h * 0.45}a5 5 0 0 1 10 0V3z`], ['k', `M-3.800 3V${-h * 0.45}a3.800 3.800 0 0 1 7.600 0V3z`]);
+  for (const x of [-1.6, 1.2]) b(x, 0.6, h * 0.45 + 2.5, 'o');
   for (const x of [-11, 11]) {
     b(x, 8, h + 7, 'b');
     b(x + 2, 4, h + 7, 's');
     for (const d of [-2.8, 0, 2.8]) b(x + d, 1.8, h + 9.5, d > 1 ? 's' : 'b');
+    onL(o, x / IX / 2 - 0.4, -x / IX / 2, h * 0.62, 1.6, 4);
   }
   for (const x of [-5, 0, 5]) b(x, 2.4, h + 4.6, x > 1 ? 's' : 'b');
   return o.map(([k, d]) => [k, new Path2D(d)]);
@@ -7550,76 +7828,146 @@ function townMap(dt) {
 }
 /* The town from above, for the map and for the flight that opens a vigil.
    plan adds what the map is for: open plots, levels, signs. P moves each thing as the view tips toward the wall, and hx stretches the wall */
-function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, tip = 0, last }) {
+function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, tip = 0 }) {
   const p = land.p,
     m = MAP.m,
     far = z < 0.8,
-    ground = blend(p.near, p.mid, 0.4),
+    ground = blend(blend(p.near, p.mid, 0.4), p.front, tip * 0.6),
     t = performance.now() / 1000,
     L0 = ex - w / z / 2 - 60,
     L1 = ex + w / z / 2 + 60,
     U0 = ey - h / z / 2 - 60,
-    U1 = ey + h / z / 2 + 90,
-    vis = (x, y) => x > L0 && x < L1 && y > U0 && y < U1;
+    V1 = ey + h / z / 2 + 90,
+    vis = (x, y) => x > L0 && x < L1 && y > U0 && y < V1;
   g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, Math.ceil(w * d), Math.ceil(h * d));
   g.fillStyle = ground;
-  g.fillRect(0, 0, Math.ceil(w * d), Math.ceil(h * d));
+  tip || g.fillRect(0, 0, Math.ceil(w * d), Math.ceil(h * d));
   g.setTransform(z * d, 0, 0, z * d, (w / 2 - ex * z) * d, (h / 2 - ey * z) * d);
   g.lineCap = g.lineJoin = 'round';
-  /* fields, a river past the edge of town, woods */
-  for (const [x, y, a, b] of TOWN.fields)
-    for (let i = 0; i < 5; i++) {
-      g.fillStyle = i % 2 ? blend(ground, p.foe, 0.1) : blend(ground, p.moon, 0.17);
-      const q = (u, v) => [x + (u - v) * a * IX, y + (u + v) * b * 0.7];
-      g.beginPath();
-      g.moveTo(...q(-1 + i * 0.4, -1));
-      g.lineTo(...q(-0.6 + i * 0.4, -1));
-      g.lineTo(...q(-0.6 + i * 0.4, 1));
-      g.lineTo(...q(-1 + i * 0.4, 1));
-      g.fill();
-    }
-  for (const [lw, col] of [
-    [46, blend(ground, p.deep, 0.3)],
-    [36, blend('#6fa9c4', ground, 0.55)],
-    [3, blend('#cfeaf5', ground, 0.55)],
-  ]) {
-    g.strokeStyle = col;
-    g.lineWidth = lw;
+  /* as the view tips, the ground ends at the wall and the field shows beyond it */
+  if (tip) {
     g.beginPath();
-    g.moveTo(-760, 110);
-    g.lineTo(-640, 150);
-    g.bezierCurveTo(-470, 230, -480, 350, -330, 400);
-    g.bezierCurveTo(-190, 450, -120, 420, 20, 500);
-    g.quadraticCurveTo(150, 580, 180, 720);
-    g.stroke();
+    g.moveTo(L0, V1);
+    for (let x = L0; x < L1 + 10; x += 10) g.lineTo(x, P(x, topAt(x))[1]);
+    g.lineTo(L1 + 10, V1);
+    g.fill();
+  }
+  /* the country around: long bands of land, plowed fields, a river past the edge of town, woods */
+  const wild = 1 - tip,
+    lit = blend(ground, p.moon, 0.14),
+    low = blend(ground, p.deep, 0.24),
+    oval = (x, y, rx, ry, col) => {
+      g.fillStyle = col;
+      g.beginPath();
+      g.ellipse(x, y, rx, ry, 0, 0, TAU);
+      g.fill();
+    };
+  if (wild) {
+    g.globalAlpha = wild;
+    g.fillStyle = blend(ground, p.front, 0.2);
+    for (const q of TOWN.bands) g.fill(q);
+    for (const [x, y, a, b] of TOWN.fields) {
+      const q = (u, v) => [x + (u - v) * a * IX, y + (u + v) * b * 0.7],
+        bed = (u0, u1, col, dy = 0) => {
+          g.fillStyle = col;
+          g.beginPath();
+          for (const [u, v] of [
+            [u0, -1],
+            [u1, -1],
+            [u1, 1],
+            [u0, 1],
+          ])
+            g.lineTo(q(u, v)[0], q(u, v)[1] + dy);
+          g.fill();
+        };
+      bed(-1.08, 1.08, low, 2.5);
+      bed(-1.08, 1.08, blend(ground, p.foe, 0.1));
+      for (let i = 0; i < 5; i++) {
+        const u = -0.8 + i * 0.4;
+        bed(u - 0.12, u + 0.14, blend(ground, p.deep, 0.2));
+        /* a row of crops along each furrow */
+        for (const [dy, lw, col] of [
+          [0, 5, blend(ground, '#5f8f6a', 0.5)],
+          [-1.6, 3, blend(ground, i % 2 ? '#ffb45e' : '#a8cf98', 0.55)],
+        ]) {
+          g.strokeStyle = col;
+          g.lineWidth = lw;
+          g.setLineDash([0.1, 7.4]);
+          g.beginPath();
+          g.moveTo(q(u, -0.9)[0], q(u, -0.9)[1] + dy);
+          g.lineTo(q(u, 0.92)[0], q(u, 0.92)[1] + dy);
+          g.stroke();
+        }
+      }
+    }
+    const water = [
+      [48, 0, blend(ground, '#d9b98c', 0.3)],
+      [39, 2, blend('#3f6f92', ground, 0.42)],
+      [33, 4, blend('#6fa9c4', ground, 0.42)],
+      [15, 2, blend('#8cc3d8', ground, 0.42)],
+    ];
+    for (const [lw, dy, col, dash] of [
+      ...water,
+      [1.8, -6, blend('#cfeaf5', ground, 0.35), [22, 58]],
+      [1.8, 9, blend('#cfeaf5', ground, 0.35), [12, 71]],
+    ]) {
+      g.strokeStyle = col;
+      g.lineWidth = lw;
+      g.setLineDash(dash || []);
+      /* the light on it drifts downstream */
+      g.lineDashOffset = dash && !calm ? -t * 7 : 0;
+      g.beginPath();
+      for (const [x, y] of TOWN.river) g.lineTo(x, y + dy);
+      g.stroke();
+    }
+    g.setLineDash([]);
+    /* lily pads, some in flower */
+    TOWN.lily.forEach(([x, y], i) => {
+      if (!vis(x, y)) return;
+      oval(x, y + 1, 5, 2.8, blend('#3f6f92', ground, 0.42));
+      oval(x, y, 4.6, 2.5, blend('#8fd1a2', ground, 0.35));
+      if (i % 2) oval(x + 0.6, y - 1.2, 1.7, 1.4, '#ffd9d2');
+    });
   }
   if (tip < 1)
     BRANCH.forEach((b, i) => {
       g.fillStyle = b.c;
-      g.globalAlpha = (0.07 + 0.002 * Math.min(50, MAP.got[i])) * (1 - tip);
+      g.globalAlpha = (0.07 + 0.002 * Math.min(50, MAP.got[i])) * wild;
       g.fill(MAP.tint[i]);
     });
-  g.globalAlpha = 1;
-  for (const [wx, wy, s] of TOWN.woods)
-    if (vis(wx, wy)) {
-      const [x, y] = P(wx, wy);
-      g.fillStyle = '#0003';
-      g.beginPath();
-      g.ellipse(x + 2, y, s * 0.42, s * 0.16, 0, 0, 7);
-      g.fill();
-      g.fillStyle = blend(p.near, p.deep, 0.12);
-      g.beginPath();
-      g.moveTo(x - s * 0.4, y);
-      g.lineTo(x, y - s * 1.3);
-      g.lineTo(x + s * 0.4, y);
-      g.fill();
-      g.fillStyle = blend(p.near, p.deep, 0.5);
-      g.beginPath();
-      g.moveTo(x + s * 0.06, y);
-      g.lineTo(x, y - s * 1.3);
-      g.lineTo(x + s * 0.4, y);
-      g.fill();
+  /* grass, flowers and pebbles, once near enough to see */
+  if (wild && z > 0.5) {
+    g.globalAlpha = wild * clamp((z - 0.5) * 5, 0, 1);
+    const seen = TOWN.meadow.filter(q => q.x > L0 - 30 && q.x < L1 + 30 && q.y > U0 - 30 && q.y < V1 + 30);
+    for (const [k, col] of [
+      ['low', low],
+      ['lit', lit],
+      ['petal', blend(ground, p.moon, 0.48)],
+      ['heart', blend(ground, '#ffb45e', 0.75)],
+      ['pebble', lit],
+    ]) {
+      g.fillStyle = col;
+      for (const q of seen) g.fill(q[k]);
     }
+  }
+  if (wild) {
+    g.globalAlpha = wild;
+    const l = blend(p.near, '#5f9a78', 0.52),
+      wood = {
+        l,
+        m: blend(l, p.deep, 0.28),
+        j: blend(l, p.moon, 0.2),
+        o: blend(p.near, p.deep, 0.75),
+        d: blend(p.near, p.deep, 0.45) + '80',
+      };
+    TOWN.woods.forEach(([wx, wy, s], i) => {
+      if (!vis(wx, wy)) return;
+      const k = i % 3 ? 0 : 1;
+      stamp(g, sprite(`tree${k}${p.near}`, TREE[k], wood, 13, 27, 5), ...P(wx, wy), s / 14 + 0.25);
+    });
+  }
+  g.globalAlpha = 1;
   /* streets and footpaths: a worn track until both ends are built */
   const q = tip
       ? {
@@ -7646,58 +7994,81 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
       g.stroke(path);
     },
     dirt = blend(ground, p.foe, 0.2),
-    edge = blend(ground, p.deep, 0.55),
-    cob = '#b99772';
+    path = '#a5845f',
+    side = blend(ground, '#7f6048', 0.55),
+    cob = '#b99772',
+    pale = '#c9a985';
   if (plan || !tip) {
     line(q.dim, 4, dirt, [1, 7]);
     line(q.dimF, 2.4, dirt, [1, 7]);
   }
-  line(q.foot, 7, edge);
-  line(q.step, 7, edge);
-  line(q.main, 14, edge);
-  line(q.wide, 18, edge);
-  line(q.foot, 4.6, '#a5845f');
-  line(q.step, 4.6, '#a5845f');
-  line(q.main, 10.5, '#a5845f');
-  line(q.wide, 14, '#a5845f');
+  /* a street is a little raised: its near side in shade, its bed, then cobbles, a few of them paler */
+  for (const [dy, more, col] of [
+    [2.2, 0.8, side],
+    [0, 0, path],
+  ]) {
+    g.translate(0, dy);
+    line(q.foot, 4.8 + more, col);
+    line(q.step, 4.8 + more, col);
+    line(q.main, 11 + more, col);
+    line(q.wide, 14.5 + more, col);
+    g.translate(0, -dy);
+  }
   line(q.main, 6.5, cob, [4, 3.4]);
   line(q.wide, 9, cob, [4, 3.4]);
   line(q.foot, 2.2, cob, [2.4, 4.5]);
+  if (!far) {
+    line(q.main, 2.6, pale, [1.2, 13.6]);
+    line(q.wide, 3.4, pale, [1.2, 13.6]);
+  }
   if (plan && MAP.wayP) line(MAP.wayP, 3.4, '#ffe08a', [6, 7]);
   g.setLineDash([]);
-  /* the square */
-  for (const [r, col] of [
-    [47, edge],
-    [44, '#a5845f'],
-    [34, cob],
-    [24, '#cdae88'],
+  /* the square: rings of paving around a star */
+  const [qx, qy] = P(0, 4),
+    slant = 0.6 * (1 - 0.3 * tip);
+  for (const [r, dy, col] of [
+    [47, 4, blend(ground, p.deep, 0.34)],
+    [46, 2.4, side],
+    [46, 0, path],
+    [40, 0, cob],
+    [31, 0, path],
+    [29, 0, pale],
+  ])
+    oval(qx, qy + dy, r, r * slant, col);
+  for (const [n, r0, r1, col] of [
+    [24, 32.5, 38.5, path],
+    [8, 0, 27, '#dcc09b'],
   ]) {
     g.fillStyle = col;
     g.beginPath();
-    g.ellipse(...P(0, 4), r, r * 0.6 * (1 - 0.3 * tip), 0, 0, 7);
+    for (let i = 0; i < n; i++) {
+      const a = (i * TAU) / n + 0.2,
+        e = r0 ? 0.035 : 0.2,
+        on = (r, a) => [qx + Math.cos(a) * r, qy + Math.sin(a) * r * slant];
+      g.moveTo(...on(r0 || 9, a - e));
+      g.lineTo(...(r0 ? on(r1, a - e) : on(r1, a)));
+      if (r0) g.lineTo(...on(r1, a + e));
+      g.lineTo(...on(r0 || 9, a + e));
+      if (!r0) g.lineTo(qx, qy);
+    }
     g.fill();
   }
+  oval(qx, qy, 9.5, 9.5 * slant, '#dcc09b');
   /* plots: the rim is cut into one piece for each level */
   for (const n of Object.values(NODE)) {
     if (n.id === 'twin' || !vis(n.x, n.y)) continue;
     const k = m[n.id] || 0;
     if (!plan) {
-      if (k) {
-        g.fillStyle = blend(ground, n.c, 0.22);
-        g.beginPath();
-        g.ellipse(...P(n.x, n.y), PLOT[n.tier], PLOT[n.tier] * 0.6 * (1 - 0.3 * tip), 0, 0, 7);
-        g.fill();
-      }
+      if (k) oval(...P(n.x, n.y), PLOT[n.tier], PLOT[n.tier] * slant, blend(ground, n.c, 0.22));
       continue;
     }
     const rx = PLOT[n.tier],
       ry = rx * 0.6,
       way = MAP.way.has(n.id),
       nx = !k && (root(n.id) || n.to.some(a => m[a] && !rim(a)));
-    g.fillStyle = k ? blend(ground, n.c, 0.3) : blend(ground, p.deep, 0.5);
-    g.beginPath();
-    g.ellipse(n.x, n.y, rx, ry, 0, 0, 7);
-    g.fill();
+    oval(n.x, n.y + 3, rx + 1.4, ry + 1.4, blend(ground, p.deep, 0.34));
+    oval(n.x, n.y, rx, ry, k ? blend(ground, n.c, 0.3) : blend(ground, p.deep, 0.5));
+    if (k) oval(n.x - 1.5, n.y - 1.5, rx * 0.72, ry * 0.7, blend(ground, n.c, 0.38));
     for (let i = 0; i < n.max; i++) {
       const a = -Math.PI / 2 + (i * TAU) / n.max,
         gap = n.max > 1 ? 0.13 : 0;
@@ -7811,7 +8182,6 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
     ]);
   items.sort((a, b) => a[0] - b[0]);
   for (const i of items) i[1](g, t, P, hx);
-  last?.(g, t);
   /* signs: what each building is for */
   if (plan && !far)
     for (const id of idsOf(m)) {
@@ -8087,9 +8457,11 @@ function rampart(dt) {
     glow(x, y - 3, 17 + sway(8, i) * 1.5, '#ffb45e', 0.5);
     flameArt(x, y + 1, 2.7);
   }
-  /* the keeper's tower */
-  const tx = W / 2,
-    rx = 50,
+  towerDraw(p, W / 2, y, base);
+}
+/* the keeper's tower, for a keeper standing at tx, y */
+function towerDraw(p, tx, y, base) {
+  const rx = 50,
     ty = y + 15,
     ry = 12,
     tall2 = base + 26 - ty + ry + 6;
@@ -8134,6 +8506,8 @@ const stoneOf = p => ({
   sh: blend(p.near, p.foe, 0.22),
   dk: blend(p.front, p.deep, 0.4),
 });
+/* the colors the same stone has in the town's own light, as the map and the flight show it */
+const DAY = { near: '#a9937d', front: '#6b5546', deep: '#3b1a2b', foe: '#fff6df', moon: '#ffe2ac' };
 /* courses of cut stone, each its own shade, between x0 and x1 */
 function courses(p, x0, x1, y0, y1, seed) {
   const r = seedR(seed),
@@ -11384,7 +11758,16 @@ function poofDraw(e, u) {
   c.fill();
 }
 /* ---------- the flight that opens a vigil: over your own town, down to the wall you hold ---------- */
-const FLY = { t: 0, D: 3, was: null, buf: null, told: null };
+const FLY = { t: 0, D: 3, was: null, far: null, buf: null, told: null };
+/* a canvas as large as the screen, let go again when the flight is over */
+const sheet = k => {
+  const q = FLY[k] || (FLY[k] = document.createElement('canvas'));
+  if (q.width !== cv.width || q.height !== cv.height) {
+    q.width = cv.width;
+    q.height = cv.height;
+  }
+  return q;
+};
 const ease = u => {
   u = clamp(u, 0, 1);
   return u * u * u * (u * (u * 6 - 15) + 10);
@@ -11396,13 +11779,18 @@ function takeOff() {
   phase = 'fly';
   FLY.t = 0;
   $('#hud').hidden = true;
-  const q = FLY.was || (FLY.was = document.createElement('canvas'));
-  q.width = cv.width;
-  q.height = cv.height;
-  q.getContext('2d').drawImage(cv, 0, 0);
+  sheet('was').getContext('2d').drawImage(cv, 0, 0);
   land.was = null;
   land.f = 1;
-  land.now = land.now || paintLand(land.kind, land.p, land.n * 97 + 13);
+  /* the field that will come into view beyond the wall */
+  const was = c;
+  c = sheet('far').getContext('2d');
+  c.setTransform(S, 0, 0, S, OX * S, 0);
+  try {
+    sky(0);
+  } finally {
+    c = was;
+  }
   const o = lookout(G.town),
     l = MAP.wall.pts,
     x0 = MAP.tx[0],
@@ -11420,7 +11808,7 @@ function takeOff() {
 }
 const touchDown = () => {
   phase = 'play';
-  FLY.was = null;
+  FLY.was = FLY.far = FLY.buf = null;
   $('#hud').hidden = false;
   hud();
   if (FLY.told) say(...FLY.told);
@@ -11428,15 +11816,30 @@ const touchDown = () => {
 const hurry = () => {
   FLY.t = Math.max(FLY.t, FLY.D * 0.74);
 };
+/* draws with the town's own measure, so that x and y are a place on its map */
+const over = (g, v, fn) => {
+  const was = c,
+    z = v.z * S;
+  c = g;
+  g.save();
+  g.setTransform(z, 0, 0, z, (VW / 2 - v.x * v.z) * S, (H / 2 - v.y * v.z) * S);
+  try {
+    fn();
+  } finally {
+    c = was;
+  }
+  g.restore();
+};
 function flyDraw(dt) {
   const u = FLY.t / FLY.D,
     { a, b, o } = FLY,
-    tip = ease((u - 0.4) / 0.42),
-    fade = ease((u - 0.74) / 0.26),
+    p = land.p,
+    base = H - SEE.base,
+    tip = ease((u - 0.36) / 0.44),
+    fade = ease((u - 0.8) / 0.2),
     z = a.z * Math.pow(b.z / a.z, ease(u / 0.7)),
     k = ease((u - 0.08) / 0.78),
-    P = (x, y) => [x, lerp(y, o.top + (y - topAt(x)) * SEE.flat, tip)],
-    tall = (G.max <= 1 ? 6 : lerp(17, Math.max(22, H - SEE.base - G.y - 20), tallness(G.max, G.town || {}))) / SEE.z,
+    tall = (G.max <= 1 ? 6 : lerp(17, Math.max(22, base - G.y - 20), tallness(G.max, G.town || {}))) / SEE.z,
     view = {
       w: VW,
       h: H,
@@ -11445,68 +11848,52 @@ function flyDraw(dt) {
       y: lerp(a.y, b.y, k),
       z,
       dt,
-      P,
+      P: (x, y) => [x, lerp(y, o.top + (y - topAt(x)) * SEE.flat, tip)],
       tip,
       hx: lerp(1, tall / MAP.hw, tip),
-      last: (g, t) => {
-        /* the keeper's tower, small from above and full size once you stand there */
-        const s = lerp(0.5, 1, tip) / SEE.z,
-          y = o.top + ((G.y - (H - SEE.base)) / SEE.z) * lerp(0.62, 1, tip),
-          was = c;
-        c = g;
-        g.save();
-        g.translate(o.cx, y);
-        g.scale(s, s);
-        const drop = (H - SEE.base - G.y) * lerp(1.15, 1, tip);
-        g.fillStyle = '#cdbda6';
-        g.beginPath();
-        g.moveTo(-50, 15);
-        g.lineTo(-53, drop + 10);
-        g.quadraticCurveTo(0, drop + 24, 53, drop + 10);
-        g.lineTo(50, 15);
-        g.fill();
-        g.fillStyle = '#a08c79';
-        g.beginPath();
-        g.moveTo(8, 15);
-        g.lineTo(8, drop + 17);
-        g.quadraticCurveTo(34, drop + 15, 53, drop + 10);
-        g.lineTo(50, 15);
-        g.fill();
-        for (const [rx, ry, dy, col] of [
-          [54, 15, 3, '#a08c79'],
-          [54, 15, 0, '#efe2cd'],
-          [47, 11, 0, '#c4b39c'],
-        ]) {
-          g.fillStyle = col;
-          g.beginPath();
-          g.ellipse(0, 15 + dy, rx, ry, 0, 0, 7);
-          g.fill();
-        }
-        try {
-          keeperDraw(0, 0, 1.12, G.keeper, 1, 0);
-        } finally {
-          c = was;
-        }
-        g.restore();
-      },
-    };
-  if (!fade) {
+    },
+    /* the keeper's tower, small from above and full size once you stand there */
+    stand = fn => {
+      const s = lerp(0.5, 1, tip) / SEE.z;
+      c.translate(o.cx, o.top + ((G.y - base) / SEE.z) * lerp(0.46, 1, tip));
+      c.scale(s, s);
+      fn();
+    },
+    tower = () => stand(() => towerDraw(DAY, 0, 0, base - G.y)),
+    who = () => stand(() => keeperDraw(0, 0, 1.12, G.keeper, 1, 0));
+  if (!tip) {
     paintTown(c, view);
-    c.setTransform(S, 0, 0, S, OX * S, 0);
+    over(c, view, tower);
+    over(c, view, who);
   } else {
-    fieldDraw(dt);
-    const q = FLY.buf || (FLY.buf = document.createElement('canvas'));
-    if (q.width !== cv.width || q.height !== cv.height) {
-      q.width = cv.width;
-      q.height = cv.height;
-    }
-    paintTown(q.getContext('2d'), view);
+    /* As the view tips up, dusk settles over the town and the field comes into view beyond its wall.
+       By the end both are just as the vigil shows them, and one melts into the other */
+    const q = sheet('buf'),
+      g = q.getContext('2d'),
+      line = H / 2 + (o.top - view.y) * z;
+    paintTown(g, view);
+    over(g, view, tower);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = 'source-atop';
+    g.globalAlpha = 0.5 * tip;
+    g.fillStyle = p.near;
+    g.fillRect(0, 0, q.width, q.height);
+    g.globalCompositeOperation = 'destination-over';
+    g.globalAlpha = Math.min(1, tip * 4);
+    g.drawImage(FLY.far, 0, Math.round(Math.min(0, line - base) * S));
+    g.globalAlpha = 1;
+    g.fillStyle = blend(p.near, p.mid, 0.4);
+    g.fillRect(0, 0, q.width, q.height);
+    g.globalCompositeOperation = 'source-over';
+    over(g, view, who);
+    if (fade) fieldDraw(dt);
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.globalAlpha = 1 - fade;
     c.drawImage(q, 0, 0);
     c.restore();
   }
+  c.setTransform(S, 0, 0, S, OX * S, 0);
   const w = 1 - FLY.t / 0.45;
   if (w > 0 && FLY.was) {
     c.save();
