@@ -1,11 +1,17 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 14 on 28 December.
 
-## 13. Tidying
+## 14. Tidying
 
 - Typing a p in a name or a code no longer closes the screen.
 - The game opens faster.
+
+## 13. A calmer start
+
+- Nights 1 to 3 bring about a sixth to a third fewer foes, and foes are weaker early on. The ease fades out by night 7.
+- The boss of night 4 is a quarter weaker, and the boss of night 8 is almost a fifth tougher.
+- The Delver first comes on night 5 instead of 3, and Gargoyles on night 7 instead of 6.
 
 ## 12. A way out of every menu
 

@@ -110,7 +110,7 @@ const FOES={
   owl:{name:'Hollow owl',air:1,body:'beast',hp:24,r:21,v:26,leak:9,light:8,from:4,w:3,text:'Glides in wide arcs, then dives.'},
   hound:{name:'Hound',body:'beast',hp:20,r:20,v:34,leak:8,light:7,from:5,w:4,text:'Waits, then runs.'},
   wraith:{name:'Wraith',air:1,body:'spirit',hp:26,r:21,v:30,leak:8,light:8,from:6,w:3.500,text:'While it fades, only Sun can touch it.'},
-  garg:{name:'Gargoyle',air:1,body:'armor',hp:46,r:25,v:21,leak:12,light:12,from:6,w:3,text:'Stone that flies. Lightning finds it.'},
+  garg:{name:'Gargoyle',air:1,body:'armor',hp:46,r:25,v:21,leak:12,light:12,from:7,w:3,text:'Stone that flies. Lightning finds it.'},
   spore:{name:'Spore',air:1,body:'wood',hp:6,r:9,v:40,leak:2,light:1,w:0},
   mote:{name:'Mote',air:1,hp:3,r:8,v:66,leak:3,light:1,w:0,text:'Small, dark and quick. Any spell breaks one.'},
   moonless:{name:'Moonless',body:'void',hp:72,r:24,v:30,leak:14,light:10,w:0,text:'Woken by too much dark in one place. No Moon rune can hurt or hold it.'},
@@ -198,6 +198,9 @@ const goalSpells=()=>{const cast=G.daily?G.used:save.book;return SPELL_KEYS.filt
 
 /* ---------- numbers to tune ---------- */
 const TUNE={hp:1.17,hpAdd:.10,late:1.17,speed:.022,gap:[3.9,.2,2],gather:.24,mend:12,
+  /* a vigil opens gently and closes in. By night, from the first: how much further apart waves come, and how much of their strength foes have.
+     Nights past the end of a list are untouched, so endless is too. boss is the same for the bosses of night 4 and night 8 */
+  calm:{gap:[1.5,1.35,1.2,1,1.12,1.12,1.04],hp:[.85,.86,.88,.9,.92,.9,.97],boss:[.75,1.18]},
   power:[0,1,1.15,1.25,1.35,1.5], /* by runes in the chain, on top of what the spells do themselves */
   variety:[0,1,1.1,1.22,1.35,1.5], /* by how many different runes the spell holds */
   wear:.15,rest:8, /* each repeat costs a spell this much, down to 40%. Any other cast gives one step back, and so do this many seconds */
@@ -211,6 +214,7 @@ const TUNE={hp:1.17,hpAdd:.10,late:1.17,speed:.022,gap:[3.9,.2,2],gather:.24,men
      A round's foes start as if it were night from, rise by step a night, and start higher by more each round.
      Set so that a round is a little harder to come through than that same winter begun fresh. Past winter 10 foes toughen by past instead */
   round:{from:4.8,step:.6,more:1.4}, past:1.14};
+const calmOf=(l,n)=>l[n-1]||1;
 const roundOf=n=>Math.floor((n-1)/8);
 /* how hard a night is, in nights of an ordinary vigil */
 const dread=n=>{const r=roundOf(n),q=TUNE.round;return r<1?n:q.from+((n-1)%8)*q.step+(r-1)*q.more};

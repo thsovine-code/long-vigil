@@ -99,7 +99,7 @@ function sealOf(n){n=Math.min(n,G.cap);const l=mix(G.runes);while(l.length<n)l.p
 function planNight(n,way=G.path){return withSeed(G.seed+n*7919+Object.keys(PATHS).indexOf(way)*131,()=>layNight(n,way))}
 function layNight(n,way){
   const ev=[],e0=dread(n),boss=bossNight(n),len=boss?9:26+Math.min(n,9)*2.2,rm=seedR(G.seed+n*104729),mark=k=>{const was=R;R=rm;try{return markFor(k)}finally{R=was}};
-  const gap=Math.max(TUNE.gap[2],TUNE.gap[0]-TUNE.gap[1]*e0)*(way==='road'?.66:way==='glade'?1.4:1);
+  const gap=Math.max(TUNE.gap[2],TUNE.gap[0]-TUNE.gap[1]*e0)*(way==='road'?.66:way==='glade'?1.4:1)*calmOf(TUNE.calm.gap,n);
   const only=G.test?.foe,kinds=only&&FOES[only]?[[only,{...FOES[only],w:1}]]:Object.entries(FOES).filter(([,f])=>f.w&&(f.from<=n||only)&&(!only||(only==='air')===!!f.air));
   const roll=()=>{let t=0;const w=([,f])=>f.w*(f.from===n&&n>1?2.5:1);for(const k of kinds)t+=w(k);t*=R();for(const k of kinds){t-=w(k);if(t<=0)return k[0]}return'wisp'};
   const sealed=(way==='ruins'?.55:0)+(WI(4)?.22:0)+(pk.keyer?.3:0);
@@ -121,7 +121,7 @@ function layNight(n,way){
   }
   if(!boss&&n>2&&R()<.5*(1+pp('elderN')))ev.push({t:len*.55,k:'elder',u:.35+R()*.3,seal:n>8&&G.cap>3?4:3,lock:R()<lockOdds(n)?2:1});
   /* now and then, something under the ground */
-  if(!boss&&n>2&&!only){const d=R(),at=R(),u=R();for(let j=0;j<(n>8&&d<.3?2:d<.34+.04*n?1:0);j++)ev.push({t:len*(.25+.5*at)+j*4,k:'mole',u:clamp(.12+u*.76+j*.3,.1,.9),weak:mark('mole'),seal:0})}
+  if(!boss&&n>4&&!only){const d=R(),at=R(),u=R();for(let j=0;j<(n>8&&d<.3?2:d<.34+.04*n?1:0);j++)ev.push({t:len*(.25+.5*at)+j*4,k:'mole',u:clamp(.12+u*.76+j*.3,.1,.9),weak:mark('mole'),seal:0})}
   if(boss){const b=G.bosses[(n/4-1)%4];ev.push({t:len+1.5,boss:b});if(WI(8))for(const u of[.2,.8])ev.push({t:len+3,k:'elder',u,seal:2})}
   ev.sort((a,b)=>a.t-b.t);ev.len=len+(boss?2:5);return ev;
 }
@@ -141,7 +141,7 @@ function goalStep(id,to){
   if(g.n>=g.need){g.done=1;g.at=T;G.light+=g.pay;chime(2,4,6,8)}
 }
 function spawn(k,x,y,o={}){
-  const d=FOES[k],e0=dread(G.night),h=hpAt(e0)*(d.boss===1?(1+.35*Math.max(0,e0/4-1))*(WI(8)?1.5:1):1);
+  const d=FOES[k],e0=dread(G.night),h=hpAt(e0)*(d.boss===1?(1+.35*Math.max(0,e0/4-1))*(WI(8)?1.5:1)*calmOf(TUNE.calm.boss,G.night/4):calmOf(TUNE.calm.hp,G.night));
   const f={id:++uid,type:k,x,y,x0:x,r:d.r,v:d.v*(1+TUNE.speed*(e0-1))*(WI(3)?1.12:1)*(G.path==='gale'?1.25:1)*(.94+R()*.12),hp:d.hp*h,mhp:d.hp*h,weak:null,seal:[],age:0,ph:R()*TAU,hit:0,burn:0,chill:0,stun:0,hush:0,hex:0,kb:0,nope:0,fade:0,born:0,open:0,bare:0,cue:0,daze:0,lag:0,lock:1,lockBy:-1,pure:0,deep:k==='mole'?1:0,give:TUNE.give*(d.boss?.5:k==='elder'?.6:1),air:d.air||0,gun:2+R()*2,boss:d.boss||0,...o};
   if(k==='spore'||k==='mote')f.hp=f.mhp=d.hp*Math.min(h,3);
   if(!f.seal.length&&!f.weak&&!f.boss&&k!=='mote')f.weak=markFor(k);
