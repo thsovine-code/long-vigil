@@ -5,6 +5,14 @@ const spot = e => {
     k = b.width / VW;
   return [(e.clientX - b.left) / k - OX, (e.clientY - b.top) / k];
 };
+/* adds where the finger has been since the last event to the stroke p. at turns an event into a place on the canvas */
+function follow(p, e, at) {
+  for (const v of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) {
+    const a = at(v),
+      b = p[p.length - 1];
+    if (hyp(a[0] - b[0], a[1] - b[1]) > 1.6) p.push(a);
+  }
+}
 function tapAt([x, y]) {
   if (phase !== 'play') return;
   if (y > H - 66) {
@@ -92,12 +100,8 @@ cv.addEventListener('pointerdown', e => {
 });
 cv.addEventListener('pointermove', e => {
   if (pen?.id !== e.pointerId) return;
-  for (const v of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) {
-    const p = spot(v),
-      q = pen.p[pen.p.length - 1];
-    if (hyp(p[0] - q[0], p[1] - q[1]) > 1.6) pen.p.push(p);
-    pen.far = Math.max(pen.far, hyp(p[0] - pen.p[0][0], p[1] - pen.p[0][1]));
-  }
+  follow(pen.p, e, spot);
+  for (const p of pen.p) pen.far = Math.max(pen.far, hyp(p[0] - pen.p[0][0], p[1] - pen.p[0][1]));
   if (pen.far > 14) {
     scratch(true);
     if (pen.p.length > 6) pen.guess = readStroke(pen.p)?.k || null;
@@ -194,6 +198,7 @@ function frame(n) {
   last = n;
   tick(dt);
   if (!$('#tree').hidden) townMap(dt);
+  else if (!$('#drill').hidden) drillDraw(dt);
   else if (phase !== 'pause' && !(open() && phase !== 'title' && phase !== 'hearth' && phase !== 'over')) draw(dt);
   pad();
   requestAnimationFrame(frame);
@@ -206,6 +211,7 @@ function start(d) {
   setSound();
   home();
   sendMarks();
+  sendEnds();
   requestAnimationFrame(frame);
 }
 try {

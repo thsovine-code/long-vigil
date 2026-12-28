@@ -1,7 +1,9 @@
 /* ---------- the town, 1: isometric drawing ----------
    Everything is made of solids on a floor: x runs down to the right, y down to the left, z up. Light comes from the left.
    A drawing is a list of [paint, path]: w wall, s wall in shade, r roof, q roof in shade, t pale trim, n window, o opening,
-   f fire, g heart of a fire, k wood, b stone, l leaves, m leaves in shade, a water */
+   f fire, g heart of a fire, k wood, b stone, l leaves, m leaves in shade, a water.
+   Each has steps of its own shade for the details: e wall in full light, v and x walls under the eaves, h and i roof tiles lighter
+   and darker, p tiles in shade, j leaves in full light, d the shadow on the ground */
 const IX = 0.87,
   IY = 0.45,
   P3 = (x, y, z = 0) => [(x - y) * IX, (x + y) * IY - z];
@@ -18,7 +20,43 @@ function block(o, x, y, z, w, d, h, top = 't', L = 'w', S_ = 's') {
     [L, p3([a, f, z], [b, f, z], [b, f, z + h], [a, f, z + h])],
     [S_, p3([b, f, z], [b, e, z], [b, e, z + h], [b, f, z + h])],
   );
+  /* a wall has a stone foot, and is a step darker under whatever it carries */
+  if (L === 'w' && h > 6 && w > 5) {
+    const y0 = z + h - (top ? 1 : 1.9);
+    o.push(
+      ['v', p3([a, f, y0], [b, f, y0], [b, f, z + h], [a, f, z + h])],
+      ['x', p3([b, f, y0], [b, e, y0], [b, e, z + h], [b, f, z + h])],
+    );
+    if (!z)
+      o.push(
+        ['b', p3([a, f, 0], [b, f, 0], [b, f, 1.5], [a, f, 1.5])],
+        ['x', p3([b, f, 0], [b, e, 0], [b, e, 1.5], [b, f, 1.5])],
+      );
+  }
   if (top) o.push([top, p3([a, f, z + h], [b, f, z + h], [b, e, z + h], [a, e, z + h])]);
+}
+/* tiles over one slope of a roof, a few a shade apart, always the same ones. A and B are the ends of the eave, C and D the ridge above them */
+function tiles(o, A, B, C, D, dark) {
+  const on = (u, v) => A.map((_, i) => lerp(lerp(A[i], B[i], u), lerp(D[i], C[i], u), v)),
+    n = Math.max(2, Math.round(Math.hypot(...A.map((v, i) => v - B[i])) / 3.4)),
+    m = Math.max(3, Math.round(Math.hypot(...A.map((v, i) => v - D[i])) / 2.8)),
+    l = { i: '', h: '', p: '' };
+  for (let k = 0; k < m; k++)
+    for (let j = 0; j < n; j++) {
+      const q = (j * 7 + k * 5 + ((j * k) % 3)) % 11,
+        c1 = dark ? (q < 3 ? 'p' : '') : q < 3 ? 'i' : q === 6 ? 'h' : '',
+        u = (j + (k % 2) * 0.5) / n;
+      if (c1)
+        l[c1] += p3(
+          on(u, k / m),
+          on(Math.min(1, u + 0.9 / n), k / m),
+          on(Math.min(1, u + 0.9 / n), (k + 0.82) / m),
+          on(u, (k + 0.82) / m),
+        );
+    }
+  for (const k in l) if (l[k]) o.push([k, l[k]]);
+  o.push([dark ? 'p' : 'i', p3(on(0, 0), on(1, 0), on(1, 0.07), on(0, 0.07))]);
+  if (!dark) o.push(['h', p3(on(0, 0.93), on(1, 0.93), on(1, 1), on(0, 1))]);
 }
 /* a gabled roof on a block. dir 0: the ridge runs along x and the slope faces left; dir 1: it runs along y and the gable faces left */
 function gabled(o, x, y, z, w, d, h, dir = 0, v = 1.3) {
@@ -26,43 +64,90 @@ function gabled(o, x, y, z, w, d, h, dir = 0, v = 1.3) {
     b = x + w / 2,
     e = y - d / 2,
     f = y + d / 2;
-  if (dir)
+  const lo = z - 0.7,
+    hi = z + h;
+  if (dir) {
+    const l = [
+        [a - v, e - v, lo],
+        [a - v, f + v, lo],
+        [x, f + v, hi],
+        [x, e - v, hi],
+      ],
+      r = [
+        [b + v, f + v, lo],
+        [b + v, e - v, lo],
+        [x, e - v, hi],
+        [x, f + v, hi],
+      ];
+    o.push(['r', p3(...l)]);
+    tiles(o, ...l);
+    o.push(['w', p3([a, f, z], [b, f, z], [x, f, hi - 1])]);
+    /* the two boards along the edge of the gable */
     o.push(
-      ['r', p3([a - v, f + v, z - 0.7], [a - v, e - v, z - 0.7], [x, e - v, z + h], [x, f + v, z + h])],
-      ['w', p3([a, f, z], [b, f, z], [x, f, z + h - 1])],
-      ['q', p3([b + v, f + v, z - 0.7], [b + v, e - v, z - 0.7], [x, e - v, z + h], [x, f + v, z + h])],
+      ['t', p3([a - v, f + v, lo], [a - v + 1.5, f + v, lo], [x, f + v, hi - 1.8], [x, f + v, hi])],
+      ['q', p3(...r)],
     );
-  else
+    tiles(o, ...r, 1);
+  } else {
+    const l = [
+      [a - v, f + v, lo],
+      [b + v, f + v, lo],
+      [b + v, y, hi],
+      [a - v, y, hi],
+    ];
     o.push(
-      ['q', p3([a - v, e - v, z - 0.7], [b + v, e - v, z - 0.7], [b + v, y, z + h], [a - v, y, z + h])],
-      ['s', p3([b, f, z], [b, e, z], [b, y, z + h - 1])],
-      ['r', p3([a - v, f + v, z - 0.7], [b + v, f + v, z - 0.7], [b + v, y, z + h], [a - v, y, z + h])],
+      ['q', p3([a - v, e - v, lo], [b + v, e - v, lo], [b + v, y, hi], [a - v, y, hi])],
+      ['s', p3([b, f, z], [b, e, z], [b, y, hi - 1])],
+      ['r', p3(...l)],
     );
+    tiles(o, ...l);
+  }
 }
 function hipped(o, x, y, z, w, d, h, v = 1.3) {
   const a = x - w / 2 - v,
     b = x + w / 2 + v,
     e = y - d / 2 - v,
     f = y + d / 2 + v;
-  o.push(['r', p3([a, f, z], [b, f, z], [x, y, z + h])], ['q', p3([b, f, z], [b, e, z], [x, y, z + h])]);
+  const top = [x, y, z + h];
+  o.push(['r', p3([a, f, z], [b, f, z], top)], ['q', p3([b, f, z], [b, e, z], top)]);
+  tiles(o, [a, f, z], [b, f, z], top, top);
+  tiles(o, [b, f, z], [b, e, z], top, top, 1);
 }
-const onL = (o, x, y, z, w, h, k = 'n') =>
-    o.push([k, p3([x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y, z + h], [x - w / 2, y, z + h])]),
-  onR = (o, x, y, z, w, h, k = 'n') =>
-    o.push([k, p3([x, y + w / 2, z], [x, y - w / 2, z], [x, y - w / 2, z + h], [x, y + w / 2, z + h])]);
-const archL = (o, x, y, z, w, h, k = 'o') =>
-  o.push([
-    k,
-    p3(
-      [x - w / 2, y, z],
-      [x + w / 2, y, z],
-      [x + w / 2, y, z + h * 0.68],
-      [x + w * 0.3, y, z + h * 0.92],
-      [x, y, z + h],
-      [x - w * 0.3, y, z + h * 0.92],
-      [x - w / 2, y, z + h * 0.68],
-    ),
-  ]);
+/* a window has a frame around it, and a doorway a step */
+const FRAME = 0.55,
+  rimOf = (k, w, h) => (k === 'n' && w > 2 && h > 2.5 ? FRAME : 0);
+function onL(o, x, y, z, w, h, k = 'n') {
+  const q = (w, z, h, k) =>
+      o.push([k, p3([x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y, z + h], [x - w / 2, y, z + h])]),
+    e = rimOf(k, w, h);
+  if (e) q(w + 2 * e, z - e, h + 2 * e, 'k');
+  q(w, z, h, k);
+}
+function onR(o, x, y, z, w, h, k = 'n') {
+  const q = (w, z, h, k) =>
+      o.push([k, p3([x, y + w / 2, z], [x, y - w / 2, z], [x, y - w / 2, z + h], [x, y + w / 2, z + h])]),
+    e = rimOf(k, w, h);
+  if (e) q(w + 2 * e, z - e, h + 2 * e, 'k');
+  q(w, z, h, k);
+}
+function archL(o, x, y, z, w, h, k = 'o') {
+  const q = (w, z, h, k) =>
+    o.push([
+      k,
+      p3(
+        [x - w / 2, y, z],
+        [x + w / 2, y, z],
+        [x + w / 2, y, z + h * 0.68],
+        [x + w * 0.3, y, z + h * 0.92],
+        [x, y, z + h],
+        [x - w * 0.3, y, z + h * 0.92],
+        [x - w / 2, y, z + h * 0.68],
+      ),
+    ]);
+  q(w + 1.3, z, h + 0.8, k === 'n' ? 'v' : 'k');
+  q(w, z, h, k);
+  if (k === 'o' && !z) block(o, x, y + 0.9, 0, w + 1.4, 1.8, 0.8, 't', 'b', 'x');
+}
 const roundL = (o, x, y, z, r, k) =>
   o.push([
     k,
@@ -80,6 +165,11 @@ function drum(o, x, y, z, r, h, top = 't', L = 'w', S_ = 's') {
     [L, `M${R(X - r)} ${R(Y - h)}V${R(Y)}A${r} ${R(ry)} 0 0 0 ${R(X + r)} ${R(Y)}V${R(Y - h)}z`],
     [S_, `M${R(X + u)} ${R(Y - h)}V${R(Y + ry * 0.98)}A${r} ${R(ry)} 0 0 0 ${R(X + r)} ${R(Y)}V${R(Y - h)}z`],
   );
+  if (r > 3.5 && h > 6)
+    o.push([
+      { w: 'e', b: 't' }[L] || L,
+      `M${R(X - r)} ${R(Y - h)}V${R(Y)}A${r} ${R(ry)} 0 0 0 ${R(X - r * 0.62)} ${R(Y + ry * 0.78)}V${R(Y - h + ry * 0.78)}A${r} ${R(ry)} 0 0 1 ${R(X - r)} ${R(Y - h)}z`,
+    ]);
   if (top) o.push([top, `M${R(X - r)} ${R(Y - h)}a${r} ${R(ry)} 0 1 0 ${2 * r} 0a${r} ${R(ry)} 0 1 0 ${-2 * r} 0z`]);
 }
 function cone(o, x, y, z, r, h) {
@@ -89,7 +179,17 @@ function cone(o, x, y, z, r, h) {
   o.push(
     ['r', `M${R(X - r)} ${R(Y)}A${r} ${R(ry)} 0 0 0 ${R(X + r)} ${R(Y)}L${R(X)} ${R(Y - h)}z`],
     ['q', `M${R(X + r * 0.2)} ${R(Y + ry * 0.98)}A${r} ${R(ry)} 0 0 0 ${R(X + r)} ${R(Y)}L${R(X)} ${R(Y - h)}z`],
+    ['h', `M${R(X - r)} ${R(Y)}A${r} ${R(ry)} 0 0 0 ${R(X - r * 0.6)} ${R(Y + ry * 0.8)}L${R(X)} ${R(Y - h)}z`],
   );
+  /* two courses of tiles */
+  for (const u of [0.3, 0.6]) {
+    const q = r * (1 - u),
+      y1 = Y - h * u;
+    o.push([
+      'i',
+      `M${R(X - q)} ${R(y1)}A${R(q)} ${R(q * 0.52)} 0 0 0 ${R(X + q)} ${R(y1)}V${R(y1 - 1)}A${R(q)} ${R(q * 0.52)} 0 0 1 ${R(X - q)} ${R(y1 - 1)}z`,
+    ]);
+  }
 }
 function dome(o, x, y, z, r, h, L = 'r', S_ = 'q') {
   const [X, Y] = P3(x, y, z),
@@ -103,6 +203,10 @@ function dome(o, x, y, z, r, h, L = 'r', S_ = 'q') {
     [
       S_,
       `M${R(X + r * 0.2)} ${R(Y + ry * 0.98)}A${r} ${R(ry)} 0 0 0 ${R(X + r)} ${R(Y)}C${R(X + r)} ${R(Y - h * 0.75)} ${R(X + r * 0.5)} ${R(Y - h)} ${R(X)} ${R(Y - h)}C${R(X + r * 0.35)} ${R(Y - h * 0.7)} ${R(X + r * 0.35)} ${R(Y - h * 0.3)} ${R(X + r * 0.2)} ${R(Y + ry * 0.98)}z`,
+    ],
+    [
+      L === 'w' ? 'e' : 'h',
+      `M${R(X - r * 0.86)} ${R(Y - h * 0.1)}C${R(X - r * 0.86)} ${R(Y - h * 0.7)} ${R(X - r * 0.45)} ${R(Y - h * 0.92)} ${R(X - r * 0.1)} ${R(Y - h * 0.94)}C${R(X - r * 0.45)} ${R(Y - h * 0.76)} ${R(X - r * 0.62)} ${R(Y - h * 0.5)} ${R(X - r * 0.62)} ${R(Y + ry * 0.2)}z`,
     ],
   );
 }
@@ -148,7 +252,17 @@ const awning = (o, x, y, z, w, n = 5) => {
 
 /* ---------- the town, 2: buildings. Each district has its own way of building ---------- */
 /* 0 Scribes' Row: tidy gables. 1 Kiln Street: a chimney on every roof. 2 The College: steep roofs and finials. 3 Song Green: round and pointed roofs. 4 Old Gate: flat roofs with battlements. 5 The Market: awnings */
+/* the shadow a building throws to its right */
+const shadow = (o, x, y, w, d, h) => {
+  const b = x + w / 2,
+    q = Math.min(7, 2 + h * 0.3);
+  o.push([
+    'd',
+    p3([b - 1, y + d / 2, 0], [b + q, y + d / 2 - q * 0.45, 0], [b + q, y - d / 2 - q * 0.3, 0], [b - 1, y - d / 2, 0]),
+  ]);
+};
 function house(o, st, x, y, w, d, h, { fl = 1, dir = st === 0 ? 0 : st === 2 ? 1 : 0, open = 1 } = {}) {
+  shadow(o, x, y, w, d, h);
   block(o, x, y, 0, w, d, h, null);
   const n = Math.max(1, Math.round(w / 6)),
     m = Math.max(1, Math.round(d / 7)),
@@ -157,7 +271,20 @@ function house(o, st, x, y, w, d, h, { fl = 1, dir = st === 0 ? 0 : st === 2 ? 1
     for (let i = 0; i < n; i++) {
       const X = x - w / 2 + (w * (i + 0.5)) / n;
       if (open && !k && i === n >> 1) archL(o, X, y + d / 2, 0, 3.2, Math.min(5.5, h - 1.5));
-      else onL(o, X, y + d / 2, k * f + f * 0.36, 2.3, 3);
+      else {
+        onL(o, X, y + d / 2, k * f + f * 0.36, 2.3, 3);
+        /* Song Green keeps flowers under its windows */
+        if (st === 3) {
+          onL(o, X, y + d / 2 + 0.6, k * f + f * 0.36 - 1.4, 3.6, 1.1, 'm');
+          for (const e of [-1.1, 0.1, 1.2])
+            at(o, e > 0.5 ? 't' : 'r', X + e, y + d / 2 + 0.6, k * f + f * 0.36 - 0.1, 0.62);
+        }
+      }
+    }
+    /* a beam between floors */
+    if (k) {
+      onL(o, x, y + d / 2, k * f - 0.5, w, 1, 'k');
+      onR(o, x + w / 2, y, k * f - 0.5, d, 1, 'x');
     }
     for (let i = 0; i < m; i++) onR(o, x + w / 2, y + d / 2 - (d * (i + 0.5)) / m, k * f + f * 0.36, 2.3, 3);
   }
@@ -590,8 +717,11 @@ function art(id, lv = 1) {
   const o = [],
     n = NODE[id],
     v = [...id].reduce((t, ch) => t + ch.charCodeAt(0), 0) % 2;
-  if (MARK[id]) MARK[id](o, s);
-  else PLACE[n ? (n.kit !== undefined ? 'kit' : n.tier) : 1]?.(o, s, n ? Math.max(0, n.b) : 0, v);
+  if (MARK[id]) {
+    const [X, Y] = P3(0, 0);
+    o.push(['d', `M${X - 24} ${Y + 1}a29 15 0 1 0 58 0a29 15 0 1 0-58 0z`]);
+    MARK[id](o, s);
+  } else PLACE[n ? (n.kit !== undefined ? 'kit' : n.tier) : 1]?.(o, s, n ? Math.max(0, n.b) : 0, v);
   return (artS[key] = o.map(([k, d]) => [k, new Path2D(d)]));
 }
 /* scaffolding around a building that is not finished yet */
@@ -615,6 +745,7 @@ const lamp = o => {
       ['l', orb(X, Y - 11 * h, 6.2 * h)],
       ['m', `M${X + 1} ${Y - 17.2 * h}a${6.2 * h} ${6.2 * h} 0 0 1 0 ${12.4 * h}q4-6 0-${12.4 * h}z`],
       ['l', orb(X - 3.5 * h, Y - 8 * h, 3.8 * h)],
+      ['j', orb(X - 2.2 * h, Y - 13.4 * h, 2.5 * h) + orb(X - 5 * h, Y - 8.8 * h, 1.5 * h)],
     );
   };
 const bench = o => {
@@ -887,6 +1018,11 @@ function person(g, x, y, z, b, dir, t, moving) {
   g.beginPath();
   g.arc(-0.3 * dir, -8.3, 2.1, Math.PI * 0.95, Math.PI * 2.05);
   g.fill();
+  /* a scarf, and two eyes looking where they go */
+  g.fillStyle = '#fff6df';
+  g.fillRect(-1.5, -6.4, 3, 1);
+  g.fillStyle = '#3b1a2b';
+  for (const e of [-0.7, 0.8]) g.fillRect(0.6 * dir + e - 0.3, -7.9, 0.6, 0.9);
   TRADE[b](g, dir, c1);
   g.restore();
 }
@@ -912,6 +1048,13 @@ const paints = (tint, ground, foe) => {
     l: blend(tint, '#5f8f6a', 0.62),
     m: blend(tint, '#2f5a48', 0.72),
     a: '#7fc4e0',
+    e: '#fff4e0',
+    v: '#e2ccab',
+    x: '#b5987a',
+    h: blend(tint, '#fff6df', 0.3),
+    i: blend(tint, '#3f1a30', 0.13),
+    p: blend(tint, '#3f1a30', 0.48),
+    j: blend(blend(tint, '#5f8f6a', 0.62), '#fff6df', 0.24),
   };
   return (mixC[k] = ground
     ? {
@@ -919,8 +1062,9 @@ const paints = (tint, ground, foe) => {
           Object.entries(a).map(([p, v]) => [p, blend(v, ground, p === 'f' || p === 'g' ? 0.1 : 0.52)]),
         ),
         n: blend('#3b1a2b', ground, 0.4),
+        d: '#00000026',
       }
-    : a);
+    : { ...a, d: '#2a112252' });
 };
 const paint = (g, l, col) => {
   for (const [k, d] of l) {
@@ -1184,7 +1328,105 @@ const TOWN = (() => {
     if (plots.some(n => hyp(n.x - x, n.y - y) < 74) || fields.some(f => hyp(f[0] - x, f[1] - y) < 110)) continue;
     fields.push([x, y, 34 + r() * 22, 26 + r() * 14]);
   }
-  return { roads, decor, woods: woods.sort((a, b) => a[1] - b[1]), fields };
+  /* a river past the edge of town */
+  const river = [
+    [-1500, -160],
+    [-760, 110],
+    [-640, 150],
+  ];
+  const bend = (...q) => {
+    for (let i = 1; i < 13; i++) {
+      const t = i / 12,
+        at = k =>
+          (1 - t) ** 3 * q[0][k] + 3 * t * (1 - t) ** 2 * q[1][k] + 3 * t * t * (1 - t) * q[2][k] + t ** 3 * q[3][k];
+      river.push([at(0), at(1)]);
+    }
+  };
+  bend([-640, 150], [-470, 230], [-480, 350], [-330, 400]);
+  bend([-330, 400], [-190, 450], [-120, 420], [20, 500]);
+  bend([20, 500], [107, 553], [160, 627], [180, 720]);
+  river.push([230, 1000], [240, 1500]);
+  const dry = (x, y) =>
+    river.every(([a, b]) => hyp(a - x, b - y) > 36) &&
+    fields.every(([a, b, u, v]) => Math.abs(a - x) > u * 1.9 || Math.abs(b - y) > v * 1.5);
+  const lily = [5, 8, 11, 13, 17, 21, 24, 29, 32].map((k, i) => [
+    river[k][0] + (i % 3) * 5 - 4,
+    river[k][1] + (i % 2 ? 9 : -4),
+  ]);
+  /* low growth between the streets, in squares of land so that only those in view are drawn. Each has one path for each color */
+  const MEAD = 155,
+    meadow = [];
+  for (let y = -542; y < 542; y += MEAD)
+    for (let x = -620; x < 620; x += MEAD)
+      meadow.push({
+        x: x + MEAD / 2,
+        y: y + MEAD / 2,
+        low: new Path2D(),
+        lit: new Path2D(),
+        petal: new Path2D(),
+        heart: new Path2D(),
+        pebble: new Path2D(),
+      });
+  const bare = (x, y) => {
+    for (const dx of [-G0, 0, G0])
+      for (const dy of [-G0, 0, G0]) {
+        const k = cell(x + dx, y + dy);
+        if (hard[k] > 1 || worn[k] < 1) return false;
+      }
+    return hyp(x, y * 1.5) > 66 && dry(x, y);
+  };
+  for (let k = 0; k < 4800; k++) {
+    const m = meadow[k % meadow.length],
+      x = m.x + (r() - 0.5) * MEAD,
+      y = m.y + (r() - 0.5) * MEAD,
+      z = 0.8 + r() * 0.5,
+      u = r();
+    if (!bare(x, y)) continue;
+    if (u < 0.62) {
+      const q = u < 0.32 ? m.lit : m.low;
+      for (const a of [-1, 0, 1]) {
+        q.moveTo(x + (a * 1.3 - 0.7) * z, y);
+        q.quadraticCurveTo(x + a * 1.8 * z, y - 3 * z, x + a * 3.4 * z, y - (a ? 4.4 : 6.2) * z);
+        q.quadraticCurveTo(x + (a * 1.9 + 0.8) * z, y - 2.4 * z, x + (a * 1.3 + 0.7) * z, y);
+      }
+    } else if (u < 0.84) {
+      for (let a = 0; a < 5; a++) {
+        const X = x + Math.cos(a * 1.257) * 1.5 * z,
+          Y = y + Math.sin(a * 1.257) * 1.2 * z;
+        m.petal.moveTo(X + z, Y);
+        m.petal.arc(X, Y, z, 0, TAU);
+      }
+      m.heart.moveTo(x + 0.9 * z, y);
+      m.heart.arc(x, y, 0.9 * z, 0, TAU);
+    } else
+      for (const [q, dy, w] of [
+        [m.low, 0.8, 3.4],
+        [m.pebble, 0, 2.9],
+      ]) {
+        q.moveTo(x + w * z, y + dy);
+        q.ellipse(x, y + dy, w * z, w * 0.55 * z, 0, 0, TAU);
+      }
+  }
+  /* the land rises to the north in long bands, like the field beyond the wall */
+  const crest = Array.from({ length: 10 }, (_, i) => {
+      const a = r() * 9,
+        l = [];
+      for (let x = -1400; x <= 1400; x += 20)
+        l.push([x, -560 + i * 135 + Math.sin(x / 130 + a) * 20 + Math.sin(x / 57 + a * 2) * 6]);
+      return l;
+    }),
+    /* every other one, so they never lie over one another */
+    bands = [0, 2, 4, 6, 8].map(i => new Path2D(pg(...crest[i], ...crest[i + 1].reverse())));
+  return {
+    roads,
+    decor,
+    woods: woods.filter(w => dry(...w)).sort((a, b) => a[1] - b[1]),
+    fields,
+    river,
+    lily,
+    meadow,
+    bands,
+  };
 })();
 const roadOf = (a, b) => TOWN.roads.find(r => (r.a === a && r.b === b) || (r.a === b && r.b === a));
 

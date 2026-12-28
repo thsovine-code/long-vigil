@@ -1,0 +1,16 @@
+{
+  "id": "/long-vigil/",
+  "name": "Long Vigil",
+  "short_name": "Long Vigil",
+  "description": "Draw runes and hold the town wall until the moon sets.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#3d1a2e",
+  "theme_color": "#3d1a2e",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

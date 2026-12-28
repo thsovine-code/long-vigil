@@ -29,6 +29,41 @@ function sprite(key, list, col, w = 30, up = 54, dn = 18) {
 }
 const stamp = (g, s, x, y, k = 1, ky = k) =>
   g.drawImage(s.q, x - s.w * k, y - s.up * ky, s.w * 2 * k, (s.up + s.dn) * ky);
+/* a tree of the woods, s high: a pine in three tiers, or a round one */
+const TREE = [
+  o => {
+    o.push(['d', 'M-6 0a8 3 0 1 0 16 0a8 3 0 1 0-16 0z'], ['o', 'M-1.2 0V-5H1.2V0z']);
+    for (const [y, w, h] of [
+      [-3, 8, 11],
+      [-9, 6.4, 10],
+      [-15, 4.6, 9],
+    ])
+      o.push(
+        [
+          'l',
+          `M${-w} ${y}Q${-w * 0.3} ${y - h * 0.4} 0 ${y - h}Q${w * 0.3} ${y - h * 0.4} ${w} ${y}Q${w / 2} ${y + 1.6} 0 ${y + 0.6}Q${-w / 2} ${y + 1.6} ${-w} ${y}z`,
+        ],
+        [
+          'm',
+          `M${w * 0.1} ${y + 0.7}L0 ${y - h}Q${w * 0.3} ${y - h * 0.4} ${w} ${y}Q${w / 2} ${y + 1.6} ${w * 0.1} ${y + 0.7}z`,
+        ],
+        ['j', `M${-w} ${y}Q${-w * 0.3} ${y - h * 0.4} 0 ${y - h}Q${-w * 0.16} ${y - h * 0.3} ${-w * 0.5} ${y + 1}z`],
+      );
+  },
+  o => {
+    o.push(
+      ['d', 'M-6 0a9 3.300 0 1 0 18 0a9 3.300 0 1 0-18 0z'],
+      ['o', 'M-1.400 0V-8H1.400V0z'],
+      ['m', orb(1, -12.5, 8) + orb(5.5, -9, 4.5)],
+      ['l', orb(-1.2, -13.5, 7) + orb(-5, -9.5, 4.2)],
+      ['j', orb(-3.2, -16, 3.2) + orb(-6.4, -10.6, 1.8)],
+    );
+  },
+].map(fn => {
+  const o = [];
+  fn(o);
+  return o.map(([k, d]) => [k, new Path2D(d)]);
+});
 const TOWER = h => {
   const o = [];
   drum(o, 0, 0, 0, 6.5, h, 'o', 'b', 's');
@@ -48,11 +83,13 @@ const GATE = h => {
     b = (x, w, t, k) => o.push([k, pg([x - w / 2, 3], [x + w / 2, 3], [x + w / 2, -t], [x - w / 2, -t])]);
   b(0, 17, h + 2, 'b');
   b(4.5, 8, h + 2, 's');
-  o.push(['o', `M-5 3V${-h * 0.45}a5 5 0 0 1 10 0V3z`]);
+  o.push(['o', `M-5 3V${-h * 0.45}a5 5 0 0 1 10 0V3z`], ['k', `M-3.800 3V${-h * 0.45}a3.800 3.800 0 0 1 7.600 0V3z`]);
+  for (const x of [-1.6, 1.2]) b(x, 0.6, h * 0.45 + 2.5, 'o');
   for (const x of [-11, 11]) {
     b(x, 8, h + 7, 'b');
     b(x + 2, 4, h + 7, 's');
     for (const d of [-2.8, 0, 2.8]) b(x + d, 1.8, h + 9.5, d > 1 ? 's' : 'b');
+    onL(o, x / IX / 2 - 0.4, -x / IX / 2, h * 0.62, 1.6, 4);
   }
   for (const x of [-5, 0, 5]) b(x, 2.4, h + 4.6, x > 1 ? 's' : 'b');
   return o.map(([k, d]) => [k, new Path2D(d)]);
@@ -417,76 +454,146 @@ function townMap(dt) {
 }
 /* The town from above, for the map and for the flight that opens a vigil.
    plan adds what the map is for: open plots, levels, signs. P moves each thing as the view tips toward the wall, and hx stretches the wall */
-function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, tip = 0, last }) {
+function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, tip = 0 }) {
   const p = land.p,
     m = MAP.m,
     far = z < 0.8,
-    ground = blend(p.near, p.mid, 0.4),
+    ground = blend(blend(p.near, p.mid, 0.4), p.front, tip * 0.6),
     t = performance.now() / 1000,
     L0 = ex - w / z / 2 - 60,
     L1 = ex + w / z / 2 + 60,
     U0 = ey - h / z / 2 - 60,
-    U1 = ey + h / z / 2 + 90,
-    vis = (x, y) => x > L0 && x < L1 && y > U0 && y < U1;
+    V1 = ey + h / z / 2 + 90,
+    vis = (x, y) => x > L0 && x < L1 && y > U0 && y < V1;
   g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, Math.ceil(w * d), Math.ceil(h * d));
   g.fillStyle = ground;
-  g.fillRect(0, 0, Math.ceil(w * d), Math.ceil(h * d));
+  tip || g.fillRect(0, 0, Math.ceil(w * d), Math.ceil(h * d));
   g.setTransform(z * d, 0, 0, z * d, (w / 2 - ex * z) * d, (h / 2 - ey * z) * d);
   g.lineCap = g.lineJoin = 'round';
-  /* fields, a river past the edge of town, woods */
-  for (const [x, y, a, b] of TOWN.fields)
-    for (let i = 0; i < 5; i++) {
-      g.fillStyle = i % 2 ? blend(ground, p.foe, 0.1) : blend(ground, p.moon, 0.17);
-      const q = (u, v) => [x + (u - v) * a * IX, y + (u + v) * b * 0.7];
-      g.beginPath();
-      g.moveTo(...q(-1 + i * 0.4, -1));
-      g.lineTo(...q(-0.6 + i * 0.4, -1));
-      g.lineTo(...q(-0.6 + i * 0.4, 1));
-      g.lineTo(...q(-1 + i * 0.4, 1));
-      g.fill();
-    }
-  for (const [lw, col] of [
-    [46, blend(ground, p.deep, 0.3)],
-    [36, blend('#6fa9c4', ground, 0.55)],
-    [3, blend('#cfeaf5', ground, 0.55)],
-  ]) {
-    g.strokeStyle = col;
-    g.lineWidth = lw;
+  /* as the view tips, the ground ends at the wall and the field shows beyond it */
+  if (tip) {
     g.beginPath();
-    g.moveTo(-760, 110);
-    g.lineTo(-640, 150);
-    g.bezierCurveTo(-470, 230, -480, 350, -330, 400);
-    g.bezierCurveTo(-190, 450, -120, 420, 20, 500);
-    g.quadraticCurveTo(150, 580, 180, 720);
-    g.stroke();
+    g.moveTo(L0, V1);
+    for (let x = L0; x < L1 + 10; x += 10) g.lineTo(x, P(x, topAt(x))[1]);
+    g.lineTo(L1 + 10, V1);
+    g.fill();
+  }
+  /* the country around: long bands of land, plowed fields, a river past the edge of town, woods */
+  const wild = 1 - tip,
+    lit = blend(ground, p.moon, 0.14),
+    low = blend(ground, p.deep, 0.24),
+    oval = (x, y, rx, ry, col) => {
+      g.fillStyle = col;
+      g.beginPath();
+      g.ellipse(x, y, rx, ry, 0, 0, TAU);
+      g.fill();
+    };
+  if (wild) {
+    g.globalAlpha = wild;
+    g.fillStyle = blend(ground, p.front, 0.2);
+    for (const q of TOWN.bands) g.fill(q);
+    for (const [x, y, a, b] of TOWN.fields) {
+      const q = (u, v) => [x + (u - v) * a * IX, y + (u + v) * b * 0.7],
+        bed = (u0, u1, col, dy = 0) => {
+          g.fillStyle = col;
+          g.beginPath();
+          for (const [u, v] of [
+            [u0, -1],
+            [u1, -1],
+            [u1, 1],
+            [u0, 1],
+          ])
+            g.lineTo(q(u, v)[0], q(u, v)[1] + dy);
+          g.fill();
+        };
+      bed(-1.08, 1.08, low, 2.5);
+      bed(-1.08, 1.08, blend(ground, p.foe, 0.1));
+      for (let i = 0; i < 5; i++) {
+        const u = -0.8 + i * 0.4;
+        bed(u - 0.12, u + 0.14, blend(ground, p.deep, 0.2));
+        /* a row of crops along each furrow */
+        for (const [dy, lw, col] of [
+          [0, 5, blend(ground, '#5f8f6a', 0.5)],
+          [-1.6, 3, blend(ground, i % 2 ? '#ffb45e' : '#a8cf98', 0.55)],
+        ]) {
+          g.strokeStyle = col;
+          g.lineWidth = lw;
+          g.setLineDash([0.1, 7.4]);
+          g.beginPath();
+          g.moveTo(q(u, -0.9)[0], q(u, -0.9)[1] + dy);
+          g.lineTo(q(u, 0.92)[0], q(u, 0.92)[1] + dy);
+          g.stroke();
+        }
+      }
+    }
+    const water = [
+      [48, 0, blend(ground, '#d9b98c', 0.3)],
+      [39, 2, blend('#3f6f92', ground, 0.42)],
+      [33, 4, blend('#6fa9c4', ground, 0.42)],
+      [15, 2, blend('#8cc3d8', ground, 0.42)],
+    ];
+    for (const [lw, dy, col, dash] of [
+      ...water,
+      [1.8, -6, blend('#cfeaf5', ground, 0.35), [22, 58]],
+      [1.8, 9, blend('#cfeaf5', ground, 0.35), [12, 71]],
+    ]) {
+      g.strokeStyle = col;
+      g.lineWidth = lw;
+      g.setLineDash(dash || []);
+      /* the light on it drifts downstream */
+      g.lineDashOffset = dash && !calm ? -t * 7 : 0;
+      g.beginPath();
+      for (const [x, y] of TOWN.river) g.lineTo(x, y + dy);
+      g.stroke();
+    }
+    g.setLineDash([]);
+    /* lily pads, some in flower */
+    TOWN.lily.forEach(([x, y], i) => {
+      if (!vis(x, y)) return;
+      oval(x, y + 1, 5, 2.8, blend('#3f6f92', ground, 0.42));
+      oval(x, y, 4.6, 2.5, blend('#8fd1a2', ground, 0.35));
+      if (i % 2) oval(x + 0.6, y - 1.2, 1.7, 1.4, '#ffd9d2');
+    });
   }
   if (tip < 1)
     BRANCH.forEach((b, i) => {
       g.fillStyle = b.c;
-      g.globalAlpha = (0.07 + 0.002 * Math.min(50, MAP.got[i])) * (1 - tip);
+      g.globalAlpha = (0.07 + 0.002 * Math.min(50, MAP.got[i])) * wild;
       g.fill(MAP.tint[i]);
     });
-  g.globalAlpha = 1;
-  for (const [wx, wy, s] of TOWN.woods)
-    if (vis(wx, wy)) {
-      const [x, y] = P(wx, wy);
-      g.fillStyle = '#0003';
-      g.beginPath();
-      g.ellipse(x + 2, y, s * 0.42, s * 0.16, 0, 0, 7);
-      g.fill();
-      g.fillStyle = blend(p.near, p.deep, 0.12);
-      g.beginPath();
-      g.moveTo(x - s * 0.4, y);
-      g.lineTo(x, y - s * 1.3);
-      g.lineTo(x + s * 0.4, y);
-      g.fill();
-      g.fillStyle = blend(p.near, p.deep, 0.5);
-      g.beginPath();
-      g.moveTo(x + s * 0.06, y);
-      g.lineTo(x, y - s * 1.3);
-      g.lineTo(x + s * 0.4, y);
-      g.fill();
+  /* grass, flowers and pebbles, once near enough to see */
+  if (wild && z > 0.5) {
+    g.globalAlpha = wild * clamp((z - 0.5) * 5, 0, 1);
+    const seen = TOWN.meadow.filter(q => q.x > L0 - 30 && q.x < L1 + 30 && q.y > U0 - 30 && q.y < V1 + 30);
+    for (const [k, col] of [
+      ['low', low],
+      ['lit', lit],
+      ['petal', blend(ground, p.moon, 0.48)],
+      ['heart', blend(ground, '#ffb45e', 0.75)],
+      ['pebble', lit],
+    ]) {
+      g.fillStyle = col;
+      for (const q of seen) g.fill(q[k]);
     }
+  }
+  if (wild) {
+    g.globalAlpha = wild;
+    const l = blend(p.near, '#5f9a78', 0.52),
+      wood = {
+        l,
+        m: blend(l, p.deep, 0.28),
+        j: blend(l, p.moon, 0.2),
+        o: blend(p.near, p.deep, 0.75),
+        d: blend(p.near, p.deep, 0.45) + '80',
+      };
+    TOWN.woods.forEach(([wx, wy, s], i) => {
+      if (!vis(wx, wy)) return;
+      const k = i % 3 ? 0 : 1;
+      stamp(g, sprite(`tree${k}${p.near}`, TREE[k], wood, 13, 27, 5), ...P(wx, wy), s / 14 + 0.25);
+    });
+  }
+  g.globalAlpha = 1;
   /* streets and footpaths: a worn track until both ends are built */
   const q = tip
       ? {
@@ -513,58 +620,81 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
       g.stroke(path);
     },
     dirt = blend(ground, p.foe, 0.2),
-    edge = blend(ground, p.deep, 0.55),
-    cob = '#b99772';
+    path = '#a5845f',
+    side = blend(ground, '#7f6048', 0.55),
+    cob = '#b99772',
+    pale = '#c9a985';
   if (plan || !tip) {
     line(q.dim, 4, dirt, [1, 7]);
     line(q.dimF, 2.4, dirt, [1, 7]);
   }
-  line(q.foot, 7, edge);
-  line(q.step, 7, edge);
-  line(q.main, 14, edge);
-  line(q.wide, 18, edge);
-  line(q.foot, 4.6, '#a5845f');
-  line(q.step, 4.6, '#a5845f');
-  line(q.main, 10.5, '#a5845f');
-  line(q.wide, 14, '#a5845f');
+  /* a street is a little raised: its near side in shade, its bed, then cobbles, a few of them paler */
+  for (const [dy, more, col] of [
+    [2.2, 0.8, side],
+    [0, 0, path],
+  ]) {
+    g.translate(0, dy);
+    line(q.foot, 4.8 + more, col);
+    line(q.step, 4.8 + more, col);
+    line(q.main, 11 + more, col);
+    line(q.wide, 14.5 + more, col);
+    g.translate(0, -dy);
+  }
   line(q.main, 6.5, cob, [4, 3.4]);
   line(q.wide, 9, cob, [4, 3.4]);
   line(q.foot, 2.2, cob, [2.4, 4.5]);
+  if (!far) {
+    line(q.main, 2.6, pale, [1.2, 13.6]);
+    line(q.wide, 3.4, pale, [1.2, 13.6]);
+  }
   if (plan && MAP.wayP) line(MAP.wayP, 3.4, '#ffe08a', [6, 7]);
   g.setLineDash([]);
-  /* the square */
-  for (const [r, col] of [
-    [47, edge],
-    [44, '#a5845f'],
-    [34, cob],
-    [24, '#cdae88'],
+  /* the square: rings of paving around a star */
+  const [qx, qy] = P(0, 4),
+    slant = 0.6 * (1 - 0.3 * tip);
+  for (const [r, dy, col] of [
+    [47, 4, blend(ground, p.deep, 0.34)],
+    [46, 2.4, side],
+    [46, 0, path],
+    [40, 0, cob],
+    [31, 0, path],
+    [29, 0, pale],
+  ])
+    oval(qx, qy + dy, r, r * slant, col);
+  for (const [n, r0, r1, col] of [
+    [24, 32.5, 38.5, path],
+    [8, 0, 27, '#dcc09b'],
   ]) {
     g.fillStyle = col;
     g.beginPath();
-    g.ellipse(...P(0, 4), r, r * 0.6 * (1 - 0.3 * tip), 0, 0, 7);
+    for (let i = 0; i < n; i++) {
+      const a = (i * TAU) / n + 0.2,
+        e = r0 ? 0.035 : 0.2,
+        on = (r, a) => [qx + Math.cos(a) * r, qy + Math.sin(a) * r * slant];
+      g.moveTo(...on(r0 || 9, a - e));
+      g.lineTo(...(r0 ? on(r1, a - e) : on(r1, a)));
+      if (r0) g.lineTo(...on(r1, a + e));
+      g.lineTo(...on(r0 || 9, a + e));
+      if (!r0) g.lineTo(qx, qy);
+    }
     g.fill();
   }
+  oval(qx, qy, 9.5, 9.5 * slant, '#dcc09b');
   /* plots: the rim is cut into one piece for each level */
   for (const n of Object.values(NODE)) {
     if (n.id === 'twin' || !vis(n.x, n.y)) continue;
     const k = m[n.id] || 0;
     if (!plan) {
-      if (k) {
-        g.fillStyle = blend(ground, n.c, 0.22);
-        g.beginPath();
-        g.ellipse(...P(n.x, n.y), PLOT[n.tier], PLOT[n.tier] * 0.6 * (1 - 0.3 * tip), 0, 0, 7);
-        g.fill();
-      }
+      if (k) oval(...P(n.x, n.y), PLOT[n.tier], PLOT[n.tier] * slant, blend(ground, n.c, 0.22));
       continue;
     }
     const rx = PLOT[n.tier],
       ry = rx * 0.6,
       way = MAP.way.has(n.id),
       nx = !k && (root(n.id) || n.to.some(a => m[a] && !rim(a)));
-    g.fillStyle = k ? blend(ground, n.c, 0.3) : blend(ground, p.deep, 0.5);
-    g.beginPath();
-    g.ellipse(n.x, n.y, rx, ry, 0, 0, 7);
-    g.fill();
+    oval(n.x, n.y + 3, rx + 1.4, ry + 1.4, blend(ground, p.deep, 0.34));
+    oval(n.x, n.y, rx, ry, k ? blend(ground, n.c, 0.3) : blend(ground, p.deep, 0.5));
+    if (k) oval(n.x - 1.5, n.y - 1.5, rx * 0.72, ry * 0.7, blend(ground, n.c, 0.38));
     for (let i = 0; i < n.max; i++) {
       const a = -Math.PI / 2 + (i * TAU) / n.max,
         gap = n.max > 1 ? 0.13 : 0;
@@ -678,7 +808,6 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
     ]);
   items.sort((a, b) => a[0] - b[0]);
   for (const i of items) i[1](g, t, P, hx);
-  last?.(g, t);
   /* signs: what each building is for */
   if (plan && !far)
     for (const id of idsOf(m)) {
@@ -880,13 +1009,11 @@ function rampart(dt) {
       ph: R() * 9,
     }));
   }
-  const st = blend(p.near, p.foe, 0.36),
-    li = blend(p.near, p.foe, 0.54),
-    sh = blend(p.near, p.foe, 0.22),
-    dk = blend(p.front, p.deep, 0.4);
+  const { st, li, sh, dk } = stoneOf(p);
   RAMP.tall = RAMP.tall === undefined || RAMP.g2 !== G ? tall : lerp(RAMP.tall, tall, Math.min(1, dt * 2));
   RAMP.g2 = G;
-  const h = RAMP.tall;
+  const h = Math.round(RAMP.tall),
+    face = rampFace(p, n, bw, h);
   RAMP.b.forEach((b, i) => {
     const gone = 1 - frac > b.o * 0.96 + 0.02,
       to = gone ? 0.16 + 0.34 * b.j : 1,
@@ -896,18 +1023,11 @@ function rampart(dt) {
     if (gone && was > 0.98 && b.cur <= 0.98 && G.fx.length < 150) bits(x + bw / 2, base - h, 4, li);
     const t = base - h * b.cur,
       whole = b.cur > 0.94;
-    if (whole && i % 2 === 0) {
-      c.fillStyle = sh;
-      c.fillRect(x + 1, t - 7, bw - 2, 8);
-      c.fillStyle = st;
-      c.fillRect(x + 1, t - 7, bw - 2, 2);
-    }
-    c.fillStyle = st;
     if (whole) {
-      c.fillRect(x, t + 4, bw + 0.6, base - t + 8);
-      c.fillStyle = li;
-      c.fillRect(x, t, bw + 0.6, 5);
+      const u = face.width / n;
+      c.drawImage(face, i * u, 0, u, face.height, x, t - RAMP_UP, bw + 0.4, h + RAMP_UP + 12);
     } else {
+      c.fillStyle = st;
       c.beginPath();
       c.moveTo(x, base + 10);
       c.lineTo(x, t + 4 * b.k);
@@ -927,11 +1047,11 @@ function rampart(dt) {
         c.lineTo(X + s, base - 1);
         c.fill();
       }
+      c.fillStyle = sh;
+      c.globalAlpha = 0.75;
+      for (let k = 0, q = t + 10; q < base - 1; q += 7, k++) c.fillRect(x + ((k + i) % 2) * 7 + 1, q, 8, 1.2);
+      c.globalAlpha = 1;
     }
-    c.fillStyle = sh;
-    c.globalAlpha = 0.75;
-    for (let k = 0, q = t + 10; q < base - 1; q += 7, k++) c.fillRect(x + ((k + i) % 2) * 7 + 1, q, 8, 1.2);
-    c.globalAlpha = 1;
     /* cracks run before stones fall */
     if (whole && 1 - frac > b.o * 0.6) {
       c.strokeStyle = dk;
@@ -951,45 +1071,186 @@ function rampart(dt) {
     if (!b || b.cur < 0.9) continue;
     person(c, a.x, base - h * b.cur + 3, 1.15, 4, a.d, T * 7 + a.ph, !calm);
   }
-  /* the keeper's tower */
-  const tx = W / 2,
-    rx = 50,
+  /* torches along the top, while the stones under them stand */
+  for (const u of [0.07, 0.27, 0.73, 0.93]) {
+    const i = Math.round(u * (n - 1)) | 1,
+      b = RAMP.b[i];
+    if (!b || b.cur < 0.94) continue;
+    const x = -OX + (i + 0.5) * bw,
+      y = base - h - 5;
+    c.fillStyle = '#4b3226';
+    c.fillRect(x - 1, y, 2, 8);
+    glow(x, y - 3, 17 + sway(8, i) * 1.5, '#ffb45e', 0.5);
+    flameArt(x, y + 1, 2.7);
+  }
+  towerDraw(p, W / 2, y, base);
+}
+/* the keeper's tower, for a keeper standing at tx, y */
+function towerDraw(p, tx, y, base) {
+  const rx = 50,
     ty = y + 15,
     ry = 12,
-    body = (q, col) => {
-      c.fillStyle = col;
-      c.beginPath();
-      c.moveTo(tx - rx, ty);
-      c.lineTo(tx - rx - 3, base + 10);
-      c.quadraticCurveTo(tx, base + 24, tx + rx + 3, base + 10);
-      c.lineTo(tx + rx, ty);
-      c.fill();
-    };
-  body(0, st);
-  c.save();
-  c.beginPath();
-  c.rect(tx + 8, ty - 20, rx + 10, 200);
-  c.clip();
-  body(0, sh);
-  c.restore();
-  c.fillStyle = dk;
-  for (const x of [-28, 0, 28]) {
+    tall2 = base + 26 - ty + ry + 6;
+  c.drawImage(
+    kept(`tower${p.near} ${Math.round(tall2)}`, 124 * S, tall2 * S, () => {
+      c.scale(S, S);
+      c.translate(62 - tx, ry + 6 - ty);
+      towerArt(p, tx, ty, rx, ry, base);
+    }),
+    tx - 62,
+    ty - ry - 6,
+    124,
+    tall2,
+  );
+  /* its banner, in the keeper's color */
+  const k = keeper(),
+    f = sway(1.7) * 2.5,
+    g = sway(1.7, -0.8) * 3.5,
+    by = ty + ry + 8,
+    bh = Math.min(38, base - by - 4);
+  if (bh > 20) {
+    c.fillStyle = blend(k.trim, p.near, 0.25);
     c.beginPath();
-    c.roundRect(tx + x - 2, ty + ry + 9, 4, 10, 2);
+    c.moveTo(tx - 11, by);
+    c.lineTo(tx + 11, by);
+    c.quadraticCurveTo(tx + 11 + f, by + bh * 0.5, tx + 11 + g, by + bh);
+    c.lineTo(tx + g, by + bh - 7);
+    c.lineTo(tx - 11 + g, by + bh);
+    c.quadraticCurveTo(tx - 11 + f, by + bh * 0.5, tx - 11, by);
+    c.fill();
+    c.fillStyle = blend(p.deep, k.trim, 0.12);
+    c.beginPath();
+    star4(tx + f * 0.7, by + bh * 0.42, 6.5);
+    c.fill();
+    c.fillRect(tx - 13, by - 2, 26, 3);
+  }
+}
+/* the stone of the wall and tower on this night */
+const stoneOf = p => ({
+  st: blend(p.near, p.foe, 0.36),
+  li: blend(p.near, p.foe, 0.54),
+  sh: blend(p.near, p.foe, 0.22),
+  dk: blend(p.front, p.deep, 0.4),
+});
+/* the colors the same stone has in the town's own light, as the map and the flight show it */
+const DAY = { near: '#a9937d', front: '#6b5546', deep: '#3b1a2b', foe: '#fff6df', moon: '#ffe2ac' };
+/* courses of cut stone, each its own shade, between x0 and x1 */
+function courses(p, x0, x1, y0, y1, seed) {
+  const r = seedR(seed),
+    { st, li, sh } = stoneOf(p);
+  c.fillStyle = blend(st, sh, 0.5);
+  c.fillRect(x0, y0, x1 - x0, y1 - y0);
+  for (let y = y0, k = 0; y < y1; y += 8, k++)
+    for (let x = x0 - (k % 2) * 8; x < x1;) {
+      const w = 12 + r() * 9,
+        u = r();
+      c.fillStyle = u < 0.2 ? blend(st, li, 0.32) : u < 0.4 ? blend(st, sh, 0.32) : st;
+      c.beginPath();
+      c.roundRect(x + 0.6, y + 0.6, w - 1.2, 6.8, 1.6);
+      c.fill();
+      c.fillStyle = blend(st, li, 0.5);
+      c.fillRect(x + 2, y + 0.9, w - 4, 0.9);
+      x += w;
+    }
+}
+/* moss and hanging ivy, always in the same places */
+function ivy(p, x, y, len) {
+  const leaf = blend(p.near, '#7fb58a', 0.55);
+  c.strokeStyle = blend(leaf, p.deep, 0.35);
+  c.lineWidth = 1.1;
+  c.beginPath();
+  c.moveTo(x, y);
+  c.quadraticCurveTo(x + 3, y + len * 0.5, x - 1, y + len);
+  c.stroke();
+  for (let i = 0; i < len / 4; i++) {
+    c.fillStyle = i % 3 ? leaf : blend(leaf, p.moon, 0.22);
+    c.beginPath();
+    c.ellipse(x + 1.5 + (i % 2 ? 2.4 : -2.4), y + i * 4, 2.6, 1.8, i % 2 ? 0.5 : -0.5, 0, TAU);
     c.fill();
   }
-  c.fillStyle = sh;
+}
+/* the whole wall unbroken. Each standing block copies its own strip from this */
+const RAMP_UP = 9;
+const rampFace = (p, n, bw, h) =>
+  kept(`ramp${p.near} ${n} ${h}`, Math.round(bw * S) * n, (h + RAMP_UP + 12) * S, () => {
+    c.scale(Math.round(bw * S) / bw, S);
+    c.translate(0, RAMP_UP);
+    const { st, li, sh } = stoneOf(p),
+      w = n * bw;
+    courses(p, 0, w, 4, h + 12, 5);
+    c.fillStyle = p.deep;
+    c.globalAlpha = 0.16;
+    c.fillRect(0, h * 0.62, w, h);
+    c.globalAlpha = 1;
+    for (let i = 0; i < n; i += 2) {
+      c.fillStyle = sh;
+      c.beginPath();
+      c.roundRect(i * bw + 1, -7, bw - 2, 10, 2);
+      c.fill();
+      c.fillStyle = st;
+      c.fillRect(i * bw + 2, -7, bw - 4, 2.4);
+    }
+    c.fillStyle = li;
+    c.fillRect(0, 0, w, 5);
+    c.fillStyle = blend(li, '#ffffff', 0.25);
+    c.fillRect(0, 0, w, 1.2);
+    c.fillStyle = sh;
+    c.fillRect(0, 5, w, 1.4);
+    const r = seedR(n);
+    for (let i = 0; i < n; i++) if (r() < 0.28) ivy(p, (i + 0.5) * bw, 4, 6 + r() * h * 0.5);
+  });
+function towerArt(p, tx, ty, rx, ry, base) {
+  const { st, li, sh, dk } = stoneOf(p);
+  c.save();
   c.beginPath();
-  c.ellipse(tx, ty + 3, rx + 4, ry + 3, 0, 0, TAU);
-  c.fill();
-  c.fillStyle = li;
+  c.moveTo(tx - rx, ty);
+  c.lineTo(tx - rx - 3, base + 10);
+  c.quadraticCurveTo(tx, base + 24, tx + rx + 3, base + 10);
+  c.lineTo(tx + rx, ty);
+  c.clip();
+  courses(p, tx - rx - 4, tx + rx + 4, ty + 6, base + 26, 11);
+  /* round, so it darkens toward the right */
+  c.fillStyle = p.near;
+  c.globalAlpha = 0.34;
+  c.fillRect(tx + 10, ty, rx, base + 30 - ty);
+  c.fillRect(tx + 32, ty, rx, base + 30 - ty);
+  c.globalAlpha = 1;
+  c.restore();
+  for (const x of [-33, 33]) {
+    c.fillStyle = dk;
+    c.beginPath();
+    c.roundRect(tx + x - 4, ty + ry + 8, 8, 14, 4);
+    c.fill();
+    c.fillStyle = blend('#ffd07a', p.near, 0.18);
+    c.beginPath();
+    c.roundRect(tx + x - 2.4, ty + ry + 9.8, 4.8, 10.4, 2.4);
+    c.fill();
+    c.fillStyle = dk;
+    c.fillRect(tx + x - 0.5, ty + ry + 9, 1, 12);
+  }
+  ivy(p, tx - 45, ty + 10, 30);
+  ivy(p, tx + 46, ty + 10, 18);
+  for (const [dy, a, b, col] of [
+    [4, rx + 5, ry + 3, sh],
+    [0, rx + 4, ry + 3, li],
+    [0, rx - 3, ry - 1, blend(p.near, p.foe, 0.3)],
+  ]) {
+    c.fillStyle = col;
+    c.beginPath();
+    c.ellipse(tx, ty + dy, a, b, 0, 0, TAU);
+    c.fill();
+  }
+  /* flagstones underfoot */
+  c.strokeStyle = blend(p.near, p.foe, 0.2);
+  c.lineWidth = 1;
   c.beginPath();
-  c.ellipse(tx, ty, rx + 4, ry + 3, 0, 0, TAU);
-  c.fill();
-  c.fillStyle = blend(p.near, p.foe, 0.3);
-  c.beginPath();
-  c.ellipse(tx, ty, rx - 3, ry - 1, 0, 0, TAU);
-  c.fill();
+  c.ellipse(tx, ty, rx * 0.6, ry * 0.55, 0, 0, TAU);
+  for (let i = 0; i < 8; i++) {
+    const a = (i * TAU) / 8 + 0.2;
+    c.moveTo(tx + Math.cos(a) * rx * 0.6, ty + Math.sin(a) * ry * 0.55);
+    c.lineTo(tx + Math.cos(a) * (rx - 4), ty + Math.sin(a) * (ry - 1.5));
+  }
+  c.stroke();
 }
 /* low stones along the near rim of the tower, in front of the keeper */
 function rampRim() {

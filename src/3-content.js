@@ -1051,6 +1051,7 @@ const TUNE = {
   match: 2,
   miss: 0.6,
   clean: 0.25,
+  cleanAt: 0.8 /* how well a rune has to be drawn to count as clean, from 0 to 1 */,
   joined: 0.9 /* what a spell keeps of its strength when two of its runes were drawn in one stroke */,
   rune: 0.16,
   learn: 0.08,

@@ -12,7 +12,9 @@ const ctx = new Proxy(
           ? () => ({ width: 50 })
           : k === 'createRadialGradient' || k === 'createLinearGradient'
             ? () => ({ addColorStop: noop })
-            : noop,
+            : k === 'getImageData'
+              ? () => ({ data: [] })
+              : noop,
     set: (t, k, v) => {
       t[k] = v;
       return true;
@@ -65,7 +67,14 @@ global.requestAnimationFrame = noop;
 global.innerWidth = 390;
 global.innerHeight = 760;
 global.devicePixelRatio = 1;
-global.Path2D = class {};
+global.Path2D = class {
+  rect() {}
+  addPath() {}
+  moveTo() {}
+  quadraticCurveTo() {}
+  arc() {}
+  ellipse() {}
+};
 const src = fs.readFileSync(process.env.SRC || __dirname + '/../test.html', 'utf8');
 const js = src.slice(src.lastIndexOf('<script>') + 8, src.lastIndexOf('</script>'));
 new Function(js)();

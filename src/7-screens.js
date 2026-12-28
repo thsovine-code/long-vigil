@@ -101,15 +101,8 @@ const foePic = t =>
                       ? 19
                       : 19;
     c.scale(s, s);
-    if (t === 'mote') {
-      c.fillStyle = '#ff7d6b';
-      c.beginPath();
-      c.moveTo(0, -1);
-      c.lineTo(0.8, 0);
-      c.lineTo(0, 1);
-      c.lineTo(-0.8, 0);
-      c.fill();
-    } else foeArt(t, null, PAL[0], 1);
+    fine = s * 2;
+    foeArt(t, null, foeColors(PAL[0]), 1);
   });
 const icon = d =>
   `<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -127,8 +120,10 @@ const SHEETS = [
   'lab',
   'book',
   'how',
+  'drill',
   'opts',
   'move',
+  'install',
   'tree',
 ];
 let stackS = [];
@@ -177,6 +172,7 @@ function showTitle() {
     ? `Best ${fmt(b.d)} light, ${b.n} ${b.n === 1 ? 'night' : 'nights'}`
     : 'Draw runes. Hold the wall.';
   if (newer) showNewer();
+  else if (movedIn()) showFetch();
   $('#bResume').hidden = !save.cp;
   $('#bResume').textContent = save.cp?.at === 'won' ? 'Endless' : 'Resume';
   $('#bPlay').textContent = save.cp ? 'Begin anew' : 'Begin the vigil';
@@ -224,6 +220,7 @@ function home() {
 /* fly: open with the flight over the town */
 /* a vigil left behind still counts: its light comes home, and an unfinished daily sets that day's mark */
 function bank(q) {
+  if (q && q.at !== 'won') tellEnd(endOf(q, 'left', q.at === 'hearth' ? q.night + 1 : q.night));
   const d = Math.floor(q?.light || 0),
     had = q?.banked || 0;
   if (d <= had) return;
@@ -578,6 +575,7 @@ function victory(kept) {
     if (!T0) {
       settle(G.night);
       if (G.opened) save.winter = topWinter();
+      tellEnd(endOf(G, 'won', G.night));
       checkpoint('won');
       push();
     }
@@ -639,12 +637,45 @@ $('#bWonHome').onclick = leaveWon;
 const townCall = () => (purse() > 0 ? `Build with ${folk(purse())}` : 'See your town');
 const runRow = (r, me) =>
   `<div class="${me ? 'me' : ''}"><b>${fmt(r.d)}</b><span>${KEEPERS[r.k]?.name || ''}${r.w > 1 ? ', ' + winterName(r.w).toLowerCase() : ''}</span><span${r.n >= 8 ? ' class="w"' : ''}>${r.n >= 8 ? 'won, ' : ''}${r.n} ${r.n === 1 ? 'night' : 'nights'}</span></div>`;
+/* why the wall fell: tonight's worst foes, and the runes that would have answered each. Empty for a vigil ended by hand */
+const mostHarm = h => Object.entries(h).sort((a, b) => b[1] - a[1])[0];
+function whyRow(k, blows) {
+  const a = answerTo(blows),
+    n = blows.length,
+    all = a.pure ? 'these and nothing more' : 'all of these',
+    text = {
+      deep: `It was underground. ${a.learn ? 'Learn one of these to bring it up:' : 'Brought up by:'}`,
+      seal: `Its seal held. ${a.lock > 1 ? `Open it with ${a.lock} spells, each` : 'Open it with one spell'} holding ${all}:`,
+      mark: a.runes.length ? 'Hurt most by:' : FOES[k].text || FOES[k].hint + '.',
+    }[a.how];
+  return `<div class="g"><img src="${foePic(k)}" alt=""><div><b>${FOES[k].name}</b><span>Struck the wall ${['once', 'twice'][n - 1] || n + ' times'}, for ${Math.round(harmOf(blows))}. ${k === 'wraith' ? FOES[k].text + ' ' : ''}${text}</span><span class="bite">${a.runes.map(q => `<i class="up">${glyphSvg(q)}${RUNES[q].name}</i>`).join('')}</span></div></div>`;
+}
+function whyFell() {
+  if (G.flame > 0) return '';
+  const by = {},
+    before = { ...G.hurt };
+  for (const b of G.blows) {
+    (by[b.k] ||= []).push(b);
+    before[b.k] -= b.n;
+  }
+  const worst = Object.entries(by)
+      .sort((a, b) => harmOf(b[1]) - harmOf(a[1]))
+      .slice(0, 3),
+    [early, n] = mostHarm(before),
+    dusk = G.stood < G.max ? `at ${Math.ceil(G.stood)} of ${G.max}` : 'whole';
+  return (
+    `<h3>Why you fell</h3><p class="tiny">The wall began night ${G.night} ${dusk}.${G.stood < G.max * 0.6 && n >= 1 ? ` Most harm before that: ${FOES[early].name}.` : ''} Last blow: ${FOES[G.blows.at(-1).k].name}.</p>` +
+    worst.map(([k, l]) => whyRow(k, l)).join('')
+  );
+}
 function finish() {
   const T0 = G.test,
     stat = l => ($('#oS').innerHTML = l.map(([n, t]) => `<div><b class="num">${n}</b>${t}</div>`).join(''));
   $('#bAgain').textContent = T0 ? 'Test again' : G.daily ? 'Practice it again' : 'Stand watch again';
   $('#bKeep2').textContent = T0 ? 'Change the test' : 'Change keeper or winter';
   $('#oRh').hidden = $('#oR').hidden = !!T0;
+  $('#oQ').hidden = true;
+  $('#oW').innerHTML = whyFell();
   if (T0) {
     phase = 'over';
     $('#oH').textContent = 'The test is over';
@@ -662,7 +693,7 @@ function finish() {
         .filter(q => SPELLS[q[0]])
         .sort((a, b) => b[1] - a[1])
         .slice(0, 4);
-    $('#oT').innerHTML = '';
+    $('#oT').innerHTML = $('#oK').innerHTML = '';
     $('#oN').innerHTML =
       '<div class="note"><b>Nothing was saved</b>Your vigils, light, town and grimoire are as you left them.</div>' +
       (l.length
@@ -682,8 +713,11 @@ function finish() {
       (!save.runs.length || Math.floor(G.light) > (save.runs.filter(r => r.id !== G.rid)[0]?.d ?? -1));
   save[date ? 'cpD' : 'cp'] = null;
   const kept = G.night - 1,
-    run = settle(kept);
+    run = settle(kept),
+    end = endOf(G, G.flame > 0 ? 'left' : 'fell', G.night);
   push();
+  tellEnd(end);
+  if (end && save.opt.share === null) askShare(end);
   $('#oH').textContent = date
     ? first
       ? 'Today\u2019s mark is set'
@@ -705,7 +739,7 @@ function finish() {
     .map(([n, t]) => `<div><b class="num">${n}</b>${t}</div>`)
     .join('');
   const nw = G.found.filter(k => k.length > 1),
-    by = Object.entries(G.hurt).sort((a, b) => b[1] - a[1])[0];
+    by = G.flame > 0 && mostHarm(G.hurt);
   $('#oN').innerHTML =
     (G.won
       ? `<div class="note"><b>${wonNames()} won</b>Endless ends when the wall does. What you won stays won.</div>`
@@ -713,11 +747,7 @@ function finish() {
     (nw.length
       ? `<h3>${nw.length} new in your grimoire</h3><div class="chips">${nw.map(k => `<span>${[...k].map(x => glyphSvg(x)).join('')}${SPELLS[k][0]}</span>`).join('')}</div>`
       : '') +
-    (by
-      ? `<p style="padding:10px 4px 0;color:var(--dim)">${FOES[by[0]].name}s did the most harm to the wall.</p>`
-          .replace('Facess', 'Faces')
-          .replace('witchs', 'witches')
-      : '');
+    (by ? `<p style="padding:10px 4px 0;color:var(--dim)">Most harm to the wall: ${FOES[by[0]].name}.</p>` : '');
   $('#oT').innerHTML = barTo() + `<button class="pill tonal" data-tree>${townCall()}</button>`;
   $('#oRh').textContent = date ? dayName(date) : 'Best vigils';
   if (date) board($('#oR'), date);
@@ -726,7 +756,24 @@ function finish() {
       .slice(0, 5)
       .map(r => runRow(r, r.id === run.id))
       .join('');
+  /* one thing asked at a time: the backup can wait for the next vigil */
+  $('#oK').innerHTML = $('#oQ').hidden ? safeNote() : '';
   show('over');
+}
+
+/* asked once, after a vigil the answer can start with */
+function askShare(end) {
+  const answer = yes => {
+    shareEnds(yes);
+    tellEnd(end);
+    $('#oQa').hidden = true;
+    $('#oQt').textContent = `${yes ? 'Thank you.' : 'Nothing will be sent.'} You can change this in Settings.`;
+  };
+  $('#oQt').textContent =
+    'May the game send where your vigils end? It helps make the nights fair. It sends how and on which night each one ended, the winter, keeper, town size, minutes, the foe that did the most harm, whether it was the daily, and the game\u2019s version. No name, and nothing that says who you are.';
+  $('#oQa').hidden = $('#oQ').hidden = false;
+  $('#bShareY').onclick = () => answer(true);
+  $('#bShareN').onclick = () => answer(false);
 }
 
 /* ---------- the daily: the first vigil of a day sets its mark ---------- */
@@ -1066,11 +1113,14 @@ $('#wL').onclick = $('#dL').onclick = e => {
 };
 function openOpts() {
   $('#bMove').hidden = phase !== 'title';
+  $('#bInst').hidden = phase !== 'title' || !canAdd();
   $('#oMus').value = save.opt.mus;
   $('#oFx').value = save.opt.fx;
   $('#oNames').checked = save.opt.names;
   $('#oTap').checked = save.opt.tap;
   $('#oSoft').checked = save.opt.soft;
+  $('#oShare').checked = !!save.opt.share;
+  $('#oShareL').hidden = !away();
 }
 for (const [id, k] of [
   ['#oMus', 'mus'],
@@ -1091,6 +1141,8 @@ for (const [id, k] of [
     keep();
   };
 
+$('#oShare').onchange = e => shareEnds(e.target.checked);
+
 /* ---------- carrying progress between copies of the game ---------- */
 let carried = null,
   tries = 0;
@@ -1105,10 +1157,11 @@ async function openMove() {
   $('#mvT').textContent = '';
   $('#bIn').disabled = true;
   $('#bIn').textContent = 'Bring it in';
-  $('#bCopy').disabled = true;
+  $('#bCopy').disabled = $('#bSend').disabled = true;
+  $('#bSend').hidden = !navigator.share;
   try {
     $('#mvC').value = await writeCode();
-    $('#bCopy').disabled = false;
+    $('#bCopy').disabled = $('#bSend').disabled = false;
   } catch {
     $('#mvS').textContent = 'This browser could not make a code.';
   }
@@ -1127,9 +1180,17 @@ $('#bCopy').onclick = async () => {
       ok = document.execCommand('copy');
     } catch {}
   }
+  if (ok) backedUp();
   $('#mvS').textContent = ok
     ? 'Copied. Open Long Vigil where you want to play, go to this screen, and paste it.'
     : 'Press and hold the code, select all of it, and copy.';
+};
+$('#bSend').onclick = async () => {
+  try {
+    await navigator.share({ text: $('#mvC').value });
+    backedUp();
+    $('#mvS').textContent = 'Sent. Paste it into this screen if you ever need it back.';
+  } catch {}
 };
 $('#mvI').oninput = async () => {
   const t = ++tries,
@@ -1155,6 +1216,7 @@ $('#mvI').oninput = async () => {
 $('#bIn').onclick = () => {
   if (!carried) return;
   bringIn(carried);
+  backedUp();
   carried = null;
   tries++;
   $('#mvI').value = '';
@@ -1564,6 +1626,8 @@ go('#bBook', openBook, 'book');
 go('#bBook2', openBook, 'book');
 go('#bHow', openHow, 'how');
 go('#bHow2', openHow, 'how');
+go('#bDrill', openDrill, 'drill');
+go('#bDrill2', openDrill, 'drill');
 go('#bOpt', openOpts, 'opts');
 go('#bOpt2', openOpts, 'opts');
 go('#bMove', openMove, 'move');

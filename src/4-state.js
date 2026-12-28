@@ -1,7 +1,14 @@
 /* ---------- saved data: this browser, plus the player's private row when signed in ---------- */
 const KEY = 'long-vigil-v1',
   VER = 1;
-const OPT = { mus: 0.8, fx: 0.8, soft: false, tap: false, names: true };
+const OPT = {
+  mus: 0.8,
+  fx: 0.8,
+  soft: false,
+  tap: false,
+  names: true,
+  share: null /* until the player is asked */,
+};
 let save = {
   total: 0,
   builds: null,
@@ -13,14 +20,18 @@ let save = {
   nick: '',
   pid: '',
   unsent: [],
+  ends: [],
   cpD: null,
   book: {},
+  drill: {} /* the last few practice strokes of each rune, out of 100 */,
   beat: 0,
   winter: 1,
   keeper: 'hazel',
   mute: false,
   seen: {},
   cp: null,
+  backed: null,
+  nudged: 0,
   opt: { ...OPT },
 };
 try {
@@ -416,6 +427,7 @@ const CP = [
   'nodes',
   'worn',
   'trace',
+  'endKey',
 ];
 function checkpoint(at) {
   if (G.test) return;
@@ -748,6 +760,12 @@ function bits(x, y, n, col) {
     });
   }
 }
+/* what a foe's mark makes of a spell */
+const markMul = (weak, k) => {
+  if (!weak) return 1;
+  if (!pk.tongue && !k.includes(weak)) return TUNE.miss;
+  return TUNE.match * (pk.tongue ? pp('tongue') : 1) * (1 + 0.3 * has('weak') + pp('e1'));
+};
 function hit(f, n, q, o = {}, echo) {
   if (f.dead || f.born < 0.2 || (o.land && f.air)) return 0;
   if (f.deep) {
@@ -788,12 +806,7 @@ function hit(f, n, q, o = {}, echo) {
       o = {};
     }
   } else if (T < f.raw) m = TUNE.match;
-  else if (f.weak)
-    m = pk.tongue
-      ? TUNE.match * pp('tongue') * (1 + 0.3 * has('weak') + pp('e1'))
-      : q.k.includes(f.weak)
-        ? TUNE.match * (1 + 0.3 * has('weak') + pp('e1'))
-        : TUNE.miss;
+  else m = markMul(f.weak, q.k);
   const body = bodyMul(f.type, q.k),
     free = f.type === 'moonless' && q.k.includes('M'),
     wear = q.w ?? 1;
@@ -926,6 +939,7 @@ function fell(f, q) {
     q.fell = (q.fell || 0) + 1;
     if (q.fell === 3) tune(pv('many'));
   }
+  fx('poof', f.x, f.y, { l: 0.5, f });
   bits(f.x, f.y, f.boss === 1 ? 46 : f.type === 'elder' ? 26 : 9, palOf(G.night).foe);
   ring(f.x, f.y, f.r * 0.6, f.r + 22, 0.4, palOf(G.night).foe);
   pluck();
@@ -959,6 +973,7 @@ function bossDown(f) {
   for (const g of G.foes)
     if (!g.dead) {
       g.dead = 1;
+      fx('poof', g.x, g.y, { l: 0.5, f: g });
       bits(g.x, g.y, 6, palOf(G.night).foe);
     }
   shake = soft() ? 0.3 : 1;
@@ -1178,7 +1193,7 @@ function stain(q) {
 }
 
 /* ---------- drawing a rune, and letting the chain go ---------- */
-const cleanAt = () => 0.8 * (1 - pp('easy'));
+const cleanAt = () => TUNE.cleanAt * (1 - pp('easy'));
 function addRune(k, q, from, join = 0) {
   if (!G.runes.includes(k)) return false;
   const clean = q > cleanAt();
@@ -1195,8 +1210,7 @@ function addRune(k, q, from, join = 0) {
     goalStep('clean');
   }
   G.chain.push({ k, clean: clean || !!(pk.callig && !from), t: 0, from: from || null, x: W / 2, y: G.y - 60, join });
-  tone(RUNES[k].note, 0.1, 1.1, 'triangle');
-  tone(RUNES[k].note * 2, clean ? 0.05 : 0.02, 0.8, 'sine', 0.004, 0.03);
+  runeNote(k, clean);
   if (clean && from) fx('text', from.cx, from.cy - from.s - 16, { s: 'clean', c: RUNES[k].c, l: 0.7 });
   if (G.lesson) lessonRune();
   return true;
@@ -1791,7 +1805,7 @@ function moveFoe(f, dt) {
     );
   if (f.y > G.y - 36) {
     f.dead = 1;
-    hurt(FOES[t].leak * (f.daze > 0 ? 0.5 : 1), t);
+    hurt(FOES[t].leak * (f.daze > 0 ? 0.5 : 1), f);
     bits(f.x, f.y, 8, '#ff9670');
   }
 }
@@ -1872,13 +1886,13 @@ function moveBoss(f, dt, v, held) {
     }
   }
   if (f.y > G.y - 56) {
-    hurt(FOES[k].leak * (f.daze > 0 ? 0.5 : 1), k);
+    hurt(FOES[k].leak * (f.daze > 0 ? 0.5 : 1), f);
     f.base = top;
     f.kb = 0;
     shake = 1;
   }
 }
-function hurt(n, by) {
+function hurt(n, f) {
   if (phase !== 'play') return;
   /* in winter 0 a foe that arrives only fades */
   if (zen()) {
@@ -1895,7 +1909,7 @@ function hurt(n, by) {
   }
   if (G.lesson) n = 0;
   n *= 1 - pp('brace');
-  if (pk.back) for (const f of G.foes) f.kb = Math.max(f.kb, pv('back') * (f.boss ? 0.3 : 1));
+  if (pk.back) for (const g of G.foes) g.kb = Math.max(g.kb, pv('back') * (g.boss ? 0.3 : 1));
   if (pk.bonfire) {
     disc2(W / 2, G.y - 30, H * 0.45, 0.7, RUNES.E.c);
     for (const f of G.foes) if (!f.seal.length && !f.shut) f.burn = Math.max(f.burn, 14 * hpAt(dread(G.night)));
@@ -1906,7 +1920,8 @@ function hurt(n, by) {
     G.goal.at = T;
   }
   G.flame -= n;
-  G.hurt[by] = (G.hurt[by] || 0) + n;
+  G.hurt[f.type] = (G.hurt[f.type] || 0) + n;
+  if (n > 0) G.blows.push({ k: f.type, n, weak: f.weak, seal: f.seal, lock: f.lock, pure: f.pure, deep: f.deep });
   G.harmony = pk.cresc && n ? 1 : Math.max(1, 1 + (G.harmony - 1) * (1 - 0.32 * (1 - pp('keep'))));
   if (pk.wind && !G.windy && G.flame > 0 && G.flame < G.max * 0.3) {
     G.windy = 1;
@@ -1933,6 +1948,30 @@ function hurt(n, by) {
     say('The wall falls', '', 2.2);
     bell(73.4, 0.25, 4);
   }
+}
+const harmOf = blows => blows.reduce((n, b) => n + b.n, 0);
+/* What would have answered the blows one kind of foe landed tonight, by the same rules a spell goes by.
+   Goes by whichever state did the most harm. how: deep, seal or mark. runes: best first, and none if no rune known stands out */
+function answerTo(blows) {
+  const kinds = { deep: [], seal: [], mark: [] };
+  for (const b of blows) kinds[b.deep ? 'deep' : b.seal.length ? 'seal' : 'mark'].push(b);
+  const [how, l] = Object.entries(kinds).sort((a, b) => harmOf(b[1]) - harmOf(a[1]))[0],
+    last = l[l.length - 1];
+  if (how === 'seal') return { how, runes: [...keyOf(last.seal)], lock: last.lock, pure: last.pure };
+  if (how === 'deep') {
+    const up = [...ORDER].filter(r => digs(r)),
+      known = up.filter(r => G.runes.includes(r));
+    return { how, runes: known.length ? known : up, learn: !known.length };
+  }
+  const bite = r => l.reduce((n, b) => n + b.n * markMul(b.weak, r) * runeOn(b.k, r), 0) / harmOf(l),
+    best = G.runes.map(r => [r, bite(r)]).sort((a, b) => b[1] - a[1]);
+  return {
+    how,
+    runes: best
+      .filter(([, n]) => n > 1 && n > best[0][1] * 0.6)
+      .map(q => q[0])
+      .slice(0, 2),
+  };
 }
 function endNight() {
   goalStep('hold');
@@ -2001,6 +2040,8 @@ function startNight() {
   G.max = maxFlame();
   G.flame = Math.min(G.max, G.flame);
   if (G.path === 'glade') G.flame = G.max;
+  G.stood = G.flame; /* where the wall stood at dusk, and each blow it takes until dawn */
+  G.blows = [];
   if (pk.ember) G.ward = 3;
   if (bossNight(G.night) && pk.wards) ward(pv('wards'));
   if (G.night === 1 && !save.seen.lesson && G.keeper === 'hazel' && !G.test) return lesson(1);
