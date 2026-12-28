@@ -1263,7 +1263,7 @@ function zoneDraw(z) {
   c.globalAlpha = 1;
 }
 function wallDraw(w) {
-  const o = Math.min(1, (w.l - w.t) * 2),
+  const o = Math.min(1, (w.l - w.t) / TUNE.wallEnd),
     part = w.half < 900,
     n = part ? Math.round((w.half * 2) / 32) : Math.ceil(VW / 34),
     x0 = part ? w.x - n * 17 : -OX,
@@ -1279,7 +1279,7 @@ function wallDraw(w) {
       h =
         (w.k === 'stone' ? 52 : 36) *
         (0.75 + 0.35 * Math.abs(Math.sin(i * 2.7))) *
-        spring(w.t * 4.5 - Math.abs(i / n - 0.5) * 0.6) *
+        spring(w.up * 4.5 - Math.abs(i / n - 0.5) * 0.6) *
         (part && (i === 0 || i === n - 1) ? 0.7 : 1);
     for (const [a, q] of [
       [0, col[0]],

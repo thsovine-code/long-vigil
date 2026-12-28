@@ -1,6 +1,15 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 31 on 28 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 32 on 28 December.
+
+## 32. Walls that move
+
+- Cast Glacier, Menhir, Bastion or Sanctuary again while its wall stands and the wall moves to where you tap. It keeps the strength and the time it had left, and brings no more wards. Before, a second wall rose, or the first began its time anew.
+- A wall now fades over its last second and a half. From then on the spell raises a new one, wards and all. Walls of different spells still stand together.
+- Delvers go beneath walls of ice and light: Glacier, Bastion and Sanctuary no longer bring them up. Menhir, a wall of stone, still does, and so does every other spell with Stone in it or one that pulls.
+- Since Delvers slip past those three, leaning on one of them now draws more Delvers, as with any spell they slip past.
+
+Before and after, in 200 simulated vigils of each kind. A strong player in winter 8 who cast Bastion three times in ten went from 57% to 21% wins, and three times in five from 17% to 3%. With Sanctuary it went from 63% to 27%, and from 26% to 4%. A middling player in winter 4 who cast Bastion three times in ten went from 55% to 25%. Glacier and Menhir were weak to lean on and still are, 4% to 3% and 2% to 0%. Players who vary their spells win about as often as before: 74% both times in winter 1 and 20% to 21% in winter 4, over 500 vigils each, 59% to 61% in winter 2, 91% to 93% in winter 5 and 13% to 16% in winter 8.
 
 ## 31. Sunset colors
 

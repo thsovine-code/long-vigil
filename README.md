@@ -13,6 +13,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - Change spells from cast to cast and they hit a little harder, reach farther and last longer.
 - Lean on one spell too much and the foes it barely hurts come more often, until the winter ends. A spell with Sun in it draws the Sunless, which it cannot touch at all.
 - Watch for rare night events, such as a blizzard or a full moon, that make two runes stronger.
+- Cast a wall again while it stands and it moves. Delvers tunnel beneath walls of ice and light, but not stone.
 - Break seals with a spell that holds every rune on them.
 - The light you keep draws settlers, who build the town. Every building helps later vigils.
 - When the wall falls, see which foes broke it and the runes that would have answered them.

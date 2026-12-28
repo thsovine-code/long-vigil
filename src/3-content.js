@@ -251,8 +251,7 @@ const SPELLS = {
     'Bastion',
     'Two wards, and a wall of light even flyers cannot cross.',
     q => {
-      ward(2);
-      wall(q, 'light', q.y, 7, 12, { daze: 8 }, 112);
+      if (wall(q, 'light', q.y, 7, 12, { daze: 8 }, 112)) ward(2);
     },
   ],
   GGZ: [
@@ -364,8 +363,7 @@ const SPELLS = {
     'Sanctuary',
     'Two wards, and a wall of light across the whole field for 9 seconds.',
     q => {
-      ward(2);
-      wall(q, 'light', Math.min(q.y, G.y - 90), 9, 8, { daze: 10 });
+      if (wall(q, 'light', Math.min(q.y, G.y - 90), 9, 8, { daze: 10 })) ward(2);
     },
   ],
   EEOO: [
@@ -420,9 +418,12 @@ const SPELLS = {
 }
 /* spells whose point is to throw foes back, or carry them off */
 const THROWS = new Set(['G', 'GG', 'GM', 'GO', 'EEF', 'FFS', 'GGZ', 'GGG', 'EFGS', 'GGZZ', 'EFSGZ'].map(k => keyOf(k)));
-/* spells that pull foes in. These, and any spell with Stone in it, bring up what tunnels */
+/* spells that pull foes in. These, and any spell with Stone in it that is not in BENEATH, bring up what tunnels */
 const PULLS = new Set(['M', 'GM', 'MM', 'MMM', 'EGZ', 'GGZ', 'SZM'].map(k => keyOf(k)));
-const digs = (k, s) => k.includes('S') || (s ? PULLS.has(s) : resolve(k).some(p => PULLS.has(p)));
+/* walls that are not mainly stone. What tunnels goes beneath them */
+const BENEATH = new Set(['FS', 'SOO', 'OOSS'].map(k => keyOf(k)));
+/* k: the whole chain. s: one spell out of it, or none to ask whether any of them digs */
+const digs = (k, s) => (s ? !BENEATH.has(s) && (k.includes('S') || PULLS.has(s)) : resolve(k).some(p => digs(k, p)));
 /* spells that only touch foes that walk. Flyers pass over them */
 const LANDS = new Set(['ES', 'FS', 'SZ', 'FFS', 'FSS', 'SZM'].map(k => keyOf(k)));
 const SPELL_KEYS = Object.keys(SPELLS).sort((a, b) => a.length - b.length);
@@ -654,7 +655,7 @@ const FOES = {
     leak: 14,
     light: 16,
     w: 0,
-    text: 'Tunnels, and nothing can touch it. Only a spell with Stone in it, or one that pulls, brings it up.',
+    text: 'Tunnels, even beneath walls of ice and light. Stone brings it up, and so does a spell that pulls or a wall of stone.',
   },
   elder: {
     name: 'Grove elder',
@@ -1507,6 +1508,7 @@ const TUNE = {
   /* varied casting pays, quietly. of: how many of the last spells are looked at. With every one of them different, and none the spell being cast,
      it has this much more damage, reach and length of effect. The first few different ones count for little, so two spells in turn earn next to nothing */
   varied: { of: 5, power: 0.08, reach: 0.06, effect: 0.1 },
+  wallEnd: 1.5 /* a conjured wall fades for this many seconds. Until then, casting its spell again only moves it */,
   rest: 8 /* each repeat costs a spell this much, down to 40%. Any other cast gives one step back, and so do this many seconds */,
   /* spells that throw foes back share one wear: a second in a row throws half as far, a third not at all. Any other spell gives one step back,
      and so does a rest of this many seconds. Each foe can also only be thrown this far in all before it digs in */

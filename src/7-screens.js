@@ -1209,7 +1209,7 @@ function openHow() {
     FOE_LIST.filter(k => FOES[k].air)
       .map(foeRow)
       .join('') +
-    '<h3>Foes that walk</h3><p class="tiny">Walls hold them, and pools and quakes hurt them.</p>' +
+    '<h3>Foes that walk</h3><p class="tiny">Walls hold them, and pools and quakes hurt them. Cast a wall again while it stands and it moves to where you tap, with the time it has left. Once it fades, the spell raises a new one.</p>' +
     FOE_LIST.filter(k => !FOES[k].air)
       .map(foeRow)
       .join('') +

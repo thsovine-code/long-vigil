@@ -1321,15 +1321,29 @@ function zone(q, k, x, y, r, l, n, o = {}) {
   l *= 1 + TUNE.varied.effect * q.varied;
   G.zones.push({ k, x, y, r, t: 0, l, n, q, o, tick: 0.05, zap: 0.3, ph: R() * 9 });
 }
+/* One wall of each spell. While it stands, casting that spell again moves it and does no more: its time, strength and wards stay as they were.
+   Echoes are not casts, and raise it anew. Gives back whether a wall was raised */
 function wall(q, k, y, l, n, o = {}, half = 1e3) {
-  half *= half < 1e3 ? reach() : 1;
-  G.walls = G.walls.filter(w => Math.abs(w.y - y) > 30 || Math.abs(w.x - q.x) > w.half + half);
+  y = clamp(y, horizon() + 30, G.y - 70);
+  const old = G.walls.find(w => w.q.s === q.s),
+    move = old && !q.again && old.l - old.t > TUNE.wallEnd;
+  half = move ? old.half : half * (half < 1e3 ? reach() : 1);
+  G.walls = G.walls.filter(w => w !== old && (Math.abs(w.y - y) > 30 || Math.abs(w.x - q.x) > w.half + half));
+  shake = Math.max(shake, 0.25);
+  if (move) {
+    bits(old.x, old.y, 14, tintOf(old.q));
+    G.walls.push(Object.assign(old, { x: q.x, y, up: 0 }));
+    if (once('moved'))
+      say('The wall moves', 'It keeps the time it had left', 3.4, 56);
+    return false;
+  }
   G.walls.push({
     k,
     x: q.x,
     half,
-    y: clamp(y, horizon() + 30, G.y - 70),
+    y,
     t: 0,
+    up: 0 /* seconds since it rose where it is */,
     l: l + pv('walls'),
     n: n * (1 + pp('walls', 1)),
     q,
@@ -1337,7 +1351,7 @@ function wall(q, k, y, l, n, o = {}, half = 1e3) {
     sky: k === 'light',
     tick: 0.1,
   });
-  shake = Math.max(shake, 0.25);
+  return true;
 }
 function wave(q, k, n, o = {}, half = 1e3, far = 1e4) {
   half *= half < 1e3 ? reach() : 1;
@@ -1823,6 +1837,7 @@ function step(dt) {
   G.zones = G.zones.filter(z => z.t < z.l);
   for (const w of G.walls) {
     w.t += dt;
+    w.up += dt;
     /* a foe the spell cannot touch breaks the wall as it walks through */
     const by = G.foes.find(
       f => !f.dead && barred(f.type, w.q.k) && Math.abs(f.x - w.x) < w.half + 4 && Math.abs(f.y - w.y) < f.r,
