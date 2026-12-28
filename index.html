@@ -14984,7 +14984,7 @@ function openDay() {
 /* the foes a spell is best and worst against */
 const suits = k => {
   const n = NICHE[k],
-    say = g => ({ air: 'flyers', land: 'walkers' })[g] || BODIES[g].name.toLowerCase();
+    say = g => ({ air: 'flyers', land: 'walkers', spirit: 'spirits', beast: 'beasts' })[g] || g;
   return n
     ? `<span class="bite"><i class="up">Strong on ${say(n.up)}</i><i class="no">Weak on ${say(n.down)}</i></span>`
     : '';
@@ -15199,7 +15199,7 @@ function openHow() {
     [
       s('<path d="M24 8v32M12 40h24M10 14h28"/><path d="M10 14 4 28h12zM38 14l-6 14h12z"/>'),
       'Pick the right spell',
-      `Every spell is ${pct(TUNE.niche.up - 1)} stronger on one kind of foe and ${pct(1 - TUNE.niche.down)} weaker on another. Spells of the sky suit flyers, and spells of the earth suit walkers. Others suit what a foe is made of. The grimoire shows both for each spell you know, and the lists below say what each foe is.`,
+      `Nearly every spell is ${pct(TUNE.niche.up - 1)} stronger on one kind of foe and ${pct(1 - TUNE.niche.down)} weaker on another. Spells of the sky suit flyers, and spells of the earth suit walkers. Others suit what a foe is made of. The grimoire shows both for each spell you know, and the lists below say what each foe is.`,
     ],
     [
       s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),
