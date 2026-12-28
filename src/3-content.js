@@ -1051,7 +1051,7 @@ const TUNE = {
   match: 2,
   miss: 0.6,
   clean: 0.25,
-  joined: 0.8 /* what a spell keeps of its strength when two of its runes were drawn in one stroke */,
+  joined: 0.9 /* what a spell keeps of its strength when two of its runes were drawn in one stroke */,
   rune: 0.16,
   learn: 0.08,
   etch: 0.5,

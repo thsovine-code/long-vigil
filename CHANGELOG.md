@@ -4,7 +4,7 @@ Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 16 o
 
 ## Unreleased. Joined strokes, in the test vigil only
 
-- Nine two-rune spells can be drawn in one stroke: a rune drawn twice without lifting is doubled, and a loop adds Sun. A spell with a joined stroke in it is 20% softer.
+- Nine two-rune spells can be drawn in one stroke: a rune drawn twice without lifting is doubled, and a loop adds Sun. A spell with a joined stroke in it is 10% softer.
 - Ordinary vigils and the daily do not read them, and play as before.
 
 ## 16. Dread

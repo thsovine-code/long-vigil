@@ -1851,22 +1851,19 @@ function joinOf(raw) {
     diag = Math.hypot(bw, bh),
     ends = Math.hypot(a[0] - b[0], a[1] - b[1]) / diag;
   const sw = swings(p),
-    way = d => sw.reduce((s, v) => s + Math.max(0, v * d), 0);
-  if (ends < 0.45 && way(1) > 3.3 && way(-1) > 3.3) return 'OO';
+    way = d => sw.reduce((s, v) => s + Math.max(0, v * d), 0),
+    /* how far a point is from the middle. The inner end of a spiral is close to it */
+    depth = q =>
+      Math.hypot(q[0] - (Math.max(...xs) + Math.min(...xs)) / 2, q[1] - (Math.max(...ys) + Math.min(...ys)) / 2) / diag;
   /* a thin zigzag is only a line that shook */
-  if (
-    Math.min(bw, bh) > diag * 0.3 &&
-    sw.length > 2 &&
-    sw.length < 6 &&
-    sw.slice(0, 4).every(v => Math.abs(v) > 1.35)
-  ) {
+  if (Math.min(bw, bh) > diag * 0.3 && sw.length > 2 && sw.slice(0, 4).every(v => Math.abs(v) > 1.35)) {
     if (sw.length > 3) return 'ZZ';
     if (Math.abs(a[0] - b[0]) > diag * 0.5) {
       const tips = (p[Math.round(N * 0.25)][1] + p[Math.round(N * 0.75)][1]) / 2;
       return tips < (p[N >> 1][1] + (a[1] + b[1]) / 2) / 2 ? 'EE' : 'FF';
     }
   }
-  if (sw.length === 1 && Math.abs(sw[0]) > 9.4) return 'MM';
+  if (sw.length === 1 && Math.abs(sw[0]) > (Math.min(depth(a), depth(b)) < 0.32 ? 7 : 9.4)) return 'MM';
   /* the longest loop, and the two ends that stick out of it */
   let l = null;
   for (let i = 0; i < N - 1; i++)
@@ -1875,6 +1872,8 @@ function joinOf(raw) {
         const at = crossing(p[i], p[i + 1], p[j], p[j + 1]);
         if (at) l = { i, j, at };
       }
+  /* an eight is a full turn one way and then the other. It crosses itself, unless it starts and ends right where it would */
+  if ((l || ends < 0.45) && way(1) > 2.5 && way(-1) > 2.5 && way(1) + way(-1) > 7) return 'OO';
   if (!l) return null;
   const m = l.i,
     n = N - 1 - l.j;
@@ -1888,8 +1887,8 @@ function joinOf(raw) {
     u = out(a),
     v = out(b),
     along = u[0] * v[0] + u[1] * v[1];
-  if (along < -0.55) return Math.abs(u[0] - v[0]) > Math.abs(u[1] - v[1]) ? 'GO' : 'SO';
-  if (along < -0.3 || Math.abs(u[0] + v[0]) > Math.abs(u[1] + v[1])) return null;
+  if (along < -0.6) return Math.abs(u[0] - v[0]) > Math.abs(u[1] - v[1]) ? 'GO' : 'SO';
+  if (Math.abs(u[0] + v[0]) > Math.abs(u[1] + v[1])) return null;
   /* ends that curl back to meet are the other half of an eight */
   if (ends < 0.32 && sw.length > 1) return 'OO';
   return u[1] + v[1] > 0 ? 'EO' : 'FO';
@@ -1926,7 +1925,7 @@ function strayOf(p, k) {
 function readJoined(raw) {
   if (raw.length < 3) return null;
   const k = joinOf(raw);
-  return k && { k, q: clamp(1.15 - strayOf(resample(raw, 40), k) * 1.6, 0, 1) };
+  return k && { k, q: clamp(1.15 - strayOf(resample(raw, 40), k) * 1.2, 0, 1) };
 }
 /* ---------- spells: tune the game here ----------
    Order never matters: Ember + Frost is Frost + Ember. Any chain without a page of its own casts the spells inside it.
@@ -2981,7 +2980,7 @@ const TUNE = {
   match: 2,
   miss: 0.6,
   clean: 0.25,
-  joined: 0.8 /* what a spell keeps of its strength when two of its runes were drawn in one stroke */,
+  joined: 0.9 /* what a spell keeps of its strength when two of its runes were drawn in one stroke */,
   rune: 0.16,
   learn: 0.08,
   etch: 0.5,

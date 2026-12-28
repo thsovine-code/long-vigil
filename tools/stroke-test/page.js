@@ -1,6 +1,7 @@
 /* ---------- the stroke test page: a practice pad, and test nights with joined strokes. Not part of the game ---------- */
 {
   const NOTE = 'long-vigil-stroke-test-v1',
+    READER = 2 /* goes up when the reader changes, so results never mix two of them */,
     WAYS = Object.keys(JOINS),
     nm = k => (k ? (k.length > 1 ? SPELLS[k][0] : RUNES[k].name) : 'nothing'),
     sec = ms => (ms / 1000).toFixed(1) + ' s',
@@ -16,7 +17,7 @@
   };
 
   /* ---------- what has been drawn so far ---------- */
-  /* rounds: {id, at, fast, tries}. A try is one spell asked for one way: {want, way, ms, s: [{want, got, q, ms, p}]} */
+  /* rounds: {id, at, v, fast, tries}, where v is the reader. A try is one spell asked for one way: {want, way, ms, s: [{want, got, q, ms, p}]} */
   let rounds = [];
   try {
     rounds = JSON.parse(localStorage.getItem(NOTE)) || [];
@@ -26,6 +27,7 @@
   /* a stroke travels as text, x,y,ms for each point, since a list of lists cannot be stored */
   const pack = r => ({
     at: r.at,
+    v: r.v || 1,
     fast: r.fast,
     screen: [innerWidth, innerHeight],
     tries: r.tries.map(t => ({ ...t, s: t.s.map(q => ({ ...q, p: q.p.map(v => v.join(',')).join(' ') })) })),
@@ -76,7 +78,7 @@
     show(null);
     $('#sT').hidden = true;
     $('#prac').hidden = false;
-    round = { id: Date.now().toString(36), at: new Date().toISOString(), fast, tries: [] };
+    round = { id: Date.now().toString(36), at: new Date().toISOString(), v: READER, fast, tries: [] };
     rounds.push(round);
     asks = mix(
       WAYS.flatMap(k => [
@@ -141,7 +143,7 @@
     rounds = rounds.filter(r => r.tries.length);
     round = null;
     store();
-    if (rounds.length) openRes();
+    if (current().length) openRes();
   }
   $('#pQuit').onclick = endRound;
   $('#pUndo').onclick = () => {
@@ -213,9 +215,11 @@
   }
 
   /* ---------- results ---------- */
+  const current = () => rounds.filter(r => r.v === READER);
   function sums() {
-    const fast = !!rounds[rounds.length - 1]?.fast,
-      rs = rounds.filter(r => !!r.fast === fast),
+    const now = current(),
+      fast = !!now[now.length - 1]?.fast,
+      rs = now.filter(r => !!r.fast === fast),
       tries = rs.flatMap(r => r.tries),
       ok = t => t.s.every(q => q.got === q.want),
       of = (k, way) => tries.filter(t => t.want === k && t.way === way);
@@ -240,7 +244,7 @@
   }
   function openRes() {
     show('res');
-    const none = !rounds.length;
+    const none = !current().length;
     $('#rsB').hidden = $('#rCopy').hidden = $('#rsS').hidden = none;
     $('#rFast').hidden = none;
     $('#rSlow').textContent = none ? 'Practice the strokes' : 'Again, at your own pace';
@@ -308,6 +312,7 @@
     b.onclick = leave;
     $('#' + s + ' .sheet').prepend(b);
   }
+  $('#nSoft').textContent = pct(1 - TUNE.joined);
   $('#nL').innerHTML = WAYS.map(
     k => `<div>${joinSvg(k)}<b>${nm(k)}</b>${RUNES[k[0]].name} + ${RUNES[k[1]].name}<br>${JOINS[k].how}</div>`,
   ).join('');
