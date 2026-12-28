@@ -1,6 +1,11 @@
 # Changes
 
-Newest first. Versions 1 to 9 were all made on 27 December 2026.
+Newest first. Versions 1 to 10 were all made on 27 December 2026.
+
+## 10. Older vigils get their win
+
+- A vigil that passed night 8 before version 9 now gets its victory when it is resumed, then goes on from the night it had reached.
+- An open page says when a newer version is out, on the title and pause screens. Settings shows which version it is.
 
 ## 9. Victory and endless
 

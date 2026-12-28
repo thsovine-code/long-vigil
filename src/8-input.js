@@ -36,7 +36,7 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(e.repeat)return;
   if(phase==='fly')return hurry();if(phase!=='play'||e.target.closest?.('input,select,textarea'))return;const l=ORDER.split('').filter(q=>G.runes.includes(q));
   if(+k>=1&&+k<=l.length)addRune(l[+k-1],0);if(k==='backspace'){dropRune();e.preventDefault()}
   if(k===' '){const f=[...G.foes].filter(f=>!f.dead).sort((a,b)=>b.y-a.y)[0];if(f)castAt(f.x,f.y);e.preventDefault()}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseRun();au.x?.suspend?.()}else au.x?.resume?.()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseRun();au.x?.suspend?.()}else{au.x?.resume?.();askNewer()}});
 addEventListener('resize',()=>{fit();if(!$('#tree').hidden)lookT()});
 
 /* ---------- loop ---------- */

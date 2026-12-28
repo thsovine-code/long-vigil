@@ -31,10 +31,18 @@ const open=()=>SHEETS.find(s=>!$('#'+s).hidden)||null;
 function shut(){const b=stackS.pop();for(const s of SHEETS)$('#'+s).hidden=s!==b;if(!b&&phase==='title')showTitle()}
 function showTitle(){
   const k=KEEPERS[save.keeper],b=save.runs[0];$('#bKeep').innerHTML=`<img src="${keeperPic(save.keeper)}" alt=""><b style="font:600 23px/1 var(--head)">${k.name}</b><span>Winter ${save.winter}</span>`;
-  $('#best').textContent=b?`Best ${fmt(b.d)} light, ${b.n} ${b.n===1?'night':'nights'}`:'Draw runes. Hold the wall.';$('#bResume').hidden=!save.cp;$('#bResume').textContent=save.cp?.at==='won'?'Endless':'Resume';$('#bPlay').textContent=save.cp?'Begin anew':'Begin the vigil';
+  $('#best').textContent=b?`Best ${fmt(b.d)} light, ${b.n} ${b.n===1?'night':'nights'}`:'Draw runes. Hold the wall.';if(newer)showNewer();$('#bResume').hidden=!save.cp;$('#bResume').textContent=save.cp?.at==='won'?'Endless':'Resume';$('#bPlay').textContent=save.cp?'Begin anew':'Begin the vigil';
   const n=purse();$('#bTree').textContent=n>0?`Town (${n})`:'Town';if(phase==='title'){land.now=null;land.was=null}$('#bTree').classList.toggle('due',n>0);
 }
-function home(){phase='title';show(null);hush();$('#title').hidden=false;$('#hud').hidden=true;land.now=null;setLand(true);land.f=1;showTitle()}
+/* A tab left open keeps the game it was loaded with. On its own site the page asks now and then whether a newer one is out */
+let newer=false,askedAt=0;
+function showNewer(){$('#pNew').hidden=!newer;$('#best').innerHTML='<button class="text" id="bNew">A new version is ready. Load it</button>';$('#bNew').onclick=()=>location.reload()}
+async function askNewer(){
+  if(newer||window.claude||!location.protocol.startsWith('http')||Date.now()-askedAt<60000)return;askedAt=Date.now();
+  try{const r=await fetch('version.txt?'+askedAt,{cache:'no-store'});if(r.ok&&parseInt(await r.text(),10)>EDITION){newer=true;showNewer()}}catch{}
+}
+$('#bNew2').onclick=()=>location.reload();$('#edN').textContent=EDITION;
+function home(){askNewer();phase='title';show(null);hush();$('#title').hidden=false;$('#hud').hidden=true;land.now=null;setLand(true);land.f=1;showTitle()}
 /* fly: open with the flight over the town */
 /* a vigil left behind still counts: its light comes home, and an unfinished daily sets that day's mark */
 function bank(q){
@@ -51,8 +59,13 @@ function settle(n){
 }
 function begin(cp,test,fly,daily){
   wake();show(null);pen=null;scratch(false);$('#title').hidden=true;$('#hud').hidden=false;harWas=1;if(!cp&&!test){const slot=daily?'cpD':'cp';bank(save[slot]);save[slot]=null;push()}fresh(cp,test&&{...test,seen:{}},cp?.daily||daily);G.opened=0;
-  if(cp?.at==='hearth'){setLand();phase='hearth';openHearth(cp.offers);return}
   if(cp?.at==='won'){setLand();victory(true);return}
+  if(cp&&owedWin()){setLand();lateWin(cp.at);return}
+  goOn(cp,fly);
+}
+/* pick a vigil up where it was left, or start it */
+function goOn(cp,fly){
+  if(cp?.at==='hearth'){setLand();phase='hearth';openHearth(cp.offers);return}
   startNight();checkpoint('night');hud();if(fly)takeOff();
 }
 function pauseRun(){if(phase!=='play')return;phase='pause';pen=null;scratch(false);
@@ -109,22 +122,32 @@ $('#bGo').onclick=()=>{for(const i of chosen)take(offers[i]);G.rare=0;G.trace.pu
 const wonNames=()=>{const a=G.first,b=Math.min(10,G.first+G.won-1);return a===b?`Winter ${a}`:`Winters ${a} to ${b}`};
 const NUM=['','Eight','Sixteen','Twenty-four','Thirty-two'];
 const barTo=()=>{const n=points(save.total),a=pointAt(n),b=pointAt(n+1);return`<div class="bar"><i style="width:${((save.total-a)/(b-a)*100).toFixed(1)}%"></i></div><p>${fmt(b-save.total)} light until the next settler comes to town</p>`};
+/* A vigil from before night 8 was a victory may be past it with nothing said. It gets its win when it is picked up,
+   then goes on from the night it had reached. 'late' is where that was */
+const nightsKept=()=>G.at==='hearth'?G.night:G.night-1;
+const owedWin=()=>!G.daily&&!G.test&&Math.floor(nightsKept()/8)>G.won;
+function lateWin(at){
+  const n=nightsKept();G.won=Math.floor(n/8);G.late=1;G.flame=G.max;
+  const w=Math.min(10,G.first+G.won-1);if(w>save.beat)save.beat=w;save.winter=Math.max(save.winter,Math.min(topWinter(),w+1));
+  settle(n);checkpoint(at);push();strum(['O','E','G','M','O'],.12,.12);victory(true);
+}
 /* kept: coming back to this screen, from the town or from a saved vigil */
 function victory(kept){
   const T0=!!G.test;phase='won';hush();
   if(!kept){G.won=G.night/8;G.flame=G.max;G.trace.push([G.night,Math.round(G.flame),Math.round(G.light),G.path]);if(!T0){settle(G.night);if(G.opened)save.winter=topWinter();checkpoint('won');push()}strum(['O','E','G','M','O'],.12,.12)}
-  const w=G.winter,open=G.opened&&save.beat<10,friend=G.opened&&Object.values(KEEPERS).find(k=>k.need===save.beat),n=purse();
-  $('#wH').textContent=G.past?`Night ${G.night} is won`:`Winter ${w} is won`;$('#wD').innerHTML=`${fmt(G.light)}<small>light</small>`;
-  $('#wP').textContent=`${NUM[G.won]||G.night} nights kept, and the town still stands.`+(T0?' This is a test, so nothing is saved.':'');
+  const w=Math.min(10,G.first+G.won-1),past=Math.max(0,G.first+G.won-11),on=G.late&&G.at!=='hearth'?G.night:G.night+1,mid=G.late&&on%8!==1;
+  const open=G.opened&&save.beat<10,friend=G.opened&&Object.values(KEEPERS).find(k=>k.need===save.beat),n=purse();
+  $('#wH').textContent=past?`Night ${G.won*8} is won`:`Winter ${w} is won`;$('#wD').innerHTML=`${fmt(G.light)}<small>light</small>`;
+  $('#wP').textContent=`${NUM[G.won]||G.won*8} nights kept, and the town still stands.`+(T0?' This is a test, so nothing is saved.':'');
   $('#wN').innerHTML=open||friend?`<div class="note">${open?`<b>Winter ${save.beat+1} is open</b>${WINTERS[save.beat][1]}`:''}${friend?`<b${open?' style="margin-top:8px"':''}>${friend.name} joins you</b>${friend.text}`:''}</div>`:'';
   $('#wT0').hidden=T0;$('#wT0').innerHTML=barTo()+`<button class="pill${n>0?'':' tonal'}" data-tree>${townCall()}</button>`;
   const nx=Math.min(10,w+1),far=w>=10;
-  $('#wE').innerHTML=`<b>Endless</b><span>Night ${G.night+1} on, with your runes, gifts and a whole wall. ${far?'Foes grow tougher every eight nights.':`It is winter ${nx} at once, a little harder than begun fresh. ${nx>=topWinter()&&nx<10&&!T0?`Eight more nights open winter ${nx+1}.`:'Every eight nights is another winter.'}`}${T0?'':' The light you have is safe.'}</span>`;
+  $('#wE').innerHTML=`<b>Endless</b><span>${mid?`Go on from night ${on}`:`Night ${on} on`}, with your runes, gifts and a whole wall. ${far?'Foes grow tougher every eight nights.':`It is ${mid?'':`winter ${nx} at once, `}${mid?`winter ${nx} now`:'a little harder than begun fresh'}. ${nx>=topWinter()&&nx<10&&!T0?`${mid?`Hold through night ${G.won*8+8} to`:'Eight more nights'} open winter ${nx+1}.`:'Every eight nights is another winter.'}`}${T0?'':' The light you have is safe.'}</span>`;
   $('#bEnd').className=n>0&&!T0?'pill tonal':'pill';
   $('#bNext').hidden=T0;$('#bNext').textContent=save.winter!==G.first?`Begin winter ${save.winter}`:'Stand watch again';$('#bWonHome').textContent=T0?'End this test':'Title screen';$('#wL2').hidden=T0;
   show('won');
 }
-$('#bEnd').onclick=()=>{wake();retown();G.flame=G.max;G.opened=0;openHearth()};
+$('#bEnd').onclick=()=>{wake();retown();G.flame=G.max;G.opened=0;if(G.late){G.late=0;show(null);checkpoint(G.at);return goOn(save.cp,true)}openHearth()};
 $('#bNext').onclick=()=>begin(null,null,true);
 $('#bWonHome').onclick=()=>{if(G.test){show(null);return finish()}home()};
 
@@ -141,7 +164,7 @@ function finish(){
     $('#oT').innerHTML='';$('#oN').innerHTML='<div class="note"><b>Nothing was saved</b>Your vigils, light, town and grimoire are as you left them.</div>'+(l.length?`<h3>Harm to the wall</h3><div class="chips">${l.map(([k,n])=>`<span>${FOES[k].name} ${Math.round(n)}</span>`).join('')}</div>`:'')+(G.casts&&u.length?`<h3>Most cast</h3><div class="chips">${u.map(([k,n])=>`<span>${SPELLS[k][0]} ${n}</span>`).join('')}</div>`:'');
     return show('over');
   }
-  phase='over';const date=G.daily,first=date?scoreDaily(date,G.light,G.night-1,G.time):false,best=!date&&(!save.runs.length||Math.floor(G.light)>save.runs.filter(r=>r.id!==G.rid)[0]?.d);save[date?'cpD':'cp']=null;const kept=G.night-1,run=settle(kept);
+  phase='over';const date=G.daily,first=date?scoreDaily(date,G.light,G.night-1,G.time):false,best=!date&&(!save.runs.length||Math.floor(G.light)>(save.runs.filter(r=>r.id!==G.rid)[0]?.d??-1));save[date?'cpD':'cp']=null;const kept=G.night-1,run=settle(kept);
   push();
   $('#oH').textContent=date?(first?'Today\u2019s mark is set':'Daily practice'):G.won?`You held to night ${G.night}`:best&&kept?'Your brightest vigil':'The wall has fallen';$('#oD').innerHTML=`${fmt(run.d)}<small>light</small>`;
   $('#oS').innerHTML=[[kept,kept===1?'night kept':'nights kept'],[G.casts,'spells cast'],[G.seals,'seals broken'],[G.drawn?Math.round(G.clean/G.drawn*100)+'%':'0%','clean runes']].map(([n,t])=>`<div><b class="num">${n}</b>${t}</div>`).join('');

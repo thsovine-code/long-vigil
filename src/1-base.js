@@ -1,3 +1,6 @@
+/* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
+const EDITION=10;
+
 /* ---------- small helpers ---------- */
 const $=s=>document.querySelector(s), TAU=Math.PI*2;
 let R=Math.random; /* swapped for a seeded source while a night is laid out, so it can be foretold and shared */

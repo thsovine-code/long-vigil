@@ -8,4 +8,6 @@ python3 - <<'P'
 s=open('index.html').read()
 open('test.html','w').write(s.replace('/*TEST*/','''window.V={fell,victory,dread,deepen,retown,settle,TUNE,writeCode,readCode,bringIn,sift,sendMarks,set BOARD_URL(v){BOARD_URL=v},dropRune,digs,holds,lockOdds,pureOdds,gust,foresee,planNight,GOALS,makeGoal,dayKit,FLY,flyDraw,lookout,paintTown,NODE,art,paints,TOWN,MAP,wallLine,RAMP,KITS,cleanBuilds,points,pointAt,priceOf,pathTo,rankCost,wearOf,bodyMul,markFor,get pk(){return pk},tidy,resolve,get G(){return G},set G(v){G=v},get phase(){return phase},set phase(v){phase=v},save,SPELLS,SPELL_KEYS,RUNES,FOES,GIFTS,PATHS,TUNE,KEEPERS,keyOf,opens,lacks,addRune,castAt,step,tick,draw,begin,startNight,spawn,spawnBoss,openHearth,take,makeOffers,makeWays,fresh,home,finish,hud,setLand,loose,powerOf,readRune,hearth,get offers(){return offers},get picks(){return picks},set chosen(v){chosen=v},get W(){return W},get H(){return H},chainKey,bossNight,openBook,openHow,openKeepers,show,lesson,horizon,say,hush,set noLoop(v){this._n=v},hpAt,socket,get land(){return land},get T(){return T}};'''))
 P
+# the live page reads version.txt to tell an open tab when it is old
+sed -n 's/^const EDITION=\([0-9]*\);.*/\1/p' src/1-base.js > version.txt
 wc -c index.html
