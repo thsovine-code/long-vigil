@@ -1,6 +1,13 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 26 on 28 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 27 on 28 December.
+
+## 27. Motes you can see
+
+- Motes are edged in the pale color the other foes wear, which changes with the night and its weather, so they stand out on every ground. Their heart is still dark, with the same red eye.
+- They are drawn a little larger. What it takes to hit one has not changed.
+
+The nights are exactly as hard as before: 24 seeded simulated vigils came out the same.
 
 ## 26. New bosses for later winters
 

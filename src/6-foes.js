@@ -38,6 +38,7 @@ const BODY = {
   ),
   hood: P2('M0-1.300C.62-1.300 .95-.85 .9-.4C.86 .1 .4 .32 0 .32S-.86 .1-.9-.4C-.95-.85-.62-1.300 0-1.300z'),
   seed: P2('M-1.150 0A1.150 1.150 0 1 1 1.150 0A1.150 1.150 0 1 1-1.150 0z'),
+  mote: P2('M0-1.700Q.42-.42 1.700 0Q.42 .42 0 1.700Q-.42 .42-1.700 0Q-.42-.42 0-1.700z'),
 };
 /* device pixels to one unit of the foe being drawn, so a kept part is always sharp */
 let fine = 40;
@@ -874,12 +875,14 @@ const ART = {
     });
     c.restore();
   },
+  /* dark at heart, but edged in the night's pale foe color, so it stands out from any ground */
   mote(p) {
-    glow(0, 0, 2.2, EMBER, 0.55);
-    part('mote', p, 1.6, () => {
+    glow(0, 0, 2.2, DARK, 0.7);
+    part('mote', p, 1.8, () => {
+      shape(BODY.mote, p);
       c.fillStyle = DARK;
       c.beginPath();
-      star4(0, 0, 1.45);
+      star4(0, 0, 1.25);
       c.fill();
       c.fillStyle = EMBER;
       oval(0, 0, 0.4);

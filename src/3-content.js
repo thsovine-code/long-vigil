@@ -589,7 +589,7 @@ const FOES = {
     leak: 3,
     light: 1,
     w: 0,
-    text: 'Small, dark and quick. Any spell breaks one.',
+    text: 'Small and quick, with a dark heart. Any spell breaks one.',
   },
   moonless: {
     name: 'Moonless',
