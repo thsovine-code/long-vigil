@@ -1,7 +1,14 @@
 /* ---------- saved data: this browser, plus the player's private row when signed in ---------- */
 const KEY = 'long-vigil-v1',
   VER = 1;
-const OPT = { mus: 0.8, fx: 0.8, soft: false, tap: false, names: true };
+const OPT = {
+  mus: 0.8,
+  fx: 0.8,
+  soft: false,
+  tap: false,
+  names: true,
+  share: null /* until the player is asked */,
+};
 let save = {
   total: 0,
   builds: null,
@@ -13,6 +20,7 @@ let save = {
   nick: '',
   pid: '',
   unsent: [],
+  ends: [],
   cpD: null,
   book: {},
   beat: 0,
@@ -418,6 +426,7 @@ const CP = [
   'nodes',
   'worn',
   'trace',
+  'endKey',
 ];
 function checkpoint(at) {
   if (G.test) return;

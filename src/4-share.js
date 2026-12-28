@@ -124,10 +124,11 @@ function bringIn(d) {
 let BOARD_URL = 'https://long-vigil-board.thsovine-code.workers.dev';
 const away = () => !window.claude && !!BOARD_URL,
   hasBoard = () => !!store0 || away();
+const newKey = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
 /* a long random key kept on this device: it lets you rename your own mark, and is never shown to anyone */
 const boardKey = () => {
   if (!save.pid) {
-    save.pid = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+    save.pid = newKey();
     keep();
   }
   return save.pid;
@@ -148,6 +149,12 @@ async function tell2(path, body) {
     clearTimeout(t);
   }
 }
+/* true once the server has taken something, or will never take it. Anything else is worth another try */
+const settled = (path, body) =>
+  tell2(path, body).then(
+    () => true,
+    x => x.status >= 400 && x.status < 429,
+  );
 /* marks wait here until the server has them, so playing without a connection loses nothing */
 let sending = Promise.resolve();
 function sendMarks() {
@@ -155,18 +162,63 @@ function sendMarks() {
   return (sending = sending.then(async () => {
     for (const day of [...save.unsent]) {
       const e = save.daily[day];
-      let gone = !e;
-      if (e)
-        try {
-          await tell2('/mark', { day, id: boardKey(), name: save.nick || 'Guest', light: e.d, nights: e.n, secs: e.t });
-          gone = true;
-        } catch (x) {
-          gone = x.status >= 400 && x.status < 429;
-        }
-      if (gone) {
+      if (
+        !e ||
+        (await settled('/mark', {
+          day,
+          id: boardKey(),
+          name: save.nick || 'Guest',
+          light: e.d,
+          nights: e.n,
+          secs: e.t,
+        }))
+      ) {
         save.unsent = save.unsent.filter(q => q !== day);
         keep();
       }
     }
   }));
+}
+
+/* ---------- where vigils end ----------
+   Sent only if the player said yes, to see how hard each night is in real play. Its key belongs to one vigil, so nothing ties
+   two vigils together or to a player. Winter 0 and tests are left out, since a wall that cannot fall says nothing */
+function endOf(q, how, night) {
+  if (!away() || q.test || !q.winter || q.casts <= 3) return null;
+  return {
+    key: (q.endKey ||= newKey()),
+    edition: EDITION,
+    keeper: q.keeper,
+    winter: q.first || q.winter,
+    daily: !!q.daily,
+    settlers: priceOf(q.nodes || {}),
+    night,
+    how,
+    mins: Math.round((q.time || 0) / 60),
+    harm: Object.entries(q.hurt || {}).sort((a, b) => b[1] - a[1])[0]?.[0] || '',
+  };
+}
+/* a vigil won and then carried on is told twice, and the later word replaces the first */
+function tellEnd(e) {
+  if (!e || !save.opt.share) return;
+  save.ends = [...save.ends.filter(q => q.key !== e.key), e].slice(-20);
+  keep();
+  sendEnds();
+}
+function shareEnds(yes) {
+  save.opt.share = yes;
+  if (!yes) save.ends = [];
+  keep();
+}
+let telling = Promise.resolve();
+function sendEnds() {
+  if (!away() || !save.ends.length) return;
+  telling = telling.then(async () => {
+    for (const e of [...save.ends]) {
+      if (!save.ends.includes(e)) continue;
+      if (!(await settled('/end', e))) return;
+      save.ends = save.ends.filter(q => q !== e);
+      keep();
+    }
+  });
 }

@@ -20,6 +20,10 @@ Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 17 o
 - Spells light up in flat rings, and a rune you draw leaves a smooth ribbon of light.
 - Screens open and close with a short motion, and one night melts into the next. With reduced motion set on the device, these stay still.
 
+## 17. Where vigils end
+
+- After a vigil the game asks, once, whether it may send where your vigils end, so the nights can be tuned from real play. It sends no name, and nothing goes without a yes. Settings can change the answer.
+
 ## 16. Dread
 
 - Winning winter 10 opens dread. Dread 1 keeps every rule of the ten winters at twice its strength, and each dread after it adds them once more: three times, four times, and on. There are ten.
