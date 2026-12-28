@@ -632,6 +632,19 @@ const FOES = {
     w: 0,
     text: 'Woken by too much dark in one place. No Moon rune can hurt or hold it.',
   },
+  sunless: {
+    name: 'Sunless',
+    many: 'Sunless',
+    body: 'shade',
+    bars: 'O',
+    hp: 44,
+    r: 23,
+    v: 25,
+    leak: 14,
+    light: 14,
+    w: 0,
+    text: 'Drawn by leaning on one spell with Sun in it. No such spell can hurt or hold it, and it breaks wards and walls of light.',
+  },
   mole: {
     name: 'Delver',
     body: 'soil',
@@ -743,6 +756,7 @@ const BODIES = {
   beast: { name: 'Beast', up: 'F', down: 'M' },
   void: { name: 'Void', up: 'O', none: 'M' },
   soil: { name: 'Soil', up: 'S', down: 'Z' },
+  shade: { name: 'Shade', up: 'M', none: 'O' },
 };
 const runeOn = (t, r) => {
   const d = FOES[t],
@@ -758,9 +772,11 @@ const bodyMul = (t, k) => {
   for (const r of k) s += runeOn(t, r);
   return s / k.length;
 };
+/* whether a kind of foe is untouched by any spell that holds a certain rune */
+const barred = (t, k) => !!FOES[t].bars && k.includes(FOES[t].bars);
 /* how much of a spell a kind of foe slips past, from 0 to 1: by its body, by the spell's niche, by flying over, by fading, or by tunneling under */
 const slips = (t, k) => {
-  if (t === 'mole' && !digs(k)) return 1;
+  if ((t === 'mole' && !digs(k)) || barred(t, k)) return 1;
   const parts = resolve(k),
     each = parts.reduce((n, s) => n + (FOES[t].air && LANDS.has(s) ? 0 : nicheOf(s, t)), 0) / parts.length,
     fade = t === 'wraith' && !k.includes('O') ? TUNE.wary.fade : 0;
@@ -1482,10 +1498,12 @@ const TUNE = {
   variety: [0, 1, 1.1, 1.22, 1.35, 1.5] /* by how many different runes the spell holds */,
   wear: 0.15,
   /* a spell cast too much in a winter draws the foes that slip past it, until that winter ends. from: the first night they come.
-     least: casts in the winter before it counts. share: how much of all casts a spell can be before it draws any, and where it draws the most.
+     Counted in runes, so a great spell weighs as much as the small ones it stands in for. least: runes cast in the winter before it counts.
+     share: how much of them can go into one spell before it draws any foes, and where it draws the most.
      pull: how much likelier a foe becomes that slips at least the part of the spell in full. fade: how much of a spell a wraith misses while faded.
-     tell: how much of the spell a foe has to slip before the gift screen names it */
-  wary: { from: 3, least: 12, share: [0.3, 0.6], pull: 3, full: 0.5, fade: 0.2, tell: 0.15 },
+     tell: how much of the spell a foe has to slip before the gift screen names it.
+     sunless: how many of them a night can bring, when the spell has Sun in it */
+  wary: { from: 3, least: 30, share: [0.3, 0.6], pull: 3, full: 0.5, fade: 0.2, tell: 0.15, sunless: 4 },
   rest: 8 /* each repeat costs a spell this much, down to 40%. Any other cast gives one step back, and so do this many seconds */,
   /* spells that throw foes back share one wear: a second in a row throws half as far, a third not at all. Any other spell gives one step back,
      and so does a rest of this many seconds. Each foe can also only be thrown this far in all before it digs in */

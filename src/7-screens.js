@@ -95,7 +95,7 @@ const foePic = t =>
                 ? 17
                 : t === 'owl' || t === 'garg'
                   ? 14
-                  : t === 'moonless'
+                  : t === 'moonless' || t === 'sunless'
                     ? 20
                     : t === 'root'
                       ? 19
@@ -433,18 +433,22 @@ function openHearth(kept) {
   hearth();
   show('hearth');
 }
-/* when a spell is cast so much that foes answer it: which spell, and which of those coming slip past it best */
+/* foes that a night only brings for a reason, so the look ahead always shows them */
+const ODD = ['mole', 'sunless'];
+/* when spells are cast so much that foes answer them: which spells, and which of those coming slip past them best */
 function waryNote(n, see) {
   const over = overused(n);
   if (!over.length) return '';
-  const who = Object.keys(see.kinds)
-    .filter(k => (FOES[k].w || k === 'mole') && slips(k, over[0][0]) >= TUNE.wary.tell)
-    .sort((a, b) => slips(b, over[0][0]) - slips(a, over[0][0]))
-    .slice(0, 3)
-    .map(k => FOES[k].name + 's');
+  const best = k => Math.max(...over.map(q => slips(k, q[0]))),
+    who = Object.keys(see.kinds)
+      .filter(k => (FOES[k].w || ODD.includes(k)) && best(k) >= TUNE.wary.tell)
+      .sort((a, b) => ODD.indexOf(b) - ODD.indexOf(a) || best(b) - best(a))
+      .slice(0, 3)
+      .map(k => FOES[k].many || FOES[k].name + 's'),
+    them = over.length > 1 ? 'them' : 'it';
   if (!who.length) return '';
   const list = who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who[who.length - 1]}` : who[0];
-  return `<p class="event"><b>Wise to ${nameOf(over[0][0])}</b>You cast it so often that foes it barely hurts are likelier to come: ${list}. Cast other spells to lose them.</p>`;
+  return `<p class="event"><b>Wise to ${over.map(q => nameOf(q[0])).join(' and ')}</b>You cast ${them} so often that foes ${over.length > 1 ? 'they barely hurt' : 'it barely hurts'} are likelier to come: ${list}. Cast other spells to lose them.</p>`;
 }
 function hearth() {
   const nx = G.night + 1,
@@ -476,7 +480,7 @@ function hearth() {
       ? [[bossAt(nx), 0], ...who]
       : who
     )
-      .filter(([k], i) => i < (see.kinds.mole ? 4 : 5) || k === 'mole')
+      .filter(([k], i) => i < 5 - ODD.filter(q => see.kinds[q]).length || ODD.includes(k))
       .map(([k, n]) => `<span><img src="${foePic(k)}" alt="${FOES[k].name}">${n || ''}</span>`)
       .join(
         '',
@@ -1079,6 +1083,7 @@ const FOE_LIST = [
   'mole',
   'elder',
   'moonless',
+  'sunless',
 ];
 const bites = (up, no, never) =>
   `<span class="bite">${up ? `<i class="up">${[...up].map(x => glyphSvg(x)).join('')} bite${up.length > 1 ? '' : 's'}</i>` : ''}${no ? `<i class="no">${[...no].map(x => glyphSvg(x)).join('')} ${never ? 'never' : 'barely'}</i>` : ''}</span>`;

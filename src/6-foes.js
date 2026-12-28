@@ -417,6 +417,24 @@ const ART = {
     });
     eyes(f, 0.15, -0.42, 0.08, EMBER, 1.2, '');
   },
+  sunless(p, f) {
+    part('sunless', p, 1.6, () => {
+      /* a pale cloak that carries a sun gone dark */
+      shape(BODY.void, p);
+      c.fillStyle = p.foeL;
+      c.beginPath();
+      for (let i = 0; i < 12; i++) {
+        const a = (i * TAU) / 12;
+        c.moveTo(Math.cos(a - 0.17) * 0.56, -0.3 + Math.sin(a - 0.17) * 0.56);
+        c.lineTo(Math.cos(a) * 0.78, -0.3 + Math.sin(a) * 0.78);
+        c.lineTo(Math.cos(a + 0.17) * 0.56, -0.3 + Math.sin(a + 0.17) * 0.56);
+      }
+      c.fill();
+      c.fillStyle = DARK;
+      oval(0, -0.3, 0.52);
+    });
+    eyes(f, 0.18, -0.28, 0.09, LAMP, 1.2, '');
+  },
   husk(p, f) {
     part('husk', p, 1.5, () => {
       shape(BODY.husk, p);
@@ -937,6 +955,7 @@ const RUNE_AT = {
   owl: 0.48,
   garg: 0.48,
   moonless: 0.54,
+  sunless: 0.54,
   moth: 0.46,
   mole: 0.47,
   stag: 0.42,

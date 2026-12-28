@@ -332,7 +332,7 @@ function fresh(cp, test, daily) {
       nodes,
       town: null,
       worn: {},
-      habit: {} /* how often each spell was cast this winter */,
+      habit: {} /* how many runes went into each spell this winter */,
       trace: [],
       feats: [],
       asks: [],
@@ -673,6 +673,11 @@ function layNight(n, way) {
         seal: 0,
       });
   }
+  /* a spell with Sun in it, cast too much, draws foes it cannot touch, spread over the night */
+  const glare = Math.max(0, ...over.map(([k, far]) => (barred('sunless', k) ? far : 0))),
+    dark = only ? 0 : Math.ceil(glare * TUNE.wary.sunless);
+  for (let j = 0; j < dark; j++)
+    ev.push({ t: (len * (j + 0.6)) / dark, k: 'sunless', u: 0.15 + R() * 0.7, weak: mark('sunless'), seal: 0 });
   if (boss) {
     ev.push({ t: len + 1.5, boss: bossAt(n) });
     if (WI(8))
@@ -966,6 +971,10 @@ const markMul = (weak, k) => {
 };
 function hit(f, n, q, o = {}, echo) {
   if (f.dead || f.born < 0.2 || (o.land && f.air)) return 0;
+  if (barred(f.type, q.k)) {
+    if (f.nope <= 0) f.nope = 1;
+    return 0;
+  }
   if (f.deep) {
     if (!q.dig) {
       if (f.nope <= 0) f.nope = 1;
@@ -1533,7 +1542,7 @@ function castAt(x, y) {
   } else G.push = Math.max(0, G.push - 1);
   for (const q in G.worn) if (q !== k) G.worn[q] = Math.max(0, G.worn[q] - 1);
   G.worn[k] = (G.worn[k] || 0) + 1;
-  G.habit[k] = (G.habit[k] || 0) + 1;
+  G.habit[k] = (G.habit[k] || 0) + n;
   G.tonight ||= {};
   G.tonight[k] = (G.tonight[k] || 0) + 1;
   /* harmony: a different spell each time builds it, bigger spells more */
@@ -1731,6 +1740,8 @@ function step(dt) {
         });
         if (e.k === 'mole' && once('dig'))
           say('Something tunnels', 'Stone, or a spell that pulls, brings it up', 3.4, 56);
+        if (e.k === 'sunless' && once('sunless'))
+          say('A Sunless comes', 'No spell with Sun in it can touch it', 3.4, 56);
         if (e.lock > 1 && once('lock')) say('A double seal', 'Break it, then break it again', 3.2, 56);
         if (e.pure && once('pure')) say('A pure seal', 'Those runes, and nothing more', 3.2, 56);
       }
@@ -1752,6 +1763,7 @@ function step(dt) {
           !f.deep &&
           !(z.o.land && f.air) &&
           !(f.type === 'moonless' && z.q.k.includes('M')) &&
+          !barred(f.type, z.q.k) &&
           inside(f)
         ) {
           const e = hyp(f.x - z.x, f.y - z.y) || 1,
@@ -1788,6 +1800,16 @@ function step(dt) {
   G.zones = G.zones.filter(z => z.t < z.l);
   for (const w of G.walls) {
     w.t += dt;
+    /* a foe the spell cannot touch breaks the wall as it walks through */
+    const by = G.foes.find(
+      f => !f.dead && barred(f.type, w.q.k) && Math.abs(f.x - w.x) < w.half + 4 && Math.abs(f.y - w.y) < f.r,
+    );
+    if (by) {
+      w.t = w.l;
+      ring(by.x, w.y, 20, 110, 0.5, RUNES.O.c);
+      thud(60);
+      continue;
+    }
     w.tick -= dt;
     if (w.tick <= 0) {
       w.tick = 0.6;
@@ -1949,7 +1971,12 @@ function moveFoe(f, dt) {
       !late &&
       !f.deep &&
       G.walls.some(
-        w => (w.sky || !f.air) && Math.abs(f.x - w.x) < w.half + 4 && f.y <= w.y && f.y + v * dt > w.y - f.r - 4,
+        w =>
+          (w.sky || !f.air) &&
+          !barred(t, w.q.k) &&
+          Math.abs(f.x - w.x) < w.half + 4 &&
+          f.y <= w.y &&
+          f.y + v * dt > w.y - f.r - 4,
       );
   if (
     f.air &&
@@ -2160,8 +2187,10 @@ function hurt(n, f) {
     return;
   }
   if (G.ward > 0) {
-    G.ward--;
-    if (pk.ember) G.emberT.push((G.emberT.length ? Math.max(...G.emberT) : 0) + pv('ember'));
+    for (let out = f.type === 'sunless' ? G.ward : 1; out > 0; out--) {
+      G.ward--;
+      if (pk.ember) G.emberT.push((G.emberT.length ? Math.max(...G.emberT) : 0) + pv('ember'));
+    }
     if (pk.wardB) for (const f of G.foes) f.stun = Math.max(f.stun, pv('wardB') * (f.boss ? 0.4 : 1));
     ring(W / 2, G.y - 20, 30, 90, 0.5, RUNES.S.c);
     tone(330, 0.1, 0.7, 'triangle');

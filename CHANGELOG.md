@@ -1,6 +1,15 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 28 on 28 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 29 on 28 December.
+
+## 29. The Sunless
+
+- **Sunless**, a new foe. No spell with Sun in it can hurt or hold it. It breaks a wall of light as it walks through, and puts out every ward it meets, though the wall takes no harm from that one.
+- They come only when you lean on one spell with Sun in it, such as Aurora or Sanctuary: one or two a night at first, and four at most. Any spell without Sun answers them, and every keeper knows a rune for that.
+- How much you lean on a spell is now counted in runes, not casts, so a great spell of four runes weighs more than one small one.
+- As before, it never begins before night 3, stays out of winter 0 and the daily, eases as you cast other spells, and is told on the gift screen.
+
+Before and after, in 150 to 200 simulated vigils of each kind. A strong player in winter 8 who reached for Sanctuary three times in five went from 85% to 46% wins, and for Aurora twice in five from 45% to 21%. A middling one in winter 4 who reached for Sanctuary three times in five went from 98% to 31%. Players who vary their spells win as often as before, 19% in that same winter 8. Sanctuary cast three times in ten is still very strong, 99% to 96%.
 
 ## 28. Motes you can see
 
