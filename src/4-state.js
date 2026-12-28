@@ -486,6 +486,19 @@ function sealOf(n) {
 function planNight(n, way = G.path) {
   return withSeed(G.seed + n * 7919 + Object.keys(PATHS).indexOf(way) * 131, () => layNight(n, way));
 }
+/* The event of a night, if it has one. It comes from the seed alone, so it can be foretold, is the same in everyone's daily,
+   and changes nothing about who is coming. A test vigil can ask for one */
+function eventOf(n = G.night) {
+  if (bossNight(n)) return '';
+  if (G.test?.event) return EVENTS[G.test.event] ? G.test.event : '';
+  if (n < TUNE.event.from) return '';
+  return withSeed(G.seed ^ hashOf('event ' + n), () => (R() < TUNE.event.odds ? pick(Object.keys(EVENTS)) : ''));
+}
+/* whether tonight's event lifts a spell. Holding both of its runes does no more than holding one */
+const lifted = k => {
+  const e = eventOf();
+  return !!e && [...EVENTS[e].runes].some(r => k.includes(r));
+};
 function layNight(n, way) {
   const ev = [],
     e0 = dread(n),
@@ -1002,8 +1015,8 @@ function fell(f, q) {
     if (q.fell === 3) tune(pv('many'));
   }
   fx('poof', f.x, f.y, { l: 0.5, f });
-  bits(f.x, f.y, f.boss === 1 ? 46 : f.type === 'elder' ? 26 : 9, palOf(G.night).foe);
-  ring(f.x, f.y, f.r * 0.6, f.r + 22, 0.4, palOf(G.night).foe);
+  bits(f.x, f.y, f.boss === 1 ? 46 : f.type === 'elder' ? 26 : 9, land.p.foe);
+  ring(f.x, f.y, f.r * 0.6, f.r + 22, 0.4, land.p.foe);
   pluck();
   if (f.type === 'puff')
     for (let i = -1; i < 2; i++)
@@ -1036,10 +1049,10 @@ function bossDown(f) {
     if (!g.dead) {
       g.dead = 1;
       fx('poof', g.x, g.y, { l: 0.5, f: g });
-      bits(g.x, g.y, 6, palOf(G.night).foe);
+      bits(g.x, g.y, 6, land.p.foe);
     }
   shake = soft() ? 0.3 : 1;
-  disc2(f.x, f.y, 190, 0.9, palOf(G.night).moon);
+  disc2(f.x, f.y, 190, 0.9, land.p.moon);
   strum(['S', 'E', 'G', 'M', 'O'], 0.09, 0.12);
   G.zones = [];
   G.falls = [];
@@ -1288,6 +1301,7 @@ function powerOf(k, clean = 0) {
   let r = 0;
   for (const c of k) r += (G.lv[c] || 0) * TUNE.rune * (1 + pp('raise'));
   p *= 1 + r;
+  if (lifted(k)) p *= 1 + TUNE.event.lift;
   p *= 1 + (TUNE.clean * (1 + has('chisel')) + pp('clean')) * clean;
   if (kinds < n) p *= 1 + 0.35 * has('kindred') + pp('dup');
   if (n > 1 && kinds === n) p *= 1 + 0.25 * has('motley');
@@ -2109,12 +2123,16 @@ function startNight() {
   G.plan = planNight(G.night);
   if (G.test?.solo) G.plan = onlyBoss(G.plan);
   G.len = G.plan.len;
+  const event = eventOf(),
+    tell = () => say(EVENTS[event].name, eventText(event), 3.6);
   if (G.fresh) {
     const r = RUNES[G.fresh];
     say(r.name, `Draw ${r.how}`, 3.6);
     G.ghost = { k: G.fresh, t: 0, life: 3.6 };
     G.fresh = null;
-  } else
+    if (event) G.later.push({ t: 3.8, f: tell });
+  } else if (event) tell();
+  else
     say(
       `Night ${G.night}`,
       G.night > 8 && G.night % 8 === 1 && !zen()
