@@ -4,12 +4,14 @@ const arcPts = (a, b, n, r = 1) =>
     const t = a + ((b - a) * i) / (n - 1);
     return [Math.cos(t) * r, Math.sin(t) * r];
   });
+/* fix: what to say when a stroke is not clean, one for each fault readRune looks for */
 const RUNES = {
   E: {
     name: 'Ember',
     c: '#ff9670',
     note: 293.7,
     how: 'a peak',
+    fix: ['Put the tip halfway between the two ends.', 'End as low as you began.'],
     text: 'Bursts and burns.',
     pts: [
       [-0.85, 0.85],
@@ -22,6 +24,7 @@ const RUNES = {
     c: '#8fd8f7',
     note: 349.2,
     how: 'a valley',
+    fix: ['Put the tip halfway between the two ends.', 'End as high as you began.'],
     text: 'Slows what it touches, and freezes in numbers.',
     pts: [
       [-0.85, -0.85],
@@ -34,6 +37,7 @@ const RUNES = {
     c: '#e0c69c',
     note: 220,
     how: 'a line down',
+    fix: ['Keep the line straight.', 'Keep it upright.'],
     text: 'One heavy blow, or something solid in the way.',
     pts: [
       [0, -1],
@@ -45,6 +49,7 @@ const RUNES = {
     c: '#a5e8c2',
     note: 392,
     how: 'a line across',
+    fix: ['Keep the line straight.', 'Keep it level.'],
     text: 'A cone of wind. Throws flyers back, but on its own it cannot move a foe that walks.',
     pts: [
       [-1, 0],
@@ -56,6 +61,7 @@ const RUNES = {
     c: '#ffd659',
     note: 440,
     how: 'a zigzag',
+    fix: ['Make both corners equally sharp.'],
     text: 'Lightning that jumps from foe to foe.',
     pts: [
       [-0.75, -0.8],
@@ -69,6 +75,7 @@ const RUNES = {
     c: '#cdb2fa',
     note: 523.3,
     how: 'a crescent',
+    fix: ['Put the widest part of the curve halfway down.', 'End straight above or below where you began.'],
     text: 'Draws foes together and leaves them open to harm.',
     pts: arcPts(-1.05, -5.23, 15).map(([x, y]) => [x + 0.25, y]),
   },
@@ -77,6 +84,7 @@ const RUNES = {
     c: '#fff0b4',
     note: 587.3,
     how: 'a circle',
+    fix: ['Bring the end round to where you began.', 'Keep the curve even all the way round.'],
     text: 'Light that strikes through and dazzles. A dazzled foe does half the harm to the wall.',
     pts: arcPts(-Math.PI / 2, Math.PI * 1.5, 25),
   },
@@ -107,9 +115,18 @@ function resample(p, n) {
   while (out.length < n) out.push(p[p.length - 1]);
   return out;
 }
+const graded = (k, top, ...lost) => ({
+  k,
+  q: clamp(
+    lost.reduce((s, v) => s - v, top),
+    0,
+    1,
+  ),
+  why: lost.indexOf(Math.max(...lost)),
+});
 /* Reads a stroke by how it bends, so size, slant and direction do not matter.
    No bend: a line. One bend: whichever way it points. Two opposite bends: Storm. All the way round: Sun.
-   Returns the rune and how clean it was, from 0 to 1. */
+   Returns the rune, how clean it was from 0 to 1, and which of the rune's faults cost it most. */
 function readRune(raw) {
   let len = 0;
   for (let i = 1; i < raw.length; i++) len += Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]);
@@ -141,7 +158,7 @@ function readRune(raw) {
   if (chord > len * 0.84 && far < chord * 0.17) {
     const flat = Math.abs(dx) > Math.abs(dy),
       off = Math.atan2(Math.min(Math.abs(dx), Math.abs(dy)), Math.max(Math.abs(dx), Math.abs(dy))) / (Math.PI / 4);
-    return { k: flat ? 'G' : 'S', q: clamp(1.1 - (far / chord) * 2.5 - off * 0.6, 0, 1) };
+    return graded(flat ? 'G' : 'S', 1.1, (far / chord) * 2.5, off * 0.6);
   }
   /* running total of how far the stroke has turned */
   let sum = 0,
@@ -165,20 +182,20 @@ function readRune(raw) {
   }
   const turn = Math.max(up, dn),
     gap = chord / diag;
-  if (Math.min(up, dn) > 1.05) return { k: 'Z', q: clamp(1.15 - (Math.abs(up - dn) / turn) * 0.9, 0, 1) };
+  if (Math.min(up, dn) > 1.05) return graded('Z', 1.15, (Math.abs(up - dn) / turn) * 0.9);
   if (turn > 4.5 || (turn > 3.6 && gap < 0.36)) {
     const cx = xs.reduce((s, v) => s + v, 0) / 40,
       cy = ys.reduce((s, v) => s + v, 0) / 40,
       r = p.map(q => Math.hypot(q[0] - cx, q[1] - cy)),
       m = r.reduce((s, v) => s + v, 0) / 40,
       dev = Math.sqrt(r.reduce((s, v) => s + (v - m) ** 2, 0) / 40) / m;
-    return { k: 'O', q: clamp(1.15 - gap * 0.7 - dev * 1.8, 0, 1) };
+    return graded('O', 1.15, gap * 0.7, dev * 1.8);
   }
   const vx = p[at][0] - (a[0] + b[0]) / 2,
     vy = p[at][1] - (a[1] + b[1]) / 2;
   if (Math.abs(vy) >= Math.abs(vx))
-    return { k: vy < 0 ? 'E' : 'F', q: clamp(1.15 - Math.abs(vx / vy) * 0.7 - (Math.abs(dy) / diag) * 0.8, 0, 1) };
-  return { k: 'M', q: clamp(1.15 - Math.abs(vy / vx) * 0.7 - (Math.abs(dx) / diag) * 0.8, 0, 1) };
+    return graded(vy < 0 ? 'E' : 'F', 1.15, Math.abs(vx / vy) * 0.7, (Math.abs(dy) / diag) * 0.8);
+  return graded('M', 1.15, Math.abs(vy / vx) * 0.7, (Math.abs(dx) / diag) * 0.8);
 }
 /* the finished rune as evenly spaced points, running the same way as the stroke */
 const GLYPH = Object.fromEntries(Object.entries(RUNES).map(([k, r]) => [k, resample(r.pts, 40)]));

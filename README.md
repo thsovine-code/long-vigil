@@ -15,7 +15,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - Or rest in winter 0, a zen mode where the wall cannot fall.
 - Past winter 10 lies dread, where every winter's rule counts twice, then three times, and on.
 
-The Guide on the title screen covers the rest.
+The Guide on the title screen covers the rest. **Practice**, beside it, is a calm place to train each rune and see how cleanly you draw it.
 
 ## Saves
 
@@ -23,7 +23,7 @@ This copy keeps progress in the browser it is played in, with no account. Cleari
 
 To add it to the home screen, open Settings and choose **Add to your home screen**. It then plays offline too. On an iPhone the home screen copy has a save of its own, so carry your progress over with a code as below.
 
-To move to another device or copy of the game, open Settings from the title screen, choose **Copy or bring in progress**, and paste the code in the other one. Bringing a code in keeps whichever is further along and loses nothing.
+To move to another device or copy of the game, open Settings from the title screen, choose **Copy or bring in progress**, and paste the code in the other one. Bringing a code in keeps whichever is further along and loses nothing. Practice results stay on each device.
 
 ## The daily board
 
@@ -64,6 +64,7 @@ sh tools/build.sh
 | `6-draw.js`, `6-foes.js`, `6-fly.js` | The field and spells, the foes, and the opening flight |
 | `7-screens.js`, `8-input.js` | Menus, touch, and the main loop |
 | `7-install.js` | Adding to the home screen, and when to suggest a backup |
+| `7-practice.js` | Practising runes |
 | `9-end.html` | Closes the page |
 
 Anything detailed that holds still, such as a foe's body or the stones of the wall, goes through `kept` in `5-paint.js`: it is drawn once and then copied each frame. Only what moves is drawn live.

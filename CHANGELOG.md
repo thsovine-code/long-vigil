@@ -2,15 +2,9 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 17 on 28 December.
 
-## 17. On your home screen
+## 17. A richer look, practice, and a place on your home screen
 
-- The game can be added to a phone's home screen from Settings. It opens full screen there and plays without a connection.
-- After a vigil, at most once a week, a note offers a backup when your light has grown since the last one.
-- Your progress code can be sent straight to another app, as well as copied.
-- An iPhone starts the home screen copy with an empty save, so its title screen offers to bring your progress in.
-- The line that says a new version is ready can be tapped on the title screen. Taps used to pass through it.
-
-## Unreleased. A richer look
+### A richer look
 
 - Every foe is redrawn in flat shades with more detail, and its rune sits below its face. Foes blink, step, squash when struck, and come apart in a puff.
 - The land has grass, flowers, mushrooms and lit ridges, under drifting clouds and a new moon. Leaves, snow, embers or fireflies drift by, depending on the place.
@@ -20,13 +14,27 @@ Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 17 o
 - Spells light up in flat rings, and a rune you draw leaves a smooth ribbon of light.
 - Screens open and close with a short motion, and one night melts into the next. With reduced motion set on the device, these stay still.
 
-## 17. Where vigils end
+### Practice
 
-- After a vigil the game asks, once, whether it may send where your vigils end, so the nights can be tuned from real play. It sends no name, and nothing goes without a yes. Settings can change the answer.
+- Practice, on the title and pause screens, is a calm place to draw runes with nothing to lose. It shows how accurate each stroke was, whether it counts as clean, and what to fix.
+- Your stroke is laid over the rune as it should be, and each rune keeps the average of your last ten.
+- Mixed asks for a different rune each time.
 
-## Unreleased. Why you fell
+### Why you fell
 
 - When the wall falls, the end screen says how it stood when the night began, which foes did the most harm that night, and which of your runes would have answered each.
+
+### On your home screen
+
+- The game can be added to a phone's home screen from Settings. It opens full screen there and plays without a connection.
+- After a vigil, at most once a week, a note offers a backup when your light has grown since the last one.
+- Your progress code can be sent straight to another app, as well as copied.
+- An iPhone starts the home screen copy with an empty save, so its title screen offers to bring your progress in.
+- The line that says a new version is ready can be tapped on the title screen. Taps used to pass through it.
+
+### Where vigils end
+
+- After a vigil the game asks, once, whether it may send where your vigils end, so the nights can be tuned from real play. It sends no name, and nothing goes without a yes. Settings can change the answer.
 
 ## 16. Dread
 

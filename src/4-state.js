@@ -23,6 +23,7 @@ let save = {
   ends: [],
   cpD: null,
   book: {},
+  drill: {} /* the last few practice strokes of each rune, out of 100 */,
   beat: 0,
   winter: 1,
   keeper: 'hazel',
@@ -1192,7 +1193,7 @@ function stain(q) {
 }
 
 /* ---------- drawing a rune, and letting the chain go ---------- */
-const cleanAt = () => 0.8 * (1 - pp('easy'));
+const cleanAt = () => TUNE.cleanAt * (1 - pp('easy'));
 function addRune(k, q, from) {
   if (!G.runes.includes(k)) return false;
   const clean = q > cleanAt();
@@ -1209,8 +1210,7 @@ function addRune(k, q, from) {
     goalStep('clean');
   }
   G.chain.push({ k, clean: clean || !!(pk.callig && !from), t: 0, from: from || null, x: W / 2, y: G.y - 60 });
-  tone(RUNES[k].note, 0.1, 1.1, 'triangle');
-  tone(RUNES[k].note * 2, clean ? 0.05 : 0.02, 0.8, 'sine', 0.004, 0.03);
+  runeNote(k, clean);
   if (clean && from) fx('text', from.cx, from.cy - from.s - 16, { s: 'clean', c: RUNES[k].c, l: 0.7 });
   if (G.lesson) lessonRune();
   return true;

@@ -120,6 +120,7 @@ const SHEETS = [
   'lab',
   'book',
   'how',
+  'drill',
   'opts',
   'move',
   'install',
@@ -755,7 +756,8 @@ function finish() {
       .slice(0, 5)
       .map(r => runRow(r, r.id === run.id))
       .join('');
-  $('#oK').innerHTML = safeNote();
+  /* one thing asked at a time: the backup can wait for the next vigil */
+  $('#oK').innerHTML = $('#oQ').hidden ? safeNote() : '';
   show('over');
 }
 
@@ -1624,6 +1626,8 @@ go('#bBook', openBook, 'book');
 go('#bBook2', openBook, 'book');
 go('#bHow', openHow, 'how');
 go('#bHow2', openHow, 'how');
+go('#bDrill', openDrill, 'drill');
+go('#bDrill2', openDrill, 'drill');
 go('#bOpt', openOpts, 'opts');
 go('#bOpt2', openOpts, 'opts');
 go('#bMove', openMove, 'move');

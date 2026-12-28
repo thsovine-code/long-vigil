@@ -452,7 +452,7 @@ claude-share {
   <div class="go">
     <div class="kd"><button id="bKeep" aria-label="Choose keeper and winter"></button><button class="pill tonal" id="bDay">Daily</button></div>
     <div class="two"><button class="pill" id="bPlay">Begin the vigil</button><button class="pill tonal" id="bResume" hidden>Resume</button></div>
-    <div class="more"><button class="text" id="bTree">Town</button><button class="text" id="bBook">Grimoire</button><button class="text" id="bHow">Guide</button><button class="text" id="bRuns">Runs</button></div>
+    <div class="more"><button class="text" id="bTree">Town</button><button class="text" id="bBook">Grimoire</button><button class="text" id="bHow">Guide</button><button class="text" id="bDrill">Practice</button><button class="text" id="bRuns">Runs</button></div>
   </div>
 </main>
 
@@ -735,7 +735,7 @@ claude-share {
   <div class="note" id="pNew" hidden><b>A new version is ready</b>Your vigil is kept. This night starts over.<button class="pill" id="bNew2">Load it</button></div>
   <div id="labT" hidden><button data-t="skip">Skip the night</button><button data-t="fell">Fell all foes</button><button data-t="full">Whole wall</button><button data-t="low">Wall at 25%</button><button data-t="cap">Longer chain</button><button data-t="stop">Hold foes still</button></div>
   <h3>With you on this vigil</h3><div class="chips" id="pL"></div>
-  <div class="stack"><button class="pill" id="bBack">Keep watch</button><button class="pill tonal" id="bBook2">Grimoire</button><button class="text" id="bHow2">How to play</button><button class="text" id="bOpt2">Settings</button><button class="text" id="bSkip" hidden>Skip the lesson</button><button class="text" id="bQuit">End this vigil</button></div>
+  <div class="stack"><button class="pill" id="bBack">Keep watch</button><button class="pill tonal" id="bBook2">Grimoire</button><button class="text" id="bHow2">How to play</button><button class="text" id="bDrill2">Practice runes</button><button class="text" id="bOpt2">Settings</button><button class="text" id="bSkip" hidden>Skip the lesson</button><button class="text" id="bQuit">End this vigil</button></div>
 </section></div>
 
 <style>
@@ -1206,6 +1206,63 @@ claude-share {
 </section></div>
 
 <style>
+#drK {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 12px;
+}
+#drK button {
+  min-height: 54px;
+  border-radius: 14px;
+  background: var(--s2);
+  border: 2px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 16px;
+}
+#drK .sel {
+  border-color: var(--gold);
+  background: var(--s3);
+}
+#drK svg {
+  width: 26px;
+  height: 26px;
+}
+#drP {
+  display: block;
+  width: 100%;
+  height: clamp(190px, 36vh, 340px);
+  margin-top: 8px;
+  border-radius: 18px;
+  background: var(--deep);
+  touch-action: none;
+}
+#drT {
+  min-height: 84px;
+  padding: 10px 4px 0;
+  font-size: 16px;
+  line-height: 1.3;
+  color: var(--dim);
+}
+#drT b {
+  display: block;
+  font: 600 25px/1.1 var(--head);
+  color: var(--ink);
+}
+#drT .clean {
+  color: var(--gold);
+}
+</style>
+<div class="scrim" id="drill" hidden><section class="sheet" tabindex="-1" aria-labelledby="drH">
+  <h2 id="drH">Practice</h2><p id="drN"></p>
+  <div id="drK"></div><canvas id="drP" aria-label="Draw the rune here"></canvas><div id="drT" aria-live="polite"></div>
+  <div class="stack" style="margin-top:8px"><button class="pill tonal" data-close>Done</button></div>
+</section></div>
+
+<style>
 #tree .sheet {
   padding-bottom: 0;
   height: 100%;
@@ -1653,12 +1710,14 @@ const arcPts = (a, b, n, r = 1) =>
     const t = a + ((b - a) * i) / (n - 1);
     return [Math.cos(t) * r, Math.sin(t) * r];
   });
+/* fix: what to say when a stroke is not clean, one for each fault readRune looks for */
 const RUNES = {
   E: {
     name: 'Ember',
     c: '#ff9670',
     note: 293.7,
     how: 'a peak',
+    fix: ['Put the tip halfway between the two ends.', 'End as low as you began.'],
     text: 'Bursts and burns.',
     pts: [
       [-0.85, 0.85],
@@ -1671,6 +1730,7 @@ const RUNES = {
     c: '#8fd8f7',
     note: 349.2,
     how: 'a valley',
+    fix: ['Put the tip halfway between the two ends.', 'End as high as you began.'],
     text: 'Slows what it touches, and freezes in numbers.',
     pts: [
       [-0.85, -0.85],
@@ -1683,6 +1743,7 @@ const RUNES = {
     c: '#e0c69c',
     note: 220,
     how: 'a line down',
+    fix: ['Keep the line straight.', 'Keep it upright.'],
     text: 'One heavy blow, or something solid in the way.',
     pts: [
       [0, -1],
@@ -1694,6 +1755,7 @@ const RUNES = {
     c: '#a5e8c2',
     note: 392,
     how: 'a line across',
+    fix: ['Keep the line straight.', 'Keep it level.'],
     text: 'A cone of wind. Throws flyers back, but on its own it cannot move a foe that walks.',
     pts: [
       [-1, 0],
@@ -1705,6 +1767,7 @@ const RUNES = {
     c: '#ffd659',
     note: 440,
     how: 'a zigzag',
+    fix: ['Make both corners equally sharp.'],
     text: 'Lightning that jumps from foe to foe.',
     pts: [
       [-0.75, -0.8],
@@ -1718,6 +1781,7 @@ const RUNES = {
     c: '#cdb2fa',
     note: 523.3,
     how: 'a crescent',
+    fix: ['Put the widest part of the curve halfway down.', 'End straight above or below where you began.'],
     text: 'Draws foes together and leaves them open to harm.',
     pts: arcPts(-1.05, -5.23, 15).map(([x, y]) => [x + 0.25, y]),
   },
@@ -1726,6 +1790,7 @@ const RUNES = {
     c: '#fff0b4',
     note: 587.3,
     how: 'a circle',
+    fix: ['Bring the end round to where you began.', 'Keep the curve even all the way round.'],
     text: 'Light that strikes through and dazzles. A dazzled foe does half the harm to the wall.',
     pts: arcPts(-Math.PI / 2, Math.PI * 1.5, 25),
   },
@@ -1756,9 +1821,18 @@ function resample(p, n) {
   while (out.length < n) out.push(p[p.length - 1]);
   return out;
 }
+const graded = (k, top, ...lost) => ({
+  k,
+  q: clamp(
+    lost.reduce((s, v) => s - v, top),
+    0,
+    1,
+  ),
+  why: lost.indexOf(Math.max(...lost)),
+});
 /* Reads a stroke by how it bends, so size, slant and direction do not matter.
    No bend: a line. One bend: whichever way it points. Two opposite bends: Storm. All the way round: Sun.
-   Returns the rune and how clean it was, from 0 to 1. */
+   Returns the rune, how clean it was from 0 to 1, and which of the rune's faults cost it most. */
 function readRune(raw) {
   let len = 0;
   for (let i = 1; i < raw.length; i++) len += Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]);
@@ -1790,7 +1864,7 @@ function readRune(raw) {
   if (chord > len * 0.84 && far < chord * 0.17) {
     const flat = Math.abs(dx) > Math.abs(dy),
       off = Math.atan2(Math.min(Math.abs(dx), Math.abs(dy)), Math.max(Math.abs(dx), Math.abs(dy))) / (Math.PI / 4);
-    return { k: flat ? 'G' : 'S', q: clamp(1.1 - (far / chord) * 2.5 - off * 0.6, 0, 1) };
+    return graded(flat ? 'G' : 'S', 1.1, (far / chord) * 2.5, off * 0.6);
   }
   /* running total of how far the stroke has turned */
   let sum = 0,
@@ -1814,20 +1888,20 @@ function readRune(raw) {
   }
   const turn = Math.max(up, dn),
     gap = chord / diag;
-  if (Math.min(up, dn) > 1.05) return { k: 'Z', q: clamp(1.15 - (Math.abs(up - dn) / turn) * 0.9, 0, 1) };
+  if (Math.min(up, dn) > 1.05) return graded('Z', 1.15, (Math.abs(up - dn) / turn) * 0.9);
   if (turn > 4.5 || (turn > 3.6 && gap < 0.36)) {
     const cx = xs.reduce((s, v) => s + v, 0) / 40,
       cy = ys.reduce((s, v) => s + v, 0) / 40,
       r = p.map(q => Math.hypot(q[0] - cx, q[1] - cy)),
       m = r.reduce((s, v) => s + v, 0) / 40,
       dev = Math.sqrt(r.reduce((s, v) => s + (v - m) ** 2, 0) / 40) / m;
-    return { k: 'O', q: clamp(1.15 - gap * 0.7 - dev * 1.8, 0, 1) };
+    return graded('O', 1.15, gap * 0.7, dev * 1.8);
   }
   const vx = p[at][0] - (a[0] + b[0]) / 2,
     vy = p[at][1] - (a[1] + b[1]) / 2;
   if (Math.abs(vy) >= Math.abs(vx))
-    return { k: vy < 0 ? 'E' : 'F', q: clamp(1.15 - Math.abs(vx / vy) * 0.7 - (Math.abs(dy) / diag) * 0.8, 0, 1) };
-  return { k: 'M', q: clamp(1.15 - Math.abs(vy / vx) * 0.7 - (Math.abs(dx) / diag) * 0.8, 0, 1) };
+    return graded(vy < 0 ? 'E' : 'F', 1.15, Math.abs(vx / vy) * 0.7, (Math.abs(dy) / diag) * 0.8);
+  return graded('M', 1.15, Math.abs(vy / vx) * 0.7, (Math.abs(dx) / diag) * 0.8);
 }
 /* the finished rune as evenly spaced points, running the same way as the stroke */
 const GLYPH = Object.fromEntries(Object.entries(RUNES).map(([k, r]) => [k, resample(r.pts, 40)]));
@@ -2906,6 +2980,7 @@ const TUNE = {
   match: 2,
   miss: 0.6,
   clean: 0.25,
+  cleanAt: 0.8 /* how well a rune has to be drawn to count as clean, from 0 to 1 */,
   rune: 0.16,
   learn: 0.08,
   etch: 0.5,
@@ -3471,6 +3546,7 @@ let save = {
   ends: [],
   cpD: null,
   book: {},
+  drill: {} /* the last few practice strokes of each rune, out of 100 */,
   beat: 0,
   winter: 1,
   keeper: 'hazel',
@@ -4640,7 +4716,7 @@ function stain(q) {
 }
 
 /* ---------- drawing a rune, and letting the chain go ---------- */
-const cleanAt = () => 0.8 * (1 - pp('easy'));
+const cleanAt = () => TUNE.cleanAt * (1 - pp('easy'));
 function addRune(k, q, from) {
   if (!G.runes.includes(k)) return false;
   const clean = q > cleanAt();
@@ -4657,8 +4733,7 @@ function addRune(k, q, from) {
     goalStep('clean');
   }
   G.chain.push({ k, clean: clean || !!(pk.callig && !from), t: 0, from: from || null, x: W / 2, y: G.y - 60 });
-  tone(RUNES[k].note, 0.1, 1.1, 'triangle');
-  tone(RUNES[k].note * 2, clean ? 0.05 : 0.02, 0.8, 'sine', 0.004, 0.03);
+  runeNote(k, clean);
   if (clean && from) fx('text', from.cx, from.cy - from.s - 16, { s: 'clean', c: RUNES[k].c, l: 0.7 });
   if (G.lesson) lessonRune();
   return true;
@@ -5807,6 +5882,10 @@ const pluck = () => {
   tone(SCALE[au.walk], 0.055, 0.9, 'triangle');
 };
 const chime = (...k) => k.forEach((i, n) => tone(SCALE[i], 0.07, 1.3, 'sine', 0.005, n * 0.09));
+const runeNote = (k, clean) => {
+  tone(RUNES[k].note, 0.1, 1.1, 'triangle');
+  tone(RUNES[k].note * 2, clean ? 0.05 : 0.02, 0.8, 'sine', 0.004, 0.03);
+};
 const strum = (l, gap, v) =>
   l.forEach((k, i) => {
     const f = RUNES[k].note;
@@ -10439,13 +10518,13 @@ function ghostDraw() {
     if (i >= 0) need.splice(i, 1);
   }
   const k = need[0];
-  if (!k) return;
-  const u = (g.t * 0.7) % 1.5,
+  if (k) showHow(k, g.t, W / 2, H * 0.57, Math.min(62, H * 0.08));
+}
+/* a light runs along the rune, over and over, to show how it is drawn */
+function showHow(k, t, x, y, r) {
+  const u = (t * 0.7) % 1.5,
     p = GLYPH[k],
-    n = Math.min(39, Math.floor(u * 46)),
-    x = W / 2,
-    y = H * 0.57,
-    r = Math.min(62, H * 0.08);
+    n = Math.min(39, Math.floor(u * 46));
   c.lineCap = c.lineJoin = 'round';
   c.strokeStyle = RUNES[k].c;
   c.globalAlpha = 0.25;
@@ -12154,6 +12233,7 @@ const SHEETS = [
   'lab',
   'book',
   'how',
+  'drill',
   'opts',
   'move',
   'install',
@@ -12789,7 +12869,8 @@ function finish() {
       .slice(0, 5)
       .map(r => runRow(r, r.id === run.id))
       .join('');
-  $('#oK').innerHTML = safeNote();
+  /* one thing asked at a time: the backup can wait for the next vigil */
+  $('#oK').innerHTML = $('#oQ').hidden ? safeNote() : '';
   show('over');
 }
 
@@ -13658,6 +13739,8 @@ go('#bBook', openBook, 'book');
 go('#bBook2', openBook, 'book');
 go('#bHow', openHow, 'how');
 go('#bHow2', openHow, 'how');
+go('#bDrill', openDrill, 'drill');
+go('#bDrill2', openDrill, 'drill');
 go('#bOpt', openOpts, 'opts');
 go('#bOpt2', openOpts, 'opts');
 go('#bMove', openMove, 'move');
@@ -13933,6 +14016,155 @@ addEventListener('beforeinstallprompt', e => {
 if (onSite) navigator.serviceWorker?.register('sw.js').catch(() => {});
 /* asks the browser not to clear the save when space runs short. Only once installed, because some browsers ask the player */
 if (onSite && installed) navigator.storage?.persist?.().catch(() => {});
+/* ---------- practice: one rune at a time, with nothing to lose. It reads a stroke just as a vigil does ---------- */
+const DRILL = {
+  keep: 10 /* strokes remembered for each rune */,
+  near: 0.32 /* the rune's size, by the pad's shorter side */,
+};
+/* k: the rune asked for. mix: ask for another after each. pen: the stroke being drawn. last: the one before, over the rune it was meant to be */
+const drill = { k: 'E', mix: false, t: 0, pen: null, last: null };
+const drP = $('#drP'),
+  drC = drP.getContext('2d');
+const drilled = k => (Array.isArray(save.drill?.[k]) ? save.drill[k] : []),
+  average = l => Math.round(l.reduce((s, v) => s + v, 0) / l.length);
+function openDrill() {
+  drill.pen = drill.last = null;
+  drill.t = 0;
+  $('#drN').textContent =
+    `Draw as slowly as you like. A rune drawn to ${TUNE.cleanAt * 100}% or better is clean, and hits harder in a vigil.`;
+  drillRow();
+  drillAsk();
+}
+function drillRow() {
+  $('#drK').innerHTML =
+    [...ORDER]
+      .map(k => {
+        const l = drilled(k);
+        return `<button data-k="${k}" class="${!drill.mix && drill.k === k ? 'sel' : ''}" aria-label="${RUNES[k].name}${l.length ? `, ${average(l)}%` : ''}">${glyphSvg(k)}<span class="num">${l.length ? average(l) + '%' : ''}</span></button>`;
+      })
+      .join('') + `<button data-k="mix" class="${drill.mix ? 'sel' : ''}">Mixed</button>`;
+}
+const shapeOf = k => `${RUNES[k].name}, ${RUNES[k].how}`;
+function drillAsk() {
+  const l = drilled(drill.k);
+  $('#drT').innerHTML =
+    `<b>${shapeOf(drill.k)}</b>` +
+    (drill.mix
+      ? 'A different rune each time, with no light to follow.'
+      : l.length
+        ? `Your last ${l.length === 1 ? 'stroke' : l.length + ' strokes'}: ${average(l)}%, ${l.filter(v => v >= TUNE.cleanAt * 100).length} clean.`
+        : 'Follow the light, in either direction and at any size.');
+}
+function drillLift() {
+  const p = drill.pen.p,
+    r = readRune(p),
+    k = drill.k;
+  drill.pen = null;
+  scratch(false);
+  if (!r) return;
+  const hit = r.k === k,
+    clean = hit && r.q > TUNE.cleanAt,
+    /* rounded down, so a stroke just short of clean never shows as clean */
+    n = hit ? Math.floor(r.q * 100) : 0;
+  save.drill = { ...save.drill, [k]: [...drilled(k), n].slice(-DRILL.keep) };
+  keep();
+  const even = resample(p, 40),
+    xs = even.map(q => q[0]),
+    ys = even.map(q => q[1]),
+    g = matchWay(even, k);
+  drill.last = {
+    p,
+    k,
+    hit,
+    g,
+    x: (Math.max(...xs) + Math.min(...xs)) / 2,
+    y: (Math.max(...ys) + Math.min(...ys)) / 2,
+    s:
+      Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) /
+      2 /
+      Math.max(...g.flat().map(Math.abs)),
+  };
+  if (hit) runeNote(k, clean);
+  else tone(196, 0.03, 0.25, 'triangle');
+  const said = hit
+    ? `<b class="${clean ? 'clean' : ''}">${RUNES[k].name} ${n}%${clean ? ', clean' : ''}</b>${clean ? '' : RUNES[k].fix[r.why]}`
+    : `<b>That reads as ${RUNES[r.k].name}</b>${RUNES[r.k].name} is ${RUNES[r.k].how}. ${RUNES[k].name} is ${RUNES[k].how}.`;
+  if (drill.mix && hit) drill.k = pick([...ORDER].filter(q => q !== k));
+  $('#drT').innerHTML = said + (drill.mix && hit ? ` Next: ${shapeOf(drill.k)}.` : '');
+  drillRow();
+}
+$('#drK').onclick = e => {
+  const k = e.target.closest('[data-k]')?.dataset.k;
+  if (!k) return;
+  drill.mix = k === 'mix';
+  drill.k = drill.mix ? pick([...ORDER]) : k;
+  drill.last = null;
+  drill.t = 0;
+  drillRow();
+  drillAsk();
+};
+const drillSpot = e => {
+  const b = drP.getBoundingClientRect();
+  return [e.clientX - b.left, e.clientY - b.top];
+};
+drP.addEventListener('pointerdown', e => {
+  if (!e.isPrimary) return;
+  wake();
+  drill.last = null;
+  drill.pen = { id: e.pointerId, p: [drillSpot(e)] };
+  try {
+    drP.setPointerCapture(e.pointerId);
+  } catch {}
+  scratch(true);
+});
+drP.addEventListener('pointermove', e => {
+  if (drill.pen?.id === e.pointerId) follow(drill.pen.p, e, drillSpot);
+});
+drP.addEventListener('pointerup', e => {
+  if (drill.pen?.id === e.pointerId) drillLift();
+});
+drP.addEventListener('pointercancel', e => {
+  if (drill.pen?.id !== e.pointerId) return;
+  drill.pen = null;
+  scratch(false);
+});
+function drillLine(p, col, w, a) {
+  c.globalAlpha = a;
+  c.strokeStyle = col;
+  c.lineWidth = w;
+  c.beginPath();
+  for (const [x, y] of p) c.lineTo(x, y);
+  c.stroke();
+}
+function drillDraw(dt) {
+  const w = drP.clientWidth,
+    h = drP.clientHeight,
+    d = Math.min(devicePixelRatio || 1, 2);
+  if (drP.width !== Math.round(w * d) || drP.height !== Math.round(h * d)) {
+    drP.width = Math.round(w * d);
+    drP.height = Math.round(h * d);
+  }
+  drill.t += dt;
+  const was = c,
+    q = drill.last;
+  c = drC;
+  c.setTransform(d, 0, 0, d, 0, 0);
+  c.clearRect(0, 0, w, h);
+  c.lineCap = c.lineJoin = 'round';
+  if (drill.pen) drillLine(drill.pen.p, INK, 7, 1);
+  else if (q) {
+    /* the rune as it should be, wide and faint, under the stroke as it was */
+    drillLine(
+      q.g.map(([x, y]) => [q.x + x * q.s, q.y + y * q.s]),
+      RUNES[q.k].c,
+      16,
+      0.35,
+    );
+    drillLine(q.p, q.hit ? RUNES[q.k].c : INK, 5, 1);
+  } else if (!drill.mix) showHow(drill.k, calm ? 1 : drill.t, w / 2, h / 2, Math.min(w, h) * DRILL.near);
+  c.globalAlpha = 1;
+  c = was;
+}
 /* ---------- one finger: a stroke is a rune, a tap is a cast ---------- */
 let pen = null;
 const spot = e => {
@@ -13940,6 +14172,14 @@ const spot = e => {
     k = b.width / VW;
   return [(e.clientX - b.left) / k - OX, (e.clientY - b.top) / k];
 };
+/* adds where the finger has been since the last event to the stroke p. at turns an event into a place on the canvas */
+function follow(p, e, at) {
+  for (const v of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) {
+    const a = at(v),
+      b = p[p.length - 1];
+    if (hyp(a[0] - b[0], a[1] - b[1]) > 1.6) p.push(a);
+  }
+}
 function tapAt([x, y]) {
   if (phase !== 'play') return;
   if (y > H - 66) {
@@ -14019,12 +14259,8 @@ cv.addEventListener('pointerdown', e => {
 });
 cv.addEventListener('pointermove', e => {
   if (pen?.id !== e.pointerId) return;
-  for (const v of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) {
-    const p = spot(v),
-      q = pen.p[pen.p.length - 1];
-    if (hyp(p[0] - q[0], p[1] - q[1]) > 1.6) pen.p.push(p);
-    pen.far = Math.max(pen.far, hyp(p[0] - pen.p[0][0], p[1] - pen.p[0][1]));
-  }
+  follow(pen.p, e, spot);
+  for (const p of pen.p) pen.far = Math.max(pen.far, hyp(p[0] - pen.p[0][0], p[1] - pen.p[0][1]));
   if (pen.far > 14) {
     scratch(true);
     if (pen.p.length > 6) pen.guess = readRune(pen.p)?.k || null;
@@ -14121,6 +14357,7 @@ function frame(n) {
   last = n;
   tick(dt);
   if (!$('#tree').hidden) townMap(dt);
+  else if (!$('#drill').hidden) drillDraw(dt);
   else if (phase !== 'pause' && !(open() && phase !== 'title' && phase !== 'hearth' && phase !== 'over')) draw(dt);
   pad();
   requestAnimationFrame(frame);
