@@ -83,6 +83,7 @@ function lift() {
     const l = p.slice(i * 40, i * 40 + 40);
     addRune(k, r.q, { p: l, g: matchWay(l, k), ...spanOf(l), top: i ? null : [b.cx, b.cy - b.s - 16] });
   });
+  if (r.k.length > 1 && r.q > cleanAt() && ++G.pairs === TUNE.feat.pairs) earn('pairs');
 }
 cv.addEventListener('pointerdown', e => {
   if (phase === 'fly') return hurry();
@@ -183,7 +184,7 @@ function tick(dt) {
     step(dt);
     hud();
     G.end += dt;
-    if (G.end > 2.3) G.night % 8 === 0 && !G.daily && !zen() ? victory() : openHearth();
+    if (G.end > 2.3) G.test?.solo ? finish() : G.night % 8 === 0 && !G.daily && !zen() ? victory() : openHearth();
   } else if (phase === 'dying') {
     step(dt * 0.5);
     hud();

@@ -704,7 +704,7 @@ claude-share {
 </style>
 <div class="scrim" id="hearth" hidden><section class="sheet" tabindex="-1" aria-labelledby="heH">
   <h2 id="heH"></h2><p id="heP"></p>
-  <div id="grew" hidden></div>
+  <div id="heF"></div><div id="grew" hidden></div>
   <h3 id="wayH">The way on</h3><div id="ways"></div><div id="ahead" aria-live="polite"></div>
   <h3>Gifts</h3><div id="offers"></div>
   <div class="foot"><button class="pill tonal" id="bRoll"></button><button class="pill" id="bGo">Walk on</button></div>
@@ -735,7 +735,7 @@ claude-share {
   <div class="note" id="pNew" hidden><b>A new version is ready</b>Your vigil is kept. This night starts over.<button class="pill" id="bNew2">Load it</button></div>
   <div id="labT" hidden><button data-t="skip">Skip the night</button><button data-t="fell">Fell all foes</button><button data-t="full">Whole wall</button><button data-t="low">Wall at 25%</button><button data-t="cap">Longer chain</button><button data-t="stop">Hold foes still</button></div>
   <h3>With you on this vigil</h3><div class="chips" id="pL"></div>
-  <div class="stack"><button class="pill" id="bBack">Keep watch</button><button class="pill tonal" id="bBook2">Grimoire</button><button class="text" id="bHow2">How to play</button><button class="text" id="bDrill2">Practice runes</button><button class="text" id="bOpt2">Settings</button><button class="text" id="bSkip" hidden>Skip the lesson</button><button class="text" id="bQuit">End this vigil</button></div>
+  <div class="stack"><button class="pill" id="bBack">Keep watch</button><button class="pill tonal" id="bBook2">Grimoire</button><button class="text" id="bFeats2">Feats</button><button class="text" id="bHow2">How to play</button><button class="text" id="bDrill2">Practice runes</button><button class="text" id="bOpt2">Settings</button><button class="text" id="bSkip" hidden>Skip the lesson</button><button class="text" id="bQuit">End this vigil</button></div>
 </section></div>
 
 <style>
@@ -855,7 +855,7 @@ claude-share {
 </style>
 <div class="scrim" id="won" hidden><section class="sheet" tabindex="-1" aria-labelledby="wH">
   <h2 id="wH"></h2><p id="wP"></p><div class="big num" id="wD"></div>
-  <div id="wT0"></div><div id="wN"></div>
+  <div id="wF"></div><div id="wT0"></div><div id="wN"></div>
   <div class="stack" style="margin-top:20px"><div id="wE"></div><button class="pill" id="bEnd">Go on into endless</button><button class="pill tonal" id="bNext"></button><button class="text" id="bWonHome">Title screen</button></div>
   <p class="tiny" id="wL2" style="text-align:center">Endless waits on the title screen until you begin another vigil.</p>
 </section></div>
@@ -928,7 +928,7 @@ claude-share {
   <div id="dW"></div>
   <div class="stack"><button class="text" data-close>Back</button></div>
 </section></div>
-<div class="scrim" id="runs" hidden><section class="sheet" tabindex="-1" aria-labelledby="rH"><h2 id="rH">Best vigils</h2><div class="runs num" id="rL"></div><div class="stack"><button class="pill tonal" data-close>Close</button></div></section></div>
+<div class="scrim" id="runs" hidden><section class="sheet" tabindex="-1" aria-labelledby="rH"><h2 id="rH">Best vigils</h2><div class="runs num" id="rL"></div><div class="stack"><button class="pill" id="bFeats"></button><button class="pill tonal" data-close>Close</button></div></section></div>
 
 <style>
 #kL {
@@ -1201,6 +1201,38 @@ claude-share {
 .g b {
   font: 600 21px/1.05 var(--head);
 }
+.g em {
+  font-style: normal;
+  font-size: 15px;
+  color: var(--gold);
+}
+.badge {
+  width: 48px;
+  height: 48px;
+  margin: auto;
+  border-radius: 50%;
+  background: var(--deep);
+  color: var(--s3);
+  display: grid;
+  place-items: center;
+}
+.badge svg {
+  width: 28px;
+  height: 28px;
+}
+.feat .badge {
+  background: var(--gold);
+  color: var(--deep);
+}
+.chips .badge {
+  width: 26px;
+  height: 26px;
+  margin: 0 0 0 -6px;
+}
+.chips .badge svg {
+  width: 17px;
+  height: 17px;
+}
 .g span {
   color: var(--dim);
   display: block;
@@ -1210,6 +1242,9 @@ claude-share {
 </style>
 <div class="scrim" id="book" hidden><section class="sheet" tabindex="-1" aria-labelledby="bkH">
   <h2 id="bkH">Grimoire</h2><p id="bkT"></p><div id="bkP"><i></i></div><div id="bkL"></div><div class="stack"><button class="pill tonal" data-close>Close</button></div>
+</section></div>
+<div class="scrim" id="feats" hidden><section class="sheet" tabindex="-1" aria-labelledby="ftH">
+  <h2 id="ftH">Feats</h2><p id="ftT"></p><div id="ftL"></div><div class="stack"><button class="pill tonal" data-close>Close</button></div>
 </section></div>
 <div class="scrim" id="how" hidden><section class="sheet" tabindex="-1" aria-labelledby="hH">
   <h2 id="hH">How to play</h2><p>Foes of the dark come for your town. You stand on its wall, and the wall is all that keeps them out. Each night ends when the moon sets.</p><div id="hL"></div><div class="stack"><button class="pill tonal" data-close>Close</button></div>
@@ -1225,6 +1260,8 @@ claude-share {
 }
 #drS {
   grid-template-columns: 2fr 3fr;
+  grid-auto-flow: column;
+  grid-auto-columns: 2fr;
 }
 #drK.two {
   grid-template-columns: repeat(5, 1fr);
@@ -1266,6 +1303,16 @@ claude-share {
   background: var(--deep);
   touch-action: none;
 }
+#drB {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+#drB img {
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+}
 #drT {
   min-height: 84px;
   padding: 10px 4px 0;
@@ -1284,7 +1331,7 @@ claude-share {
 </style>
 <div class="scrim" id="drill" hidden><section class="sheet" tabindex="-1" aria-labelledby="drH">
   <h2 id="drH">Practice</h2><p id="drN"></p>
-  <div id="drS"></div><div id="drK"></div><canvas id="drP" aria-label="Draw here"></canvas><div id="drT" aria-live="polite"></div>
+  <div id="drS"></div><div id="drK"></div><canvas id="drP" aria-label="Draw here"></canvas><div id="drT" aria-live="polite"></div><div id="drB" hidden></div>
   <div class="stack" style="margin-top:8px"><button class="pill tonal" data-close>Done</button></div>
 </section></div>
 

@@ -1,8 +1,8 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 20 on 28 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 22 on 28 December.
 
-## 20. New bosses for later winters
+## 22. New bosses for later winters
 
 - **Lantern Thief**, from winter 4. Three stolen lanterns circle it and only the lit one can hurt it. The light moves on every few seconds, sooner if you strike it hard, and the next lantern flickers and shows its rune first. A spell that touches a dark lantern lets a mote out, so a wide or careless one costs you.
 - **Knot Weaver**, from winter 6. It carries a knot on its back, always two runes that one stroke can draw, and drawn as that very stroke. Drawing them one by one works too. The sooner you break the knot, the longer the weaver stays open. A knot left too long pulls tight and hauls the weaver closer.
@@ -10,6 +10,22 @@ Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 20 o
 - Smite, Judgment and Stormcall no longer waste a strike on a boss that is closed to harm.
 
 Winters 1 to 3 are as hard as before. In 400 simulated vigils of each kind, a strong player's chance to win went from 93% to 93% in winter 4, 78% to 81% in winter 5, 74% to 81% in winter 6 and 37% to 38% in winter 8. Against the Lantern Thief, one who strikes any lantern wins about 22% of the time, and one who picks the lit one 79%.
+
+## 21. Feats
+
+- Twelve feats, lasting badges for skilled play. Seven are done in one night, three against a boss, and two over a whole winter, from felling eight foes with one spell to winning a winter with no foe ever reaching the wall.
+- Each feat keeps the highest winter you have done it in, so there is always a harder one to try. They give no light and no strength.
+- A feat shows on the field when you earn it, then again on the gift, victory and end screens. Find them all under Runs, or when paused.
+- Feats travel with your progress code. Winter 0, boss practice and test vigils earn none. A vigil already under way when this version arrives cannot earn the two that cover a whole winter.
+
+The nights are exactly as hard as before: 24 seeded simulated vigils came out the same.
+
+## 20. Practice against bosses
+
+- Practice has a page for bosses. Once you have met one in a vigil, you can face it again there as often as you like, to learn its pattern.
+- The boss comes at once, without the foes that lead up to it. It is as strong as in the winter you have chosen, and you have your keeper, your town and a chance set of gifts.
+- The wall cannot fall, and nothing is saved. At the end you see how long it took and what reached the wall.
+- Bosses met before this version count where your saved vigils show them. Any that are missing appear once you meet them again.
 
 ## 19. Two runes in one stroke
 

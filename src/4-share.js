@@ -5,6 +5,7 @@ const parcel = () => ({
   total: Math.floor(save.total || 0),
   runs: save.runs,
   book: save.book,
+  feats: save.feats,
   beat: save.beat | 0,
   seen: save.seen,
   builds: save.builds,
@@ -64,6 +65,11 @@ function sift(d) {
         at: n(r.at, 0, 1e14),
       })),
     book: Object.fromEntries(SPELL_KEYS.filter(k => obj(d.book)[k] > 0).map(k => [k, n(d.book[k], 1, 1e6)])),
+    feats: Object.fromEntries(
+      Object.keys(FEATS)
+        .filter(k => obj(d.feats)[k] > 0)
+        .map(k => [k, n(d.feats[k], 1, TOP)]),
+    ),
     seen: Object.fromEntries(
       Object.keys(obj(d.seen))
         .filter(k => /^\w{1,12}$/.test(k))
@@ -100,6 +106,7 @@ function bringIn(d) {
   const more = d.total > (save.total || 0) || !save.builds?.some(b => idsOf(b?.r).length);
   save.total = Math.max(save.total || 0, d.total);
   save.runs = topRuns([...d.runs, ...save.runs]);
+  save.feats = bothFeats(save.feats, d.feats);
   save.beat = Math.max(save.beat || 0, d.beat);
   save.seen = { ...d.seen, ...save.seen };
   save.daily = { ...d.daily, ...save.daily };

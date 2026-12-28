@@ -28,7 +28,7 @@ function hud() {
     '#sub',
     G.lesson
       ? 'First night'
-      : `${G.test ? 'Test, night' : G.daily ? 'Daily, night' : 'Night'} ${G.night}` +
+      : (G.test?.solo ? 'Practice' : `${G.test ? 'Test, night' : G.daily ? 'Daily, night' : 'Night'} ${G.night}`) +
           (G.winter > 1 ? `, ${winterName(G.winter + G.past).toLowerCase()}` : '') +
           (zen() ? ', zen' : `, wall ${Math.max(0, Math.ceil(G.flame))}`),
   );
@@ -119,6 +119,7 @@ const SHEETS = [
   'keepers',
   'lab',
   'book',
+  'feats',
   'how',
   'drill',
   'opts',
@@ -321,8 +322,8 @@ function pauseRun() {
   ];
   $('#pL').innerHTML = l.join('');
   $('#bSkip').hidden = !G.lesson;
-  $('#labT').hidden = !G.test;
-  $('#bQuit').textContent = G.test ? 'End this test' : 'End this vigil';
+  $('#labT').hidden = !G.test || !!G.test.solo;
+  $('#bQuit').textContent = G.test?.solo ? 'End this practice' : G.test ? 'End this test' : 'End this vigil';
   if (G.test) {
     $('#labT [data-t=stop]').textContent = G.test.still ? 'Let foes walk' : 'Hold foes still';
     $('#labT [data-t=cap]').textContent = `Chain of ${G.cap >= 5 ? 2 : G.cap + 1}`;
@@ -439,6 +440,7 @@ function hearth() {
         ? `<b>Your chain now holds ${G.cap}</b>${G.cap === 4 ? 'Eight spells of four runes are waiting. Any other four still cast what is inside them.' : G.cap === 5 ? 'Three spells of five runes are waiting.' : 'Three runes in one spell.'}`
         : '';
   if (G.night > 8) gr.hidden = true;
+  $('#heF').innerHTML = featNote(G.feats.filter(q => q.night === G.night));
   see = foresee(nx, boss ? 'moor' : G.next);
   $('#offers').innerHTML = offers.map(offerCard).join('');
   $('#wayH').hidden = $('#ways').hidden = boss;
@@ -514,6 +516,7 @@ function take(o) {
 }
 $('#bGo').onclick = () => {
   for (const i of chosen) take(offers[i]);
+  G.taken += chosen.length;
   G.rare = 0;
   G.trace.push([G.night, Math.round(G.flame), Math.round(G.light), G.path]);
   G.night++;
@@ -596,6 +599,7 @@ function victory(kept) {
     open || friend
       ? `<div class="note">${open ? `<b>${winterName(save.beat + 1)} is open</b>${winterRule(save.beat + 1)[1]}` : ''}${friend ? `<b${open ? ' style="margin-top:8px"' : ''}>${friend.name} joins you</b>${friend.text}` : ''}</div>`
       : '';
+  $('#wF').innerHTML = featNote(G.feats.filter(q => q.night === G.night));
   $('#wT0').hidden = T0;
   $('#wT0').innerHTML = barTo() + `<button class="pill${n > 0 ? '' : ' tonal'}" data-tree>${townCall()}</button>`;
   const nx = winterName(w + 1).toLowerCase(),
@@ -650,31 +654,42 @@ function whyRow(k, blows) {
     }[a.how];
   return `<div class="g"><img src="${foePic(k)}" alt=""><div><b>${FOES[k].name}</b><span>Struck the wall ${['once', 'twice'][n - 1] || n + ' times'}, for ${Math.round(harmOf(blows))}. ${k === 'wraith' ? FOES[k].text + ' ' : ''}${text}</span><span class="bite">${a.runes.map(q => `<i class="up">${glyphSvg(q)}${RUNES[q].name}</i>`).join('')}</span></div></div>`;
 }
+/* tonight's worst foes, up to three */
+function whyRows() {
+  const by = {};
+  for (const b of G.blows) (by[b.k] ||= []).push(b);
+  return Object.entries(by)
+    .sort((a, b) => harmOf(b[1]) - harmOf(a[1]))
+    .slice(0, 3)
+    .map(([k, l]) => whyRow(k, l))
+    .join('');
+}
 function whyFell() {
   if (G.flame > 0) return '';
-  const by = {},
-    before = { ...G.hurt };
-  for (const b of G.blows) {
-    (by[b.k] ||= []).push(b);
-    before[b.k] -= b.n;
-  }
-  const worst = Object.entries(by)
-      .sort((a, b) => harmOf(b[1]) - harmOf(a[1]))
-      .slice(0, 3),
-    [early, n] = mostHarm(before),
+  const before = { ...G.hurt };
+  for (const b of G.blows) before[b.k] -= b.n;
+  const [early, n] = mostHarm(before),
     dusk = G.stood < G.max ? `at ${Math.ceil(G.stood)} of ${G.max}` : 'whole';
   return (
     `<h3>Why you fell</h3><p class="tiny">The wall began night ${G.night} ${dusk}.${G.stood < G.max * 0.6 && n >= 1 ? ` Most harm before that: ${FOES[early].name}.` : ''} Last blow: ${FOES[G.blows.at(-1).k].name}.</p>` +
-    worst.map(([k, l]) => whyRow(k, l)).join('')
+    whyRows()
   );
 }
 function finish() {
   const T0 = G.test,
+    solo = T0?.solo,
     stat = l => ($('#oS').innerHTML = l.map(([n, t]) => `<div><b class="num">${n}</b>${t}</div>`).join(''));
-  $('#bAgain').textContent = T0 ? 'Test again' : G.daily ? 'Practice it again' : 'Stand watch again';
-  $('#bKeep2').textContent = T0 ? 'Change the test' : 'Change keeper or winter';
+  $('#bAgain').textContent = solo
+    ? 'Face it again'
+    : T0
+      ? 'Test again'
+      : G.daily
+        ? 'Practice it again'
+        : 'Stand watch again';
+  $('#bKeep2').textContent = solo ? 'Choose a boss' : T0 ? 'Change the test' : 'Change keeper or winter';
   $('#oRh').hidden = $('#oR').hidden = !!T0;
   $('#oQ').hidden = true;
+  if (solo) return boutOver(stat);
   $('#oW').innerHTML = whyFell();
   if (T0) {
     phase = 'over';
@@ -744,6 +759,7 @@ function finish() {
     (G.won
       ? `<div class="note"><b>${wonNames()} won</b>Endless ends when the wall does. What you won stays won.</div>`
       : '') +
+    featNote(G.feats) +
     (nw.length
       ? `<h3>${nw.length} new in your grimoire</h3><div class="chips">${nw.map(k => `<span>${[...k].map(x => glyphSvg(x)).join('')}${SPELLS[k][0]}</span>`).join('')}</div>`
       : '') +
@@ -941,6 +957,31 @@ function openBook() {
     })
     .join('');
 }
+/* ---------- feats ---------- */
+const featIcon = id => `<i class="badge">${icon(FEATS[id].d)}</i>`;
+/* feats earned on this vigil, as a row of badges under a heading, or nothing */
+const featNote = l =>
+  l.length
+    ? `<h3>${l.length > 1 ? 'Feats' : 'Feat'} earned</h3><div class="chips">${l.map(q => `<span class="feat">${featIcon(q.id)}${FEATS[q.id].name}</span>`).join('')}</div>`
+    : '';
+const featCount = () => `${Object.keys(save.feats).length} of ${Object.keys(FEATS).length}`;
+function openFeats() {
+  $('#ftT').textContent =
+    `${featCount()} earned. Each keeps the highest winter you have done it in. Winter 0, boss practice and tests do not count.`;
+  $('#ftL').innerHTML = Object.entries({ night: 'In one night', boss: 'Against a boss', winter: 'Over a whole winter' })
+    .map(
+      ([when, title]) =>
+        `<h3>${title}</h3>` +
+        Object.keys(FEATS)
+          .filter(id => FEATS[id].when === when)
+          .map(id => {
+            const w = save.feats[id];
+            return `<div class="g${w ? ' feat' : ''}">${featIcon(id)}<div><b>${FEATS[id].name}</b><span>${FEATS[id].text()}</span>${w ? `<em>${winterName(w)}</em>` : ''}</div></div>`;
+          })
+          .join(''),
+    )
+    .join('');
+}
 const FOE_LIST = [
   'wisp',
   'moth',
@@ -1022,6 +1063,11 @@ function openHow() {
       s('<path d="M12 42V8M12 10h22l-6 8 6 8H12"/>'),
       'Meet the goal',
       'Each night has one small goal, under the wall\u2019s bar. Meeting it brings extra light, missing it costs nothing. The gift screen shows the next one, and who is coming.',
+    ],
+    [
+      s('<circle cx="24" cy="18" r="11"/><path d="M17 27l-4 15 11-5 11 5-4-15"/>'),
+      'Earn feats',
+      'Feats are lasting badges for playing well, such as keeping a night with only clean runes. Find them under Runs, or when paused. They change nothing in a vigil.',
     ],
     [
       s('<path d="M8 38V24l10-9 10 9v14zM28 38V28l7-6 7 6v10zM16 38v-7h4v7"/>'),
@@ -1633,6 +1679,8 @@ const go = (id, fn, to) =>
   });
 go('#bBook', openBook, 'book');
 go('#bBook2', openBook, 'book');
+go('#bFeats', openFeats, 'feats');
+go('#bFeats2', openFeats, 'feats');
 go('#bHow', openHow, 'how');
 go('#bHow2', openHow, 'how');
 go('#bDrill', openDrill, 'drill');
@@ -1671,6 +1719,7 @@ $('#nick').onchange = () => {
 go(
   '#bRuns',
   () => {
+    $('#bFeats').textContent = `Feats, ${featCount()}`;
     $('#rL').innerHTML = save.runs.length
       ? save.runs.map(r => runRow(r)).join('')
       : '<p style="padding:4px;color:var(--dim)">Your vigils will be kept here.</p>';
@@ -1680,6 +1729,10 @@ go(
 $('#bKeep2').onclick = () => {
   const t = G?.test;
   home();
+  if (t?.solo) {
+    openDrill();
+    return show('drill');
+  }
   openKeepers();
   show('keepers');
   if (t) show('lab', 'keepers');
@@ -1687,7 +1740,7 @@ $('#bKeep2').onclick = () => {
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = leave;
 $('#bPlay').onclick = () => begin(null, null, true);
 $('#bStart').onclick = () => begin(null, null, true);
-$('#bAgain').onclick = () => begin(null, G?.test || undefined, true, G?.daily || undefined);
+$('#bAgain').onclick = () => begin(null, G?.test || undefined, !G?.test?.solo, G?.daily || undefined);
 $('#bResume').onclick = () => begin(save.cp, null, true);
 $('#bHome').onclick = home;
 $('#bPause').onclick = pauseRun;
