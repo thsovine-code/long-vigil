@@ -14,8 +14,6 @@ const drilled = k => (Array.isArray(save.drill?.[k]) ? save.drill[k] : []),
 function openDrill() {
   drill.pen = drill.last = null;
   drill.t = 0;
-  /* a vigil on pause can't make way for a boss */
-  if (phase !== 'title') drill.boss = false;
   drillRow();
   drillAsk();
 }
@@ -31,7 +29,7 @@ function drillRow() {
   $('#drS').innerHTML = [
     ['E', 'One rune', !foe && !two],
     ['EE', 'Two in one stroke', !foe && two],
-    ...(phase === 'title' ? [['boss', 'Bosses', foe]] : []),
+    ['boss', 'Bosses', foe],
   ]
     .map(([k, s, on]) => `<button data-k="${k}" class="${on ? 'sel' : ''}">${s}</button>`)
     .join('');
@@ -85,6 +83,7 @@ function drillLift() {
       2 /
       Math.max(...g.flat().map(Math.abs)),
   };
+  if (clean) buzz(BUZZ.clean);
   if (hit) for (const x of k) runeNote(x, clean);
   else tone(196, 0.03, 0.25, 'triangle');
   const said = hit
