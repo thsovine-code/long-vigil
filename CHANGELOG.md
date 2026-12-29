@@ -1,6 +1,6 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 32 on 28 December, and 33 on 29 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 33 on 28 December.
 
 ## 33. Spells you can tell apart
 
