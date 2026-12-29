@@ -795,10 +795,12 @@ const slips = (t, k) => {
     fade = t === 'wraith' && !k.includes('O') ? TUNE.wary.fade : 0;
   return clamp(1 - bodyMul(t, k) * buildOf(k, t) * each * (1 - fade), 0, 1);
 };
-/* marks never ask for a rune the body shrugs off, and lean toward one that bites */
+/* marks keep to the night's runes. They never ask for one the body shrugs off while any known rune suits it, and lean toward one that bites */
 const markFor = t => {
-  const l = G.runes.filter(r => runeOn(t, r) >= 1);
-  if (!l.length) return pick(G.runes);
+  const suits = known => known.filter(r => runeOn(t, r) >= 1),
+    tonight = suits(nightRunes()),
+    l = tonight.length ? tonight : suits(G.runes);
+  if (!l.length) return pick(nightRunes());
   const best = l.filter(r => runeOn(t, r) > 1);
   return pick(best.length && R() < 0.45 ? best : l);
 };
@@ -1560,8 +1562,8 @@ const TUNE = {
   /* what the feats ask for. from: the first night that counts for those an early night would give away */
   feat: { from: 7, flock: 8, keys: 2, runes: 12, pairs: 8, few: 3 },
   asks: 3 /* how many requests are open at once */,
-  /* how many of the known runes can be on one night's seals: few in the first winters, most from the winter named in from */
-  sealRunes: { few: 3, most: 4, from: 4 },
+  /* how many of the known runes one night's seals and marks draw on: few in the first winters, most from the winter named in from */
+  nightRunes: { few: 3, most: 4, from: 4 },
 };
 const calmOf = (l, n) => l[n - 1] || 1;
 const roundOf = n => Math.floor((n - 1) / 8);

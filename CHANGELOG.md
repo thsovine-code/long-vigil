@@ -1,6 +1,15 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, and 34 and 35 on 29 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, and 34 to 36 on 29 December.
+
+## 36. Marks keep to the night's runes too
+
+- The marks on foes now draw on the same hidden set as the night's seals: three of the runes you know in winters 0 to 3, four from winter 4 on. Bosses' marks, and marks that shift, keep to it too.
+- A mark still never asks for a rune that the foe's body shrugs off.
+
+With all seven runes known, the marks and seals of a night 7 together asked for this many different runes, before and after: 6.8 and 3.0 in winter 1, 6.9 and 4.0 in winter 4. With fewer runes to draw on, a mark is less often one that the foe's body is weak to as well, 64% to 50% of the time in winter 3 and 64% to 56% in winter 4, so nights did not get easier for a simulated player, who never has to think about which rune to draw.
+
+Wins before and after, in 300 simulated vigils of each kind and 700 in winters 2 and 3: 79% to 76% in winter 1, 61% to 60% in winter 2, 46% to 42% in winter 3 and 17% to 16% in winter 4 for a middling player, and 94% to 95% in winter 5 and 23% to 19% in winter 8 for a strong one. Yarrow, who starts with every rune, went from 9% to 12% in winter 8. All of these are within chance.
 
 ## 35. Fewer runes on a night's seals
 

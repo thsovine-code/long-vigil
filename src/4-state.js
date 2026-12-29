@@ -513,17 +513,17 @@ function bossAt(n) {
   if (!late.length) return G.bosses[i % 4];
   return n % 8 ? G.bosses[(round + 1) % 4] : late[((G.seed >>> 0) + round) % late.length];
 }
-/* The known runes that seals can ask for tonight, so learning many does not make every seal a new puzzle. The player is never told which.
+/* The known runes that seals and marks can ask for tonight, so learning many does not make every foe a new puzzle. The player is never told which.
    They come from the seed, so a night resumed keeps its own, and everyone's daily draws from the same order */
-function sealRunes() {
-  const { few, most, from } = TUNE.sealRunes;
+function nightRunes() {
+  const { few, most, from } = TUNE.nightRunes;
   return withSeed(G.seed ^ hashOf('seals ' + G.night), () => mix(ORDER))
     .filter(k => G.runes.includes(k))
     .slice(0, WI(from) ? most : few);
 }
 function sealOf(n) {
   n = Math.min(n, G.cap);
-  const known = sealRunes(),
+  const known = nightRunes(),
     l = mix(known);
   while (l.length < n) l.push(pick(known));
   const s = l.slice(0, n);
@@ -910,7 +910,7 @@ const reseal = (f, n) => {
    It has two layers: runes drawn one by one take off one a cast, the joined stroke takes off both */
 function tie(f) {
   const knots = known => Object.keys(JOINS).filter(k => [...k].every(r => known.includes(r))),
-    tonight = knots(sealRunes());
+    tonight = knots(nightRunes());
   /* Stone and Gale have no knot of their own, so a small set can hold too few to take turns */
   f.knot = pick((tonight.length > 1 ? tonight : knots(G.runes)).filter(k => k !== f.knot));
   f.seal = [...f.knot];

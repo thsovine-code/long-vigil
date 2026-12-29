@@ -1669,7 +1669,7 @@ claude-share {
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 35;
+const EDITION = 36;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -3069,10 +3069,12 @@ const slips = (t, k) => {
     fade = t === 'wraith' && !k.includes('O') ? TUNE.wary.fade : 0;
   return clamp(1 - bodyMul(t, k) * buildOf(k, t) * each * (1 - fade), 0, 1);
 };
-/* marks never ask for a rune the body shrugs off, and lean toward one that bites */
+/* marks keep to the night's runes. They never ask for one the body shrugs off while any known rune suits it, and lean toward one that bites */
 const markFor = t => {
-  const l = G.runes.filter(r => runeOn(t, r) >= 1);
-  if (!l.length) return pick(G.runes);
+  const suits = known => known.filter(r => runeOn(t, r) >= 1),
+    tonight = suits(nightRunes()),
+    l = tonight.length ? tonight : suits(G.runes);
+  if (!l.length) return pick(nightRunes());
   const best = l.filter(r => runeOn(t, r) > 1);
   return pick(best.length && R() < 0.45 ? best : l);
 };
@@ -3834,8 +3836,8 @@ const TUNE = {
   /* what the feats ask for. from: the first night that counts for those an early night would give away */
   feat: { from: 7, flock: 8, keys: 2, runes: 12, pairs: 8, few: 3 },
   asks: 3 /* how many requests are open at once */,
-  /* how many of the known runes can be on one night's seals: few in the first winters, most from the winter named in from */
-  sealRunes: { few: 3, most: 4, from: 4 },
+  /* how many of the known runes one night's seals and marks draw on: few in the first winters, most from the winter named in from */
+  nightRunes: { few: 3, most: 4, from: 4 },
 };
 const calmOf = (l, n) => l[n - 1] || 1;
 const roundOf = n => Math.floor((n - 1) / 8);
@@ -4881,17 +4883,17 @@ function bossAt(n) {
   if (!late.length) return G.bosses[i % 4];
   return n % 8 ? G.bosses[(round + 1) % 4] : late[((G.seed >>> 0) + round) % late.length];
 }
-/* The known runes that seals can ask for tonight, so learning many does not make every seal a new puzzle. The player is never told which.
+/* The known runes that seals and marks can ask for tonight, so learning many does not make every foe a new puzzle. The player is never told which.
    They come from the seed, so a night resumed keeps its own, and everyone's daily draws from the same order */
-function sealRunes() {
-  const { few, most, from } = TUNE.sealRunes;
+function nightRunes() {
+  const { few, most, from } = TUNE.nightRunes;
   return withSeed(G.seed ^ hashOf('seals ' + G.night), () => mix(ORDER))
     .filter(k => G.runes.includes(k))
     .slice(0, WI(from) ? most : few);
 }
 function sealOf(n) {
   n = Math.min(n, G.cap);
-  const known = sealRunes(),
+  const known = nightRunes(),
     l = mix(known);
   while (l.length < n) l.push(pick(known));
   const s = l.slice(0, n);
@@ -5278,7 +5280,7 @@ const reseal = (f, n) => {
    It has two layers: runes drawn one by one take off one a cast, the joined stroke takes off both */
 function tie(f) {
   const knots = known => Object.keys(JOINS).filter(k => [...k].every(r => known.includes(r))),
-    tonight = knots(sealRunes());
+    tonight = knots(nightRunes());
   /* Stone and Gale have no knot of their own, so a small set can hold too few to take turns */
   f.knot = pick((tonight.length > 1 ? tonight : knots(G.runes)).filter(k => k !== f.knot));
   f.seal = [...f.knot];
