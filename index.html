@@ -1669,7 +1669,7 @@ claude-share {
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 32;
+const EDITION = 33;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -2622,7 +2622,7 @@ const SPELLS = {
     'Every foe sleeps for 5 seconds.',
     q => {
       for (const f of [...G.foes]) hit(f, 36, q, { stun: 5, hush: 7, chill: 1 });
-      ring(q.x, q.y, 20, H, 1.2, RUNES.M.c);
+      wide(q.x, q.y, 'M', 1.4, DARK);
     },
   ],
   GGZZ: [
@@ -2650,6 +2650,7 @@ const SPELLS = {
     'Links every foe, then pulls the thread.',
     q => {
       for (const f of [...G.foes]) hit(f, 30, q, { hex: 8, hush: 8 });
+      wide(q.x, q.y, 'M', 0.9);
       G.later.push({ t: 0.6, f: () => arc(q, q.x, q.y, 60, 12, 400) });
     },
   ],
@@ -2660,7 +2661,7 @@ const SPELLS = {
     q => {
       shake = 1;
       for (const f of [...G.foes]) hit(f, 170, q, { burn: 50, chill: 1, stun: 2.5, kb: 120 });
-      for (const [i, k] of [...'EFSGZ'].entries()) ring(q.x, q.y, 20 + i * 20, H, 1 + i * 0.12, RUNES[k].c);
+      for (const [i, k] of [...'EFSGZ'].entries()) wide(q.x, q.y, k, 0.9 + i * 0.2);
     },
   ],
   FFFGM: [
@@ -2668,6 +2669,7 @@ const SPELLS = {
     'It covers the field, and it stays.',
     q => {
       for (const f of [...G.foes]) hit(f, 110, q, { stun: 5, chill: 1, hush: 8 });
+      wide(q.x, q.y, 'F', 1.3);
       zone(q, 'snow', W / 2, H * 0.4, 0, 9, 18, { chill: 0.7, h: H });
     },
   ],
@@ -2677,7 +2679,7 @@ const SPELLS = {
     q => {
       shake = 0.8;
       for (const f of [...G.foes]) hit(f, f.boss || f.type === 'elder' ? 320 : 9999, q, {});
-      ring(W / 2, G.y, 30, H * 1.2, 1.2, RUNES.O.c);
+      wide(W / 2, G.y, 'O', 1.4, '#ffd98a');
     },
   ],
 };
@@ -5310,9 +5312,18 @@ const fx = (k, x, y, o = {}) => {
 };
 const ring = (x, y, r, to, l, col) => fx('ring', x, y, { r, to, l, c: col }),
   disc2 = (x, y, r, l, col) => fx('disc', x, y, { r, l, c: col });
+/* a burst made of the runes in s, and the mark it leaves on the ground */
+function burst(x, y, r, l, s) {
+  fx('burst', x, y, { r, l, s });
+  const g = [...s].find(k => 'EFS'.includes(k));
+  if (g) fx('mark', x, y, { r, l: 1.3, g });
+}
+/* a great spell of the rune g running out over the whole field. wash: a color that falls over all of it for a moment */
+const wide = (x, y, g, l, wash) => fx('wide', x, y, { g, to: H, l, wash });
 const tintOf = q => RUNES[q.s ? q.s[0] : q.k[0]].c,
   tint2 = q => RUNES[(q.s || q.k)[(q.s || q.k).length - 1]].c;
-function bits(x, y, n, col) {
+/* g: the rune they are bits of, if any */
+function bits(x, y, n, col, g) {
   if (calm) n = (n / 2) | 0;
   for (let i = 0; i < n; i++) {
     const a = R() * TAU,
@@ -5322,6 +5333,7 @@ function bits(x, y, n, col) {
       vy: Math.sin(a) * v - 30,
       l: 0.45 + R() * 0.4,
       c: col,
+      g,
       r: 2.5 + R() * 3.5,
       rot: R() * 6,
     });
@@ -5609,9 +5621,8 @@ const reach = () => (1 + pp('wide')) * carry();
 const aim = (d, r) => lerp(1.2, 0.6, clamp((d / r - 0.2) / 0.8, 0, 1));
 function blast(q, x, y, r, n, o = {}) {
   r *= reach();
-  disc2(x, y, r, 0.5, tintOf(q));
-  ring(x, y, r * 0.4, r, 0.45, tint2(q));
-  bits(x, y, Math.min(18, (r / 8) | 0), tintOf(q));
+  burst(x, y, r, 0.55, q.s);
+  bits(x, y, Math.min(18, (r / 8) | 0), tintOf(q), q.s[0]);
   close(x, y, r, f => hit(f, n * aim(hyp(f.x - x, f.y - y), r), q, o));
 }
 /* wind from the lantern toward the spot you tap. half is half its angle */
@@ -5666,14 +5677,15 @@ function arc(q, x, y, n, jumps, reach, o = {}) {
   fx('zap', 0, 0, { p, l: 0.38, c: RUNES.Z.c });
 }
 function smite(q, x, y, n, f, thin) {
-  fx('pillar', x, y, { w: thin ? 9 : 26, l: thin ? 0.3 : 0.6, c: thin ? RUNES.Z.c : RUNES.O.c });
+  if (thin) fx('bolt', x, y, { l: 0.32, c: RUNES.Z.c });
+  else fx('pillar', x, y, { w: 26, l: 0.6, c: RUNES.O.c });
   if (f && !f.dead) hit(f, n, q, {});
   close(x, y, thin ? 14 : 44, g => {
     if (g !== f) hit(g, n * 0.4, q, {});
   });
   if (!thin) {
     shake = Math.max(shake, 0.35);
-    bits(x, y, 12, RUNES.O.c);
+    bits(x, y, 12, RUNES.O.c, 'O');
   }
 }
 function beam(q, da, w, n, o = {}) {
@@ -6254,9 +6266,8 @@ function moveFx(dt) {
       G.falls.splice(i, 1);
       const o = { ...d.o };
       delete o.on;
-      disc2(d.x, d.y, d.r, 0.45, o.fire ? RUNES.E.c : RUNES.S.c);
-      ring(d.x, d.y, d.r * 0.5, d.r * 1.1, 0.4, RUNES.S.c);
-      bits(d.x, d.y, Math.min(16, (d.r / 6) | 0), o.fire ? RUNES.E.c : RUNES.S.c);
+      burst(d.x, d.y, d.r, 0.5, o.fire ? 'ES' : 'S');
+      bits(d.x, d.y, Math.min(16, (d.r / 6) | 0), o.fire ? RUNES.E.c : RUNES.S.c, o.fire ? 'E' : 'S');
       shake = Math.max(shake, Math.min(0.8, d.r / 160));
       thud(d.r);
       close(d.x, d.y, d.r, f => hit(f, d.n * (d.o.on ? 1 : aim(hyp(f.x - d.x, f.y - d.y), d.r)), d.q, o));
@@ -10382,6 +10393,389 @@ function townTitle(g, p, i, ground, cols) {
       for (const q of [-11, -2.5, 6]) g.fillRect(x + q, y - h - 17, 5, 6);
     }
 }
+/* ---------- what each rune's magic is made of: fire in tongues, frost in crystals, stone in slabs and cracks, and so on ----------
+   A burst is a faint bloom on the ground, and flames, crystals or slabs that rise out of it. Most of it goes under the foes, so they stay clear to read. Only what rises on its near side goes over them */
+const MATTER = {
+  /* tones: the body's flat steps from the outside in. piece: what flies off it */
+  E: { tones: ['#ff7a4d', '#ffb45e', '#fff0b4'], piece: '#ffb45e' },
+  F: { tones: ['#7cc3e8', '#bfeaff', '#ffffff'], piece: '#e4f7ff' },
+  S: { tones: ['#8f7358', '#b89a74', '#e0c69c'], piece: '#e0c69c' },
+  G: { tones: ['#6fc79a', '#a5e8c2', '#e9fff2'], piece: '#d3f7e2' },
+  Z: { tones: ['#e0a63a', '#ffd659', '#fffbe0'], piece: '#ffe88f' },
+  M: { tones: ['#7d5fc0', '#4a3483', '#2a1a4d'], piece: '#dcc8ff' },
+  O: { tones: ['#ffd98a', '#fff0b4', '#ffffff'], piece: '#fff6df' },
+};
+/* a steady stand-in for chance, so drawing never touches the dice the night is rolled with */
+const speck = n => {
+  const v = Math.sin(n * 127.1) * 43758.5453;
+  return v - Math.floor(v);
+};
+const outward = u => 1 - (1 - clamp(u, 0, 1)) ** 4;
+/* a ring of n points round x, y. bend curls them over like flames, and none leaves them straight like crystals */
+function spikes(x, y, r, inner, n, rot, bend = 0, seed = 0) {
+  const at = (a, d) => [x + Math.cos(a) * d, y + Math.sin(a) * d],
+    half = Math.PI / n;
+  c.moveTo(...at(rot - half, r * inner));
+  for (let i = 0; i < n; i++) {
+    const a = rot + i * half * 2,
+      tip = at(a + bend * half, r * (0.86 + 0.14 * speck(i + seed)));
+    if (bend) {
+      c.quadraticCurveTo(...at(a - half * 0.5, r * lerp(inner, 1, 0.55)), ...tip);
+      c.quadraticCurveTo(...at(a + half * 0.35, r * lerp(inner, 1, 0.3)), ...at(a + half, r * inner));
+    } else {
+      c.lineTo(...tip);
+      c.lineTo(...at(a + half, r * inner));
+    }
+  }
+  c.closePath();
+}
+/* one piece of a rune's matter, added to the path being drawn. a: the way it flies, z: its size */
+function piece(k, x, y, a, z) {
+  const C = Math.cos(a) * z,
+    N = Math.sin(a) * z,
+    at = (u, v) => [x + C * u - N * v, y + N * u + C * v];
+  if (k === 'O') return star4(x, y, z * 1.25);
+  if (k === 'E') {
+    c.moveTo(...at(1.5, 0.25));
+    c.quadraticCurveTo(...at(0.2, 0.9), ...at(-0.7, 0.45));
+    c.quadraticCurveTo(...at(-1.1, 0), ...at(-0.7, -0.45));
+    c.quadraticCurveTo(...at(0.3, -0.75), ...at(1.5, 0.25));
+  } else if (k === 'G' || k === 'M') {
+    /* a curl of wind is long and thin, a sliver of moon short and fat */
+    const [l, h, t] = k === 'G' ? [1.7, 0.9, 0.35] : [1, 1.5, 0.35];
+    c.moveTo(...at(-l, 0));
+    c.quadraticCurveTo(...at(0, h * 1.4), ...at(l, 0));
+    c.quadraticCurveTo(...at(0, h * t), ...at(-l, 0));
+  } else {
+    const l = {
+      F: [1.5, 0, 0, 0.5, -0.9, 0, 0, -0.5],
+      S: [0.9, 0.2, 0.2, 0.8, -0.8, 0.5, -0.7, -0.6, 0.4, -0.8],
+      Z: [1.6, 0.1, 0.1, 0.55, 0.25, 0.1, -1.4, 0.2, -0.1, -0.5, -0.1, -0.05],
+    }[k];
+    c.moveTo(...at(l[0], l[1]));
+    for (let i = 2; i < l.length; i += 2) c.lineTo(...at(l[i], l[i + 1]));
+  }
+  c.closePath();
+}
+/* cracks run out from the middle, each a thin wedge with a kink in it */
+function cracks(x, y, r, n, w, seed) {
+  for (let i = 0; i < n; i++) {
+    const a = ((i + 0.6 * speck(i + seed)) * TAU) / n,
+      d = r * (0.7 + 0.3 * speck(i + seed + 9)),
+      b = a + (speck(i + seed + 5) - 0.5) * 0.7,
+      mx = x + Math.cos(b) * d * 0.5,
+      my = y + Math.sin(b) * d * 0.5,
+      nx = -Math.sin(a) * w,
+      ny = Math.cos(a) * w;
+    c.moveTo(x + nx, y + ny);
+    c.lineTo(mx + nx * 0.7, my + ny * 0.7);
+    c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+    c.lineTo(mx - nx * 0.7, my - ny * 0.7);
+    c.lineTo(x - nx, y - ny);
+    c.closePath();
+  }
+}
+/* how wide each step of a body is, and where along its tones the step takes its color */
+const BLOOM = [
+  [1, 0],
+  [0.8, 0.6],
+  [0.6, 1.25],
+  [0.38, 2],
+];
+const toneOf = (k, v) => {
+  const l = MATTER[k].tones,
+    i = Math.min(1, Math.floor(v));
+  return blend(l[i], l[i + 1], v - i);
+};
+/* the colors of a burst's steps. The runes in it lend each other some of theirs, and the outer steps take a little of the ground */
+const burstTones = ks =>
+  BLOOM.map(([, v], i) => {
+    const k = ks[i % ks.length],
+      own = ks[1] ? blend(toneOf(k, v), toneOf(ks[(i + 1) % ks.length], v), 0.16) : toneOf(k, v);
+    return blend(own, land.p.mid, [0.3, 0.14, 0, 0][i]);
+  });
+/* the body of a burst, r wide at this moment and u of the way through. Its steps take the shapes of its runes by turns */
+function bodyDraw(ks, tones, x, y, r, u, seed) {
+  const n = clamp(Math.round(r / 6), 7, 18);
+  for (let i = 0; i < BLOOM.length; i++) {
+    /* the bright heart goes first, then each step in turn */
+    const k = ks[i % ks.length],
+      z = r * BLOOM[i][0] * (1 - i * u * 0.5);
+    if (z < 2) return;
+    c.fillStyle = tones[i];
+    c.beginPath();
+    if (k === 'E') spikes(x, y, z, 0.68, n, seed + i * 0.4 + u * 0.7, 0.9, seed + i);
+    else if (k === 'F') spikes(x, y, z, 0.6, i > 1 ? 6 : 12, seed + i * 0.26, 0, seed);
+    else if (k === 'O') spikes(x, y, z, 0.7, 16, seed + u * (i % 2 ? -0.5 : 0.5), 0, seed);
+    else if (k === 'Z') spikes(x, y, z, 0.42, 9 - i, seed + i, 0, seed + i * 3);
+    else if (k === 'G') spikes(x, y, z, 0.72, 7, seed - u * 3 - i, 1.6, seed);
+    else if (k === 'S') {
+      /* dust, thick at the rim */
+      for (let j = 0; j < 9; j++) {
+        const a = seed + (j * TAU) / 9 + i,
+          q = z * (0.22 + 0.1 * speck(j + seed));
+        c.moveTo(x + Math.cos(a) * (z - q) + q, y + Math.sin(a) * (z - q));
+        c.arc(x + Math.cos(a) * (z - q), y + Math.sin(a) * (z - q), q, 0, TAU);
+      }
+      c.arc(x, y, z * 0.72, 0, TAU);
+    } else c.arc(x + i * z * 0.08, y - i * z * 0.06, z, 0, TAU);
+    c.fill();
+  }
+}
+const kindsOf = s => [...new Set(s)];
+/* the bloom on the ground beneath a burst. It is faint, so what rises out of it stands clear */
+function bloomDraw(e) {
+  const u = e.t / e.l,
+    r = e.r * outward(u * 1.6),
+    ks = kindsOf(e.s),
+    seed = (e.x + e.y) % 7;
+  c.globalAlpha = (1 - u) ** 1.3 * (soft() ? 0.3 : 0.55);
+  if (e.s === 'EEFF') {
+    /* half and half, with nothing between */
+    for (const [k, x] of [
+      ['E', e.x - e.r * 1.1],
+      ['F', e.x],
+    ]) {
+      c.save();
+      c.beginPath();
+      c.rect(x, e.y - e.r * 1.1, e.r * 1.1, e.r * 2.2);
+      c.clip();
+      bodyDraw([k], burstTones([k]), e.x, e.y, r, u, seed);
+      c.restore();
+    }
+  } else bodyDraw(ks, burstTones(ks), e.x, e.y, r, u, seed);
+  /* a quiet line at its true reach */
+  c.globalAlpha = 0.4 * (1 - u);
+  c.strokeStyle = MATTER[e.s[e.s.length - 1]].piece;
+  c.lineWidth = 2;
+  disc(e.x, e.y, e.r * (0.4 + 0.6 * outward(u)));
+  c.stroke();
+  c.globalAlpha = 1;
+}
+/* one flame, crystal, slab, bolt or shaft of light standing at x, y, added to the path being drawn. face: its lit side, drawn after */
+function upright(k, x, y, h, w, face, lean) {
+  const top = x + lean;
+  if (k === 'E') {
+    const q = face ? 0.5 : 1;
+    c.moveTo(x - w * q, y);
+    c.bezierCurveTo(x - w * 1.3 * q, y - h * 0.45 * q, top - w * 0.2, y - h * 0.5 * q, top, y - h * q);
+    c.bezierCurveTo(top + w * 0.3, y - h * 0.6 * q, x + w * 1.4 * q, y - h * 0.4 * q, x + w * q, y);
+    c.quadraticCurveTo(x, y + w * 0.7 * q, x - w * q, y);
+  } else if (k === 'O') {
+    const q = face ? 0.4 : 1;
+    c.moveTo(x - w * 0.7 * q, y);
+    c.lineTo(x - w * 0.35 * q, y - h * 1.2);
+    c.lineTo(x + w * 0.35 * q, y - h * 1.2);
+    c.lineTo(x + w * 0.7 * q, y);
+    c.quadraticCurveTo(x, y + w * 0.5 * q, x - w * 0.7 * q, y);
+  } else if (k === 'Z') {
+    const q = face ? 0.4 : 1;
+    c.moveTo(x, y);
+    c.lineTo(x - w * 0.9 * q, y - h * 0.55);
+    c.lineTo(x + w * 0.1 * q, y - h * 0.5);
+    c.lineTo(top, y - h * 1.25);
+    c.lineTo(x + w * 1.1 * q, y - h * 0.62);
+    c.lineTo(x + w * 0.25 * q, y - h * 0.66);
+  } else if (k === 'G') {
+    const q = face ? 0.5 : 1;
+    c.moveTo(x, y);
+    c.bezierCurveTo(x - w * 2 * q, y - h * 0.4, x + w * 2 * q, y - h * 0.7, top, y - h);
+    c.bezierCurveTo(x + w * 3 * q, y - h * 0.7, x - w * q, y - h * 0.4, x, y);
+  } else {
+    /* a crystal, a slab, or a dark shard: two faces with the light on the left */
+    const flat = k === 'S' ? 0.45 : 0,
+      right = x + w;
+    if (face) c.moveTo(x - w, y);
+    else c.moveTo(right, y);
+    c.lineTo(top + (face ? -1 : 1) * w * flat, y - h * (k === 'S' ? 0.8 : 1.1));
+    c.lineTo(top + w * flat * 0.4, y - h * (k === 'S' ? 0.72 : 1.1));
+    c.lineTo(x + w * 0.15, y + w * 0.45);
+  }
+  c.closePath();
+}
+/* What rises out of a burst. Each piece is as large as the blow is strong where it stands: aim sets both, so a player can see where the middle is.
+   Those on the near side go over the foes and the rest under them, so it closes round them */
+function risingDraw(e, near) {
+  const u = e.t / e.l,
+    ks = kindsOf(e.s),
+    seed = (e.x + e.y) % 7,
+    n = clamp(Math.round(e.r / 3.6), 9, 26),
+    gone = clamp((u - 0.62) / 0.38, 0, 1) ** 2;
+  ks.forEach((k, j) => {
+    for (const face of [0, 1]) {
+      c.globalAlpha = Math.min(1, (1 - u) * 2.5) * (near ? 0.65 : 0.92) * (k === 'O' ? 0.75 : 1) * (soft() ? 0.5 : 1);
+      /* moon is dark, with its light on the edge */
+      c.fillStyle = face ? toneOf(k, k === 'M' ? 0 : 1.5) : blend(toneOf(k, k === 'M' ? 1.4 : 0.15), land.p.mid, 0.12);
+      c.beginPath();
+      for (let i = 0; i < n; i++) {
+        /* closer together toward the middle, too */
+        const f = ((i + 0.3) / n) ** 0.62 * 0.96,
+          a = i * 2.4 + seed,
+          x = e.x + Math.cos(a) * f * e.r,
+          y = e.y + Math.sin(a) * f * e.r;
+        if (e.s === 'EEFF' ? x < e.x !== (k === 'E') : i % ks.length !== j) continue;
+        if (y > e.y + e.r * 0.3 !== near) continue;
+        const size = (aim(f, 1) / aim(0, 1)) * (0.92 + 0.16 * speck(i + seed)),
+          up = outward((u - f * 0.22) * 2.6) * (1 - gone),
+          h = (18 + e.r * 0.36) * size * up,
+          w = (4.5 + e.r * 0.06) * size * Math.min(1, 0.35 + up) * (k === 'O' ? 0.7 : 1);
+        if (h > 1) upright(k, x, y + 6, h, w, face, Math.cos(a) * f * 7 + (k === 'E' ? sway(9, i) * 3 : 0));
+      }
+      c.fill();
+    }
+  });
+  c.globalAlpha = 1;
+}
+function burstUnder(e) {
+  bloomDraw(e);
+  risingDraw(e, false);
+}
+const burstOver = e => risingDraw(e, true);
+/* what a burst leaves on the ground for a moment. Faint and still, so it is never taken for a pool that harms */
+function markDraw(e) {
+  const u = e.t / e.l,
+    seed = (e.x + e.y) % 7;
+  c.globalAlpha = 0.34 * Math.min(1, (1 - u) * 1.6);
+  c.beginPath();
+  if (e.g === 'E') {
+    c.fillStyle = land.p.deep;
+    spikes(e.x, e.y, e.r * 0.8, 0.74, 11, seed, 0.6, seed);
+  } else if (e.g === 'F') {
+    c.fillStyle = '#d8f2ff';
+    spikes(e.x, e.y, e.r * 0.86, 0.55, 12, seed, 0, seed);
+  } else {
+    c.globalAlpha *= 2;
+    c.fillStyle = land.p.deep;
+    cracks(e.x, e.y, e.r * 0.95, clamp(Math.round(e.r / 9), 5, 11), clamp(e.r * 0.05, 2, 5), seed);
+  }
+  c.fill();
+  c.globalAlpha = 1;
+}
+/* a great spell that takes the whole field: a rim of its matter runs out over everything */
+function wideDraw(e) {
+  const u = e.t / e.l,
+    d = lerp(20, e.to, 1 - (1 - u) ** 1.4),
+    n = 26,
+    o = 1 - u;
+  if (e.wash) {
+    c.globalAlpha = 0.42 * Math.sin(Math.PI * Math.sqrt(u)) * (soft() ? 0.5 : 1);
+    c.fillStyle = e.wash;
+    c.fillRect(-OX, 0, VW, H);
+  }
+  c.globalAlpha = o * 0.3;
+  c.strokeStyle = MATTER[e.g].tones[0];
+  c.lineWidth = 26 * o + 2;
+  disc(e.x, e.y, d);
+  c.stroke();
+  c.globalAlpha = Math.min(1, o * 1.8);
+  c.fillStyle = MATTER[e.g].piece;
+  c.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = (i * TAU) / n + u * 0.5,
+      q = d * (0.9 + 0.14 * speck(i));
+    piece(e.g, e.x + Math.cos(a) * q, e.y + Math.sin(a) * q, a, 8 + 7 * speck(i + 4));
+  }
+  c.fill();
+}
+/* lightning along the points in p, with forks that go nowhere. It strikes again in a new shape a few times as it fades */
+function boltDraw(e, p, w, o) {
+  const again = soft() ? 0 : Math.floor(e.t / 0.07),
+    path = new Path2D(),
+    fork = new Path2D();
+  path.moveTo(p[0], p[1]);
+  for (let i = 2; i < p.length; i += 2) {
+    const a = p[i - 2],
+      b = p[i - 1],
+      dx = p[i] - a,
+      dy = p[i + 1] - b,
+      n = clamp(Math.round(hyp(dx, dy) / 26), 2, 12);
+    for (let j = 1; j < n; j++) {
+      const k = i * 31 + j + again * 17,
+        /* at most a few steps to the side, however long the leap */
+        s = ((speck(k) - 0.5) * 26) / (hyp(dx, dy) || 1),
+        x = a + (dx * j) / n - dy * s,
+        y = b + (dy * j) / n + dx * s;
+      path.lineTo(x, y);
+      if (speck(k + 7) > 0.66) {
+        const v = speck(k + 2) > 0.5 ? 1 : -1,
+          q = 16 / (hyp(dx, dy) || 1);
+        fork.moveTo(x, y);
+        fork.lineTo(x + (dx * 0.7 - dy * v) * q, y + (dy * 0.7 + dx * v) * q);
+        fork.lineTo(x + (dx * 1.7 - dy * v * 1.2) * q, y + (dy * 1.7 + dx * v * 1.2) * q);
+      }
+    }
+    path.lineTo(p[i], p[i + 1]);
+  }
+  for (const [l, z, col, a] of [
+    [path, 3.4, e.c, 0.22],
+    [fork, 0.6, e.c, 0.9],
+    [path, 1.3, e.c, 1],
+    [path, 0.45, '#fffbe0', 1],
+  ]) {
+    c.globalAlpha = o * a;
+    c.strokeStyle = col;
+    c.lineWidth = w * z * (0.35 + 0.65 * o);
+    c.stroke(l);
+  }
+}
+/* where lightning or light lands: a sharp little star, hollow so the foe in it shows */
+function strikeDraw(x, y, r, u, col) {
+  c.globalAlpha = (1 - u) * (soft() ? 0.4 : 0.95);
+  c.fillStyle = col;
+  c.beginPath();
+  const z = r * (0.7 + 0.5 * outward(u * 2));
+  spikes(x, y, z, 0.62, 9, x, 0, y);
+  c.arc(x, y, z * 0.6, 0, TAU, true);
+  c.fill();
+}
+/* a stream of wind, from r0 to r1 along the angle g, that rolls over into a curl of size z at its tip */
+function streamer(g, r0, r1, z, side) {
+  const at = (r, v) => [Math.cos(g) * r - Math.sin(g) * v, Math.sin(g) * r + Math.cos(g) * v],
+    a = g - (side * Math.PI) / 2;
+  c.moveTo(...at(r0, 0));
+  c.bezierCurveTo(...at(lerp(r0, r1, 0.3), side * 12), ...at(lerp(r0, r1, 0.65), side * -12), ...at(r1, 0));
+  if (!z) return;
+  /* the curl tightens as it turns */
+  c.arc(...at(r1, side * z), z, a, a + side * Math.PI, side < 0);
+  c.arc(...at(r1, side * z * 1.4), z * 0.6, a + side * Math.PI, a + side * TAU, side < 0);
+}
+/* a stone on its way down, lit from the upper left. A burning one trails its fire */
+function fallDraw(x, y, r, u, fire) {
+  const tail = (w, l, col, a) => {
+    const lean = l * 0.3;
+    c.globalAlpha = a;
+    c.fillStyle = col;
+    c.beginPath();
+    c.moveTo(x - r * w, y);
+    c.quadraticCurveTo(x - r * w * 0.8 + lean * 0.4, y - l * 0.5, x + lean + sway(23, l) * 4, y - l);
+    c.quadraticCurveTo(x + r * w + lean * 0.5, y - l * 0.45, x + r * w, y);
+    c.arc(x, y, r * w, 0, Math.PI);
+    c.fill();
+  };
+  if (fire) {
+    tail(1.5, r * 5.2, MATTER.E.tones[0], 0.85);
+    tail(1.2, r * 3.8, MATTER.E.tones[1], 1);
+    tail(0.95, r * 2.6, MATTER.E.tones[2], 1);
+  } else tail(0.9, 40 + r * 2, MATTER.S.tones[2], 0.28);
+  c.globalAlpha = 1;
+  const base = fire ? '#7a3436' : blend(land.p.mid, '#e0c69c', 0.7),
+    rim = i => {
+      const a = (i * TAU) / 7 + u * 4,
+        q = r * [1, 0.86, 1.05, 0.9, 1, 0.84, 0.96][i % 7];
+      return [x + Math.cos(a) * q, y + Math.sin(a) * q];
+    };
+  /* each face takes its shade from the way it is turned */
+  for (let i = 0; i < 7; i++) {
+    const a = ((i + 0.5) * TAU) / 7 + u * 4,
+      lit = -Math.cos(a) * 0.6 - Math.sin(a) * 0.8;
+    c.fillStyle = blend(base, lit > 0 ? '#ffffff' : DARK, Math.round(Math.abs(lit) * 3) * 0.13);
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(...rim(i));
+    c.lineTo(...rim(i + 1));
+    c.fill();
+  }
+}
 /* ---------- drawing: paper shapes, light from the upper left, a flat shadow under each ---------- */
 const INK = '#fbf1de',
   DARK = '#1b0f1c';
@@ -11706,15 +12100,15 @@ function wallDraw(w) {
 }
 function waveDraw(w) {
   if (w.k === 'corona') {
-    c.strokeStyle = '#ff7a4d';
-    c.lineWidth = 16;
-    c.globalAlpha = 0.85;
-    disc(w.x, w.y, w.r || 1);
-    c.stroke();
-    c.strokeStyle = '#fff0b4';
-    c.lineWidth = 5;
-    c.stroke();
-    c.globalAlpha = 1;
+    /* a ring of flames, hollow, so whatever it has passed is clear again */
+    const r = w.r || 1;
+    MATTER.E.tones.forEach((col, i) => {
+      c.fillStyle = col;
+      c.beginPath();
+      spikes(w.x, w.y, r + [24, 15, 8][i], (r + 3) / (r + [24, 15, 8][i]), 26, w.t * 1.5 + i * 0.06, 0.9, i);
+      c.arc(w.x, w.y, Math.max(0, r - [9, 6, 2][i]), 0, TAU, true);
+      c.fill();
+    });
     return;
   }
   const y = w.y,
@@ -11829,6 +12223,8 @@ function fxDraw(e) {
   if (e.k === 'poof') poofDraw(e, u);
   c.globalAlpha = o;
   c.lineCap = c.lineJoin = 'round';
+  if (e.k === 'burst') burstOver(e);
+  if (e.k === 'wide') wideDraw(e);
   if (e.k === 'ring') {
     c.strokeStyle = e.c;
     c.lineWidth = 5 * o + 0.5;
@@ -11869,7 +12265,8 @@ function fxDraw(e) {
       r = e.r * (1 - u * u);
     c.fillStyle = e.c;
     c.beginPath();
-    if (k === 0) star4(e.x, e.y, r * 1.7);
+    if (e.g) piece(e.g, e.x, e.y, Math.atan2(e.vy, e.vx), r * 1.2);
+    else if (k === 0) star4(e.x, e.y, r * 1.7);
     else if (k === 1) c.arc(e.x, e.y, r * 0.75, 0, TAU);
     else c.ellipse(e.x, e.y, r * 1.15, r * 0.5, e.rot + u * 5, 0, TAU);
     c.fill();
@@ -11918,89 +12315,95 @@ function fxDraw(e) {
   }
   if (e.k === 'cone') {
     const L = Math.min(e.len, H * 0.86),
-      f = 1 - (1 - Math.min(1, u * 1.5)) ** 2;
+      f = outward(u * 1.1);
     c.save();
     c.translate(e.x, e.y);
     c.rotate(e.a);
-    c.globalAlpha = o * 0.2;
     c.fillStyle = e.c;
-    c.beginPath();
-    c.moveTo(14, 0);
-    c.arc(0, 0, L * f, -e.half, e.half);
-    c.fill();
-    c.globalAlpha = o;
-    c.strokeStyle = e.c;
-    c.lineWidth = 3.5;
-    const n = e.half > 0.4 ? 9 : e.half > 0.25 ? 7 : 5;
-    for (let i = 0; i < n; i++) {
-      const g = (i / (n - 1) - 0.5) * 1.8 * e.half,
-        q = L * f * (0.78 + 0.22 * Math.abs(Math.sin(i * 2.3))),
-        l = 40 + L * 0.16,
-        s = Math.sin(g),
-        k = Math.cos(g),
-        r0 = Math.max(24, q - l);
+    for (const [z, a] of [
+      [1, 0.12],
+      [0.78, 0.1],
+    ]) {
+      c.globalAlpha = o * a;
       c.beginPath();
-      c.moveTo(k * r0, s * r0);
-      c.bezierCurveTo(
-        k * (r0 + l * 0.35) - s * 9,
-        s * (r0 + l * 0.35) + k * 9,
-        k * (q - l * 0.3) + s * 9,
-        s * (q - l * 0.3) - k * 9,
-        k * q,
-        s * q,
-      );
+      c.moveTo(14, 0);
+      c.arc(0, 0, L * f * z, -e.half, e.half);
+      c.fill();
+    }
+    /* streams that curl over at the tip, and short pale ones between them */
+    const n = clamp(Math.round(e.half * 11), 4, 6);
+    for (const [col, m, w] of [
+      [e.c, 0, 4],
+      ['#f2fff7', 1, 2.5],
+    ]) {
+      c.globalAlpha = Math.min(1, o * 1.5) * (m ? 0.75 : 0.95);
+      c.strokeStyle = col;
+      c.lineWidth = w * (0.4 + 0.6 * o);
+      c.beginPath();
+      for (let i = 0; i < n - m; i++) {
+        const g = ((i + 0.5 + m * 0.5) / n - 0.5) * 1.8 * e.half,
+          q = Math.max(40, L * f * (0.62 + 0.3 * speck(i + m * 11))),
+          l = m ? 30 + L * 0.06 : 44 + L * 0.13;
+        streamer(g, Math.max(24, q - l), q, m ? 0 : 10 + 6 * speck(i + 2), g > 0 ? 1 : -1);
+      }
       c.stroke();
     }
     c.restore();
   }
   if (e.k === 'suck') {
-    c.strokeStyle = e.c;
-    c.lineWidth = 3;
-    for (let i = 0; i < 2; i++) {
-      disc(e.x, e.y, e.r * Math.max(0, 1 - u - i * 0.3));
-      c.stroke();
+    /* slivers of moon spiral in to the middle */
+    c.globalAlpha = Math.min(1, o * 2);
+    c.fillStyle = e.c;
+    c.beginPath();
+    for (let i = 0; i < 12; i++) {
+      const v = clamp(u * 1.3 - (i % 3) * 0.12, 0, 1),
+        a = (i * TAU) / 12 + v * v * 2.2,
+        d = e.r * (1 - v * v);
+      piece('M', e.x + Math.cos(a) * d, e.y + Math.sin(a) * d, a + 1.9, 8 * (1 - v * 0.7));
     }
+    c.fill();
   }
   if (e.k === 'zap') {
-    const jag = (w, col) => {
-      c.strokeStyle = col;
-      c.lineWidth = w;
-      c.beginPath();
-      c.moveTo(e.p[0], e.p[1]);
-      for (let i = 2; i < e.p.length; i += 2) {
-        const x = e.p[i],
-          y = e.p[i + 1],
-          a = e.p[i - 2],
-          b = e.p[i - 1];
-        c.lineTo((a * 2 + x) / 3 + (y - b) * 0.13, (b * 2 + y) / 3 - (x - a) * 0.13);
-        c.lineTo((a + x * 2) / 3 - (y - b) * 0.13, (b + y * 2) / 3 + (x - a) * 0.13);
-        c.lineTo(x, y);
-      }
-      c.stroke();
-    };
-    glow(e.p[e.p.length - 2], e.p[e.p.length - 1], 46, e.c, soft() ? 0.3 : 0.8);
-    c.globalAlpha = o * 0.25;
-    jag(16 * o + 2, e.c);
-    c.globalAlpha = o;
-    jag(7 * o + 1, e.c);
-    jag(2.5 * o + 0.5, '#fff');
+    boltDraw(e, e.p, 5, o);
+    for (let i = 2; i < e.p.length; i += 2) strikeDraw(e.p[i], e.p[i + 1], 24, u, '#ffe88f');
+  }
+  if (e.k === 'bolt') {
+    boltDraw(e, [e.x + 26, -5, e.x, e.y], 5, o);
+    strikeDraw(e.x, e.y, 22, u, '#ffe88f');
   }
   if (e.k === 'pillar') {
-    c.globalAlpha = o * (soft() ? 0.5 : 0.9);
-    c.fillStyle = e.c;
-    const w = e.w * (0.4 + 0.6 * o);
-    glow(e.x, e.y, w * 3.2, e.c, 0.7);
+    /* it drops, stands, and closes to a line */
+    const w = e.w * (0.15 + 0.85 * o),
+      y = e.y * Math.min(1, u * 9 + 0.25),
+      a = soft() ? 0.5 : 1;
+    for (const [z, col, v] of [
+      [1.5, e.c, 0.3],
+      [1, e.c, 0.75],
+      [0.45, '#ffffff', 0.95],
+    ]) {
+      c.globalAlpha = Math.min(1, o * 1.6) * v * a;
+      c.fillStyle = col;
+      c.beginPath();
+      c.moveTo(e.x - w * z * 0.65, -5);
+      c.lineTo(e.x + w * z * 0.65, -5);
+      c.lineTo(e.x + w * z, y);
+      c.quadraticCurveTo(e.x, y + w * z * 0.7, e.x - w * z, y);
+      c.fill();
+    }
+    c.globalAlpha = Math.min(1, o * 2);
+    c.fillStyle = '#ffffff';
     c.beginPath();
-    c.moveTo(e.x - w * 0.7, -5);
-    c.lineTo(e.x + w * 0.7, -5);
-    c.lineTo(e.x + w, e.y);
-    c.quadraticCurveTo(e.x, e.y + w * 0.8, e.x - w, e.y);
+    for (let i = 0; i < 7; i++)
+      star4(
+        e.x + (speck(i + e.x) - 0.5) * e.w * 3,
+        e.y - u * (60 + 110 * speck(i)) - i * 6,
+        7 * o * (0.6 + speck(i + 2)),
+      );
     c.fill();
-    c.fillStyle = '#fff';
-    c.fillRect(e.x - w * 0.25, -5, w * 0.5, e.y + 5);
   }
   if (e.k === 'beam') {
     const L = H * 1.4,
+      far = L * Math.min(1, u * 7 + 0.3),
       b = (w, col, a) => {
         c.globalAlpha = a * o;
         c.strokeStyle = col;
@@ -12008,13 +12411,25 @@ function fxDraw(e) {
         c.lineCap = 'butt';
         c.beginPath();
         c.moveTo(e.x, e.y);
-        c.lineTo(e.x + e.ux * L, e.y + e.uy * L);
+        c.lineTo(e.x + e.ux * far, e.y + e.uy * far);
         c.stroke();
       };
-    b(e.w * 3.4, e.c, 0.16);
-    b(e.w * 2, e.c, 0.45);
-    b(e.w * 1.2 * o + 1, e.c2, 0.8);
+    b(e.w * 2.9, e.c, 0.2);
+    b(e.w * 2, e.c, 0.5);
+    b(e.w * 1.2 * o + 1, e.c2, 0.85);
     b(e.w * 0.5 * o + 1, '#fff', soft() ? 0.4 : 0.95);
+    /* glints race along it, and it flares where it leaves the lantern */
+    c.globalAlpha = Math.min(1, o * 1.6);
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    for (let i = 0; i < 9; i++) {
+      const d = ((i / 9 + u * 0.55) % 1) * H,
+        v = (speck(i + 1) - 0.5) * e.w * 2.2;
+      if (d < far)
+        star4(e.x + e.ux * d - e.uy * v, e.y + e.uy * d + e.ux * v, (4 + e.w * 0.18) * (0.6 + 0.8 * speck(i)));
+    }
+    c.fill();
+    strikeDraw(e.x, e.y, 16 + e.w * 0.9, u, e.c);
   }
   c.globalAlpha = 1;
 }
@@ -12132,7 +12547,9 @@ function fieldDraw(dt) {
     }
     c.globalAlpha = 1;
   }
+  for (const e of G.fx) if (e.k === 'mark') markDraw(e);
   for (const z of G.zones) if (z.k !== 'cloud') zoneDraw(z);
+  for (const e of G.fx) if (e.k === 'burst') burstUnder(e);
   for (const d of G.falls) {
     const u = d.t / d.d;
     c.fillStyle = '#000';
@@ -12153,40 +12570,7 @@ function fieldDraw(dt) {
     const u = d.t / d.d,
       y = d.y - (1 - u) * (1 - u) * H * 0.7 - (1 - u) * 60,
       r = Math.max(9, d.r * 0.42);
-    const X = d.x + (1 - u) * 40;
-    c.lineCap = 'round';
-    c.strokeStyle = d.o.fire ? '#ff9670' : blend(land.p.mid, '#e0c69c', 0.6);
-    for (const [q, a, l] of [
-      [1.5, 0.16, 70],
-      [0.8, 0.3, 46],
-    ]) {
-      c.globalAlpha = a;
-      c.lineWidth = r * q;
-      c.beginPath();
-      c.moveTo(X, y);
-      c.lineTo(X + l * 0.3, y - l);
-      c.stroke();
-    }
-    c.globalAlpha = 1;
-    if (d.o.fire) glow(X, y, r * 2.6, '#ff7a4d', 0.8);
-    c.save();
-    c.translate(X, y);
-    c.rotate(u * 4);
-    c.fillStyle = d.o.fire ? '#ff7a4d' : blend(land.p.mid, '#e0c69c', 0.8);
-    c.beginPath();
-    for (let i = 0; i < 7; i++) {
-      const a = (i * TAU) / 7;
-      c.lineTo(
-        Math.cos(a) * r * [1, 0.86, 1.05, 0.9, 1, 0.84, 0.96][i],
-        Math.sin(a) * r * [1, 0.86, 1.05, 0.9, 1, 0.84, 0.96][i],
-      );
-    }
-    c.fill();
-    c.fillStyle = d.o.fire ? '#ffd08a' : blend(land.p.mid, '#e0c69c', 0.5);
-    c.beginPath();
-    c.arc(0, 0, r * 0.6, 0, Math.PI);
-    c.fill();
-    c.restore();
+    fallDraw(d.x + (1 - u) * 40, y, r, u, d.o.fire);
   }
   for (const d of G.darts)
     if (d.t >= 0) {
@@ -12223,7 +12607,7 @@ function fieldDraw(dt) {
     }
     c.globalAlpha = 1;
   }
-  for (const e of G.fx) if (e.k !== 'page') fxDraw(e);
+  for (const e of G.fx) if (e.k !== 'page' && e.k !== 'mark') fxDraw(e);
   if (G.ward)
     for (let i = 0; i < G.ward; i++) {
       c.strokeStyle = RUNES.S.c;

@@ -1322,15 +1322,15 @@ function wallDraw(w) {
 }
 function waveDraw(w) {
   if (w.k === 'corona') {
-    c.strokeStyle = '#ff7a4d';
-    c.lineWidth = 16;
-    c.globalAlpha = 0.85;
-    disc(w.x, w.y, w.r || 1);
-    c.stroke();
-    c.strokeStyle = '#fff0b4';
-    c.lineWidth = 5;
-    c.stroke();
-    c.globalAlpha = 1;
+    /* a ring of flames, hollow, so whatever it has passed is clear again */
+    const r = w.r || 1;
+    MATTER.E.tones.forEach((col, i) => {
+      c.fillStyle = col;
+      c.beginPath();
+      spikes(w.x, w.y, r + [24, 15, 8][i], (r + 3) / (r + [24, 15, 8][i]), 26, w.t * 1.5 + i * 0.06, 0.9, i);
+      c.arc(w.x, w.y, Math.max(0, r - [9, 6, 2][i]), 0, TAU, true);
+      c.fill();
+    });
     return;
   }
   const y = w.y,
@@ -1445,6 +1445,8 @@ function fxDraw(e) {
   if (e.k === 'poof') poofDraw(e, u);
   c.globalAlpha = o;
   c.lineCap = c.lineJoin = 'round';
+  if (e.k === 'burst') burstOver(e);
+  if (e.k === 'wide') wideDraw(e);
   if (e.k === 'ring') {
     c.strokeStyle = e.c;
     c.lineWidth = 5 * o + 0.5;
@@ -1485,7 +1487,8 @@ function fxDraw(e) {
       r = e.r * (1 - u * u);
     c.fillStyle = e.c;
     c.beginPath();
-    if (k === 0) star4(e.x, e.y, r * 1.7);
+    if (e.g) piece(e.g, e.x, e.y, Math.atan2(e.vy, e.vx), r * 1.2);
+    else if (k === 0) star4(e.x, e.y, r * 1.7);
     else if (k === 1) c.arc(e.x, e.y, r * 0.75, 0, TAU);
     else c.ellipse(e.x, e.y, r * 1.15, r * 0.5, e.rot + u * 5, 0, TAU);
     c.fill();
@@ -1534,89 +1537,95 @@ function fxDraw(e) {
   }
   if (e.k === 'cone') {
     const L = Math.min(e.len, H * 0.86),
-      f = 1 - (1 - Math.min(1, u * 1.5)) ** 2;
+      f = outward(u * 1.1);
     c.save();
     c.translate(e.x, e.y);
     c.rotate(e.a);
-    c.globalAlpha = o * 0.2;
     c.fillStyle = e.c;
-    c.beginPath();
-    c.moveTo(14, 0);
-    c.arc(0, 0, L * f, -e.half, e.half);
-    c.fill();
-    c.globalAlpha = o;
-    c.strokeStyle = e.c;
-    c.lineWidth = 3.5;
-    const n = e.half > 0.4 ? 9 : e.half > 0.25 ? 7 : 5;
-    for (let i = 0; i < n; i++) {
-      const g = (i / (n - 1) - 0.5) * 1.8 * e.half,
-        q = L * f * (0.78 + 0.22 * Math.abs(Math.sin(i * 2.3))),
-        l = 40 + L * 0.16,
-        s = Math.sin(g),
-        k = Math.cos(g),
-        r0 = Math.max(24, q - l);
+    for (const [z, a] of [
+      [1, 0.12],
+      [0.78, 0.1],
+    ]) {
+      c.globalAlpha = o * a;
       c.beginPath();
-      c.moveTo(k * r0, s * r0);
-      c.bezierCurveTo(
-        k * (r0 + l * 0.35) - s * 9,
-        s * (r0 + l * 0.35) + k * 9,
-        k * (q - l * 0.3) + s * 9,
-        s * (q - l * 0.3) - k * 9,
-        k * q,
-        s * q,
-      );
+      c.moveTo(14, 0);
+      c.arc(0, 0, L * f * z, -e.half, e.half);
+      c.fill();
+    }
+    /* streams that curl over at the tip, and short pale ones between them */
+    const n = clamp(Math.round(e.half * 11), 4, 6);
+    for (const [col, m, w] of [
+      [e.c, 0, 4],
+      ['#f2fff7', 1, 2.5],
+    ]) {
+      c.globalAlpha = Math.min(1, o * 1.5) * (m ? 0.75 : 0.95);
+      c.strokeStyle = col;
+      c.lineWidth = w * (0.4 + 0.6 * o);
+      c.beginPath();
+      for (let i = 0; i < n - m; i++) {
+        const g = ((i + 0.5 + m * 0.5) / n - 0.5) * 1.8 * e.half,
+          q = Math.max(40, L * f * (0.62 + 0.3 * speck(i + m * 11))),
+          l = m ? 30 + L * 0.06 : 44 + L * 0.13;
+        streamer(g, Math.max(24, q - l), q, m ? 0 : 10 + 6 * speck(i + 2), g > 0 ? 1 : -1);
+      }
       c.stroke();
     }
     c.restore();
   }
   if (e.k === 'suck') {
-    c.strokeStyle = e.c;
-    c.lineWidth = 3;
-    for (let i = 0; i < 2; i++) {
-      disc(e.x, e.y, e.r * Math.max(0, 1 - u - i * 0.3));
-      c.stroke();
+    /* slivers of moon spiral in to the middle */
+    c.globalAlpha = Math.min(1, o * 2);
+    c.fillStyle = e.c;
+    c.beginPath();
+    for (let i = 0; i < 12; i++) {
+      const v = clamp(u * 1.3 - (i % 3) * 0.12, 0, 1),
+        a = (i * TAU) / 12 + v * v * 2.2,
+        d = e.r * (1 - v * v);
+      piece('M', e.x + Math.cos(a) * d, e.y + Math.sin(a) * d, a + 1.9, 8 * (1 - v * 0.7));
     }
+    c.fill();
   }
   if (e.k === 'zap') {
-    const jag = (w, col) => {
-      c.strokeStyle = col;
-      c.lineWidth = w;
-      c.beginPath();
-      c.moveTo(e.p[0], e.p[1]);
-      for (let i = 2; i < e.p.length; i += 2) {
-        const x = e.p[i],
-          y = e.p[i + 1],
-          a = e.p[i - 2],
-          b = e.p[i - 1];
-        c.lineTo((a * 2 + x) / 3 + (y - b) * 0.13, (b * 2 + y) / 3 - (x - a) * 0.13);
-        c.lineTo((a + x * 2) / 3 - (y - b) * 0.13, (b + y * 2) / 3 + (x - a) * 0.13);
-        c.lineTo(x, y);
-      }
-      c.stroke();
-    };
-    glow(e.p[e.p.length - 2], e.p[e.p.length - 1], 46, e.c, soft() ? 0.3 : 0.8);
-    c.globalAlpha = o * 0.25;
-    jag(16 * o + 2, e.c);
-    c.globalAlpha = o;
-    jag(7 * o + 1, e.c);
-    jag(2.5 * o + 0.5, '#fff');
+    boltDraw(e, e.p, 5, o);
+    for (let i = 2; i < e.p.length; i += 2) strikeDraw(e.p[i], e.p[i + 1], 24, u, '#ffe88f');
+  }
+  if (e.k === 'bolt') {
+    boltDraw(e, [e.x + 26, -5, e.x, e.y], 5, o);
+    strikeDraw(e.x, e.y, 22, u, '#ffe88f');
   }
   if (e.k === 'pillar') {
-    c.globalAlpha = o * (soft() ? 0.5 : 0.9);
-    c.fillStyle = e.c;
-    const w = e.w * (0.4 + 0.6 * o);
-    glow(e.x, e.y, w * 3.2, e.c, 0.7);
+    /* it drops, stands, and closes to a line */
+    const w = e.w * (0.15 + 0.85 * o),
+      y = e.y * Math.min(1, u * 9 + 0.25),
+      a = soft() ? 0.5 : 1;
+    for (const [z, col, v] of [
+      [1.5, e.c, 0.3],
+      [1, e.c, 0.75],
+      [0.45, '#ffffff', 0.95],
+    ]) {
+      c.globalAlpha = Math.min(1, o * 1.6) * v * a;
+      c.fillStyle = col;
+      c.beginPath();
+      c.moveTo(e.x - w * z * 0.65, -5);
+      c.lineTo(e.x + w * z * 0.65, -5);
+      c.lineTo(e.x + w * z, y);
+      c.quadraticCurveTo(e.x, y + w * z * 0.7, e.x - w * z, y);
+      c.fill();
+    }
+    c.globalAlpha = Math.min(1, o * 2);
+    c.fillStyle = '#ffffff';
     c.beginPath();
-    c.moveTo(e.x - w * 0.7, -5);
-    c.lineTo(e.x + w * 0.7, -5);
-    c.lineTo(e.x + w, e.y);
-    c.quadraticCurveTo(e.x, e.y + w * 0.8, e.x - w, e.y);
+    for (let i = 0; i < 7; i++)
+      star4(
+        e.x + (speck(i + e.x) - 0.5) * e.w * 3,
+        e.y - u * (60 + 110 * speck(i)) - i * 6,
+        7 * o * (0.6 + speck(i + 2)),
+      );
     c.fill();
-    c.fillStyle = '#fff';
-    c.fillRect(e.x - w * 0.25, -5, w * 0.5, e.y + 5);
   }
   if (e.k === 'beam') {
     const L = H * 1.4,
+      far = L * Math.min(1, u * 7 + 0.3),
       b = (w, col, a) => {
         c.globalAlpha = a * o;
         c.strokeStyle = col;
@@ -1624,13 +1633,25 @@ function fxDraw(e) {
         c.lineCap = 'butt';
         c.beginPath();
         c.moveTo(e.x, e.y);
-        c.lineTo(e.x + e.ux * L, e.y + e.uy * L);
+        c.lineTo(e.x + e.ux * far, e.y + e.uy * far);
         c.stroke();
       };
-    b(e.w * 3.4, e.c, 0.16);
-    b(e.w * 2, e.c, 0.45);
-    b(e.w * 1.2 * o + 1, e.c2, 0.8);
+    b(e.w * 2.9, e.c, 0.2);
+    b(e.w * 2, e.c, 0.5);
+    b(e.w * 1.2 * o + 1, e.c2, 0.85);
     b(e.w * 0.5 * o + 1, '#fff', soft() ? 0.4 : 0.95);
+    /* glints race along it, and it flares where it leaves the lantern */
+    c.globalAlpha = Math.min(1, o * 1.6);
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    for (let i = 0; i < 9; i++) {
+      const d = ((i / 9 + u * 0.55) % 1) * H,
+        v = (speck(i + 1) - 0.5) * e.w * 2.2;
+      if (d < far)
+        star4(e.x + e.ux * d - e.uy * v, e.y + e.uy * d + e.ux * v, (4 + e.w * 0.18) * (0.6 + 0.8 * speck(i)));
+    }
+    c.fill();
+    strikeDraw(e.x, e.y, 16 + e.w * 0.9, u, e.c);
   }
   c.globalAlpha = 1;
 }
@@ -1748,7 +1769,9 @@ function fieldDraw(dt) {
     }
     c.globalAlpha = 1;
   }
+  for (const e of G.fx) if (e.k === 'mark') markDraw(e);
   for (const z of G.zones) if (z.k !== 'cloud') zoneDraw(z);
+  for (const e of G.fx) if (e.k === 'burst') burstUnder(e);
   for (const d of G.falls) {
     const u = d.t / d.d;
     c.fillStyle = '#000';
@@ -1769,40 +1792,7 @@ function fieldDraw(dt) {
     const u = d.t / d.d,
       y = d.y - (1 - u) * (1 - u) * H * 0.7 - (1 - u) * 60,
       r = Math.max(9, d.r * 0.42);
-    const X = d.x + (1 - u) * 40;
-    c.lineCap = 'round';
-    c.strokeStyle = d.o.fire ? '#ff9670' : blend(land.p.mid, '#e0c69c', 0.6);
-    for (const [q, a, l] of [
-      [1.5, 0.16, 70],
-      [0.8, 0.3, 46],
-    ]) {
-      c.globalAlpha = a;
-      c.lineWidth = r * q;
-      c.beginPath();
-      c.moveTo(X, y);
-      c.lineTo(X + l * 0.3, y - l);
-      c.stroke();
-    }
-    c.globalAlpha = 1;
-    if (d.o.fire) glow(X, y, r * 2.6, '#ff7a4d', 0.8);
-    c.save();
-    c.translate(X, y);
-    c.rotate(u * 4);
-    c.fillStyle = d.o.fire ? '#ff7a4d' : blend(land.p.mid, '#e0c69c', 0.8);
-    c.beginPath();
-    for (let i = 0; i < 7; i++) {
-      const a = (i * TAU) / 7;
-      c.lineTo(
-        Math.cos(a) * r * [1, 0.86, 1.05, 0.9, 1, 0.84, 0.96][i],
-        Math.sin(a) * r * [1, 0.86, 1.05, 0.9, 1, 0.84, 0.96][i],
-      );
-    }
-    c.fill();
-    c.fillStyle = d.o.fire ? '#ffd08a' : blend(land.p.mid, '#e0c69c', 0.5);
-    c.beginPath();
-    c.arc(0, 0, r * 0.6, 0, Math.PI);
-    c.fill();
-    c.restore();
+    fallDraw(d.x + (1 - u) * 40, y, r, u, d.o.fire);
   }
   for (const d of G.darts)
     if (d.t >= 0) {
@@ -1839,7 +1829,7 @@ function fieldDraw(dt) {
     }
     c.globalAlpha = 1;
   }
-  for (const e of G.fx) if (e.k !== 'page') fxDraw(e);
+  for (const e of G.fx) if (e.k !== 'page' && e.k !== 'mark') fxDraw(e);
   if (G.ward)
     for (let i = 0; i < G.ward; i++) {
       c.strokeStyle = RUNES.S.c;

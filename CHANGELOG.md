@@ -1,6 +1,18 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 32 on 28 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 33 on 28 December.
+
+## 33. Spells you can tell apart
+
+- Bursts now look like the runes in them: flames, crystals of ice, slabs and cracked ground, bolts, dark shards of moon and shafts of sun rise out of a faint bloom on the ground. Before, each was the same round flash in another color. Mixed spells show each of their runes, and Equinox is half fire, half ice.
+- What rises is tallest in the middle and half as tall at the rim, just as the blow is half as strong there. So a burst now shows where to aim it.
+- Foes stand among it. Most of a burst is behind them and only its near side in front, so faces and seals stay clear.
+- Fire, frost and stone leave a faint mark on the ground for a moment. It does no harm.
+- Lightning forks and flickers, and Tempest, Thundersnow, Firestorm and Stormcall strike with real bolts. Wind curls, sunbeams glint, Corona is a ring of flames, and meteors trail fire.
+- Long Night, Unmaking, Worldsong, Last Winter and Daybreak sweep the whole field.
+- Softer flashes, in Settings, dims all of this and stops the flicker.
+
+Only the look changed. 24 seeded simulated vigils, eight each in winters 1, 5 and 8, came out exactly the same as in version 32, so the nights are as hard as before.
 
 ## Not released yet. Quick foes and heavy foes
 

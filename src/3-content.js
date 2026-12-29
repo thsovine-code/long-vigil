@@ -348,7 +348,7 @@ const SPELLS = {
     'Every foe sleeps for 5 seconds.',
     q => {
       for (const f of [...G.foes]) hit(f, 36, q, { stun: 5, hush: 7, chill: 1 });
-      ring(q.x, q.y, 20, H, 1.2, RUNES.M.c);
+      wide(q.x, q.y, 'M', 1.4, DARK);
     },
   ],
   GGZZ: [
@@ -376,6 +376,7 @@ const SPELLS = {
     'Links every foe, then pulls the thread.',
     q => {
       for (const f of [...G.foes]) hit(f, 30, q, { hex: 8, hush: 8 });
+      wide(q.x, q.y, 'M', 0.9);
       G.later.push({ t: 0.6, f: () => arc(q, q.x, q.y, 60, 12, 400) });
     },
   ],
@@ -386,7 +387,7 @@ const SPELLS = {
     q => {
       shake = 1;
       for (const f of [...G.foes]) hit(f, 170, q, { burn: 50, chill: 1, stun: 2.5, kb: 120 });
-      for (const [i, k] of [...'EFSGZ'].entries()) ring(q.x, q.y, 20 + i * 20, H, 1 + i * 0.12, RUNES[k].c);
+      for (const [i, k] of [...'EFSGZ'].entries()) wide(q.x, q.y, k, 0.9 + i * 0.2);
     },
   ],
   FFFGM: [
@@ -394,6 +395,7 @@ const SPELLS = {
     'It covers the field, and it stays.',
     q => {
       for (const f of [...G.foes]) hit(f, 110, q, { stun: 5, chill: 1, hush: 8 });
+      wide(q.x, q.y, 'F', 1.3);
       zone(q, 'snow', W / 2, H * 0.4, 0, 9, 18, { chill: 0.7, h: H });
     },
   ],
@@ -403,7 +405,7 @@ const SPELLS = {
     q => {
       shake = 0.8;
       for (const f of [...G.foes]) hit(f, f.boss || f.type === 'elder' ? 320 : 9999, q, {});
-      ring(W / 2, G.y, 30, H * 1.2, 1.2, RUNES.O.c);
+      wide(W / 2, G.y, 'O', 1.4, '#ffd98a');
     },
   ],
 };

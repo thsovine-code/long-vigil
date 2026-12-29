@@ -946,9 +946,18 @@ const fx = (k, x, y, o = {}) => {
 };
 const ring = (x, y, r, to, l, col) => fx('ring', x, y, { r, to, l, c: col }),
   disc2 = (x, y, r, l, col) => fx('disc', x, y, { r, l, c: col });
+/* a burst made of the runes in s, and the mark it leaves on the ground */
+function burst(x, y, r, l, s) {
+  fx('burst', x, y, { r, l, s });
+  const g = [...s].find(k => 'EFS'.includes(k));
+  if (g) fx('mark', x, y, { r, l: 1.3, g });
+}
+/* a great spell of the rune g running out over the whole field. wash: a color that falls over all of it for a moment */
+const wide = (x, y, g, l, wash) => fx('wide', x, y, { g, to: H, l, wash });
 const tintOf = q => RUNES[q.s ? q.s[0] : q.k[0]].c,
   tint2 = q => RUNES[(q.s || q.k)[(q.s || q.k).length - 1]].c;
-function bits(x, y, n, col) {
+/* g: the rune they are bits of, if any */
+function bits(x, y, n, col, g) {
   if (calm) n = (n / 2) | 0;
   for (let i = 0; i < n; i++) {
     const a = R() * TAU,
@@ -958,6 +967,7 @@ function bits(x, y, n, col) {
       vy: Math.sin(a) * v - 30,
       l: 0.45 + R() * 0.4,
       c: col,
+      g,
       r: 2.5 + R() * 3.5,
       rot: R() * 6,
     });
@@ -1245,9 +1255,8 @@ const reach = () => (1 + pp('wide')) * carry();
 const aim = (d, r) => lerp(1.2, 0.6, clamp((d / r - 0.2) / 0.8, 0, 1));
 function blast(q, x, y, r, n, o = {}) {
   r *= reach();
-  disc2(x, y, r, 0.5, tintOf(q));
-  ring(x, y, r * 0.4, r, 0.45, tint2(q));
-  bits(x, y, Math.min(18, (r / 8) | 0), tintOf(q));
+  burst(x, y, r, 0.55, q.s);
+  bits(x, y, Math.min(18, (r / 8) | 0), tintOf(q), q.s[0]);
   close(x, y, r, f => hit(f, n * aim(hyp(f.x - x, f.y - y), r), q, o));
 }
 /* wind from the lantern toward the spot you tap. half is half its angle */
@@ -1302,14 +1311,15 @@ function arc(q, x, y, n, jumps, reach, o = {}) {
   fx('zap', 0, 0, { p, l: 0.38, c: RUNES.Z.c });
 }
 function smite(q, x, y, n, f, thin) {
-  fx('pillar', x, y, { w: thin ? 9 : 26, l: thin ? 0.3 : 0.6, c: thin ? RUNES.Z.c : RUNES.O.c });
+  if (thin) fx('bolt', x, y, { l: 0.32, c: RUNES.Z.c });
+  else fx('pillar', x, y, { w: 26, l: 0.6, c: RUNES.O.c });
   if (f && !f.dead) hit(f, n, q, {});
   close(x, y, thin ? 14 : 44, g => {
     if (g !== f) hit(g, n * 0.4, q, {});
   });
   if (!thin) {
     shake = Math.max(shake, 0.35);
-    bits(x, y, 12, RUNES.O.c);
+    bits(x, y, 12, RUNES.O.c, 'O');
   }
 }
 function beam(q, da, w, n, o = {}) {
@@ -1890,9 +1900,8 @@ function moveFx(dt) {
       G.falls.splice(i, 1);
       const o = { ...d.o };
       delete o.on;
-      disc2(d.x, d.y, d.r, 0.45, o.fire ? RUNES.E.c : RUNES.S.c);
-      ring(d.x, d.y, d.r * 0.5, d.r * 1.1, 0.4, RUNES.S.c);
-      bits(d.x, d.y, Math.min(16, (d.r / 6) | 0), o.fire ? RUNES.E.c : RUNES.S.c);
+      burst(d.x, d.y, d.r, 0.5, o.fire ? 'ES' : 'S');
+      bits(d.x, d.y, Math.min(16, (d.r / 6) | 0), o.fire ? RUNES.E.c : RUNES.S.c, o.fire ? 'E' : 'S');
       shake = Math.max(shake, Math.min(0.8, d.r / 160));
       thud(d.r);
       close(d.x, d.y, d.r, f => hit(f, d.n * (d.o.on ? 1 : aim(hyp(f.x - d.x, f.y - d.y), d.r)), d.q, o));
