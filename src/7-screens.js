@@ -1125,6 +1125,11 @@ function openHow() {
     `<svg viewBox="0 0 48 48" fill="none" stroke="#fbf1de" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const rows = [
     [
+      s('<path d="M24 6v36M18 12l6-6 6 6M18 36l6 6 6-6M6 24h36M12 18l-6 6 6 6M36 18l6 6-6 6"/>'),
+      'Choose by swiping',
+      'On the title screen, swipe left or right to change your mage, and up or down for a harder or calmer winter. Tap the mage\u2019s name to see them all.',
+    ],
+    [
       s('<path d="M8 36 24 10l16 26"/><circle cx="40" cy="36" r="4" fill="#ffe08a" stroke="none"/>'),
       'Draw a rune',
       'One stroke, any size, anywhere. Time slows while you draw. It joins the chain above your keeper.',

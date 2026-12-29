@@ -427,8 +427,10 @@ button:active:not(:disabled) {
   background: var(--s2);
   font-size: 19px;
   box-shadow: 0 2px 10px #0004;
+  touch-action: none;
 }
 #bKeep img {
+  pointer-events: none;
   width: 44px;
   height: 50px;
   object-fit: contain;

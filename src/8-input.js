@@ -130,6 +130,88 @@ for (const t of ['pointerup', 'pointercancel'])
       tapAt(p);
     } else lift();
   });
+
+/* ---------- a swipe on the title: sideways for the next keeper, up or down for the winter ---------- */
+const SWIPE = { far: 34 /* px before a stroke counts as a swipe */, lean: 26 /* how far the mage can lean */ };
+/* a line under the mage. A button there, such as the one for a new version, stays */
+const tellTitle = t => {
+  if (t && !$('#best button')) $('#best').textContent = t;
+};
+/* goes round the keepers that have come. Says no, with the reason, when there is only one */
+function turnKeeper(by) {
+  const l = keepersKnown().filter(([id]) => !locked(id)),
+    i = l.findIndex(([id]) => id === save.keeper);
+  if (l.length < 2) {
+    const [, k] = keepersKnown().find(([id]) => locked(id));
+    tellTitle(`${k.name} comes when you beat winter ${k.need}`);
+    return false;
+  }
+  const id = l[(i + by + l.length) % l.length][0];
+  choose(id);
+  keep();
+  showTitle();
+  if (staleOf(id)) tellTitle(`${pct(staleOf(id))} less light, having kept the last vigil`);
+  return true;
+}
+function turnWinter(by) {
+  const w = save.winter + by;
+  if (w < 0 || w > TOP) return false;
+  if (w > topWinter()) {
+    tellTitle(`${winterName(w)} opens when you win ${winterName(w - 1).toLowerCase()}`);
+    return false;
+  }
+  save.winter = w;
+  keep();
+  showTitle();
+  if (w <= 10) tellTitle(winterRule(w)[0]);
+  return true;
+}
+for (const el of [cv, $('#bKeep')]) {
+  let from = null,
+    swiped = false;
+  const way = e => {
+    const x = e.clientX - from.x,
+      y = e.clientY - from.y;
+    return Math.abs(x) > Math.abs(y) ? [x, 0] : [0, y];
+  };
+  el.addEventListener('pointerdown', e => {
+    if (phase !== 'title' || !e.isPrimary) return;
+    swiped = false;
+    from = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch {}
+  });
+  el.addEventListener('pointermove', e => {
+    if (from?.id !== e.pointerId || soft()) return;
+    const [x, y] = way(e);
+    lean.held = true;
+    lean.x = clamp(x * 0.4, -SWIPE.lean, SWIPE.lean);
+    lean.y = clamp(y * 0.4, -SWIPE.lean, SWIPE.lean / 3);
+  });
+  for (const t of ['pointerup', 'pointercancel'])
+    el.addEventListener(t, e => {
+      if (from?.id !== e.pointerId) return;
+      const [x, y] = way(e);
+      from = null;
+      lean.held = false;
+      if (t === 'pointercancel' || phase !== 'title' || Math.abs(x + y) < SWIPE.far) return;
+      swiped = true;
+      wake();
+      /* as with pages: a swipe to the left brings the next one in from the right. Up is a harder winter */
+      const done = x ? turnKeeper(x < 0 ? 1 : -1) : turnWinter(y < 0 ? 1 : -1);
+      tone(done ? 392 : 196, 0.04, 0.3, 'triangle');
+      if (done && x && !soft()) lean.x = -Math.sign(x) * SWIPE.lean * 2;
+    });
+  /* a mouse let go over the button also clicks it. Keys send no detail, and still open the picker */
+  el.addEventListener(
+    'click',
+    e => {
+      if (swiped && e.detail) e.stopImmediatePropagation();
+    },
+    true,
+  );
+}
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase(),
     typing = e.target.closest?.('input,select,textarea');

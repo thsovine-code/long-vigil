@@ -6,6 +6,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 
 ## How it plays
 
+- On the title screen, swipe sideways to change your mage, and up or down to change the winter.
 - Draw a rune in one stroke, anywhere. Two or three together make a bigger spell, and any mix works.
 - With practice, draw two runes in one stroke: the same rune twice, or a loop for Sun.
 - Tap where the spell should land. Most are small, so aim matters.

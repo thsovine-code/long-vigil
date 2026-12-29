@@ -1807,7 +1807,7 @@ function draw(dt) {
   if (phase === 'fly') return flyDraw(dt);
   if (phase === 'title') {
     sky(dt);
-    titleDraw();
+    titleDraw(dt);
     return;
   }
   fieldDraw(dt);
@@ -1994,7 +1994,14 @@ function fieldDraw(dt) {
     c.globalAlpha = 1;
   }
 }
-function titleDraw() {
+/* how far the mage on the title leans, as a finger swipes and just after */
+const lean = { x: 0, y: 0, held: false };
+function titleDraw(dt) {
+  if (!lean.held) {
+    const k = Math.exp(-dt * 11);
+    lean.x *= k;
+    lean.y *= k;
+  }
   /* measured from the layout, not from where a passing animation has them */
   const y = Math.min(H * 0.69, ($('#best').offsetTop / (cv.clientHeight || 760)) * H - 52),
     s = 1.75;
@@ -2034,7 +2041,7 @@ function titleDraw() {
   c.beginPath();
   c.ellipse(W / 2, ty - 1, 90, 16, 0, 0, TAU);
   c.fill();
-  keeperDraw(W / 2, y, s, save.keeper, 1, 0.15 + 0.15 * Math.sin(T * 1.3));
+  keeperDraw(W / 2 + lean.x, y + lean.y, s, save.keeper, 1, 0.15 + 0.15 * Math.sin(T * 1.3));
   for (let i = 0; i < 9; i++) {
     const a = Math.PI * (0.06 + (0.88 * i) / 8),
       x = W / 2 + Math.cos(a) * 99,

@@ -1,6 +1,14 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, and 34 to 41 on 29 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, and 34 to 42 on 29 December.
+
+## 42. Swipe to choose
+
+- On the title screen, swipe left or right to change your mage, and up or down for a harder or calmer winter. It works on the big mage and on the button with their name.
+- Mages who have not come yet are passed over, and winters stop at the last one open. The line under the mage says what a locked one needs, the rule of the winter chosen, or how much less light a mage brings for having kept the last vigil.
+- Tapping the button still opens the full picker.
+
+Nothing about the difficulty changed.
 
 ## 41. A spark in a tap
 
