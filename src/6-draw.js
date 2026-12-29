@@ -1445,7 +1445,7 @@ function fxDraw(e) {
   if (e.k === 'poof') poofDraw(e, u);
   c.globalAlpha = o;
   c.lineCap = c.lineJoin = 'round';
-  if (e.k === 'burst') burstOver(e);
+  if (e.k === 'burst') LOOKS[LOOK].over(e);
   if (e.k === 'wide') wideDraw(e);
   if (e.k === 'ring') {
     c.strokeStyle = e.c;
@@ -1771,7 +1771,7 @@ function fieldDraw(dt) {
   }
   for (const e of G.fx) if (e.k === 'mark') markDraw(e);
   for (const z of G.zones) if (z.k !== 'cloud') zoneDraw(z);
-  for (const e of G.fx) if (e.k === 'burst') burstUnder(e);
+  for (const e of G.fx) if (e.k === 'burst') LOOKS[LOOK].under(e);
   for (const d of G.falls) {
     const u = d.t / d.d;
     c.fillStyle = '#000';
