@@ -1,7 +1,7 @@
 /* Plays many vigils with a simulated player, to see how a change moves the difficulty.
    node tools/simulate.js 40 mid:1:hazel:25 ace:5:sorrel:33
    Each player is skill:winter:keeper:settlers:landmarks:districts:spell:lean. Skill is new, mid, ace or god. Naming a spell makes it cast little else,
-   or only that share of the time if lean is given, such as 0.5 */
+   or only that share of the time if lean is given, such as 0.5. A spell of tap plays with sparks alone, and draws nothing */
 const P = require('./harness.js');
 const n = +process.argv[2];
 for (const t of process.argv.slice(3)) {

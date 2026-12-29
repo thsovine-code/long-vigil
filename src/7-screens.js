@@ -1132,7 +1132,7 @@ function openHow() {
     [
       s('<circle cx="24" cy="24" r="5" fill="#ffe08a" stroke="none"/><circle cx="24" cy="24" r="16"/>'),
       'Tap to cast',
-      'The whole chain goes at once, where you tap. Order never matters. More runes make much bigger spells. Any mix works, and many mixes have a spell of their own.',
+      'The whole chain goes at once, where you tap. Order never matters. More runes make much bigger spells. Any mix works, and many mixes have a spell of their own. A tap with no rune is only a spark. It does a little harm to the one foe under your finger, whatever its mark, and opens no seals. Let it gather for a moment between taps, since a hurried one does next to nothing.',
     ],
     [
       s('<circle cx="24" cy="24" r="17"/><path d="M16 31l8-14 8 14" stroke="#ff9670"/>'),

@@ -1,6 +1,15 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, and 34 to 40 on 29 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, and 34 to 41 on 29 December.
+
+## 41. A spark in a tap
+
+- A tap with no rune drawn does a little harm to the one foe under your finger, about an eighth of a Wisp's health. It has no rune in it, so a foe's mark, kind and build make no difference, and it opens no seals.
+- A spark takes 0.6 seconds to gather. One that comes sooner is far weaker, so hurried taps do less than patient ones.
+- One mage's sparks hit two and a half times as hard.
+- The feat Few words no longer counts foes felled by a spark.
+
+Wins before and after, in 240 simulated vigils of each kind, for a player who uses a spark to finish off the nearest foe: with Hazel 81% to 75% in winter 1, 54% to 60% in winter 3, 89% to 93% in winter 6 and 27% to 24% in winter 9, all within chance. With the mage of the stronger sparks 82% to 86%, 61% to 68%, 91% to 94% and 18% to 28%. The margin is about 8 points, so only the last is likely more than chance. A player who does nothing but tap never got past night 3 in winter 1.
 
 ## 40. One rune after another
 

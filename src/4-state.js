@@ -377,6 +377,7 @@ function fresh(cp, test, daily) {
     emberT: [],
     fullT: 0,
     castT: -9,
+    sparkT: -9,
     door: 0,
     windy: 0,
     held: 0,
@@ -1790,6 +1791,24 @@ function castAt(x, y) {
   if (G.lesson) lessonCast(k);
   return true;
 }
+/* a tap with no rune: a little harm to the one foe under the finger. It has no rune in it, so marks, builds and pairs mean nothing to it,
+   and it opens no seals. A spark that comes before the last has gathered again is far weaker */
+function sparkAt(x, y) {
+  const { harm: n, reach, gather } = TUNE.spark,
+    full = clamp((T - G.sparkT) / gather, 0, 1) ** 2,
+    might = keeper().spark || 1,
+    f = closest(x, y, reach);
+  G.sparkT = T;
+  ring(x, y, 4, 10 + 10 * full * might, 0.35, INK);
+  if (!f || f.born < 0.2) return;
+  if (f.shut || f.seal.length) {
+    if (f.nope <= 0) f.nope = 1;
+    return;
+  }
+  fx('spark', x, y, { r: 5 * full * might, l: 0.3 });
+  harm(f, n * might * full * hpAt(dread(G.night)));
+  if (f.dead) G.sparked++;
+}
 function loose(k, parts, x, y, p, w = 1, again = 0, push = 1, c = G.casts, felt = new Map()) {
   for (const s of parts) {
     const m = (1 + TUNE.etch * (1 + pp('etchM')) * (G.etch[s] || 0)) * (parts.length > 1 ? 1.1 : 1);
@@ -2526,6 +2545,7 @@ function startNight() {
     clock: 0,
     still: 0,
     nightCasts: 0,
+    sparked: 0 /* foes felled by a tap with no rune */,
     elderDown: 0,
     last: ['', ''],
     ghost: null,
@@ -2552,6 +2572,7 @@ function startNight() {
     dusk: { drawn: G.drawn, kills: G.kills, reached: G.reached },
     fullT: 0,
     castT: -9,
+    sparkT: -9,
     door: 0,
     windy: 0,
     emberT: [],

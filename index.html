@@ -1684,7 +1684,7 @@ claude-share {
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 40;
+const EDITION = 41;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -3438,6 +3438,7 @@ const winterRule = w => {
    quirk: a rule of casting that is theirs alone. tip says it as their vigil begins. power: how much harder their spells hit for it.
      fade: seconds until a rune in the chain burns out. strict: only clean runes join, and how much of the usual cleanness is enough. find: the first rune is found, not drawn.
      rest: runes are tapped, never drawn, and after each one the whole row rests this many seconds
+   spark: how much harder a tap with no rune hits for them
    cap: what the chain holds at first. most: what it can ever hold. brim: how much stronger spells of that many runes get for each growth it turns down */
 const KEEPERS = {
   hazel: {
@@ -3508,7 +3509,8 @@ const KEEPERS = {
     runes: 'ZOS',
     most: 3,
     brim: 0.2,
-    text: 'The Salvator. Knows Storm, Sun and Stone. The chain never holds more than three, but each time it would grow, spells of three runes hit 20% harder.',
+    spark: 2.5,
+    text: 'The Salvator. Knows Storm, Sun and Stone. The chain never holds more than three, but each time it would grow, spells of three runes hit 20% harder. A tap with no rune hits two and a half times as hard as anyone else\u2019s.',
     a: '#ffa24a',
     b: '#e2602f',
     trim: '#a85fc0',
@@ -3615,9 +3617,10 @@ const FEATS = {
   few: {
     when: 'night',
     name: 'Few words',
-    text: () => `From night ${TUNE.feat.from} on, fell ${TUNE.feat.few} foes for every spell you cast that night.`,
+    text: () =>
+      `From night ${TUNE.feat.from} on, fell ${TUNE.feat.few} foes with spells for every one you cast that night.`,
     d: 'M4 6h16v3.500H4zM4 14h8v3.500H4z',
-    ok: t => G.night >= TUNE.feat.from && t.kills >= G.nightCasts * TUNE.feat.few,
+    ok: t => G.night >= TUNE.feat.from && t.kills - G.sparked >= G.nightCasts * TUNE.feat.few,
   },
   sure: {
     when: 'night',
@@ -3852,6 +3855,9 @@ const TUNE = {
   pair: { last: 5, cold: 0.15, fire: 0.5, reach: 52, gap: 0.09, from: 2, grow: [0.6, 0.05], top: 1.5 },
   /* how much harm foes under Moon take, and under Dusk from the winter named in from, which is cast to set up another spell */
   moon: { harm: 1.5, dusk: 2, from: 5 },
+  /* a tap with no rune drawn. harm: before the night and winter toughen it, as they do foes. reach: how near a foe the finger has to land.
+     gather: seconds until the next one has all its strength. One sooner is weaker by far, so tapping fast does less, not more */
+  spark: { harm: 2, reach: 10, gather: 0.6 },
   match: 2,
   miss: 0.6,
   clean: 0.25,
@@ -4905,6 +4911,7 @@ function fresh(cp, test, daily) {
     emberT: [],
     fullT: 0,
     castT: -9,
+    sparkT: -9,
     door: 0,
     windy: 0,
     held: 0,
@@ -6318,6 +6325,24 @@ function castAt(x, y) {
   if (G.lesson) lessonCast(k);
   return true;
 }
+/* a tap with no rune: a little harm to the one foe under the finger. It has no rune in it, so marks, builds and pairs mean nothing to it,
+   and it opens no seals. A spark that comes before the last has gathered again is far weaker */
+function sparkAt(x, y) {
+  const { harm: n, reach, gather } = TUNE.spark,
+    full = clamp((T - G.sparkT) / gather, 0, 1) ** 2,
+    might = keeper().spark || 1,
+    f = closest(x, y, reach);
+  G.sparkT = T;
+  ring(x, y, 4, 10 + 10 * full * might, 0.35, INK);
+  if (!f || f.born < 0.2) return;
+  if (f.shut || f.seal.length) {
+    if (f.nope <= 0) f.nope = 1;
+    return;
+  }
+  fx('spark', x, y, { r: 5 * full * might, l: 0.3 });
+  harm(f, n * might * full * hpAt(dread(G.night)));
+  if (f.dead) G.sparked++;
+}
 function loose(k, parts, x, y, p, w = 1, again = 0, push = 1, c = G.casts, felt = new Map()) {
   for (const s of parts) {
     const m = (1 + TUNE.etch * (1 + pp('etchM')) * (G.etch[s] || 0)) * (parts.length > 1 ? 1.1 : 1);
@@ -7054,6 +7079,7 @@ function startNight() {
     clock: 0,
     still: 0,
     nightCasts: 0,
+    sparked: 0 /* foes felled by a tap with no rune */,
     elderDown: 0,
     last: ['', ''],
     ghost: null,
@@ -7080,6 +7106,7 @@ function startNight() {
     dusk: { drawn: G.drawn, kills: G.kills, reached: G.reached },
     fullT: 0,
     castT: -9,
+    sparkT: -9,
     door: 0,
     windy: 0,
     emberT: [],
@@ -16203,7 +16230,7 @@ function openHow() {
     [
       s('<circle cx="24" cy="24" r="5" fill="#ffe08a" stroke="none"/><circle cx="24" cy="24" r="16"/>'),
       'Tap to cast',
-      'The whole chain goes at once, where you tap. Order never matters. More runes make much bigger spells. Any mix works, and many mixes have a spell of their own.',
+      'The whole chain goes at once, where you tap. Order never matters. More runes make much bigger spells. Any mix works, and many mixes have a spell of their own. A tap with no rune is only a spark. It does a little harm to the one foe under your finger, whatever its mark, and opens no seals. Let it gather for a moment between taps, since a hurried one does next to nothing.',
     ],
     [
       s('<circle cx="24" cy="24" r="17"/><path d="M16 31l8-14 8 14" stroke="#ff9670"/>'),
@@ -17479,10 +17506,10 @@ function tapAt([x, y]) {
   }
   takeQueued();
   if (!castAt(x, y) && !G.lesson) {
-    ring(x, y, 4, 20, 0.35, INK);
+    sparkAt(x, y);
     if (G.chain.length) {
       if (once('found')) say('Draw a rune first', 'The found rune needs one of your own', 1.8);
-    } else if (once('empty')) say(`${keeper().rest ? 'Tap' : 'Draw'} a rune first`, '', 1.8);
+    } else if (once('spark')) say('Only a spark', `${keeper().rest ? 'Tap' : 'Draw'} a rune first for a spell`, 1.8);
   }
 }
 /* where a stroke was */

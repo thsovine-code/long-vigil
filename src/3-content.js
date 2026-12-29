@@ -1149,6 +1149,7 @@ const winterRule = w => {
    quirk: a rule of casting that is theirs alone. tip says it as their vigil begins. power: how much harder their spells hit for it.
      fade: seconds until a rune in the chain burns out. strict: only clean runes join, and how much of the usual cleanness is enough. find: the first rune is found, not drawn.
      rest: runes are tapped, never drawn, and after each one the whole row rests this many seconds
+   spark: how much harder a tap with no rune hits for them
    cap: what the chain holds at first. most: what it can ever hold. brim: how much stronger spells of that many runes get for each growth it turns down */
 const KEEPERS = {
   hazel: {
@@ -1219,7 +1220,8 @@ const KEEPERS = {
     runes: 'ZOS',
     most: 3,
     brim: 0.2,
-    text: 'The Salvator. Knows Storm, Sun and Stone. The chain never holds more than three, but each time it would grow, spells of three runes hit 20% harder.',
+    spark: 2.5,
+    text: 'The Salvator. Knows Storm, Sun and Stone. The chain never holds more than three, but each time it would grow, spells of three runes hit 20% harder. A tap with no rune hits two and a half times as hard as anyone else\u2019s.',
     a: '#ffa24a',
     b: '#e2602f',
     trim: '#a85fc0',
@@ -1326,9 +1328,10 @@ const FEATS = {
   few: {
     when: 'night',
     name: 'Few words',
-    text: () => `From night ${TUNE.feat.from} on, fell ${TUNE.feat.few} foes for every spell you cast that night.`,
+    text: () =>
+      `From night ${TUNE.feat.from} on, fell ${TUNE.feat.few} foes with spells for every one you cast that night.`,
     d: 'M4 6h16v3.500H4zM4 14h8v3.500H4z',
-    ok: t => G.night >= TUNE.feat.from && t.kills >= G.nightCasts * TUNE.feat.few,
+    ok: t => G.night >= TUNE.feat.from && t.kills - G.sparked >= G.nightCasts * TUNE.feat.few,
   },
   sure: {
     when: 'night',
@@ -1563,6 +1566,9 @@ const TUNE = {
   pair: { last: 5, cold: 0.15, fire: 0.5, reach: 52, gap: 0.09, from: 2, grow: [0.6, 0.05], top: 1.5 },
   /* how much harm foes under Moon take, and under Dusk from the winter named in from, which is cast to set up another spell */
   moon: { harm: 1.5, dusk: 2, from: 5 },
+  /* a tap with no rune drawn. harm: before the night and winter toughen it, as they do foes. reach: how near a foe the finger has to land.
+     gather: seconds until the next one has all its strength. One sooner is weaker by far, so tapping fast does less, not more */
+  spark: { harm: 2, reach: 10, gather: 0.6 },
   match: 2,
   miss: 0.6,
   clean: 0.25,

@@ -46,10 +46,10 @@ function tapAt([x, y]) {
   }
   takeQueued();
   if (!castAt(x, y) && !G.lesson) {
-    ring(x, y, 4, 20, 0.35, INK);
+    sparkAt(x, y);
     if (G.chain.length) {
       if (once('found')) say('Draw a rune first', 'The found rune needs one of your own', 1.8);
-    } else if (once('empty')) say(`${keeper().rest ? 'Tap' : 'Draw'} a rune first`, '', 1.8);
+    } else if (once('spark')) say('Only a spark', `${keeper().rest ? 'Tap' : 'Draw'} a rune first for a spell`, 1.8);
   }
 }
 /* where a stroke was */

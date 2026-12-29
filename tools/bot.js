@@ -58,6 +58,8 @@ window.BOT = o => {
       if (g.chain.length < Math.min(2, g.cap) && R() < 0.5) return { add: g.runes[(R() * g.runes.length) | 0] };
       return null;
     }
+    if (o.spam === 'tap')
+      return { t: foes.filter(f => !f.seal.length && !f.shut).sort((a, b) => b.y - a.y)[0], tap: 1 };
     if (o.spam && R() < (o.lean || 1) && [...o.spam].every(c => g.runes.includes(c))) {
       let b = foes[0],
         bn = -1;
@@ -75,6 +77,14 @@ window.BOT = o => {
         foes
           .filter(f => f.type !== 'mote' || f.y > V.H * 0.55)
           .sort((a, b) => b.y + b.v * 2.5 + (b.type === 'elder' ? 40 : 0) - (a.y + a.v * 2.5))[0] || foes[0];
+    /* the nearest threat gets a spark in place of a spell when a whole one will finish it, if no rune is waiting */
+    if (
+      !V.ownRunes().length &&
+      !t.seal.length &&
+      V.T - g.sparkT >= V.TUNE.spark.gather &&
+      t.hp <= V.TUNE.spark.harm * (who.spark || 1) * V.hpAt(V.dread(g.night))
+    )
+      return { t, tap: 1 };
     if (t.deep)
       return { t, need: g.runes.includes('S') ? ['S'] : g.runes.includes('M') ? ['M'] : ['G', 'G', 'Z'], only: 1 };
     if (t.pure && t.seal.length) return { t, need: [...t.seal], only: 1 };
@@ -191,6 +201,11 @@ window.BOT = o => {
       if (!plan) busy = 0.3;
       else if (plan.add) {
         put(plan.add, 0.7 + R() * 0.3, who.strict ? { cx: 0, cy: 0, s: 1, p: [], g: [] } : null);
+        plan = null;
+      } else if (plan.tap) {
+        if (plan.t) V.sparkAt(plan.t.x, plan.t.y);
+        /* nothing but sparks: one each time it has gathered */
+        busy = o.spam === 'tap' ? V.TUNE.spark.gather : 0.5 * o.pause * (0.7 + R() * 0.6);
         plan = null;
       } else {
         const h = V.ownRunes().length ? [...V.chainKey()] : [],
