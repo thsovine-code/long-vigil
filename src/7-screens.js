@@ -1827,7 +1827,6 @@ go('#bAsks2', openAskList, 'asks');
 go('#bHow', openHow, 'how');
 go('#bHow2', openHow, 'how');
 go('#bDrill', openDrill, 'drill');
-go('#bDrill2', openDrill, 'drill');
 go('#bOpt', openOpts, 'opts');
 go('#bOpt2', openOpts, 'opts');
 go('#bMove', openMove, 'move');

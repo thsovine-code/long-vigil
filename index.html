@@ -758,13 +758,24 @@ claude-share {
   height: 40px;
   margin: -4px 0 -4px -8px;
 }
+#pause .stack {
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 8px;
+}
+#pause .stack .pill {
+  padding: 0 8px;
+  margin-bottom: 4px;
+}
+#pause .wide {
+  grid-column: 1 / -1;
+}
 </style>
 <div class="scrim" id="pause" hidden><section class="sheet" tabindex="-1" aria-labelledby="pH">
-  <h2 id="pH">Paused</h2><p>The night waits for you.</p>
+  <h2 id="pH">Paused</h2>
   <div class="note" id="pNew" hidden><b>A new version is ready</b>Your vigil is kept. This night starts over.<button class="pill" id="bNew2">Load it</button></div>
   <div id="labT" hidden><button data-t="skip">Skip the night</button><button data-t="fell">Fell all foes</button><button data-t="full">Whole wall</button><button data-t="low">Wall at 25%</button><button data-t="cap">Longer chain</button><button data-t="stop">Hold foes still</button></div>
   <h3>With you on this vigil</h3><div class="chips" id="pL"></div>
-  <div class="stack"><button class="pill" id="bBack">Keep watch</button><button class="pill tonal" id="bBook2">Grimoire</button><button class="text" id="bAsks2">Town requests</button><button class="text" id="bFeats2">Feats</button><button class="text" id="bHow2">How to play</button><button class="text" id="bDrill2">Practice runes</button><button class="text" id="bOpt2">Settings</button><button class="text" id="bSkip" hidden>Skip the lesson</button><button class="text" id="bQuit">End this vigil</button></div>
+  <div class="stack"><button class="pill" id="bBack">Keep watch</button><button class="pill tonal" id="bBook2">Grimoire</button><button class="text" id="bAsks2">Town requests</button><button class="text" id="bFeats2">Feats</button><button class="text" id="bHow2">How to play</button><button class="text" id="bOpt2">Settings</button><button class="text wide" id="bSkip" hidden>Skip the lesson</button><button class="text wide" id="bQuit">End this vigil</button></div>
 </section></div>
 
 <style>
@@ -16574,7 +16585,6 @@ go('#bAsks2', openAskList, 'asks');
 go('#bHow', openHow, 'how');
 go('#bHow2', openHow, 'how');
 go('#bDrill', openDrill, 'drill');
-go('#bDrill2', openDrill, 'drill');
 go('#bOpt', openOpts, 'opts');
 go('#bOpt2', openOpts, 'opts');
 go('#bMove', openMove, 'move');
@@ -16874,8 +16884,6 @@ const drilled = k => (Array.isArray(save.drill?.[k]) ? save.drill[k] : []),
 function openDrill() {
   drill.pen = drill.last = null;
   drill.t = 0;
-  /* a vigil on pause can't make way for a boss */
-  if (phase !== 'title') drill.boss = false;
   drillRow();
   drillAsk();
 }
@@ -16891,7 +16899,7 @@ function drillRow() {
   $('#drS').innerHTML = [
     ['E', 'One rune', !foe && !two],
     ['EE', 'Two in one stroke', !foe && two],
-    ...(phase === 'title' ? [['boss', 'Bosses', foe]] : []),
+    ['boss', 'Bosses', foe],
   ]
     .map(([k, s, on]) => `<button data-k="${k}" class="${on ? 'sel' : ''}">${s}</button>`)
     .join('');
