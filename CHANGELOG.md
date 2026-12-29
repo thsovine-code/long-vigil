@@ -2,19 +2,6 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, and 34 to 39 on 29 December.
 
-## 39. Spells you can feel
-
-- On phones that allow it, a clean rune gives a light buzz, a spell of three runes or more a stronger one, and a hit on the wall a thud. A ward that takes the hit stays quiet.
-- A clean stroke on the Practice screen buzzes too.
-- Settings has a Vibration switch, on to begin with. It is hidden where the browser cannot vibrate, as on an iPhone.
-
-Nothing about the difficulty changed.
-
-## 38. A shorter pause menu
-
-- The pause menu covers a little over half of the screen in place of most of it. **Keep watch** and **Grimoire** share a row, and the links below sit in two columns.
-- Practice has left the pause menu. It is still on the title screen.
-
 ## Next. Spells that react to each other
 
 - Fire on a chilled foe bursts. The burst harms every foe near, and any of those that are chilled burst in turn. It spends the cold. The spell needs Ember and no Frost of its own, so the cold has to come from an earlier cast.
@@ -27,6 +14,19 @@ Nothing about the difficulty changed.
 Setting up now holds its own. In simulated vigils with 225 to 300 of each kind, a strong player in winter 8 who always fills the chain wins 79% before and 81% after. The same player who chills and then burns goes from 78% to 82%, and one who opens with Dusk from 76% to 81%. A middling player in winter 3 goes from 65% to 66% always filling the chain, 61% to 69% with cold and fire, 62% to 64% with Dusk. Hex is within chance both times, 77% to 76% and 68% to 64%: it pays against a big mixed crowd, not everywhere. Short spells gain the most. Rime or Freeze and then a short fire spell clears seven Rootlings in 7.4 seconds, down from 11.7, where other short spells take 10.
 
 Difficulty for the usual simulated player, who does not plan these pairs, before and after: 38% to 45% in winter 1 and 32% to 38% in winter 2 for a middling one, and 95% to 94% in winter 5 and 20% to 32% in winter 8 for a strong one. Margins are about 8 points in the first three, and 5 in winter 8, so winter 8 did get easier.
+
+## 39. Spells you can feel
+
+- On phones that allow it, a clean rune gives a light buzz, a spell of three runes or more a stronger one, and a hit on the wall a thud. A ward that takes the hit stays quiet.
+- A clean stroke on the Practice screen buzzes too.
+- Settings has a Vibration switch, on to begin with. It is hidden where the browser cannot vibrate, as on an iPhone.
+
+Nothing about the difficulty changed.
+
+## 38. A shorter pause menu
+
+- The pause menu covers a little over half of the screen in place of most of it. **Keep watch** and **Grimoire** share a row, and the links below sit in two columns.
+- Practice has left the pause menu. It is still on the title screen.
 
 ## 37. A quirk for each mage
 
