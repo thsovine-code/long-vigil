@@ -1246,7 +1246,6 @@ const aim = (d, r) => lerp(1.2, 0.6, clamp((d / r - 0.2) / 0.8, 0, 1));
 function blast(q, x, y, r, n, o = {}) {
   r *= reach();
   burst(x, y, r, 0.55, q.s);
-  ring(x, y, r * 0.4, r, 0.45, tint2(q));
   bits(x, y, Math.min(18, (r / 8) | 0), tintOf(q), q.s[0]);
   close(x, y, r, f => hit(f, n * aim(hyp(f.x - x, f.y - y), r), q, o));
 }
@@ -1892,7 +1891,6 @@ function moveFx(dt) {
       const o = { ...d.o };
       delete o.on;
       burst(d.x, d.y, d.r, 0.5, o.fire ? 'ES' : 'S');
-      ring(d.x, d.y, d.r * 0.5, d.r * 1.1, 0.4, RUNES.S.c);
       bits(d.x, d.y, Math.min(16, (d.r / 6) | 0), o.fire ? RUNES.E.c : RUNES.S.c, o.fire ? 'E' : 'S');
       shake = Math.max(shake, Math.min(0.8, d.r / 160));
       thud(d.r);

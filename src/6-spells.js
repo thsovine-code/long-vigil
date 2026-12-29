@@ -1,5 +1,5 @@
 /* ---------- what each rune's magic is made of: fire in tongues, frost in crystals, stone in slabs and cracks, and so on ----------
-   A burst is drawn in two parts. Its body goes under the foes, so they stay clear to read, and only its flying pieces go over them */
+   A burst is drawn in two parts. Most of it goes under the foes, so they stay clear to read. A thin veil of it and the pieces on its near side go over them */
 const MATTER = {
   /* tones: the body's flat steps from the outside in. piece: what flies off it */
   E: { tones: ['#ff7a4d', '#ffb45e', '#fff0b4'], piece: '#ffb45e' },
@@ -80,20 +80,41 @@ function cracks(x, y, r, n, w, seed) {
     c.closePath();
   }
 }
-/* the body of one rune's burst, r wide at this moment and u of the way through */
-function bodyDraw(k, x, y, r, u, seed) {
-  const tones = MATTER[k].tones,
-    n = clamp(Math.round(r / 6), 7, 18);
-  tones.forEach((col, i) => {
+/* how much of a burst shows over the foes in it, from 0 to 1 */
+const VEIL = 0.22;
+/* how wide each step of a body is, and where along its tones the step takes its color */
+const BLOOM = [
+  [1, 0],
+  [0.8, 0.6],
+  [0.6, 1.25],
+  [0.38, 2],
+];
+const toneOf = (k, v) => {
+  const l = MATTER[k].tones,
+    i = Math.min(1, Math.floor(v));
+  return blend(l[i], l[i + 1], v - i);
+};
+/* the colors of a burst's steps. The runes in it lend each other some of theirs, and the outer steps take a little of the ground */
+const burstTones = ks =>
+  BLOOM.map(([, v], i) => {
+    const k = ks[i % ks.length],
+      own = ks[1] ? blend(toneOf(k, v), toneOf(ks[(i + 1) % ks.length], v), 0.16) : toneOf(k, v);
+    return blend(own, land.p.mid, [0.3, 0.14, 0, 0][i]);
+  });
+/* the body of a burst, r wide at this moment and u of the way through. Its steps take the shapes of its runes by turns. most: how many steps to draw */
+function bodyDraw(ks, tones, x, y, r, u, seed, most) {
+  const n = clamp(Math.round(r / 6), 7, 18);
+  for (let i = 0; i < most; i++) {
     /* the bright heart goes first, then each step in turn */
-    const z = r * [1, 0.74, 0.46][i] * (1 - i * u * 0.75);
+    const k = ks[i % ks.length],
+      z = r * BLOOM[i][0] * (1 - i * u * 0.5);
     if (z < 2) return;
-    c.fillStyle = col;
+    c.fillStyle = tones[i];
     c.beginPath();
-    if (k === 'E') spikes(x, y, z, 0.62, n, seed + i * 0.4 + u * 0.7, 0.9, seed + i);
-    else if (k === 'F') spikes(x, y, z, 0.5, i ? 6 : 12, seed + i * 0.5, 0, seed);
-    else if (k === 'O') spikes(x, y, z, 0.6, i ? 12 : 16, seed + u * (i ? -0.5 : 0.5), 0, seed);
-    else if (k === 'Z') spikes(x, y, z, 0.34, 9 - i, seed + i, 0, seed + i * 3);
+    if (k === 'E') spikes(x, y, z, 0.68, n, seed + i * 0.4 + u * 0.7, 0.9, seed + i);
+    else if (k === 'F') spikes(x, y, z, 0.6, i > 1 ? 6 : 12, seed + i * 0.26, 0, seed);
+    else if (k === 'O') spikes(x, y, z, 0.7, 16, seed + u * (i % 2 ? -0.5 : 0.5), 0, seed);
+    else if (k === 'Z') spikes(x, y, z, 0.42, 9 - i, seed + i, 0, seed + i * 3);
     else if (k === 'G') spikes(x, y, z, 0.72, 7, seed - u * 3 - i, 1.6, seed);
     else if (k === 'S') {
       /* dust, thick at the rim */
@@ -104,48 +125,45 @@ function bodyDraw(k, x, y, r, u, seed) {
         c.arc(x + Math.cos(a) * (z - q), y + Math.sin(a) * (z - q), q, 0, TAU);
       }
       c.arc(x, y, z * 0.72, 0, TAU);
-    } else c.arc(x + i * z * 0.1, y - i * z * 0.08, z, 0, TAU);
+    } else c.arc(x + i * z * 0.08, y - i * z * 0.06, z, 0, TAU);
     c.fill();
-  });
+  }
 }
 const kindsOf = s => [...new Set(s)];
-/* the part of a burst that goes under the foes */
-function burstUnder(e) {
+/* over: the thin veil of a burst that lies on top of the foes. It leaves out the bright heart, which would hide their faces */
+function burstBody(e, over) {
   const u = e.t / e.l,
     r = e.r * outward(u * 1.6),
     ks = kindsOf(e.s),
     seed = (e.x + e.y) % 7,
-    a = (1 - u) ** 1.3 * (soft() ? 0.4 : 0.9);
-  c.globalAlpha = a;
+    most = over ? 2 : BLOOM.length;
+  c.globalAlpha = (1 - u) ** 1.3 * (over ? VEIL : 0.8) * (soft() ? 0.45 : 1);
   if (e.s === 'EEFF') {
     /* half and half, with nothing between */
-    for (const [k, s] of [
-      ['E', -1],
-      ['F', 1],
+    for (const [k, x] of [
+      ['E', e.x - e.r * 1.1],
+      ['F', e.x],
     ]) {
       c.save();
       c.beginPath();
-      c.rect(s < 0 ? e.x - e.r * 1.1 : e.x + 2, e.y - e.r * 1.1, e.r * 1.1 - 2, e.r * 2.2);
+      c.rect(x, e.y - e.r * 1.1, e.r * 1.1, e.r * 2.2);
       c.clip();
-      bodyDraw(k, e.x, e.y, r, u, seed);
+      bodyDraw([k], burstTones([k]), e.x, e.y, r, u, seed, most);
       c.restore();
     }
-  } else {
-    bodyDraw(ks[0], e.x, e.y, r, u, seed);
-    if (ks[1]) bodyDraw(ks[1], e.x, e.y, r * 0.62, u, seed + 1);
-  }
+  } else bodyDraw(ks, burstTones(ks), e.x, e.y, r, u, seed, most);
   c.globalAlpha = 1;
 }
-/* and the part that goes over them: a thin true edge, and pieces thrown out to it */
-function burstOver(e) {
+/* what flies out of a burst. Pieces on its far side go under the foes and those on its near side over them, so it closes round them */
+function burstBits(e, near) {
   const u = e.t / e.l,
     ks = kindsOf(e.s),
     n = clamp(Math.round(e.r / 6), 6, 16),
-    z = clamp(e.r * 0.11, 4.5, 11) * (1 - u ** 3),
+    z = clamp(e.r * 0.1, 4.5, 10) * (1 - u ** 3),
     /* moonlight falls inward, everything else flies out */
     q = ks[0] === 'M' ? e.r * (1 - 0.75 * u * u) : e.r * (0.35 + 0.6 * outward(u * 1.2));
   ks.forEach((k, j) => {
-    c.globalAlpha = Math.min(1, (1 - u) * 2) * (soft() ? 0.6 : 1);
+    c.globalAlpha = Math.min(1, (1 - u) * 1.6) * (soft() ? 0.5 : 0.85);
     c.fillStyle = MATTER[k].piece;
     c.beginPath();
     for (let i = j; i < n; i += ks.length) {
@@ -153,6 +171,7 @@ function burstOver(e) {
         d = q * (0.84 + 0.16 * speck(i + e.y)),
         /* slabs hop, flames climb */
         up = k === 'S' ? Math.sin(Math.PI * u) * e.r * 0.22 : k === 'E' ? u * 12 : 0;
+      if (Math.sin(a) > 0 !== near) continue;
       piece(
         k,
         e.x + Math.cos(a) * d,
@@ -163,6 +182,23 @@ function burstOver(e) {
     }
     c.fill();
   });
+  c.globalAlpha = 1;
+}
+function burstUnder(e) {
+  burstBody(e, false);
+  burstBits(e, false);
+  /* a quiet line at its true reach */
+  const u = e.t / e.l;
+  c.globalAlpha = 0.5 * (1 - u);
+  c.strokeStyle = MATTER[e.s[e.s.length - 1]].piece;
+  c.lineWidth = 3 * (1 - u) + 0.5;
+  disc(e.x, e.y, e.r * (0.4 + 0.6 * outward(u)));
+  c.stroke();
+  c.globalAlpha = 1;
+}
+function burstOver(e) {
+  burstBody(e, true);
+  burstBits(e, true);
 }
 /* what a burst leaves on the ground for a moment. Faint and still, so it is never taken for a pool that harms */
 function markDraw(e) {

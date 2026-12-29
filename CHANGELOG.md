@@ -5,7 +5,7 @@ Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 32 on 28
 ## 33. Spells you can tell apart
 
 - Bursts now look like the runes in them: tongues of flame, crystals of ice, slabs and cracked ground, bolts, slivers of moon, rays of sun. Before, each was the same round flash in another color. Mixed spells show each of their runes, and Equinox is half fire, half ice.
-- The body of a burst is drawn beneath the foes instead of over them, so faces and seals stay clear.
+- Most of a burst is drawn beneath the foes, with a thin veil and its nearest pieces over them, so it closes round them while faces and seals stay clear. Its edges take a little of the ground's color.
 - Fire, frost and stone leave a faint mark on the ground for a moment. It does no harm.
 - Lightning forks and flickers, and Tempest, Thundersnow, Firestorm and Stormcall strike with real bolts. Wind curls, sunbeams glint, Corona is a ring of flames, and meteors trail fire.
 - Long Night, Unmaking, Worldsong, Last Winter and Daybreak sweep the whole field.
