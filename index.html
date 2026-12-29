@@ -1206,6 +1206,9 @@ claude-share {
   align-items: center;
   padding: 8px 4px;
 }
+.g.pair {
+  grid-template-columns: 34px 34px 1fr;
+}
 .tiny {
   font-size: 16px;
   line-height: 1.3;
@@ -1855,7 +1858,7 @@ const RUNES = {
     note: 293.7,
     how: 'a peak',
     fix: ['Put the tip halfway between the two ends.', 'End as low as you began.'],
-    text: 'Bursts and burns. A chilled foe it strikes bursts, and harms those near.',
+    text: 'Bursts and burns.',
     pts: [
       [-0.85, 0.85],
       [0, -0.85],
@@ -1868,7 +1871,7 @@ const RUNES = {
     note: 349.2,
     how: 'a valley',
     fix: ['Put the tip halfway between the two ends.', 'End as high as you began.'],
-    text: 'Slows what it touches, and freezes in numbers. Fire then makes the chilled burst.',
+    text: 'Slows what it touches, and freezes in numbers.',
     pts: [
       [-0.85, -0.85],
       [0, 0.85],
@@ -2298,10 +2301,10 @@ const SPELLS = {
   Z: ['Bolt', 'Strikes, then jumps to two more.', q => arc(q, q.x, q.y, 10, 2, 95)],
   M: [
     'Dusk',
-    'Draws foes in. For 7 seconds they take twice the harm. Cast it first.',
+    'Draws foes in. For 7 seconds they take half again as much harm, and more from winter 5 on. Cast it first.',
     q => {
       pull(q.x, q.y, 100, 46);
-      blast(q, q.x, q.y, 76, 6, { hush: 7, dark: TUNE.moon.dusk });
+      blast(q, q.x, q.y, 76, 6, { hush: 7, dark: 1 });
     },
   ],
   O: ['Ray', 'A beam from your lantern. Dazzles.', q => beam(q, 0, 10, 11, { daze: 6 })],
@@ -3843,13 +3846,12 @@ const TUNE = {
   bite: 1.4,
   dull: 0.35,
   niche: { up: 1.3, down: 0.8 } /* what a spell does to the foes it is best and worst against */,
-  /* fire on a chilled foe. cold: how chilled it has to be, about when it begins to look it. harm: what the burst does to the foe and to each one near.
-     reach: how far it carries. gap: seconds until it goes on to the next */
-  thaw: { cold: 0.15, harm: 40, reach: 52, gap: 0.09 },
-  moon: {
-    harm: 1.5,
-    dusk: 2,
-  } /* how much harm foes under Moon take, and under Dusk, which is cast to set up another spell */,
+  /* pairs of runes cast one after the other, see PAIRS. last: seconds a rune lingers on a foe. cold: how chilled a foe has to be, about when it
+     begins to look it. fire: how much burn has to be left. reach: how far a pair carries to the foes near. gap: seconds until it goes on to the next.
+     from: the first winter with pairs. grow: how strong they are then, and by how much each winter adds until top */
+  pair: { last: 5, cold: 0.15, fire: 0.5, reach: 52, gap: 0.09, from: 2, grow: [0.6, 0.05], top: 1.5 },
+  /* how much harm foes under Moon take, and under Dusk from the winter named in from, which is cast to set up another spell */
+  moon: { harm: 1.5, dusk: 2, from: 5 },
   match: 2,
   miss: 0.6,
   clean: 0.25,
@@ -3868,7 +3870,7 @@ const TUNE = {
   bout: 2.5,
   /* winter 0. Nights rise by step until they are as hard as night top of an ordinary vigil, and no further */
   zen: { step: 0.15, top: 2.5, gap: 1.6, speed: 0.75, light: 0.5 },
-  tough: [0.7, 1, 1.15, 1.3, 1.46, 1.64, 1.84, 2.08, 2.36, 2.7, 3.1] /* by winter */,
+  tough: [0.7, 1, 1.15, 1.3, 1.46, 1.64, 1.84, 2.08, 2.42, 2.82, 3.3] /* by winter */,
   /* endless: after night 8 every eight nights are a round, and each round is the next winter, met with everything you have gathered.
      A round's foes start as if it were night from, rise by step a night, and start higher by more each round.
      Set so that a round is a little harder to come through than that same winter begun fresh. Past winter 10 a round is the next dread */
@@ -3880,6 +3882,114 @@ const TUNE = {
   asks: 3 /* how many requests are open at once */,
   /* how many of the known runes one night's seals and marks draw on: few in the first winters, most from the winter named in from */
   nightRunes: { few: 3, most: 4, from: 4 },
+};
+/* ---------- pairs: what one rune leaves on a foe changes what the next one does ----------
+   Named by the rune cast first, then the second. Every rune of the first spell lingers. The second counts by the rune it holds
+   most of, and is spared if it also holds the first.
+   from: the winter it arrives. bad: it costs the player. Then what it does, each at full strength in winter 10:
+   near: harm to the foe and to those near. harm: change to the second spell, by how much of it is the second rune.
+   feed: change to the fire already burning, and carry spreads it. kindle: change to new fire. hold: seconds the foe is held.
+   weak: how much less the second spell slows and holds. chill, daze: what goes on to the foes near. spend: the cold is used up.
+   Dusk helps every rune but Sun by itself, through TUNE.moon */
+const PAIRS = {
+  FE: {
+    from: 2,
+    name: 'Burst',
+    near: 28,
+    spend: 1,
+    text: 'A chilled foe bursts, and sets off chilled foes near it. The cold is spent.',
+  },
+  EF: {
+    from: 2,
+    name: 'Quenched',
+    bad: 1,
+    feed: -0.5,
+    weak: 0.3,
+    text: 'Frost puts out half of the fire, and the chill is weaker.',
+  },
+  GZ: { from: 2, name: 'Thunderhead', harm: 0.5, text: 'Lightning finds foes the wind has shaken.' },
+  EG: { from: 3, name: 'Fanned', feed: 3, carry: 1, text: 'Wind feeds the fire and carries it to the foes near.' },
+  ZO: {
+    from: 3,
+    name: 'Overcharge',
+    near: 20,
+    text: 'Light sets off the charge that is left, and strikes the foes near.',
+  },
+  ES: { from: 3, name: 'Smothered', bad: 1, feed: -0.5, text: 'Stone puts out half of the fire.' },
+  SE: { from: 3, name: 'Buried', bad: 1, kindle: -0.5, text: 'Fire catches badly on broken ground.' },
+  GS: { from: 4, name: 'Falling', harm: 0.4, text: 'Stone hits harder while a foe is off balance from the wind.' },
+  SG: {
+    from: 4,
+    name: 'Dust storm',
+    near: 10,
+    text: 'Wind throws up the broken ground, and the grit stings all near.',
+  },
+  FS: {
+    from: 4,
+    name: 'Brittle',
+    harm: 0.6,
+    spend: 1,
+    text: 'Stone hits a chilled foe much harder. The cold is spent.',
+  },
+  MO: {
+    from: 5,
+    name: 'Dimmed',
+    bad: 1,
+    harm: -0.1,
+    text: 'Dusk swallows some of the light, and the light ends Dusk.',
+  },
+  OM: {
+    from: 5,
+    name: 'Chased',
+    bad: 1,
+    harm: -0.2,
+    weak: 0.5,
+    text: 'Light drives the dark off. Moon does less, and holds half as long.',
+  },
+  GO: { from: 5, name: 'Clear sky', harm: 0.5, text: 'Wind clears the haze, so light strikes harder.' },
+  OE: { from: 5, name: 'Kindled', kindle: 1, text: 'Fire burns longer on a foe warmed by Sun.' },
+  SM: { from: 6, name: 'Sinkhole', near: 14, hold: 1, text: 'Moon drags foes into the broken ground and holds them.' },
+  FO: {
+    from: 6,
+    name: 'Glint',
+    near: 16,
+    spend: 1,
+    text: 'Light splits on the ice and strikes the foes near. The cold is spent.',
+  },
+  OZ: { from: 6, name: 'Afterglow', harm: 0.5, text: 'Lightning follows the light to a dazzled foe.' },
+  ZM: { from: 7, name: 'Static', near: 16, text: 'Moon draws shocked foes together, and they spark on each other.' },
+  GM: {
+    from: 7,
+    name: 'Scattered',
+    bad: 1,
+    weak: 0.5,
+    text: 'Foes blown apart are hard to gather. Moon holds them half as long.',
+  },
+  FM: {
+    from: 8,
+    name: 'Frozen fast',
+    bad: 1,
+    weak: 0.5,
+    text: 'Ice holds foes where they stand, so Moon holds them half as long.',
+  },
+  FG: { from: 8, name: 'Drift', near: 8, chill: 0.6, text: 'Wind drives the cold on. It stings, and slows more foes.' },
+  SZ: { from: 8, name: 'Grounded', bad: 1, harm: -0.3, text: 'Broken ground draws the lightning off.' },
+  ZS: {
+    from: 8,
+    name: 'Spent spark',
+    bad: 1,
+    harm: -0.15,
+    text: 'Stone falls dead on a shocked foe, and the charge is lost.',
+  },
+  FZ: {
+    from: 9,
+    name: 'Conducting',
+    harm: 0.6,
+    spend: 1,
+    text: 'Lightning bites deeper into chilled foes. The cold is spent.',
+  },
+  OG: { from: 9, name: 'Shimmer', daze: 9, text: 'Wind carries the light on, and dazzles more foes.' },
+  ZF: { from: 9, name: 'Flash frost', hold: 1, text: 'Frost on a shocked foe locks it in place a moment longer.' },
 };
 const calmOf = (l, n) => l[n - 1] || 1;
 const roundOf = n => Math.floor((n - 1) / 8);
@@ -5252,6 +5362,7 @@ function spawn(k, x, y, o = {}) {
     chill: 0,
     stun: 0,
     hush: 0,
+    left: {} /* the runes that linger on it, and until when */,
     dark: 0 /* how much harm it takes while hushed */,
     hex: 0,
     kb: 0,
@@ -5418,9 +5529,68 @@ const fitOf = (f, k) => {
   const m = buildOf(k, f.type);
   return m < 1 && FOES[f.type].build === 'quick' && (f.chill > TUNE.build.slow || f.stun > 0 || f.lag > 0) ? 1 : m;
 };
-/* fire on a chilled foe spends the cold in a burst. A spell with Frost of its own never does, so the cold has to come first */
-const thaws = (f, q) => q.k.includes('E') && !q.k.includes('F') && f.chill > TUNE.thaw.cold && !q.felt.has(f);
-const thawHarm = () => TUNE.thaw.harm * (1 + pp('react'));
+/* Dusk deepens once its winter comes */
+const duskHarm = () => lerp(TUNE.moon.harm, TUNE.moon.dusk, winterNow() < TUNE.moon.from ? 0 : pairing());
+/* ---------- pairs ---------- */
+const winterNow = () => G.winter + G.past;
+/* how strong pairs are this winter, from nothing before they arrive */
+const pairing = (w = winterNow()) => {
+  const { from, grow, top } = TUNE.pair;
+  return w < from ? 0 : Math.min(top, grow[0] + grow[1] * (w - from));
+};
+/* whether a rune still lingers on a foe from an earlier cast */
+const lingers = (f, r) =>
+  f.left[r] > T &&
+  (r === 'E' ? f.burn > TUNE.pair.fire : r === 'F' ? f.chill > TUNE.pair.cold : r === 'M' ? f.hush > 0 : true);
+/* the rune a spell holds most of. An even mix has none */
+const mainOf = k => {
+  const n = r => k.split(r).length,
+    [a, b] = [...new Set(k)].sort((x, y) => n(y) - n(x));
+  return b && n(a) === n(b) ? '' : a;
+};
+/* the pair a spell makes with what lingers on a foe, if any. Its main rune makes it, so an even mix makes none, good or bad.
+   Where two runes linger, the good pair wins */
+function pairOf(f, k) {
+  const w = winterNow(),
+    c = w < TUNE.pair.from ? '' : mainOf(k);
+  let bad = null;
+  if (c)
+    for (const r in f.left) {
+      const p = PAIRS[r + c];
+      if (!p || p.from > w || k.includes(r) || !lingers(f, r)) continue;
+      if (!p.bad) return r + c;
+      bad = r + c;
+    }
+  return bad;
+}
+/* the first time a cast meets what lingers on a foe. It uses that up, and gives back the harm done on the spot */
+function react(f, id, q) {
+  const p = PAIRS[id],
+    s = pairing(),
+    fire = f.burn;
+  q.felt.set(f, id);
+  delete f.left[id[0]];
+  if (p.feed) f.burn *= 1 + p.feed * s;
+  if (p.spend) f.chill = 0;
+  if (id === 'MO') f.hush = 0;
+  if (p.near || p.carry || p.daze) G.later.push({ t: TUNE.pair.gap, f: () => spread(f, id, q, fire) });
+  feel(id, p.bad, q);
+  return p.near ? nearHarm(id) : 0;
+}
+const nearHarm = id => PAIRS[id].near * pairing() * (id === 'FE' ? 1 + pp('react') : 1);
+/* the keeper shows how a pair went, once for each cast. A good one is shown over a bad one */
+function feel(id, bad, q) {
+  const c = Math.floor(q.c),
+    m = G.mood;
+  if (m?.c === c && (!m.bad || bad)) return;
+  G.mood = { id, bad, c, t: 0 };
+  if (PAIRS[id] && once('pair' + id))
+    fx('text', W / 2, G.y - 128, {
+      s: PAIRS[id].name,
+      c: bad ? '#c9d2d6' : blend(RUNES[id[0]].c, RUNES[id[1]].c, 0.5),
+      l: 1.5,
+    });
+}
 function hit(f, n, q, o = {}, echo) {
   if (f.dead || f.born < 0.2 || (o.land && f.air)) return 0;
   if (barred(f.type, q.k)) {
@@ -5481,7 +5651,19 @@ function hit(f, n, q, o = {}, echo) {
       if (once('quick')) say('A quick foe', 'It slips large spells. Use one or two runes', 3.4, 56);
     } else if (once('heavy')) say('A heavy foe', 'It shrugs off short spells. Use three or more', 3.4, 56);
   }
-  if (f.hush > 0) m *= f.dark + pp('dusk');
+  /* what lingers from an earlier spell. A boss behind its seal feels none of it */
+  let id = f.seal.length || echo ? null : q.felt.get(f);
+  if (id === undefined && (id = pairOf(f, q.k))) n += react(f, id, q);
+  const pair = PAIRS[id],
+    grown = pair && pairing(),
+    kindle = 1 + (pair?.kindle || 0) * (grown || 0),
+    grip = 1 - (pair?.weak || 0);
+  if (pair?.harm) m *= 1 + pair.harm * grown * ([...q.k].filter(r => r === id[1]).length / q.k.length);
+  if (f.hush > 0) {
+    m *= f.dark + pp('dusk');
+    const c = [...q.k].find(r => r !== 'O');
+    if (c && !q.k.includes('M') && winterNow() >= TUNE.moon.from) feel('M' + c, 0, q);
+  }
   if (f.open > 0 && f.boss) m *= 1.25;
   m *=
     (f.air ? 1 + pp('air') : 1 + pp('land')) *
@@ -5491,33 +5673,29 @@ function hit(f, n, q, o = {}, echo) {
   if (icy) m *= 1 + pp('cold');
   if (icy && f.burn > 0.5) m *= 1 + pp('react');
   if (o.crack && f.chill > 0.15) m *= o.crack;
-  if (thaws(f, q)) {
-    n += thawHarm();
-    f.chill = 0;
-    q.felt.add(f);
-    G.later.push({ t: TUNE.thaw.gap, f: () => thaw(f.x, f.y, q) });
-  }
   n *= q.p * m;
   if (o.share) n += f.hp * o.share * (f.boss ? 0.25 : f.type === 'elder' ? 0.6 : 1);
   if (o.cull && !f.boss && f.hp - n < f.mhp * o.cull) n = f.hp + 1;
   const big = f.boss ? 0.3 : f.type === 'elder' ? 0.5 : 1,
     lasting = 1 + TUNE.varied.effect * (q.varied || 0),
     long = (1 + 0.4 * has('cold')) * (1 + pp('froze')) * lasting;
-  if (o.burn) f.burn = Math.max(f.burn, o.burn * q.p * m * (1 + pp('burn')));
-  if (o.chill) f.chill = Math.min(1, Math.max(f.chill, o.chill)) + (f.chill > 0.9 ? 0 : 0.05);
+  if (o.burn) f.burn = Math.max(f.burn, o.burn * q.p * m * kindle * (1 + pp('burn')));
+  if (o.chill) f.chill = Math.min(1, Math.max(f.chill, o.chill * grip)) + (f.chill > 0.9 ? 0 : 0.05);
   /* a worn spell holds and throws less, too. Flyers are light, walkers are not */
   if (!free) {
-    if (o.stun) f.stun = Math.max(f.stun, o.stun * big * long * wear);
+    if (o.stun) f.stun = Math.max(f.stun, o.stun * big * long * wear * grip);
     if (o.hush) {
-      f.dark = Math.max(f.hush > 0 ? f.dark : 0, o.dark || TUNE.moon.harm);
-      f.hush = Math.max(f.hush, o.hush * lasting + pv('dusk', 1));
+      f.dark = Math.max(f.hush > 0 ? f.dark : 0, o.dark ? duskHarm() : TUNE.moon.harm);
+      f.hush = Math.max(f.hush, (o.hush * lasting + pv('dusk', 1)) * grip);
     }
-    if (o.hex) f.hex = Math.max(f.hex, o.hex * lasting);
+    if (o.hex) f.hex = Math.max(f.hex, o.hex * lasting * grip);
     if (o.kb) shove(f, o.kb * big * wear, q);
   }
+  if (pair?.hold) f.stun = Math.max(f.stun, pair.hold * grown * big);
   if (o.lag) f.lag = Math.max(f.lag, o.lag * wear * lasting);
   if (o.daze) f.daze = Math.max(f.daze, o.daze * lasting);
   if (pk.shock && q.k.includes('Z') && R() < pp('shock')) f.stun = Math.max(f.stun, big);
+  if (!echo) for (const r of q.k) f.left[r] = T + TUNE.pair.last;
   /* an echo counts for the cast it came from */
   if (n > 0) G.struck.add(Math.floor(q.c));
   harm(f, n, q);
@@ -5705,21 +5883,29 @@ function blast(q, x, y, r, n, o = {}) {
   bits(x, y, Math.min(18, (r / 8) | 0), tintOf(q), q.s[0]);
   close(x, y, r, f => hit(f, n * aim(hyp(f.x - x, f.y - y), r), q, o));
 }
-/* the burst of a chilled foe that fire has struck. It strikes those near, and any that are chilled burst in turn.
-   Each spell can burst a foe or catch it in a burst only once */
-function thaw(x, y, q) {
-  const r = TUNE.thaw.reach * reach();
-  burst(x, y, r, 0.5, 'EF');
-  ring(x, y, 8, r, 0.4, '#f4fbff');
-  bits(x, y, 5, RUNES.F.c, 'F');
-  if (G.thawT !== T) thud(r); /* bursts of the same moment share one sound */
-  G.thawT = T;
-  if (!G.lesson && once('thaw')) say('Fire on the cold', 'Chilled foes burst, and set off others', 3.4, 56);
+/* a pair goes on from one foe to those near. Any of them with a pair of its own to make does that in turn, so chilled foes burst in a chain.
+   Each cast can do this to a foe only once */
+function spread(from, id, q, fire) {
+  const p = PAIRS[id],
+    s = pairing(),
+    { x, y } = from,
+    r = TUNE.pair.reach * reach();
+  burst(x, y, r, 0.5, id);
+  if (id === 'FE') {
+    ring(x, y, 8, r, 0.4, '#f4fbff');
+    bits(x, y, 5, RUNES.F.c, 'F');
+    if (G.pairT !== T) thud(r); /* bursts of the same moment share one sound */
+    G.pairT = T;
+  }
   close(x, y, r, f => {
-    if (q.felt.has(f)) return;
-    if (thaws(f, q)) return hit(f, 0, q);
-    q.felt.add(f);
-    hit(f, thawHarm(), q);
+    if (f.deep || f.shut || f.seal.length || barred(f.type, q.k)) return;
+    if (p.carry && f !== from) f.burn = Math.max(f.burn, fire * p.feed * s);
+    if (p.chill) f.chill = Math.max(f.chill, p.chill);
+    if (p.daze) f.daze = Math.max(f.daze, p.daze * s);
+    if (!p.near || q.felt.has(f)) return;
+    if (pairOf(f, q.k)) return hit(f, 0, q);
+    q.felt.set(f, null);
+    hit(f, nearHarm(id), q);
   });
 }
 /* wind from the lantern toward the spot you tap. half is half its angle */
@@ -6056,7 +6242,7 @@ function castAt(x, y) {
     parts = resolve(k),
     list = G.chain.map(r => r.k),
     id = G.casts + 1,
-    felt = new Set(); /* the foes this cast has burst, or caught in a burst */
+    felt = new Map(); /* the foes this cast has made a pair on, and which */
   G.varied = varietyOf(k);
   G.joint.set(id, jointsOf(G.chain));
   G.shots.push({
@@ -6136,7 +6322,7 @@ function castAt(x, y) {
   if (G.lesson) lessonCast(k);
   return true;
 }
-function loose(k, parts, x, y, p, w = 1, again = 0, push = 1, c = G.casts, felt = new Set()) {
+function loose(k, parts, x, y, p, w = 1, again = 0, push = 1, c = G.casts, felt = new Map()) {
   for (const s of parts) {
     const m = (1 + TUNE.etch * (1 + pp('etchM')) * (G.etch[s] || 0)) * (parts.length > 1 ? 1.1 : 1);
     SPELLS[s][2]({ x, y, p: p * m, k, s, w, again, push, c, varied: G.varied, dig: digs(k, s), felt });
@@ -6233,6 +6419,7 @@ function step(dt) {
   T += dt;
   G.time += dt;
   G.cast = Math.max(0, G.cast - dt * 3);
+  if (G.mood && (G.mood.t += dt) > 1.2) G.mood = null;
   for (const r of G.chain) r.t += dt;
   for (let i = G.shots.length - 1; i >= 0; i--) {
     const s = G.shots[i];
@@ -6884,7 +7071,8 @@ function startNight() {
     varied: 0 /* how varied they were for the spell just cast */,
     push: 0,
     pushT: -99,
-    thawT: -99,
+    pairT: -99,
+    mood: null /* how the last pair went, for the keeper to show */,
     cleanN: 0,
     songs: 0,
     pairs: 0,
@@ -11737,7 +11925,8 @@ function flameArt(x, y, r, col = '#ff9670', in_ = '#fff0b4') {
   }
 }
 /* The keeper. Cloth that holds still is kept as a picture for each keeper; the scarf, the eyes and the flame move */
-function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1) {
+/* mood: 1 when a pair of runes has just helped, -1 when one has cost, 0 otherwise */
+function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0) {
   const k = KEEPERS[id] || KEEPERS.hazel,
     b = sway(1.6) * 0.8,
     lift = cast * 7,
@@ -11874,12 +12063,47 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1) {
   c.fillStyle = '#fff0b4';
   const shut = Math.sin(T * 1.9) > 0.988 ? 0.15 : 1 + cast * 0.25;
   c.beginPath();
-  for (const d of [-1, 1]) {
-    c.moveTo(d * 3.2 + 1.8, -36);
-    c.ellipse(d * 3.2, -36, 1.8, 2.6 * shut, 0, 0, TAU);
+  if (mood) {
+    /* glad eyes curve up, sorry ones down */
+    for (const d of [-1, 1]) {
+      const y = mood > 0 ? -34.8 : -36.2;
+      c.moveTo(d * 3.2 - 2.2, y);
+      c.quadraticCurveTo(d * 3.2, y - mood * 3.6, d * 3.2 + 2.2, y);
+    }
+    c.strokeStyle = c.fillStyle;
+    c.lineWidth = 1.7;
+    c.stroke();
+  } else {
+    for (const d of [-1, 1]) {
+      c.moveTo(d * 3.2 + 1.8, -36);
+      c.ellipse(d * 3.2, -36, 1.8, 2.6 * shut, 0, 0, TAU);
+    }
+    c.fill();
   }
-  c.fill();
   c.restore();
+}
+/* the two runes of a pair beside the keeper: they join and shine when it helped, and knock apart when it cost */
+function moodDraw({ id, bad, t }) {
+  const u = t / 1.2,
+    a = Math.min(1, t * 8, (1 - u) * 4),
+    near = calm ? 1 : clamp(t * 4, 0, 1),
+    x = W / 2 + 54,
+    y = G.y - 66 - (calm || bad ? 0 : 7 * u),
+    gap = bad ? 7 + (calm ? 5 : 9 * near) : lerp(15, 7, near);
+  if (!bad) {
+    c.globalAlpha = a * near;
+    for (const [i, r] of [...id].entries()) {
+      c.fillStyle = RUNES[r].c;
+      c.beginPath();
+      for (let j = i; j < 6; j += 2) {
+        const g = (j * TAU) / 6 - 0.5;
+        star4(x + Math.cos(g) * 21, y + Math.sin(g) * 16, 4.5);
+      }
+      c.fill();
+    }
+  }
+  for (const [i, r] of [...id].entries())
+    stone(x + (i ? gap : -gap), y + (bad && !calm ? 9 * u * u : 0), 7.5, r, !bad, bad ? a * 0.8 : a);
 }
 const socket = i => {
   const n = G.cap,
@@ -12801,7 +13025,17 @@ function fieldDraw(dt) {
       c.stroke();
       c.globalAlpha = 1;
     }
-  keeperDraw(W / 2, G.y, 1.12, G.keeper, phase === 'over' ? 0 : Math.max(0.02, G.flame / G.max), G.cast);
+  keeperDraw(
+    W / 2,
+    G.y,
+    1.12,
+    G.keeper,
+    phase === 'over' ? 0 : Math.max(0.02, G.flame / G.max),
+    G.cast,
+    1,
+    G.mood ? (G.mood.bad ? -1 : 1) : 0,
+  );
+  if (G.mood) moodDraw(G.mood);
   rampRim();
   if (G.lesson && !G.ghost && G.chain.length) {
     const f = G.foes[0];
@@ -14547,6 +14781,19 @@ function foeDraw(f, dt) {
       c.stroke();
     }
   }
+  /* a speck for each rune that lingers unseen. Fire, cold, dark and light show on the foe already */
+  if (pairing()) {
+    let i = 0;
+    for (const k of 'SGZ')
+      if (f.left[k] > T) {
+        const g = 2.5 + i++ * 0.45;
+        c.fillStyle = RUNES[k].c;
+        c.globalAlpha = a * Math.min(1, f.left[k] - T);
+        c.beginPath();
+        star4(Math.cos(g) * (r + 5), Math.sin(g) * (r + 5), 4.5);
+        c.fill();
+      }
+  }
   c.globalAlpha = a;
   const my = r * (RUNE_AT[t] || 0);
   if (f.weak && !f.seal.length && (!f.shut || f.lit || f.due)) {
@@ -15920,6 +16167,26 @@ const strokeRow = (k, text) => {
   const { name, how } = formOf(k);
   return `<div class="g">${glyphSvg(k)}<div><b>${name}</b><span>${how[0].toUpperCase() + how.slice(1)}. ${text}</span></div></div>`;
 };
+const pairRow = ([k, p]) =>
+  `<div class="g pair">${glyphSvg(k[0])}${glyphSvg(k[1])}<div><b>${p.name}${p.bad ? ', costs you' : ''}</b><span>${p.text}</span></div></div>`;
+/* the pairs that the furthest open winter has, by the rune cast first */
+const pairList = () => {
+  const w = topWinter(),
+    l = Object.entries(PAIRS)
+      .filter(([, p]) => p.from <= w)
+      .sort((a, b) => ORDER.indexOf(a[0][0]) - ORDER.indexOf(b[0][0]));
+  return l.length
+    ? `<h3>One rune after another</h3><p class="tiny">The rune on the left is cast first.${w < 10 ? ' More pairs come with later winters.' : ''}</p>${l.map(pairRow).join('')}`
+    : '';
+};
+/* the pairs a winter brings, for the winter picker */
+const newPairs = w => {
+  const l = Object.values(PAIRS)
+    .filter(p => p.from === w)
+    .map(p => p.name);
+  if (w === TUNE.moon.from) l.unshift('a deeper Dusk');
+  return l.length ? ` New rune pairs: ${l.join(', ')}.` : '';
+};
 function openHow() {
   const s = (p, w) =>
     `<svg viewBox="0 0 48 48" fill="none" stroke="#fbf1de" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -16006,11 +16273,9 @@ function openHow() {
       `Quick foes, such as moths and hounds, slip most of a large spell, but one or two runes hit them ${TUNE.build.quick[0]} times as hard. Chill or freeze them and they slip nothing. Heavy foes, such as Husks and Gargoyles, shrug off half of a short spell and take ${pct(TUNE.build.heavy[1] - 1)} more from three runes or more. Against a crowd, large spells reach the most.`,
     ],
     [
-      s(
-        '<path d="M8 16h12M14 10v12M10 12l8 8M18 12l-8 8"/><path d="M33 40c-6 0-9-4-9-9 0-6 6-8 7-15 6 4 11 9 11 15 0 5-3 9-9 9z"/>',
-      ),
-      'Set it up first',
-      'Some spells are worth casting before a larger one. Chill foes with Frost, then strike one with an Ember spell that has no Frost in it: it bursts, and sets off every chilled foe close by. That spends the cold. Under Dusk foes take twice the harm, which suits a strong foe or a boss that stands open. Hex links a crowd, so harm to one reaches them all.',
+      s('<circle cx="15" cy="24" r="9"/><circle cx="33" cy="24" r="9"/><path d="M24 6v5M24 37v5"/>'),
+      'Follow one rune with another',
+      `From winter ${TUNE.pair.from} on, a rune lingers on a foe for ${TUNE.pair.last} seconds and changes what the next spell does. Some pairs help and some cost you. The rune a spell holds most of is the one that counts, and an even mix makes no pairs at all. Your mage shows the two runes, joined when they helped and knocked apart when they did not. Pairs grow stronger every winter.`,
     ],
     [
       s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),
@@ -16041,6 +16306,7 @@ function openHow() {
     Object.keys(JOINS)
       .map(k => strokeRow(k, `${[...k].map(x => RUNES[x].name).join(' and ')}.`))
       .join('') +
+    pairList() +
     `<h3>Foes that fly</h3><p class="tiny">They pass over walls, pools and quakes. Only a wall of light stops them. ${bites('GZ', 'S')}</p>` +
     FOE_LIST.filter(k => FOES[k].air)
       .map(foeRow)
@@ -16110,7 +16376,7 @@ function openKeepers() {
 }
 const tellW = n => {
   $('#wT').innerHTML =
-    `<b>${winterRule(n)[0]}</b>${winterRule(n)[1]}${n > topWinter() ? ` Opens when you win ${winterName(n - 1).toLowerCase()}, or in endless.` : n > 10 ? ` ${pct(0.9 + TUNE.dreadLight * (n - 10))} more light.` : n > 1 ? ` Keeps every rule before it. ${(n - 1) * 10}% more light.` : ''}`;
+    `<b>${winterRule(n)[0]}</b>${winterRule(n)[1]}${n > topWinter() ? ` Opens when you win ${winterName(n - 1).toLowerCase()}, or in endless.` : n > 10 ? ` ${pct(0.9 + TUNE.dreadLight * (n - 10))} more light.` : n > 1 ? `${newPairs(n)} Keeps every rule before it. ${(n - 1) * 10}% more light.` : ''}`;
 };
 $('#kL').onclick = e => {
   const b = e.target.closest('[data-k]');

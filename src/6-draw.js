@@ -801,7 +801,8 @@ function flameArt(x, y, r, col = '#ff9670', in_ = '#fff0b4') {
   }
 }
 /* The keeper. Cloth that holds still is kept as a picture for each keeper; the scarf, the eyes and the flame move */
-function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1) {
+/* mood: 1 when a pair of runes has just helped, -1 when one has cost, 0 otherwise */
+function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0) {
   const k = KEEPERS[id] || KEEPERS.hazel,
     b = sway(1.6) * 0.8,
     lift = cast * 7,
@@ -938,12 +939,47 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1) {
   c.fillStyle = '#fff0b4';
   const shut = Math.sin(T * 1.9) > 0.988 ? 0.15 : 1 + cast * 0.25;
   c.beginPath();
-  for (const d of [-1, 1]) {
-    c.moveTo(d * 3.2 + 1.8, -36);
-    c.ellipse(d * 3.2, -36, 1.8, 2.6 * shut, 0, 0, TAU);
+  if (mood) {
+    /* glad eyes curve up, sorry ones down */
+    for (const d of [-1, 1]) {
+      const y = mood > 0 ? -34.8 : -36.2;
+      c.moveTo(d * 3.2 - 2.2, y);
+      c.quadraticCurveTo(d * 3.2, y - mood * 3.6, d * 3.2 + 2.2, y);
+    }
+    c.strokeStyle = c.fillStyle;
+    c.lineWidth = 1.7;
+    c.stroke();
+  } else {
+    for (const d of [-1, 1]) {
+      c.moveTo(d * 3.2 + 1.8, -36);
+      c.ellipse(d * 3.2, -36, 1.8, 2.6 * shut, 0, 0, TAU);
+    }
+    c.fill();
   }
-  c.fill();
   c.restore();
+}
+/* the two runes of a pair beside the keeper: they join and shine when it helped, and knock apart when it cost */
+function moodDraw({ id, bad, t }) {
+  const u = t / 1.2,
+    a = Math.min(1, t * 8, (1 - u) * 4),
+    near = calm ? 1 : clamp(t * 4, 0, 1),
+    x = W / 2 + 54,
+    y = G.y - 66 - (calm || bad ? 0 : 7 * u),
+    gap = bad ? 7 + (calm ? 5 : 9 * near) : lerp(15, 7, near);
+  if (!bad) {
+    c.globalAlpha = a * near;
+    for (const [i, r] of [...id].entries()) {
+      c.fillStyle = RUNES[r].c;
+      c.beginPath();
+      for (let j = i; j < 6; j += 2) {
+        const g = (j * TAU) / 6 - 0.5;
+        star4(x + Math.cos(g) * 21, y + Math.sin(g) * 16, 4.5);
+      }
+      c.fill();
+    }
+  }
+  for (const [i, r] of [...id].entries())
+    stone(x + (i ? gap : -gap), y + (bad && !calm ? 9 * u * u : 0), 7.5, r, !bad, bad ? a * 0.8 : a);
 }
 const socket = i => {
   const n = G.cap,
@@ -1865,7 +1901,17 @@ function fieldDraw(dt) {
       c.stroke();
       c.globalAlpha = 1;
     }
-  keeperDraw(W / 2, G.y, 1.12, G.keeper, phase === 'over' ? 0 : Math.max(0.02, G.flame / G.max), G.cast);
+  keeperDraw(
+    W / 2,
+    G.y,
+    1.12,
+    G.keeper,
+    phase === 'over' ? 0 : Math.max(0.02, G.flame / G.max),
+    G.cast,
+    1,
+    G.mood ? (G.mood.bad ? -1 : 1) : 0,
+  );
+  if (G.mood) moodDraw(G.mood);
   rampRim();
   if (G.lesson && !G.ghost && G.chain.length) {
     const f = G.foes[0];

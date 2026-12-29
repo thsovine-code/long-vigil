@@ -834,6 +834,7 @@ function spawn(k, x, y, o = {}) {
     chill: 0,
     stun: 0,
     hush: 0,
+    left: {} /* the runes that linger on it, and until when */,
     dark: 0 /* how much harm it takes while hushed */,
     hex: 0,
     kb: 0,
@@ -1000,9 +1001,68 @@ const fitOf = (f, k) => {
   const m = buildOf(k, f.type);
   return m < 1 && FOES[f.type].build === 'quick' && (f.chill > TUNE.build.slow || f.stun > 0 || f.lag > 0) ? 1 : m;
 };
-/* fire on a chilled foe spends the cold in a burst. A spell with Frost of its own never does, so the cold has to come first */
-const thaws = (f, q) => q.k.includes('E') && !q.k.includes('F') && f.chill > TUNE.thaw.cold && !q.felt.has(f);
-const thawHarm = () => TUNE.thaw.harm * (1 + pp('react'));
+/* Dusk deepens once its winter comes */
+const duskHarm = () => lerp(TUNE.moon.harm, TUNE.moon.dusk, winterNow() < TUNE.moon.from ? 0 : pairing());
+/* ---------- pairs ---------- */
+const winterNow = () => G.winter + G.past;
+/* how strong pairs are this winter, from nothing before they arrive */
+const pairing = (w = winterNow()) => {
+  const { from, grow, top } = TUNE.pair;
+  return w < from ? 0 : Math.min(top, grow[0] + grow[1] * (w - from));
+};
+/* whether a rune still lingers on a foe from an earlier cast */
+const lingers = (f, r) =>
+  f.left[r] > T &&
+  (r === 'E' ? f.burn > TUNE.pair.fire : r === 'F' ? f.chill > TUNE.pair.cold : r === 'M' ? f.hush > 0 : true);
+/* the rune a spell holds most of. An even mix has none */
+const mainOf = k => {
+  const n = r => k.split(r).length,
+    [a, b] = [...new Set(k)].sort((x, y) => n(y) - n(x));
+  return b && n(a) === n(b) ? '' : a;
+};
+/* the pair a spell makes with what lingers on a foe, if any. Its main rune makes it, so an even mix makes none, good or bad.
+   Where two runes linger, the good pair wins */
+function pairOf(f, k) {
+  const w = winterNow(),
+    c = w < TUNE.pair.from ? '' : mainOf(k);
+  let bad = null;
+  if (c)
+    for (const r in f.left) {
+      const p = PAIRS[r + c];
+      if (!p || p.from > w || k.includes(r) || !lingers(f, r)) continue;
+      if (!p.bad) return r + c;
+      bad = r + c;
+    }
+  return bad;
+}
+/* the first time a cast meets what lingers on a foe. It uses that up, and gives back the harm done on the spot */
+function react(f, id, q) {
+  const p = PAIRS[id],
+    s = pairing(),
+    fire = f.burn;
+  q.felt.set(f, id);
+  delete f.left[id[0]];
+  if (p.feed) f.burn *= 1 + p.feed * s;
+  if (p.spend) f.chill = 0;
+  if (id === 'MO') f.hush = 0;
+  if (p.near || p.carry || p.daze) G.later.push({ t: TUNE.pair.gap, f: () => spread(f, id, q, fire) });
+  feel(id, p.bad, q);
+  return p.near ? nearHarm(id) : 0;
+}
+const nearHarm = id => PAIRS[id].near * pairing() * (id === 'FE' ? 1 + pp('react') : 1);
+/* the keeper shows how a pair went, once for each cast. A good one is shown over a bad one */
+function feel(id, bad, q) {
+  const c = Math.floor(q.c),
+    m = G.mood;
+  if (m?.c === c && (!m.bad || bad)) return;
+  G.mood = { id, bad, c, t: 0 };
+  if (PAIRS[id] && once('pair' + id))
+    fx('text', W / 2, G.y - 128, {
+      s: PAIRS[id].name,
+      c: bad ? '#c9d2d6' : blend(RUNES[id[0]].c, RUNES[id[1]].c, 0.5),
+      l: 1.5,
+    });
+}
 function hit(f, n, q, o = {}, echo) {
   if (f.dead || f.born < 0.2 || (o.land && f.air)) return 0;
   if (barred(f.type, q.k)) {
@@ -1063,7 +1123,19 @@ function hit(f, n, q, o = {}, echo) {
       if (once('quick')) say('A quick foe', 'It slips large spells. Use one or two runes', 3.4, 56);
     } else if (once('heavy')) say('A heavy foe', 'It shrugs off short spells. Use three or more', 3.4, 56);
   }
-  if (f.hush > 0) m *= f.dark + pp('dusk');
+  /* what lingers from an earlier spell. A boss behind its seal feels none of it */
+  let id = f.seal.length || echo ? null : q.felt.get(f);
+  if (id === undefined && (id = pairOf(f, q.k))) n += react(f, id, q);
+  const pair = PAIRS[id],
+    grown = pair && pairing(),
+    kindle = 1 + (pair?.kindle || 0) * (grown || 0),
+    grip = 1 - (pair?.weak || 0);
+  if (pair?.harm) m *= 1 + pair.harm * grown * ([...q.k].filter(r => r === id[1]).length / q.k.length);
+  if (f.hush > 0) {
+    m *= f.dark + pp('dusk');
+    const c = [...q.k].find(r => r !== 'O');
+    if (c && !q.k.includes('M') && winterNow() >= TUNE.moon.from) feel('M' + c, 0, q);
+  }
   if (f.open > 0 && f.boss) m *= 1.25;
   m *=
     (f.air ? 1 + pp('air') : 1 + pp('land')) *
@@ -1073,33 +1145,29 @@ function hit(f, n, q, o = {}, echo) {
   if (icy) m *= 1 + pp('cold');
   if (icy && f.burn > 0.5) m *= 1 + pp('react');
   if (o.crack && f.chill > 0.15) m *= o.crack;
-  if (thaws(f, q)) {
-    n += thawHarm();
-    f.chill = 0;
-    q.felt.add(f);
-    G.later.push({ t: TUNE.thaw.gap, f: () => thaw(f.x, f.y, q) });
-  }
   n *= q.p * m;
   if (o.share) n += f.hp * o.share * (f.boss ? 0.25 : f.type === 'elder' ? 0.6 : 1);
   if (o.cull && !f.boss && f.hp - n < f.mhp * o.cull) n = f.hp + 1;
   const big = f.boss ? 0.3 : f.type === 'elder' ? 0.5 : 1,
     lasting = 1 + TUNE.varied.effect * (q.varied || 0),
     long = (1 + 0.4 * has('cold')) * (1 + pp('froze')) * lasting;
-  if (o.burn) f.burn = Math.max(f.burn, o.burn * q.p * m * (1 + pp('burn')));
-  if (o.chill) f.chill = Math.min(1, Math.max(f.chill, o.chill)) + (f.chill > 0.9 ? 0 : 0.05);
+  if (o.burn) f.burn = Math.max(f.burn, o.burn * q.p * m * kindle * (1 + pp('burn')));
+  if (o.chill) f.chill = Math.min(1, Math.max(f.chill, o.chill * grip)) + (f.chill > 0.9 ? 0 : 0.05);
   /* a worn spell holds and throws less, too. Flyers are light, walkers are not */
   if (!free) {
-    if (o.stun) f.stun = Math.max(f.stun, o.stun * big * long * wear);
+    if (o.stun) f.stun = Math.max(f.stun, o.stun * big * long * wear * grip);
     if (o.hush) {
-      f.dark = Math.max(f.hush > 0 ? f.dark : 0, o.dark || TUNE.moon.harm);
-      f.hush = Math.max(f.hush, o.hush * lasting + pv('dusk', 1));
+      f.dark = Math.max(f.hush > 0 ? f.dark : 0, o.dark ? duskHarm() : TUNE.moon.harm);
+      f.hush = Math.max(f.hush, (o.hush * lasting + pv('dusk', 1)) * grip);
     }
-    if (o.hex) f.hex = Math.max(f.hex, o.hex * lasting);
+    if (o.hex) f.hex = Math.max(f.hex, o.hex * lasting * grip);
     if (o.kb) shove(f, o.kb * big * wear, q);
   }
+  if (pair?.hold) f.stun = Math.max(f.stun, pair.hold * grown * big);
   if (o.lag) f.lag = Math.max(f.lag, o.lag * wear * lasting);
   if (o.daze) f.daze = Math.max(f.daze, o.daze * lasting);
   if (pk.shock && q.k.includes('Z') && R() < pp('shock')) f.stun = Math.max(f.stun, big);
+  if (!echo) for (const r of q.k) f.left[r] = T + TUNE.pair.last;
   /* an echo counts for the cast it came from */
   if (n > 0) G.struck.add(Math.floor(q.c));
   harm(f, n, q);
@@ -1287,21 +1355,29 @@ function blast(q, x, y, r, n, o = {}) {
   bits(x, y, Math.min(18, (r / 8) | 0), tintOf(q), q.s[0]);
   close(x, y, r, f => hit(f, n * aim(hyp(f.x - x, f.y - y), r), q, o));
 }
-/* the burst of a chilled foe that fire has struck. It strikes those near, and any that are chilled burst in turn.
-   Each spell can burst a foe or catch it in a burst only once */
-function thaw(x, y, q) {
-  const r = TUNE.thaw.reach * reach();
-  burst(x, y, r, 0.5, 'EF');
-  ring(x, y, 8, r, 0.4, '#f4fbff');
-  bits(x, y, 5, RUNES.F.c, 'F');
-  if (G.thawT !== T) thud(r); /* bursts of the same moment share one sound */
-  G.thawT = T;
-  if (!G.lesson && once('thaw')) say('Fire on the cold', 'Chilled foes burst, and set off others', 3.4, 56);
+/* a pair goes on from one foe to those near. Any of them with a pair of its own to make does that in turn, so chilled foes burst in a chain.
+   Each cast can do this to a foe only once */
+function spread(from, id, q, fire) {
+  const p = PAIRS[id],
+    s = pairing(),
+    { x, y } = from,
+    r = TUNE.pair.reach * reach();
+  burst(x, y, r, 0.5, id);
+  if (id === 'FE') {
+    ring(x, y, 8, r, 0.4, '#f4fbff');
+    bits(x, y, 5, RUNES.F.c, 'F');
+    if (G.pairT !== T) thud(r); /* bursts of the same moment share one sound */
+    G.pairT = T;
+  }
   close(x, y, r, f => {
-    if (q.felt.has(f)) return;
-    if (thaws(f, q)) return hit(f, 0, q);
-    q.felt.add(f);
-    hit(f, thawHarm(), q);
+    if (f.deep || f.shut || f.seal.length || barred(f.type, q.k)) return;
+    if (p.carry && f !== from) f.burn = Math.max(f.burn, fire * p.feed * s);
+    if (p.chill) f.chill = Math.max(f.chill, p.chill);
+    if (p.daze) f.daze = Math.max(f.daze, p.daze * s);
+    if (!p.near || q.felt.has(f)) return;
+    if (pairOf(f, q.k)) return hit(f, 0, q);
+    q.felt.set(f, null);
+    hit(f, nearHarm(id), q);
   });
 }
 /* wind from the lantern toward the spot you tap. half is half its angle */
@@ -1638,7 +1714,7 @@ function castAt(x, y) {
     parts = resolve(k),
     list = G.chain.map(r => r.k),
     id = G.casts + 1,
-    felt = new Set(); /* the foes this cast has burst, or caught in a burst */
+    felt = new Map(); /* the foes this cast has made a pair on, and which */
   G.varied = varietyOf(k);
   G.joint.set(id, jointsOf(G.chain));
   G.shots.push({
@@ -1718,7 +1794,7 @@ function castAt(x, y) {
   if (G.lesson) lessonCast(k);
   return true;
 }
-function loose(k, parts, x, y, p, w = 1, again = 0, push = 1, c = G.casts, felt = new Set()) {
+function loose(k, parts, x, y, p, w = 1, again = 0, push = 1, c = G.casts, felt = new Map()) {
   for (const s of parts) {
     const m = (1 + TUNE.etch * (1 + pp('etchM')) * (G.etch[s] || 0)) * (parts.length > 1 ? 1.1 : 1);
     SPELLS[s][2]({ x, y, p: p * m, k, s, w, again, push, c, varied: G.varied, dig: digs(k, s), felt });
@@ -1815,6 +1891,7 @@ function step(dt) {
   T += dt;
   G.time += dt;
   G.cast = Math.max(0, G.cast - dt * 3);
+  if (G.mood && (G.mood.t += dt) > 1.2) G.mood = null;
   for (const r of G.chain) r.t += dt;
   for (let i = G.shots.length - 1; i >= 0; i--) {
     const s = G.shots[i];
@@ -2466,7 +2543,8 @@ function startNight() {
     varied: 0 /* how varied they were for the spell just cast */,
     push: 0,
     pushT: -99,
-    thawT: -99,
+    pairT: -99,
+    mood: null /* how the last pair went, for the keeper to show */,
     cleanN: 0,
     songs: 0,
     pairs: 0,

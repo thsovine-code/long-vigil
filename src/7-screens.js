@@ -1100,6 +1100,26 @@ const strokeRow = (k, text) => {
   const { name, how } = formOf(k);
   return `<div class="g">${glyphSvg(k)}<div><b>${name}</b><span>${how[0].toUpperCase() + how.slice(1)}. ${text}</span></div></div>`;
 };
+const pairRow = ([k, p]) =>
+  `<div class="g pair">${glyphSvg(k[0])}${glyphSvg(k[1])}<div><b>${p.name}${p.bad ? ', costs you' : ''}</b><span>${p.text}</span></div></div>`;
+/* the pairs that the furthest open winter has, by the rune cast first */
+const pairList = () => {
+  const w = topWinter(),
+    l = Object.entries(PAIRS)
+      .filter(([, p]) => p.from <= w)
+      .sort((a, b) => ORDER.indexOf(a[0][0]) - ORDER.indexOf(b[0][0]));
+  return l.length
+    ? `<h3>One rune after another</h3><p class="tiny">The rune on the left is cast first.${w < 10 ? ' More pairs come with later winters.' : ''}</p>${l.map(pairRow).join('')}`
+    : '';
+};
+/* the pairs a winter brings, for the winter picker */
+const newPairs = w => {
+  const l = Object.values(PAIRS)
+    .filter(p => p.from === w)
+    .map(p => p.name);
+  if (w === TUNE.moon.from) l.unshift('a deeper Dusk');
+  return l.length ? ` New rune pairs: ${l.join(', ')}.` : '';
+};
 function openHow() {
   const s = (p, w) =>
     `<svg viewBox="0 0 48 48" fill="none" stroke="#fbf1de" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -1186,11 +1206,9 @@ function openHow() {
       `Quick foes, such as moths and hounds, slip most of a large spell, but one or two runes hit them ${TUNE.build.quick[0]} times as hard. Chill or freeze them and they slip nothing. Heavy foes, such as Husks and Gargoyles, shrug off half of a short spell and take ${pct(TUNE.build.heavy[1] - 1)} more from three runes or more. Against a crowd, large spells reach the most.`,
     ],
     [
-      s(
-        '<path d="M8 16h12M14 10v12M10 12l8 8M18 12l-8 8"/><path d="M33 40c-6 0-9-4-9-9 0-6 6-8 7-15 6 4 11 9 11 15 0 5-3 9-9 9z"/>',
-      ),
-      'Set it up first',
-      'Some spells are worth casting before a larger one. Chill foes with Frost, then strike one with an Ember spell that has no Frost in it: it bursts, and sets off every chilled foe close by. That spends the cold. Under Dusk foes take twice the harm, which suits a strong foe or a boss that stands open. Hex links a crowd, so harm to one reaches them all.',
+      s('<circle cx="15" cy="24" r="9"/><circle cx="33" cy="24" r="9"/><path d="M24 6v5M24 37v5"/>'),
+      'Follow one rune with another',
+      `From winter ${TUNE.pair.from} on, a rune lingers on a foe for ${TUNE.pair.last} seconds and changes what the next spell does. Some pairs help and some cost you. The rune a spell holds most of is the one that counts, and an even mix makes no pairs at all. Your mage shows the two runes, joined when they helped and knocked apart when they did not. Pairs grow stronger every winter.`,
     ],
     [
       s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),
@@ -1221,6 +1239,7 @@ function openHow() {
     Object.keys(JOINS)
       .map(k => strokeRow(k, `${[...k].map(x => RUNES[x].name).join(' and ')}.`))
       .join('') +
+    pairList() +
     `<h3>Foes that fly</h3><p class="tiny">They pass over walls, pools and quakes. Only a wall of light stops them. ${bites('GZ', 'S')}</p>` +
     FOE_LIST.filter(k => FOES[k].air)
       .map(foeRow)
@@ -1290,7 +1309,7 @@ function openKeepers() {
 }
 const tellW = n => {
   $('#wT').innerHTML =
-    `<b>${winterRule(n)[0]}</b>${winterRule(n)[1]}${n > topWinter() ? ` Opens when you win ${winterName(n - 1).toLowerCase()}, or in endless.` : n > 10 ? ` ${pct(0.9 + TUNE.dreadLight * (n - 10))} more light.` : n > 1 ? ` Keeps every rule before it. ${(n - 1) * 10}% more light.` : ''}`;
+    `<b>${winterRule(n)[0]}</b>${winterRule(n)[1]}${n > topWinter() ? ` Opens when you win ${winterName(n - 1).toLowerCase()}, or in endless.` : n > 10 ? ` ${pct(0.9 + TUNE.dreadLight * (n - 10))} more light.` : n > 1 ? `${newPairs(n)} Keeps every rule before it. ${(n - 1) * 10}% more light.` : ''}`;
 };
 $('#kL').onclick = e => {
   const b = e.target.closest('[data-k]');

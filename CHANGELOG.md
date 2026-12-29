@@ -2,18 +2,18 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, and 34 to 39 on 29 December.
 
-## Next. Spells that react to each other
+## Next. One rune after another
 
-- Fire on a chilled foe bursts. The burst harms every foe near, and any of those that are chilled burst in turn. It spends the cold. The spell needs Ember and no Frost of its own, so the cold has to come from an earlier cast.
-- Each spell bursts a foe only once, so a pool of fire in a blizzard does not keep going off.
-- Dusk is now a spell to cast first: foes under it take twice the harm for 7 seconds, up from half again as much for 4, and it reaches a quarter farther. Its ring is bolder. Other Moon spells leave foes open as before.
-- Hex links foes for 8 seconds, up from 6, and reaches a sixth farther.
-- The Glassworks also makes these bursts stronger.
-- The guide has a new entry, Set it up first.
+- From winter 2 on, a rune lingers on a foe for 5 seconds and changes what the next spell does. There are 26 pairs, 17 that help and 9 that cost. The rune a spell holds most of is the one that makes a pair, and an even mix makes none.
+- Pairs come a few each winter until winter 9, at 60% of their strength in winter 2 and growing to all of it in winter 10, then half as much again deep in dread. Winters 0 and 1 have none. The winter picker names the new ones, and the guide lists those your winters have.
+- Frost sets up the most: Burst with Ember, Brittle with Stone, Glint with Sun, Conducting with Storm. Each of those spends the cold, so it pays off once.
+- Three clashes go both ways: Ember and Stone, Stone and Storm, Moon and Sun.
+- The mage shows each pair: the two runes join and shine when it helped, and knock apart when it cost. The pair's name shows the first time only.
+- A small speck on a foe marks Stone, Gale or Storm that still lingers.
+- Dusk lasts 7 seconds, up from 4, and reaches a quarter farther. From winter 5 it also deepens, to twice the harm by winter 10. Hex lasts 8 seconds, up from 6, and reaches a sixth farther.
+- Foes are 3% tougher in winter 8, 4% in winter 9 and 6% in winter 10, to make up for what pairs add there.
 
-Setting up now holds its own. In simulated vigils with 225 to 300 of each kind, a strong player in winter 8 who always fills the chain wins 79% before and 81% after. The same player who chills and then burns goes from 78% to 82%, and one who opens with Dusk from 76% to 81%. A middling player in winter 3 goes from 65% to 66% always filling the chain, 61% to 69% with cold and fire, 62% to 64% with Dusk. Hex is within chance both times, 77% to 76% and 68% to 64%: it pays against a big mixed crowd, not everywhere. Short spells gain the most. Rime or Freeze and then a short fire spell clears seven Rootlings in 7.4 seconds, down from 11.7, where other short spells take 10.
-
-Difficulty for the usual simulated player, who does not plan these pairs, before and after: 38% to 45% in winter 1 and 32% to 38% in winter 2 for a middling one, and 95% to 94% in winter 5 and 20% to 32% in winter 8 for a strong one. Margins are about 8 points in the first three, and 5 in winter 8, so winter 8 did get easier.
+Wins before and after, in 160 simulated vigils of each kind, for a player who does not think about pairs: 72% to 76% in winter 2 and 46% to 43% in winter 4 for a middling one, 70% to 83% in winter 8 and 17% to 25% in winter 10 for a strong one. Margins are about 8 points before the comparison and 11 across it, so only winter 8 is likely more than chance. A simulated player who plans for pairs did no better than one who does not, 74% and 20% in the last two. The first two rows were measured before the change to toughness, which does not touch those winters.
 
 ## 39. Spells you can feel
 

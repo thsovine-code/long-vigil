@@ -12,7 +12,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - Each mage after Hazel has a rule of their own. Rook's runes burn out, Sorrel only takes clean ones, Bram starts every spell with a rune found by chance, and Yarrow taps runes in place of drawing.
 - Every spell is stronger on one kind of foe and weaker on another. The grimoire shows both.
 - Quick foes slip large spells and fall to short ones, unless you slow them first. Heavy foes shrug off short spells and need large ones.
-- Set up a larger spell with a small one. Fire on a chilled foe bursts and sets off the chilled foes near it, foes under Dusk take twice the harm, and Hex links a crowd.
+- From winter 2 on, what one rune leaves on a foe changes what the next one does. Fire on a chilled foe bursts and wind carries fire along, but Frost puts a fire out. More pairs come with each winter, and your mage shows how each one went.
 - Change spells from cast to cast and they hit a little harder, reach farther and last longer.
 - Lean on one spell too much and the foes it barely hurts come more often, until the winter ends. A spell with Sun in it draws the Sunless, which it cannot touch at all.
 - Watch for rare night events, such as a blizzard or a full moon, that make two runes stronger.

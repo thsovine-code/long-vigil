@@ -12,7 +12,7 @@ const RUNES = {
     note: 293.7,
     how: 'a peak',
     fix: ['Put the tip halfway between the two ends.', 'End as low as you began.'],
-    text: 'Bursts and burns. A chilled foe it strikes bursts, and harms those near.',
+    text: 'Bursts and burns.',
     pts: [
       [-0.85, 0.85],
       [0, -0.85],
@@ -25,7 +25,7 @@ const RUNES = {
     note: 349.2,
     how: 'a valley',
     fix: ['Put the tip halfway between the two ends.', 'End as high as you began.'],
-    text: 'Slows what it touches, and freezes in numbers. Fire then makes the chilled burst.',
+    text: 'Slows what it touches, and freezes in numbers.',
     pts: [
       [-0.85, -0.85],
       [0, 0.85],
