@@ -2,7 +2,7 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 33 on 28 December.
 
-## Not released yet. Quick foes and heavy foes
+## 34. Quick foes and heavy foes
 
 - Quick foes, the Dust moth, Hollow owl, Hound and Wraith, slip most of a spell of three runes or more, and take three times the harm from one or two. Chill, freeze or hold them first and a large spell hits in full.
 - Heavy foes, the Husk, Gargoyle, Grove elder and Moonless, shrug off half of a short spell and take 35% more from a large one.
