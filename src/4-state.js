@@ -346,7 +346,8 @@ function fresh(cp, test, daily) {
   Object.assign(G, {
     y: homeY(),
     chain: [],
-    rest: {} /* seconds until each tapped rune can be used again */,
+    rest: 0 /* seconds until another rune can be tapped */,
+    queued: '' /* the rune tapped before then */,
     findT: TUNE.find.cast /* seconds until the next rune is found */,
     foes: [],
     zones: [],
@@ -1498,15 +1499,26 @@ function addRune(k, q, from) {
   if (G.lesson) lessonRune();
   return true;
 }
-/* a rune from the bottom row. Yarrow's each need a rest after */
+/* a rune from the bottom row. Yarrow's whole row rests after each. A tap that comes too soon waits its turn, so quick fingers lose nothing */
 function tapRune(k) {
-  if (G.rest[k] > 0) return tone(RUNES[k].note / 2, 0.04, 0.2, 'triangle');
-  if (addRune(k, 0) && keeper().rest) G.rest[k] = keeper().rest;
+  if (G.rest > 0) G.queued = k;
+  else if (addRune(k, 0)) G.rest = keeper().rest || 0;
+}
+/* a spell cast with a rune still waiting takes it along, and the row rests that much longer */
+function takeQueued() {
+  if (!G.queued) return;
+  addRune(G.queued, 0);
+  G.queued = '';
+  G.rest += keeper().rest;
 }
 /* what the keeper's quirk does to the chain as time passes */
 function quirk(dt) {
   const { fade, find } = keeper();
-  for (const k in G.rest) G.rest[k] = Math.max(0, G.rest[k] - dt);
+  if (G.rest > 0 && (G.rest -= dt) <= 0 && G.queued) {
+    const k = G.queued;
+    G.queued = '';
+    tapRune(k);
+  }
   if (fade)
     while (G.chain[0]?.t > fade) {
       const r = G.chain.shift();
@@ -1696,7 +1708,6 @@ function dropRune() {
   if (!G.chain.length) return;
   const r = G.chain.pop();
   G.findT = TUNE.find.drop;
-  delete G.rest[r.k]; /* a tap by mistake costs nothing */
   fx('chip', r.x, r.y, { vx: 0, vy: -30, l: 0.6, c: RUNES[r.k].c, g: r.k });
   tone(RUNES[r.k].note / 2, 0.05, 0.4, 'triangle');
 }
@@ -2390,7 +2401,8 @@ function endNight() {
 function startNight() {
   phase = 'play';
   Object.assign(G, {
-    rest: {},
+    rest: 0,
+    queued: '',
     findT: TUNE.find.cast,
     foes: [],
     zones: [],

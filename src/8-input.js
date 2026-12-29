@@ -44,6 +44,7 @@ function tapAt([x, y]) {
     dropRune();
     return;
   }
+  takeQueued();
   if (!castAt(x, y) && !G.lesson) {
     ring(x, y, 4, 20, 0.35, INK);
     if (G.chain.length) {

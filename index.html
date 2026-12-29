@@ -3422,7 +3422,7 @@ const winterRule = w => {
    need: the winter to win first. secret: found by some other way, and kept out of sight and out of the daily until then.
    quirk: a rule of casting that is theirs alone. tip says it as their vigil begins. power: how much harder their spells hit for it.
      fade: seconds until a rune in the chain burns out. strict: only clean runes join, and how much of the usual cleanness is enough. find: the first rune is found, not drawn.
-     rest: runes are tapped, never drawn, and each rests this many seconds
+     rest: runes are tapped, never drawn, and after each one the whole row rests this many seconds
    cap: what the chain holds at first. most: what it can ever hold. brim: how much stronger spells of that many runes get for each growth it turns down */
 const KEEPERS = {
   hazel: {
@@ -3478,10 +3478,10 @@ const KEEPERS = {
     need: 7,
     runes: 'EFSGZMO',
     cap: 2,
-    rest: 1,
+    rest: 0.3,
     power: 1.15,
-    tip: 'Tap the runes below. Each rests after',
-    text: 'Knows every rune, and taps them in the bottom row in place of drawing. Each rests a second after and none are ever clean, but spells hit 15% harder. The chain holds two until the first boss falls.',
+    tip: 'Tap the runes below',
+    text: 'Knows every rune, and taps them in the bottom row in place of drawing. The row rests for a moment after each tap and none are ever clean, but spells hit 15% harder. The chain holds two until the first boss falls.',
     a: '#f3b9a4',
     b: '#c98370',
     trim: '#a5e8c2',
@@ -4739,7 +4739,8 @@ function fresh(cp, test, daily) {
   Object.assign(G, {
     y: homeY(),
     chain: [],
-    rest: {} /* seconds until each tapped rune can be used again */,
+    rest: 0 /* seconds until another rune can be tapped */,
+    queued: '' /* the rune tapped before then */,
     findT: TUNE.find.cast /* seconds until the next rune is found */,
     foes: [],
     zones: [],
@@ -5891,15 +5892,26 @@ function addRune(k, q, from) {
   if (G.lesson) lessonRune();
   return true;
 }
-/* a rune from the bottom row. Yarrow's each need a rest after */
+/* a rune from the bottom row. Yarrow's whole row rests after each. A tap that comes too soon waits its turn, so quick fingers lose nothing */
 function tapRune(k) {
-  if (G.rest[k] > 0) return tone(RUNES[k].note / 2, 0.04, 0.2, 'triangle');
-  if (addRune(k, 0) && keeper().rest) G.rest[k] = keeper().rest;
+  if (G.rest > 0) G.queued = k;
+  else if (addRune(k, 0)) G.rest = keeper().rest || 0;
+}
+/* a spell cast with a rune still waiting takes it along, and the row rests that much longer */
+function takeQueued() {
+  if (!G.queued) return;
+  addRune(G.queued, 0);
+  G.queued = '';
+  G.rest += keeper().rest;
 }
 /* what the keeper's quirk does to the chain as time passes */
 function quirk(dt) {
   const { fade, find } = keeper();
-  for (const k in G.rest) G.rest[k] = Math.max(0, G.rest[k] - dt);
+  if (G.rest > 0 && (G.rest -= dt) <= 0 && G.queued) {
+    const k = G.queued;
+    G.queued = '';
+    tapRune(k);
+  }
   if (fade)
     while (G.chain[0]?.t > fade) {
       const r = G.chain.shift();
@@ -6089,7 +6101,6 @@ function dropRune() {
   if (!G.chain.length) return;
   const r = G.chain.pop();
   G.findT = TUNE.find.drop;
-  delete G.rest[r.k]; /* a tap by mistake costs nothing */
   fx('chip', r.x, r.y, { vx: 0, vy: -30, l: 0.6, c: RUNES[r.k].c, g: r.k });
   tone(RUNES[r.k].note / 2, 0.05, 0.4, 'triangle');
 }
@@ -6783,7 +6794,8 @@ function endNight() {
 function startNight() {
   phase = 'play';
   Object.assign(G, {
-    rest: {},
+    rest: 0,
+    queued: '',
     findT: TUNE.find.cast,
     foes: [],
     zones: [],
@@ -11932,12 +11944,12 @@ function shelfDraw() {
       /* a rune tonight's event lifts */
       glow(x, y - 4, 34 + sway(2.4) * 3, RUNES[k].c, 0.75);
     }
-    const rest = keeper().rest,
-      left = rest ? (G.rest[k] || 0) / rest : 0;
-    c.globalAlpha = left ? 0.35 : 1;
+    /* runes to tap wear a ring, and dim for the moment the row rests */
+    const { rest } = keeper();
+    c.globalAlpha = rest ? 1 - 0.5 * clamp(G.rest / rest, 0, 1) : 1;
     glyph(x, y - 4, 10, k, RUNES[k].c, 3);
+    if (rest) timeRing(x, y - 4, 17, 1, RUNES[k].c);
     c.globalAlpha = 1;
-    if (rest) timeRing(x, y - 4, 17, 1 - left, left ? INK : RUNES[k].c);
     if (!save.opt.names) return;
     c.font = `500 13px ${FB}`;
     c.fillStyle = INK;
@@ -17109,6 +17121,7 @@ function tapAt([x, y]) {
     dropRune();
     return;
   }
+  takeQueued();
   if (!castAt(x, y) && !G.lesson) {
     ring(x, y, 4, 20, 0.35, INK);
     if (G.chain.length) {

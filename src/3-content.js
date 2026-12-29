@@ -1148,7 +1148,7 @@ const winterRule = w => {
    need: the winter to win first. secret: found by some other way, and kept out of sight and out of the daily until then.
    quirk: a rule of casting that is theirs alone. tip says it as their vigil begins. power: how much harder their spells hit for it.
      fade: seconds until a rune in the chain burns out. strict: only clean runes join, and how much of the usual cleanness is enough. find: the first rune is found, not drawn.
-     rest: runes are tapped, never drawn, and each rests this many seconds
+     rest: runes are tapped, never drawn, and after each one the whole row rests this many seconds
    cap: what the chain holds at first. most: what it can ever hold. brim: how much stronger spells of that many runes get for each growth it turns down */
 const KEEPERS = {
   hazel: {
@@ -1204,10 +1204,10 @@ const KEEPERS = {
     need: 7,
     runes: 'EFSGZMO',
     cap: 2,
-    rest: 1,
+    rest: 0.3,
     power: 1.15,
-    tip: 'Tap the runes below. Each rests after',
-    text: 'Knows every rune, and taps them in the bottom row in place of drawing. Each rests a second after and none are ever clean, but spells hit 15% harder. The chain holds two until the first boss falls.',
+    tip: 'Tap the runes below',
+    text: 'Knows every rune, and taps them in the bottom row in place of drawing. The row rests for a moment after each tap and none are ever clean, but spells hit 15% harder. The chain holds two until the first boss falls.',
     a: '#f3b9a4',
     b: '#c98370',
     trim: '#a5e8c2',

@@ -7,12 +7,12 @@ Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28
 - Rook: runes burn out 5 seconds after they join the chain, with a ring that shows the time left. Spells hit 20% harder.
 - Sorrel: only clean runes join the chain. A little rougher still counts as clean, and spells hit 80% harder.
 - Bram: every spell begins with a rune found by chance, any of the seven. It needs one of your own to cast, and a tap throws it away for another. The chain now starts at three, not four.
-- Yarrow: runes are tapped in the bottom row, never drawn. Each rests a second after, none are clean, and time does not slow. Spells hit 15% harder.
+- Yarrow: runes are tapped in the bottom row, never drawn. The whole row rests 0.3 seconds after each tap, and a tap that comes too soon waits its turn. None are clean, and time does not slow. Spells hit 15% harder.
 - Hazel stays plain, as the mage to learn with.
 - The Scriptorium, which has a rule of its own about how runes join, does nothing for Sorrel or Yarrow.
 - Yarrow is not offered gifts or goals that need drawing.
 
-Wins before and after, in 80 simulated vigils of each kind, for a middling player in winter 2, then a strong one in winters 5 and 8. Rook: 66% to 75%, 96% to 96%, 5% to 16%. Sorrel: 66% to 60%, 96% to 88%, 26% to 33%. Bram: 71% to 70%, 93% to 82%, 21% to 33%. Yarrow: 48% to 81%, 91% to 78%, 7% to 6%. Margins are about 10 points. Hazel plays as before. Casting only one spell still loses early with every mage. The simulated player draws clean about as often as a real one did in practice, and is guessed to tap a rune in 60% of the time it takes to draw one, so Yarrow's numbers are the least certain.
+Wins before and after, in 80 simulated vigils of each kind, for a middling player in winter 2, then a strong one in winters 5 and 8. Rook: 66% to 75%, 96% to 96%, 5% to 16%. Sorrel: 66% to 60%, 96% to 88%, 26% to 33%. Bram: 71% to 70%, 93% to 82%, 21% to 33%. Yarrow, in 60 of each: 48% to 81%, 91% to 88%, 7% to 10%. Margins are about 10 points. Hazel plays as before. Casting only one spell still loses early with every mage. The simulated player draws clean about as often as a real one did in practice, and is guessed to tap a rune in 60% of the time it takes to draw one, so Yarrow's numbers are the least certain. Tapping as fast as the row allows gave 96%, 96% and 16%.
 
 ## 36. Marks keep to the night's runes too
 

@@ -1081,12 +1081,12 @@ function shelfDraw() {
       /* a rune tonight's event lifts */
       glow(x, y - 4, 34 + sway(2.4) * 3, RUNES[k].c, 0.75);
     }
-    const rest = keeper().rest,
-      left = rest ? (G.rest[k] || 0) / rest : 0;
-    c.globalAlpha = left ? 0.35 : 1;
+    /* runes to tap wear a ring, and dim for the moment the row rests */
+    const { rest } = keeper();
+    c.globalAlpha = rest ? 1 - 0.5 * clamp(G.rest / rest, 0, 1) : 1;
     glyph(x, y - 4, 10, k, RUNES[k].c, 3);
+    if (rest) timeRing(x, y - 4, 17, 1, RUNES[k].c);
     c.globalAlpha = 1;
-    if (rest) timeRing(x, y - 4, 17, 1 - left, left ? INK : RUNES[k].c);
     if (!save.opt.names) return;
     c.font = `500 13px ${FB}`;
     c.fillStyle = INK;
