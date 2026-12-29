@@ -1669,7 +1669,7 @@ claude-share {
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 34;
+const EDITION = 35;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -3834,6 +3834,8 @@ const TUNE = {
   /* what the feats ask for. from: the first night that counts for those an early night would give away */
   feat: { from: 7, flock: 8, keys: 2, runes: 12, pairs: 8, few: 3 },
   asks: 3 /* how many requests are open at once */,
+  /* how many of the known runes can be on one night's seals: few in the first winters, most from the winter named in from */
+  sealRunes: { few: 3, most: 4, from: 4 },
 };
 const calmOf = (l, n) => l[n - 1] || 1;
 const roundOf = n => Math.floor((n - 1) / 8);
@@ -4869,8 +4871,7 @@ function checkpoint(at) {
 }
 
 /* ---------- a night's plan ---------- */
-const bossNight = n => n % 4 === 0,
-  rune = () => pick(G.runes);
+const bossNight = n => n % 4 === 0;
 /* who comes on a boss night. From winter 4 the last night of a winter belongs to the later bosses, and the first four share the one before it */
 function bossAt(n) {
   if (G.test?.boss) return G.test.boss;
@@ -4880,10 +4881,19 @@ function bossAt(n) {
   if (!late.length) return G.bosses[i % 4];
   return n % 8 ? G.bosses[(round + 1) % 4] : late[((G.seed >>> 0) + round) % late.length];
 }
+/* The known runes that seals can ask for tonight, so learning many does not make every seal a new puzzle. The player is never told which.
+   They come from the seed, so a night resumed keeps its own, and everyone's daily draws from the same order */
+function sealRunes() {
+  const { few, most, from } = TUNE.sealRunes;
+  return withSeed(G.seed ^ hashOf('seals ' + G.night), () => mix(ORDER))
+    .filter(k => G.runes.includes(k))
+    .slice(0, WI(from) ? most : few);
+}
 function sealOf(n) {
   n = Math.min(n, G.cap);
-  const l = mix(G.runes);
-  while (l.length < n) l.push(rune());
+  const known = sealRunes(),
+    l = mix(known);
+  while (l.length < n) l.push(pick(known));
   const s = l.slice(0, n);
   if (n > 2 && R() < 0.25) s[1] = s[0];
   return s;
@@ -5267,8 +5277,10 @@ const reseal = (f, n) => {
 /* the Knot Weaver's seal is always two runes that one stroke can draw, and never the same two twice in a row.
    It has two layers: runes drawn one by one take off one a cast, the joined stroke takes off both */
 function tie(f) {
-  const l = Object.keys(JOINS).filter(k => k !== f.knot && [...k].every(r => G.runes.includes(r)));
-  f.knot = pick(l);
+  const knots = known => Object.keys(JOINS).filter(k => [...k].every(r => known.includes(r))),
+    tonight = knots(sealRunes());
+  /* Stone and Gale have no knot of their own, so a small set can hold too few to take turns */
+  f.knot = pick((tonight.length > 1 ? tonight : knots(G.runes)).filter(k => k !== f.knot));
   f.seal = [...f.knot];
   f.lock = 2;
   f.lockBy = -1;

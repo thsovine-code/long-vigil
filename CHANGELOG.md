@@ -1,6 +1,17 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 33 on 28 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, and 34 and 35 on 29 December.
+
+## 35. Fewer runes on a night's seals
+
+- Each night draws a hidden set from the runes you know, and that night's seals ask only for those: three runes in winters 0 to 3, four from winter 4 on. The next night draws again, so which runes you want keeps changing.
+- Knowing all seven runes no longer makes every seal a new puzzle. The set is not announced.
+- Bosses keep to it too. The Knot Weaver looks past it only when the set holds fewer than two of its knots.
+- Marks, the single rune on a foe without a seal, still come from every rune you know.
+
+With all seven runes known, the seals of a night 7 asked for this many different runes, before and after: 5.0 and 2.8 in winter 1, 6.9 and 4.0 in winter 4. In winter 4 that is 10.6 different seals a night before, and 6.5 after.
+
+Wins before and after, in 300 simulated vigils of each kind: 74% to 79% in winter 1, 63% both times in winter 2, 46% to 50% in winter 3 and 14% to 17% in winter 4 for a middling player, and 95% to 94% in winter 5 and 21% to 23% in winter 8 for a strong one. Yarrow, who starts with every rune, stayed at 9% in winter 8. Most of these are within chance. The simulated player never has to think about which rune to draw, so the relief for a person should be larger than this shows.
 
 ## 34. Quick foes and heavy foes
 
