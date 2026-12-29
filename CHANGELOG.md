@@ -1,6 +1,11 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, and 34 to 37 on 29 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, and 34 to 38 on 29 December.
+
+## 38. A shorter pause menu
+
+- The pause menu covers a little over half of the screen in place of most of it. **Keep watch** and **Grimoire** share a row, and the links below sit in two columns.
+- Practice has left the pause menu. It is still on the title screen.
 
 ## 37. A quirk for each mage
 
