@@ -1,8 +1,8 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, and 34 to 36 on 29 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, and 34 to 37 on 29 December.
 
-## Not released yet. A quirk for each mage
+## 37. A quirk for each mage
 
 - Rook: runes burn out 5 seconds after they join the chain, with a ring that shows the time left. Spells hit 20% harder.
 - Sorrel: only clean runes join the chain. A little rougher still counts as clean, and spells hit 80% harder.
