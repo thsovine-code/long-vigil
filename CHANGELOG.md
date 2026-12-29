@@ -2,6 +2,18 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 32 on 28 December.
 
+## Not released yet. Quick foes and heavy foes
+
+- Quick foes, the Dust moth, Hollow owl, Hound and Wraith, slip most of a spell of three runes or more, and take three times the harm from one or two. Chill, freeze or hold them first and a large spell hits in full.
+- Heavy foes, the Husk, Gargoyle, Grove elder and Moonless, shrug off half of a short spell and take 35% more from a large one.
+- Every other foe takes both alike. Crowds still suit large spells, since those reach farther.
+- Spells of one rune are 30% stronger than before, those of two 9%, and larger ones 3% to 4%.
+- The Guide says which foes are quick or heavy, and the first of each tells you in the field.
+
+How long a lone group lasts against only short spells or only full chains, for a strong player on night 7 of winter 8, before and after. One Hound: 4.2 and 3.6 seconds, now 2.1 and 4.2. Three Dust moths: 4.8 and 4.6, now 2.9 and 5.1. Two Husks: 6.3 and 4.3, now 8.6 and 3.9. Four Rootlings: 8.0 and 5.6, now 7.8 and 5.6.
+
+Wins before and after, in 100 simulated vigils of each kind, for players who mix lengths as it suits them: 71% to 80% in winter 1, 71% to 69% in winter 2, 18% to 24% in winter 4, 94% to 89% in winter 5 and 64% to 69% in winter 8. Always casting a full chain wins about as often as before, 80% to 83% in winter 8, and picking the length by the foe went from 60% to 74%.
+
 ## 32. Walls that move
 
 - Cast Glacier, Menhir, Bastion or Sanctuary again while its wall stands and the wall moves to where you tap. It keeps the strength and the time it had left, and brings no more wards. Before, a second wall rose, or the first began its time anew.

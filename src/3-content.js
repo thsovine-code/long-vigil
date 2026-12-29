@@ -455,6 +455,8 @@ const nicheOf = (s, t) => {
     is = g => g === FOES[t].body || g === (FOES[t].air ? 'air' : 'land');
   return n ? (is(n.up) ? TUNE.niche.up : 1) * (is(n.down) ? TUNE.niche.down : 1) : 1;
 };
+/* how much of its harm a chain does to a kind of foe for being short or large */
+const buildOf = (k, t) => (FOES[t].build ? TUNE.build[FOES[t].build][k.length > TUNE.build.short ? 1 : 0] : 1);
 /* how a chain without its own page comes apart: the largest spell inside it, then the rest */
 const holds = (big, small) => {
   let b = big;
@@ -512,6 +514,7 @@ const FOES = {
   },
   moth: {
     name: 'Dust moth',
+    build: 'quick',
     air: 1,
     body: 'beast',
     hp: 10,
@@ -525,6 +528,7 @@ const FOES = {
   },
   husk: {
     name: 'Husk',
+    build: 'heavy',
     body: 'armor',
     hp: 30,
     r: 23,
@@ -561,6 +565,7 @@ const FOES = {
   },
   owl: {
     name: 'Hollow owl',
+    build: 'quick',
     air: 1,
     body: 'beast',
     hp: 24,
@@ -574,6 +579,7 @@ const FOES = {
   },
   hound: {
     name: 'Hound',
+    build: 'quick',
     body: 'beast',
     hp: 20,
     r: 20,
@@ -586,6 +592,7 @@ const FOES = {
   },
   wraith: {
     name: 'Wraith',
+    build: 'quick',
     air: 1,
     body: 'spirit',
     hp: 26,
@@ -599,6 +606,7 @@ const FOES = {
   },
   garg: {
     name: 'Gargoyle',
+    build: 'heavy',
     air: 1,
     body: 'armor',
     hp: 46,
@@ -624,6 +632,7 @@ const FOES = {
   },
   moonless: {
     name: 'Moonless',
+    build: 'heavy',
     body: 'void',
     hp: 72,
     r: 24,
@@ -659,6 +668,7 @@ const FOES = {
   },
   elder: {
     name: 'Grove elder',
+    build: 'heavy',
     body: 'wood',
     hp: 150,
     r: 32,
@@ -775,13 +785,13 @@ const bodyMul = (t, k) => {
 };
 /* whether a kind of foe is untouched by any spell that holds a certain rune */
 const barred = (t, k) => !!FOES[t].bars && k.includes(FOES[t].bars);
-/* how much of a spell a kind of foe slips past, from 0 to 1: by its body, by the spell's niche, by flying over, by fading, or by tunneling under */
+/* how much of a spell a kind of foe slips past, from 0 to 1: by its body, by its build, by the spell's niche, by flying over, by fading, or by tunneling under */
 const slips = (t, k) => {
   if ((t === 'mole' && !digs(k)) || barred(t, k)) return 1;
   const parts = resolve(k),
     each = parts.reduce((n, s) => n + (FOES[t].air && LANDS.has(s) ? 0 : nicheOf(s, t)), 0) / parts.length,
     fade = t === 'wraith' && !k.includes('O') ? TUNE.wary.fade : 0;
-  return clamp(1 - bodyMul(t, k) * each * (1 - fade), 0, 1);
+  return clamp(1 - bodyMul(t, k) * buildOf(k, t) * each * (1 - fade), 0, 1);
 };
 /* marks never ask for a rune the body shrugs off, and lean toward one that bites */
 const markFor = t => {
@@ -1495,7 +1505,11 @@ const TUNE = {
     hp: [0.85, 0.86, 0.88, 0.9, 0.92, 0.9, 0.97],
     boss: [0.75, 1.18],
   },
-  power: [0, 1, 1.15, 1.25, 1.35, 1.5] /* by runes in the chain, on top of what the spells do themselves */,
+  power: [0, 1.3, 1.25, 1.3, 1.4, 1.55] /* by runes in the chain, on top of what the spells do themselves */,
+  /* short spells catch quick foes, which slip most of a large one. Heavy foes shrug off short ones. short: the most runes a short spell holds.
+     For each build, what a short and a large spell do to it. A foe with no build takes both alike.
+     slow: how chilled a quick foe has to be before it can slip nothing. Frozen or held will do as well */
+  build: { short: 2, quick: [3, 0.4], heavy: [0.5, 1.35], slow: 0.3 },
   variety: [0, 1, 1.1, 1.22, 1.35, 1.5] /* by how many different runes the spell holds */,
   wear: 0.15,
   /* a spell cast too much in a winter draws the foes that slip past it, until that winter ends. from: the first night they come.

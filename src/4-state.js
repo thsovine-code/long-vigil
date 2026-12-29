@@ -969,6 +969,11 @@ const markMul = (weak, k) => {
   if (!pk.tongue && !k.includes(weak)) return TUNE.miss;
   return TUNE.match * (pk.tongue ? pp('tongue') : 1) * (1 + 0.3 * has('weak') + pp('e1'));
 };
+/* buildOf for the foe as it stands: one that is slowed, frozen or held slips nothing */
+const fitOf = (f, k) => {
+  const m = buildOf(k, f.type);
+  return m < 1 && FOES[f.type].build === 'quick' && (f.chill > TUNE.build.slow || f.stun > 0 || f.lag > 0) ? 1 : m;
+};
 function hit(f, n, q, o = {}, echo) {
   if (f.dead || f.born < 0.2 || (o.land && f.air)) return 0;
   if (barred(f.type, q.k)) {
@@ -1016,13 +1021,19 @@ function hit(f, n, q, o = {}, echo) {
     }
   } else if (T < f.raw) m = TUNE.match;
   else m = markMul(f.weak, q.k);
-  const body = bodyMul(f.type, q.k) * nicheOf(q.s, f.type),
+  const body = bodyMul(f.type, q.k) * nicheOf(q.s, f.type) * fitOf(f, q.k),
     free = f.type === 'moonless' && q.k.includes('M'),
     wear = q.w ?? 1;
   m *= body;
   if (f.cue < T && !f.seal.length && Math.abs(body - 1) > 0.19) {
     f.cue = T + 0.5;
     body > 1 ? fx('spark', f.x, f.y, { r: f.r, l: 0.35 }) : fx('dull', f.x, f.y, { r: f.r, l: 0.3 });
+  }
+  if (!G.lesson && fitOf(f, q.k) < 1) {
+    if (FOES[f.type].build === 'quick') {
+      if (once('quick'))
+        say('A quick foe', 'It slips large spells. Use one or two runes', 3.4, 56);
+    } else if (once('heavy')) say('A heavy foe', 'It shrugs off short spells. Use three or more', 3.4, 56);
   }
   if (f.hush > 0) m *= 1.5 + pp('dusk');
   if (f.open > 0 && f.boss) m *= 1.25;
