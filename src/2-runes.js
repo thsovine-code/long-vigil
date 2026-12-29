@@ -12,7 +12,7 @@ const RUNES = {
     note: 293.7,
     how: 'a peak',
     fix: ['Put the tip halfway between the two ends.', 'End as low as you began.'],
-    text: 'Bursts and burns.',
+    text: 'Bursts and burns. A chilled foe it strikes bursts, and harms those near.',
     pts: [
       [-0.85, 0.85],
       [0, -0.85],
@@ -25,7 +25,7 @@ const RUNES = {
     note: 349.2,
     how: 'a valley',
     fix: ['Put the tip halfway between the two ends.', 'End as high as you began.'],
-    text: 'Slows what it touches, and freezes in numbers.',
+    text: 'Slows what it touches, and freezes in numbers. Fire then makes the chilled burst.',
     pts: [
       [-0.85, -0.85],
       [0, 0.85],
@@ -76,7 +76,7 @@ const RUNES = {
     note: 523.3,
     how: 'a crescent',
     fix: ['Put the widest part of the curve halfway down.', 'End straight above or below where you began.'],
-    text: 'Draws foes together and leaves them open to harm.',
+    text: 'Draws foes together and leaves them open to harm, so cast it before a larger spell.',
     pts: arcPts(-1.05, -5.23, 15).map(([x, y]) => [x + 0.25, y]),
   },
   O: {

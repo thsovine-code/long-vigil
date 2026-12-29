@@ -1186,6 +1186,13 @@ function openHow() {
       `Quick foes, such as moths and hounds, slip most of a large spell, but one or two runes hit them ${TUNE.build.quick[0]} times as hard. Chill or freeze them and they slip nothing. Heavy foes, such as Husks and Gargoyles, shrug off half of a short spell and take ${pct(TUNE.build.heavy[1] - 1)} more from three runes or more. Against a crowd, large spells reach the most.`,
     ],
     [
+      s(
+        '<path d="M8 16h12M14 10v12M10 12l8 8M18 12l-8 8"/><path d="M33 40c-6 0-9-4-9-9 0-6 6-8 7-15 6 4 11 9 11 15 0 5-3 9-9 9z"/>',
+      ),
+      'Set it up first',
+      'Some spells are worth casting before a larger one. Chill foes with Frost, then strike one with an Ember spell that has no Frost in it: it bursts, and sets off every chilled foe close by. That spends the cold. Under Dusk foes take twice the harm, which suits a strong foe or a boss that stands open. Hex links a crowd, so harm to one reaches them all.',
+    ],
+    [
       s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),
       'Mix your runes',
       'Every different rune in a spell makes it stronger, and so does changing spells from cast to cast: they hit harder, reach farther and last longer. The same spell again and again wears out, down to 40%, and comes back as you cast others. Lean on one spell for much of a winter and the foes it barely hurts come more often, until you change your ways or the winter ends. The gift screen tells you when.',

@@ -1126,7 +1126,7 @@ function foeDraw(f, dt) {
     }
     if (f.hush > 0) {
       c.strokeStyle = RUNES.M.c;
-      c.lineWidth = 2;
+      c.lineWidth = f.dark > TUNE.moon.harm ? 4 : 2; /* bolder under Dusk, where harm counts for more */
       c.setLineDash([5, 5]);
       disc(0, 0, r + 6);
       c.stroke();

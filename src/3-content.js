@@ -12,10 +12,10 @@ const SPELLS = {
   Z: ['Bolt', 'Strikes, then jumps to two more.', q => arc(q, q.x, q.y, 10, 2, 95)],
   M: [
     'Dusk',
-    'Draws foes in. They take half again as much harm for a while.',
+    'Draws foes in. For 7 seconds they take twice the harm. Cast it first.',
     q => {
-      pull(q.x, q.y, 92, 46);
-      blast(q, q.x, q.y, 60, 6, { hush: 4 });
+      pull(q.x, q.y, 100, 46);
+      blast(q, q.x, q.y, 76, 6, { hush: 7, dark: TUNE.moon.dusk });
     },
   ],
   O: ['Ray', 'A beam from your lantern. Dazzles.', q => beam(q, 0, 10, 11, { daze: 6 })],
@@ -117,9 +117,9 @@ const SPELLS = {
   ZZ: ['Thunder', 'Jumps to seven foes.', q => arc(q, q.x, q.y, 17, 7, 120, { stun: 0.25 })],
   ZM: [
     'Hex',
-    'Links foes. Harm to one spreads to all.',
+    'Links foes for 8 seconds. Harm to one spreads to all. Cast it first.',
     q => {
-      blast(q, q.x, q.y, 86, 11, { hex: 6 });
+      blast(q, q.x, q.y, 100, 11, { hex: 8 });
     },
   ],
   ZO: [
@@ -1557,6 +1557,13 @@ const TUNE = {
   bite: 1.4,
   dull: 0.35,
   niche: { up: 1.3, down: 0.8 } /* what a spell does to the foes it is best and worst against */,
+  /* fire on a chilled foe. cold: how chilled it has to be, about when it begins to look it. harm: what the burst does to the foe and to each one near.
+     reach: how far it carries. gap: seconds until it goes on to the next */
+  thaw: { cold: 0.15, harm: 40, reach: 52, gap: 0.09 },
+  moon: {
+    harm: 1.5,
+    dusk: 2,
+  } /* how much harm foes under Moon take, and under Dusk, which is cast to set up another spell */,
   match: 2,
   miss: 0.6,
   clean: 0.25,

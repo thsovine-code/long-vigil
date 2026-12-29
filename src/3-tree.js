@@ -73,7 +73,13 @@ const BRANCH = [
       ['pass', 'Tinder shed', 3, 'A burning foe that falls passes {25}% of its burn to the nearest', tg('spread')],
       ['froze', 'Frost cellar', 3, 'Freezes and stuns last {12}% longer', tg('cold')],
       ['dusk', 'Moon pool', 3, 'Foes under Moon take {6}% more on top, for {1} seconds longer', ti.moon],
-      ['react', 'Glassworks', 3, 'Foes both burning and chilled take {12}% more damage', ti.dia],
+      [
+        'react',
+        'Glassworks',
+        3,
+        'Foes both burning and chilled take {12}% more damage, and fire on the chilled bursts that much harder',
+        ti.dia,
+      ],
       ['shock', 'Lightning tower', 3, 'Each hit from a Storm spell has a {6}% chance to stun for a second', ti.bolt],
       ['thru', 'Whetstone mill', 3, 'Bodies shrug off {18}% less', ti.x],
       [
