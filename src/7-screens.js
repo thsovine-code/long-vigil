@@ -356,7 +356,11 @@ function drawOffers() {
     unknown = mix(ORDER.split('').filter(k => !G.runes.includes(k)));
   if (unknown.length && ([1, 2, 3, 5, 7, 9].includes(G.night) || R() < 0.35)) put({ t: 'rune', k: unknown[0] });
   /* the wall never falls in winter 0, so nothing that leans on it is offered */
-  const ok = k => !(zen() && WALL_GIFTS.has(k)) && (G.gifts[k] || 0) < GIFTS[k].max && (!GIFTS[k].ok || GIFTS[k].ok()),
+  const ok = k =>
+      helps(k, keeper()) &&
+      !(zen() && WALL_GIFTS.has(k)) &&
+      (G.gifts[k] || 0) < GIFTS[k].max &&
+      (!GIFTS[k].ok || GIFTS[k].ok()),
     gifts = mix(Object.keys(GIFTS).filter(k => ok(k) && !GIFTS[k].rare)),
     rares = mix(Object.keys(GIFTS).filter(k => ok(k) && GIFTS[k].rare));
   if ((G.rare || R() < pp('lucky')) && rares.length) put({ t: 'gift', id: rares[0] });

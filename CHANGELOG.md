@@ -2,6 +2,18 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, and 34 to 36 on 29 December.
 
+## Not released yet. A quirk for each mage
+
+- Rook: runes burn out 5 seconds after they join the chain, with a ring that shows the time left. Spells hit 20% harder.
+- Sorrel: only clean runes join the chain. A little rougher still counts as clean, and spells hit 80% harder.
+- Bram: every spell begins with a rune found by chance, any of the seven. It needs one of your own to cast, and a tap throws it away for another. The chain now starts at three, not four.
+- Yarrow: runes are tapped in the bottom row, never drawn. Each rests a second after, none are clean, and time does not slow. Spells hit 15% harder.
+- Hazel stays plain, as the mage to learn with.
+- The Scriptorium, which has a rule of its own about how runes join, does nothing for Sorrel or Yarrow.
+- Yarrow is not offered gifts or goals that need drawing.
+
+Wins before and after, in 80 simulated vigils of each kind, for a middling player in winter 2, then a strong one in winters 5 and 8. Rook: 66% to 75%, 96% to 96%, 5% to 16%. Sorrel: 66% to 60%, 96% to 88%, 26% to 33%. Bram: 71% to 70%, 93% to 82%, 21% to 33%. Yarrow: 48% to 81%, 91% to 78%, 7% to 6%. Margins are about 10 points. Hazel plays as before. Casting only one spell still loses early with every mage. The simulated player draws clean about as often as a real one did in practice, and is guessed to tap a rune in 60% of the time it takes to draw one, so Yarrow's numbers are the least certain.
+
 ## 36. Marks keep to the night's runes too
 
 - The marks on foes now draw on the same hidden set as the night's seals: three of the runes you know in winters 0 to 3, four from winter 4 on. Bosses' marks, and marks that shift, keep to it too.

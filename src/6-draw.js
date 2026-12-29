@@ -950,6 +950,15 @@ const socket = i => {
     a = (i - (n - 1) / 2) * (n > 4 ? 0.4 : 0.44);
   return [W / 2 + Math.sin(a) * 92, G.y - 18 - Math.cos(a) * 92];
 };
+/* a ring that shows how much of something is left, from 0 to 1 */
+function timeRing(x, y, r, left, col) {
+  c.strokeStyle = col;
+  c.lineWidth = 2.5;
+  c.lineCap = 'round';
+  c.beginPath();
+  c.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(left, 0, 1));
+  c.stroke();
+}
 function chainDraw(dt) {
   const n = G.chain.length;
   /* a thread of light joins the runes in hand */
@@ -1013,14 +1022,25 @@ function chainDraw(dt) {
         disc(r.x, r.y, 15.5 * pop);
         c.stroke();
       }
+      if (keeper().fade) timeRing(r.x, r.y, 19, 1 - r.t / keeper().fade, RUNES[r.k].c);
+      if (r.found) {
+        /* a rough ring marks the rune that was found */
+        c.setLineDash([3, 4]);
+        c.strokeStyle = '#ffe08a';
+        c.lineWidth = 2;
+        disc(r.x, r.y, 17 * pop);
+        c.stroke();
+        c.setLineDash([]);
+      }
     }
   });
   if (n) {
     const tired = Math.round((1 - wearOf(hand)) * 100),
       push = Math.round(pushOf(hand) * 100),
-      known = resolve(hand).every(knows),
+      found = !ownRunes().length,
+      known = found || resolve(hand).every(knows),
       s =
-        nameOf(hand) +
+        (found ? `Found ${RUNES[hand].name}` : nameOf(hand)) +
         (known && tired >= 8 ? `, ${tired}% worn` : '') +
         (known && push < 95 ? (push < 5 ? ', no push' : `, ${push}% push`) : '') +
         (known && lifted(hand) ? `, +${Math.round(TUNE.event.lift * 100)}%` : '');
@@ -1061,7 +1081,12 @@ function shelfDraw() {
       /* a rune tonight's event lifts */
       glow(x, y - 4, 34 + sway(2.4) * 3, RUNES[k].c, 0.75);
     }
+    const rest = keeper().rest,
+      left = rest ? (G.rest[k] || 0) / rest : 0;
+    c.globalAlpha = left ? 0.35 : 1;
     glyph(x, y - 4, 10, k, RUNES[k].c, 3);
+    c.globalAlpha = 1;
+    if (rest) timeRing(x, y - 4, 17, 1 - left, left ? INK : RUNES[k].c);
     if (!save.opt.names) return;
     c.font = `500 13px ${FB}`;
     c.fillStyle = INK;

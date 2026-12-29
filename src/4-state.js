@@ -271,8 +271,9 @@ const lightMul = () =>
 const dayKit = date => {
   const r = seedR(hashOf(date + ' kit')),
     k = Object.keys(KEEPERS).filter(q => !KEEPERS[q].secret),
-    g = Object.keys(GIFTS).filter(q => !GIFTS[q].rare && !GIFTS[q].ok);
-  return { keeper: k[(r() * k.length) | 0], winter: 1 + ((r() * 4) | 0), gift: g[(r() * g.length) | 0] };
+    who = k[(r() * k.length) | 0],
+    g = Object.keys(GIFTS).filter(q => !GIFTS[q].rare && !GIFTS[q].ok && helps(q, KEEPERS[who]));
+  return { keeper: who, winter: 1 + ((r() * 4) | 0), gift: g[(r() * g.length) | 0] };
 };
 /* in a daily, chance runs from the date */
 const fair = (key, fn) => (G.daily ? withSeed(G.seed ^ hashOf(key), fn) : fn());
@@ -345,6 +346,8 @@ function fresh(cp, test, daily) {
   Object.assign(G, {
     y: homeY(),
     chain: [],
+    rest: {} /* seconds until each tapped rune can be used again */,
+    findT: TUNE.find.cast /* seconds until the next rune is found */,
     foes: [],
     zones: [],
     falls: [],
@@ -1463,13 +1466,15 @@ function stain(q) {
 }
 
 /* ---------- drawing a rune, and letting the chain go ---------- */
-const cleanAt = () => TUNE.cleanAt * (1 - pp('easy'));
+const cleanAt = () => TUNE.cleanAt * (1 - pp('easy')) * (keeper().strict || 1);
+/* the Scriptorium does nothing for a keeper whose quirk already says how runes join */
+const scribe = () => pk.callig && !keeper().rest && !keeper().strict;
 function addRune(k, q, from) {
   if (!G.runes.includes(k)) return false;
   const clean = q > cleanAt();
   G.drawn++;
   if (clean) G.clean++;
-  if (pk.callig && !clean && from) {
+  if ((scribe() || keeper().strict) && !clean && from) {
     if (from.top) fx('text', ...from.top, { s: 'not clean', c: INK, l: 0.8 });
     tone(196, 0.03, 0.25, 'triangle');
     return false;
@@ -1481,7 +1486,7 @@ function addRune(k, q, from) {
   }
   G.chain.push({
     k,
-    clean: clean || !!(pk.callig && !from),
+    clean: clean || !!(scribe() && !from),
     t: 0,
     from: from || null,
     x: W / 2,
@@ -1493,6 +1498,29 @@ function addRune(k, q, from) {
   if (G.lesson) lessonRune();
   return true;
 }
+/* a rune from the bottom row. Yarrow's each need a rest after */
+function tapRune(k) {
+  if (G.rest[k] > 0) return tone(RUNES[k].note / 2, 0.04, 0.2, 'triangle');
+  if (addRune(k, 0) && keeper().rest) G.rest[k] = keeper().rest;
+}
+/* what the keeper's quirk does to the chain as time passes */
+function quirk(dt) {
+  const { fade, find } = keeper();
+  for (const k in G.rest) G.rest[k] = Math.max(0, G.rest[k] - dt);
+  if (fade)
+    while (G.chain[0]?.t > fade) {
+      const r = G.chain.shift();
+      fx('chip', r.x, r.y, { vx: 0, vy: -20, l: 0.6, c: RUNES[r.k].c, g: r.k });
+      tone(RUNES[r.k].note / 2, 0.03, 0.3, 'triangle');
+    }
+  if (find && !G.chain.length && (G.findT -= dt) <= 0) {
+    G.foundK = pick([...ORDER].filter(k => k !== G.foundK));
+    G.chain.push({ k: G.foundK, found: 1, t: 0, from: null, x: W / 2, y: G.y - 60 });
+    tone(RUNES[G.foundK].note, 0.03, 0.3, 'triangle');
+  }
+}
+/* the runes in the chain that were not simply found */
+const ownRunes = () => G.chain.filter(r => !r.found);
 /* the joined strokes whose two runes are both still in the chain */
 const jointsOf = l => l.filter((r, i) => r.pair && l.findIndex(q => q.pair === r.pair) < i).map(r => r.pair.k);
 const chainKey = () => keyOf(G.chain.map(r => r.k));
@@ -1538,7 +1566,8 @@ function powerOf(k, clean = 0) {
   if (h > 3) p *= 1 + pp('high');
   if (G.flame >= G.max - 0.5 && !pk.ember) p *= 1 + pp('fullF');
   p *= 1 + pp('shop') * (G.night - 1);
-  if (pk.callig) p *= pv('callig');
+  if (scribe()) p *= pv('callig');
+  p *= keeper().power || 1;
   if (pk.auto && n >= G.cap) p *= pv('auto');
   if (pk.voice) p *= kinds === 1 ? pv('voice') : 0.6;
   if (pk.breath && n < 3) p *= 1 - pp('breath');
@@ -1547,7 +1576,8 @@ function powerOf(k, clean = 0) {
   return p;
 }
 function castAt(x, y) {
-  if (!G.chain.length || phase !== 'play') return false;
+  const own = ownRunes();
+  if (!own.length || phase !== 'play') return false;
   const f = closest(x, y, 40, null, { dig: digs(chainKey()) });
   if (f) {
     x = f.x;
@@ -1557,7 +1587,7 @@ function castAt(x, y) {
   y = clamp(y, horizon() - 10, G.y - 50);
   const k = chainKey(),
     n = k.length,
-    share = G.chain.filter(r => r.clean).length / n,
+    share = own.filter(r => r.clean).length / own.length,
     w = wearOf(k),
     u = pushOf(k),
     p = powerOf(k, share) * w,
@@ -1584,6 +1614,7 @@ function castAt(x, y) {
     const s = G.chain[n - 1];
     G.chain = [{ ...s, t: 0.3, from: null }];
   } else G.chain = [];
+  G.findT = TUNE.find.cast;
   G.casts++;
   G.nightCasts++;
   G.cast = 1;
@@ -1664,6 +1695,8 @@ function loose(k, parts, x, y, p, w = 1, again = 0, push = 1, c = G.casts) {
 function dropRune() {
   if (!G.chain.length) return;
   const r = G.chain.pop();
+  G.findT = TUNE.find.drop;
+  delete G.rest[r.k]; /* a tap by mistake costs nothing */
   fx('chip', r.x, r.y, { vx: 0, vy: -30, l: 0.6, c: RUNES[r.k].c, g: r.k });
   tone(RUNES[r.k].note / 2, 0.05, 0.4, 'triangle');
 }
@@ -1772,6 +1805,7 @@ function step(dt) {
   if (G.still > 0) G.still -= dt;
   for (const q in G.worn) if (G.worn[q] > 0) G.worn[q] = Math.max(0, G.worn[q] - dt / TUNE.rest);
   if (T - G.pushT > TUNE.pushRest) G.push = Math.max(0, G.push - dt / 3);
+  quirk(dt);
   G.fullT = G.chain.length >= G.cap ? G.fullT + dt : 0;
   for (const d of G.deep) d.t -= dt;
   G.deep = G.deep.filter(d => d.t > 0);
@@ -2356,6 +2390,8 @@ function endNight() {
 function startNight() {
   phase = 'play';
   Object.assign(G, {
+    rest: {},
+    findT: TUNE.find.cast,
     foes: [],
     zones: [],
     falls: [],
@@ -2430,7 +2466,7 @@ function startNight() {
           ? PATHS[G.path].name
           : bossNight(G.night)
             ? 'Something is coming'
-            : '',
+            : (G.night === 1 && keeper().tip) || '',
       2.4,
     );
 }

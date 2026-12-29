@@ -921,6 +921,10 @@ const GIFTS = {
   },
 };
 
+/* gifts that only help a keeper who draws */
+const DRAW_GIFTS = new Set(['chisel', 'slow']),
+  helps = (id, k) => !(k.rest && DRAW_GIFTS.has(id));
+
 /* ---------- the way on: chosen each night except before a boss ---------- */
 const PATHS = {
   moor: { name: 'Open moor', text: 'The night as usual.', scene: 'moor', d: 'M2 17c4-6 7-6 10-2 3-5 6-6 10-1v6H2z' },
@@ -1142,6 +1146,9 @@ const winterRule = w => {
 
 /* ---------- keepers: each knows different runes at the start ----------
    need: the winter to win first. secret: found by some other way, and kept out of sight and out of the daily until then.
+   quirk: a rule of casting that is theirs alone. tip says it as their vigil begins. power: how much harder their spells hit for it.
+     fade: seconds until a rune in the chain burns out. strict: only clean runes join, and how much of the usual cleanness is enough. find: the first rune is found, not drawn.
+     rest: runes are tapped, never drawn, and each rests this many seconds
    cap: what the chain holds at first. most: what it can ever hold. brim: how much stronger spells of that many runes get for each growth it turns down */
 const KEEPERS = {
   hazel: {
@@ -1159,7 +1166,10 @@ const KEEPERS = {
     runes: 'GZE',
     flame: 80,
     slow: 1,
-    text: 'Knows Gale, Storm and Ember. Time slows more while drawing, but the wall holds only 80.',
+    fade: 5,
+    power: 1.2,
+    tip: 'Runes burn out after 5 seconds',
+    text: 'Knows Gale, Storm and Ember. Runes burn out 5 seconds after they join the chain, but spells hit 20% harder. Time slows more while drawing. The wall holds only 80.',
     a: '#9fb4d8',
     b: '#6d82ab',
     trim: '#ffd659',
@@ -1169,7 +1179,10 @@ const KEEPERS = {
     need: 3,
     runes: 'MFO',
     start: ['harmony'],
-    text: 'Knows Moon, Frost and Sun. Harmony builds 40% faster.',
+    strict: 0.9,
+    power: 1.8,
+    tip: 'Only clean runes join the chain',
+    text: 'Knows Moon, Frost and Sun. Only clean runes join the chain, though rougher ones count as clean than for the others, and spells hit 80% harder. Harmony builds 40% faster.',
     a: '#dcc6f5',
     b: '#ab90cf',
     trim: '#8fd8f7',
@@ -1179,8 +1192,9 @@ const KEEPERS = {
     need: 5,
     runes: 'SO',
     flame: 140,
-    cap: 4,
-    text: 'Knows only Stone and Sun, with a wall that holds 140. The chain holds four from the start.',
+    find: 1,
+    tip: 'Each spell begins with a found rune',
+    text: 'Knows only Stone and Sun, but every spell begins with a rune found by chance, any of the seven. It needs one of your own to cast, and a tap throws it away. The wall holds 140.',
     a: '#c9d8b0',
     b: '#92a678',
     trim: '#fff0b4',
@@ -1190,7 +1204,10 @@ const KEEPERS = {
     need: 7,
     runes: 'EFSGZMO',
     cap: 2,
-    text: 'Knows every rune. The chain holds two until the first boss falls.',
+    rest: 1,
+    power: 1.15,
+    tip: 'Tap the runes below. Each rests after',
+    text: 'Knows every rune, and taps them in the bottom row in place of drawing. Each rests a second after and none are ever clean, but spells hit 15% harder. The chain holds two until the first boss falls.',
     a: '#f3b9a4',
     b: '#c98370',
     trim: '#a5e8c2',
@@ -1249,7 +1266,12 @@ const GOALS = {
     text: g => `Fell ${g.need} flyers with Gale or Storm in the spell`,
     ok: see => see.fly > 8 && (G.runes.includes('G') || G.runes.includes('Z')),
   },
-  clean: { w: 1, need: n => (bossNight(n) ? 6 : 12), text: g => `Draw ${g.need} clean runes` },
+  clean: {
+    w: 1,
+    need: n => (bossNight(n) ? 6 : 12),
+    text: g => `Draw ${g.need} clean runes`,
+    ok: () => !keeper().rest,
+  },
   hold: {
     w: 1,
     need: () => 1,
@@ -1540,6 +1562,7 @@ const TUNE = {
   clean: 0.25,
   cleanAt: 0.8 /* how well a rune has to be drawn to count as clean, from 0 to 1 */,
   rune: 0.16,
+  find: { cast: 0.4, drop: 2.5 } /* seconds until Bram finds the next rune, after a cast and after throwing one away */,
   learn: 0.08,
   etch: 0.5,
   /* the Lantern Thief. burn: seconds one lantern stays lit, and the same once half its health is gone. warn: how long the next one flickers first.

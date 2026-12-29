@@ -14,7 +14,19 @@ window.BOT = o => {
   if (o.pts) V.save.builds[0] = { r: BUILD(o.pts, o.rims || [], o.like), kit: o.kit || null };
   if (o.book === 0) V.save.book = {};
   V.begin();
-  const G = () => V.G;
+  const G = () => V.G,
+    who = V.KEEPERS[V.G.keeper];
+  /* adds a rune the way this keeper does. A tap is quicker than a stroke, but time does not slow for it */
+  const put = (k, q, from) => {
+    busy = o.draw * (0.8 + R() * 0.5) * (who.rest ? 0.6 : 1);
+    if (who.rest) return V.tapRune(k);
+    drawing = 0.45;
+    if (R() > o.err || !from) V.addRune(k, q, from);
+  };
+  const ready = () => {
+    const l = G().runes.filter(k => !(G().rest[k] > 0));
+    return l.length ? l : G().runes;
+  };
   let real = 0,
     busy = 0.8,
     plan = null,
@@ -44,7 +56,7 @@ window.BOT = o => {
       );
     if (!foes.length) {
       // idle: preload
-      if (g.chain.length < Math.min(2, g.cap) && R() < 0.5) return { add: g.runes[(R() * g.runes.length) | 0] };
+      if (g.chain.length < Math.min(2, g.cap) && R() < 0.5) return { add: ready()[(R() * ready().length) | 0] };
       return null;
     }
     if (o.spam && R() < (o.lean || 1) && [...o.spam].every(c => g.runes.includes(c))) {
@@ -67,7 +79,7 @@ window.BOT = o => {
     if (t.deep)
       return { t, need: g.runes.includes('S') ? ['S'] : g.runes.includes('M') ? ['M'] : ['G', 'G', 'Z'], only: 1 };
     if (t.pure && t.seal.length) return { t, need: [...t.seal], only: 1 };
-    let need = t.seal.length ? [...t.seal] : t.weak ? [t.weak] : [g.runes[0]];
+    let need = t.seal.length ? [...t.seal] : t.weak && !(g.rest[t.weak] > 0) ? [t.weak] : [ready()[0]];
     const rush = t.y > V.H * 0.62;
     const max = Math.min(g.cap, rush ? Math.max(need.length, 1) : o.len || 3);
     if (boss && t !== boss && !rush) {
@@ -78,7 +90,7 @@ window.BOT = o => {
       for (const c of f.seal.length ? f.seal : f.weak ? [f.weak] : [])
         if (need.length < max && !need.includes(c)) need.push(c);
     while (need.length < max && (need.length < 2 || R() < 0.55))
-      need.push(R() < 0.5 ? need[0] : g.runes[(R() * g.runes.length) | 0]);
+      need.push(R() < 0.5 && !who.rest ? need[0] : ready()[(R() * ready().length) | 0]);
     return { t, need: need.slice(0, g.cap) };
   };
   let steps = 0;
@@ -179,12 +191,10 @@ window.BOT = o => {
         plan = think();
       if (!plan) busy = 0.3;
       else if (plan.add) {
-        busy = o.draw * (0.8 + R() * 0.5);
-        drawing = 0.45;
-        V.addRune(plan.add, 0.7 + R() * 0.3);
+        put(plan.add, 0.7 + R() * 0.3, who.strict ? { cx: 0, cy: 0, s: 1, p: [], g: [] } : null);
         plan = null;
       } else {
-        const h = [...V.chainKey()],
+        const h = V.ownRunes().length ? [...V.chainKey()] : [],
           miss = [];
         for (const c of plan.need) {
           const i = h.indexOf(c);
@@ -195,9 +205,9 @@ window.BOT = o => {
           busy = 0.22;
           V.dropRune();
         } else if ((miss.length && g.chain.length < g.cap) || (miss.length && plan.t.seal.length && !plan.spam)) {
-          busy = o.draw * (0.8 + R() * 0.5);
-          drawing = 0.45;
-          if (R() > o.err) V.addRune(miss[0], 0.6 + R() * 0.42, { cx: 0, cy: 0, s: 1, p: [], g: [] });
+          const k = miss.find(c => !(g.rest[c] > 0));
+          if (k) put(k, 0.6 + R() * 0.42, { cx: 0, cy: 0, s: 1, p: [], g: [] });
+          else busy = 0.15;
         } else {
           V.castAt(plan.t.x + (R() - 0.5) * 24, plan.t.y + (R() - 0.5) * 24);
           busy = o.pause * (0.7 + R() * 0.6);

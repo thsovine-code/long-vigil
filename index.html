@@ -3195,6 +3195,10 @@ const GIFTS = {
   },
 };
 
+/* gifts that only help a keeper who draws */
+const DRAW_GIFTS = new Set(['chisel', 'slow']),
+  helps = (id, k) => !(k.rest && DRAW_GIFTS.has(id));
+
 /* ---------- the way on: chosen each night except before a boss ---------- */
 const PATHS = {
   moor: { name: 'Open moor', text: 'The night as usual.', scene: 'moor', d: 'M2 17c4-6 7-6 10-2 3-5 6-6 10-1v6H2z' },
@@ -3416,6 +3420,9 @@ const winterRule = w => {
 
 /* ---------- keepers: each knows different runes at the start ----------
    need: the winter to win first. secret: found by some other way, and kept out of sight and out of the daily until then.
+   quirk: a rule of casting that is theirs alone. tip says it as their vigil begins. power: how much harder their spells hit for it.
+     fade: seconds until a rune in the chain burns out. strict: only clean runes join, and how much of the usual cleanness is enough. find: the first rune is found, not drawn.
+     rest: runes are tapped, never drawn, and each rests this many seconds
    cap: what the chain holds at first. most: what it can ever hold. brim: how much stronger spells of that many runes get for each growth it turns down */
 const KEEPERS = {
   hazel: {
@@ -3433,7 +3440,10 @@ const KEEPERS = {
     runes: 'GZE',
     flame: 80,
     slow: 1,
-    text: 'Knows Gale, Storm and Ember. Time slows more while drawing, but the wall holds only 80.',
+    fade: 5,
+    power: 1.2,
+    tip: 'Runes burn out after 5 seconds',
+    text: 'Knows Gale, Storm and Ember. Runes burn out 5 seconds after they join the chain, but spells hit 20% harder. Time slows more while drawing. The wall holds only 80.',
     a: '#9fb4d8',
     b: '#6d82ab',
     trim: '#ffd659',
@@ -3443,7 +3453,10 @@ const KEEPERS = {
     need: 3,
     runes: 'MFO',
     start: ['harmony'],
-    text: 'Knows Moon, Frost and Sun. Harmony builds 40% faster.',
+    strict: 0.9,
+    power: 1.8,
+    tip: 'Only clean runes join the chain',
+    text: 'Knows Moon, Frost and Sun. Only clean runes join the chain, though rougher ones count as clean than for the others, and spells hit 80% harder. Harmony builds 40% faster.',
     a: '#dcc6f5',
     b: '#ab90cf',
     trim: '#8fd8f7',
@@ -3453,8 +3466,9 @@ const KEEPERS = {
     need: 5,
     runes: 'SO',
     flame: 140,
-    cap: 4,
-    text: 'Knows only Stone and Sun, with a wall that holds 140. The chain holds four from the start.',
+    find: 1,
+    tip: 'Each spell begins with a found rune',
+    text: 'Knows only Stone and Sun, but every spell begins with a rune found by chance, any of the seven. It needs one of your own to cast, and a tap throws it away. The wall holds 140.',
     a: '#c9d8b0',
     b: '#92a678',
     trim: '#fff0b4',
@@ -3464,7 +3478,10 @@ const KEEPERS = {
     need: 7,
     runes: 'EFSGZMO',
     cap: 2,
-    text: 'Knows every rune. The chain holds two until the first boss falls.',
+    rest: 1,
+    power: 1.15,
+    tip: 'Tap the runes below. Each rests after',
+    text: 'Knows every rune, and taps them in the bottom row in place of drawing. Each rests a second after and none are ever clean, but spells hit 15% harder. The chain holds two until the first boss falls.',
     a: '#f3b9a4',
     b: '#c98370',
     trim: '#a5e8c2',
@@ -3523,7 +3540,12 @@ const GOALS = {
     text: g => `Fell ${g.need} flyers with Gale or Storm in the spell`,
     ok: see => see.fly > 8 && (G.runes.includes('G') || G.runes.includes('Z')),
   },
-  clean: { w: 1, need: n => (bossNight(n) ? 6 : 12), text: g => `Draw ${g.need} clean runes` },
+  clean: {
+    w: 1,
+    need: n => (bossNight(n) ? 6 : 12),
+    text: g => `Draw ${g.need} clean runes`,
+    ok: () => !keeper().rest,
+  },
   hold: {
     w: 1,
     need: () => 1,
@@ -3814,6 +3836,7 @@ const TUNE = {
   clean: 0.25,
   cleanAt: 0.8 /* how well a rune has to be drawn to count as clean, from 0 to 1 */,
   rune: 0.16,
+  find: { cast: 0.4, drop: 2.5 } /* seconds until Bram finds the next rune, after a cast and after throwing one away */,
   learn: 0.08,
   etch: 0.5,
   /* the Lantern Thief. burn: seconds one lantern stays lit, and the same once half its health is gone. warn: how long the next one flickers first.
@@ -3903,7 +3926,7 @@ const BRANCH = [
         'callig',
         'The Scriptorium',
         3,
-        'Only clean runes join the chain. Every spell hits {1.6/1.75/1.9} times as hard',
+        'Only clean runes join the chain. Every spell hits {1.6/1.75/1.9} times as hard. No help to Sorrel or Yarrow, who have rules of their own',
         tg('chisel'),
       ],
       [
@@ -4641,8 +4664,9 @@ const lightMul = () =>
 const dayKit = date => {
   const r = seedR(hashOf(date + ' kit')),
     k = Object.keys(KEEPERS).filter(q => !KEEPERS[q].secret),
-    g = Object.keys(GIFTS).filter(q => !GIFTS[q].rare && !GIFTS[q].ok);
-  return { keeper: k[(r() * k.length) | 0], winter: 1 + ((r() * 4) | 0), gift: g[(r() * g.length) | 0] };
+    who = k[(r() * k.length) | 0],
+    g = Object.keys(GIFTS).filter(q => !GIFTS[q].rare && !GIFTS[q].ok && helps(q, KEEPERS[who]));
+  return { keeper: who, winter: 1 + ((r() * 4) | 0), gift: g[(r() * g.length) | 0] };
 };
 /* in a daily, chance runs from the date */
 const fair = (key, fn) => (G.daily ? withSeed(G.seed ^ hashOf(key), fn) : fn());
@@ -4715,6 +4739,8 @@ function fresh(cp, test, daily) {
   Object.assign(G, {
     y: homeY(),
     chain: [],
+    rest: {} /* seconds until each tapped rune can be used again */,
+    findT: TUNE.find.cast /* seconds until the next rune is found */,
     foes: [],
     zones: [],
     falls: [],
@@ -5833,13 +5859,15 @@ function stain(q) {
 }
 
 /* ---------- drawing a rune, and letting the chain go ---------- */
-const cleanAt = () => TUNE.cleanAt * (1 - pp('easy'));
+const cleanAt = () => TUNE.cleanAt * (1 - pp('easy')) * (keeper().strict || 1);
+/* the Scriptorium does nothing for a keeper whose quirk already says how runes join */
+const scribe = () => pk.callig && !keeper().rest && !keeper().strict;
 function addRune(k, q, from) {
   if (!G.runes.includes(k)) return false;
   const clean = q > cleanAt();
   G.drawn++;
   if (clean) G.clean++;
-  if (pk.callig && !clean && from) {
+  if ((scribe() || keeper().strict) && !clean && from) {
     if (from.top) fx('text', ...from.top, { s: 'not clean', c: INK, l: 0.8 });
     tone(196, 0.03, 0.25, 'triangle');
     return false;
@@ -5851,7 +5879,7 @@ function addRune(k, q, from) {
   }
   G.chain.push({
     k,
-    clean: clean || !!(pk.callig && !from),
+    clean: clean || !!(scribe() && !from),
     t: 0,
     from: from || null,
     x: W / 2,
@@ -5863,6 +5891,29 @@ function addRune(k, q, from) {
   if (G.lesson) lessonRune();
   return true;
 }
+/* a rune from the bottom row. Yarrow's each need a rest after */
+function tapRune(k) {
+  if (G.rest[k] > 0) return tone(RUNES[k].note / 2, 0.04, 0.2, 'triangle');
+  if (addRune(k, 0) && keeper().rest) G.rest[k] = keeper().rest;
+}
+/* what the keeper's quirk does to the chain as time passes */
+function quirk(dt) {
+  const { fade, find } = keeper();
+  for (const k in G.rest) G.rest[k] = Math.max(0, G.rest[k] - dt);
+  if (fade)
+    while (G.chain[0]?.t > fade) {
+      const r = G.chain.shift();
+      fx('chip', r.x, r.y, { vx: 0, vy: -20, l: 0.6, c: RUNES[r.k].c, g: r.k });
+      tone(RUNES[r.k].note / 2, 0.03, 0.3, 'triangle');
+    }
+  if (find && !G.chain.length && (G.findT -= dt) <= 0) {
+    G.foundK = pick([...ORDER].filter(k => k !== G.foundK));
+    G.chain.push({ k: G.foundK, found: 1, t: 0, from: null, x: W / 2, y: G.y - 60 });
+    tone(RUNES[G.foundK].note, 0.03, 0.3, 'triangle');
+  }
+}
+/* the runes in the chain that were not simply found */
+const ownRunes = () => G.chain.filter(r => !r.found);
 /* the joined strokes whose two runes are both still in the chain */
 const jointsOf = l => l.filter((r, i) => r.pair && l.findIndex(q => q.pair === r.pair) < i).map(r => r.pair.k);
 const chainKey = () => keyOf(G.chain.map(r => r.k));
@@ -5908,7 +5959,8 @@ function powerOf(k, clean = 0) {
   if (h > 3) p *= 1 + pp('high');
   if (G.flame >= G.max - 0.5 && !pk.ember) p *= 1 + pp('fullF');
   p *= 1 + pp('shop') * (G.night - 1);
-  if (pk.callig) p *= pv('callig');
+  if (scribe()) p *= pv('callig');
+  p *= keeper().power || 1;
   if (pk.auto && n >= G.cap) p *= pv('auto');
   if (pk.voice) p *= kinds === 1 ? pv('voice') : 0.6;
   if (pk.breath && n < 3) p *= 1 - pp('breath');
@@ -5917,7 +5969,8 @@ function powerOf(k, clean = 0) {
   return p;
 }
 function castAt(x, y) {
-  if (!G.chain.length || phase !== 'play') return false;
+  const own = ownRunes();
+  if (!own.length || phase !== 'play') return false;
   const f = closest(x, y, 40, null, { dig: digs(chainKey()) });
   if (f) {
     x = f.x;
@@ -5927,7 +5980,7 @@ function castAt(x, y) {
   y = clamp(y, horizon() - 10, G.y - 50);
   const k = chainKey(),
     n = k.length,
-    share = G.chain.filter(r => r.clean).length / n,
+    share = own.filter(r => r.clean).length / own.length,
     w = wearOf(k),
     u = pushOf(k),
     p = powerOf(k, share) * w,
@@ -5954,6 +6007,7 @@ function castAt(x, y) {
     const s = G.chain[n - 1];
     G.chain = [{ ...s, t: 0.3, from: null }];
   } else G.chain = [];
+  G.findT = TUNE.find.cast;
   G.casts++;
   G.nightCasts++;
   G.cast = 1;
@@ -6034,6 +6088,8 @@ function loose(k, parts, x, y, p, w = 1, again = 0, push = 1, c = G.casts) {
 function dropRune() {
   if (!G.chain.length) return;
   const r = G.chain.pop();
+  G.findT = TUNE.find.drop;
+  delete G.rest[r.k]; /* a tap by mistake costs nothing */
   fx('chip', r.x, r.y, { vx: 0, vy: -30, l: 0.6, c: RUNES[r.k].c, g: r.k });
   tone(RUNES[r.k].note / 2, 0.05, 0.4, 'triangle');
 }
@@ -6142,6 +6198,7 @@ function step(dt) {
   if (G.still > 0) G.still -= dt;
   for (const q in G.worn) if (G.worn[q] > 0) G.worn[q] = Math.max(0, G.worn[q] - dt / TUNE.rest);
   if (T - G.pushT > TUNE.pushRest) G.push = Math.max(0, G.push - dt / 3);
+  quirk(dt);
   G.fullT = G.chain.length >= G.cap ? G.fullT + dt : 0;
   for (const d of G.deep) d.t -= dt;
   G.deep = G.deep.filter(d => d.t > 0);
@@ -6726,6 +6783,8 @@ function endNight() {
 function startNight() {
   phase = 'play';
   Object.assign(G, {
+    rest: {},
+    findT: TUNE.find.cast,
     foes: [],
     zones: [],
     falls: [],
@@ -6800,7 +6859,7 @@ function startNight() {
           ? PATHS[G.path].name
           : bossNight(G.night)
             ? 'Something is coming'
-            : '',
+            : (G.night === 1 && keeper().tip) || '',
       2.4,
     );
 }
@@ -11742,6 +11801,15 @@ const socket = i => {
     a = (i - (n - 1) / 2) * (n > 4 ? 0.4 : 0.44);
   return [W / 2 + Math.sin(a) * 92, G.y - 18 - Math.cos(a) * 92];
 };
+/* a ring that shows how much of something is left, from 0 to 1 */
+function timeRing(x, y, r, left, col) {
+  c.strokeStyle = col;
+  c.lineWidth = 2.5;
+  c.lineCap = 'round';
+  c.beginPath();
+  c.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(left, 0, 1));
+  c.stroke();
+}
 function chainDraw(dt) {
   const n = G.chain.length;
   /* a thread of light joins the runes in hand */
@@ -11805,14 +11873,25 @@ function chainDraw(dt) {
         disc(r.x, r.y, 15.5 * pop);
         c.stroke();
       }
+      if (keeper().fade) timeRing(r.x, r.y, 19, 1 - r.t / keeper().fade, RUNES[r.k].c);
+      if (r.found) {
+        /* a rough ring marks the rune that was found */
+        c.setLineDash([3, 4]);
+        c.strokeStyle = '#ffe08a';
+        c.lineWidth = 2;
+        disc(r.x, r.y, 17 * pop);
+        c.stroke();
+        c.setLineDash([]);
+      }
     }
   });
   if (n) {
     const tired = Math.round((1 - wearOf(hand)) * 100),
       push = Math.round(pushOf(hand) * 100),
-      known = resolve(hand).every(knows),
+      found = !ownRunes().length,
+      known = found || resolve(hand).every(knows),
       s =
-        nameOf(hand) +
+        (found ? `Found ${RUNES[hand].name}` : nameOf(hand)) +
         (known && tired >= 8 ? `, ${tired}% worn` : '') +
         (known && push < 95 ? (push < 5 ? ', no push' : `, ${push}% push`) : '') +
         (known && lifted(hand) ? `, +${Math.round(TUNE.event.lift * 100)}%` : '');
@@ -11853,7 +11932,12 @@ function shelfDraw() {
       /* a rune tonight's event lifts */
       glow(x, y - 4, 34 + sway(2.4) * 3, RUNES[k].c, 0.75);
     }
+    const rest = keeper().rest,
+      left = rest ? (G.rest[k] || 0) / rest : 0;
+    c.globalAlpha = left ? 0.35 : 1;
     glyph(x, y - 4, 10, k, RUNES[k].c, 3);
+    c.globalAlpha = 1;
+    if (rest) timeRing(x, y - 4, 17, 1 - left, left ? INK : RUNES[k].c);
     if (!save.opt.names) return;
     c.font = `500 13px ${FB}`;
     c.fillStyle = INK;
@@ -15007,7 +15091,11 @@ function drawOffers() {
     unknown = mix(ORDER.split('').filter(k => !G.runes.includes(k)));
   if (unknown.length && ([1, 2, 3, 5, 7, 9].includes(G.night) || R() < 0.35)) put({ t: 'rune', k: unknown[0] });
   /* the wall never falls in winter 0, so nothing that leans on it is offered */
-  const ok = k => !(zen() && WALL_GIFTS.has(k)) && (G.gifts[k] || 0) < GIFTS[k].max && (!GIFTS[k].ok || GIFTS[k].ok()),
+  const ok = k =>
+      helps(k, keeper()) &&
+      !(zen() && WALL_GIFTS.has(k)) &&
+      (G.gifts[k] || 0) < GIFTS[k].max &&
+      (!GIFTS[k].ok || GIFTS[k].ok()),
     gifts = mix(Object.keys(GIFTS).filter(k => ok(k) && !GIFTS[k].rare)),
     rares = mix(Object.keys(GIFTS).filter(k => ok(k) && GIFTS[k].rare));
   if ((G.rare || R() < pp('lucky')) && rares.length) put({ t: 'gift', id: rares[0] });
@@ -17000,7 +17088,7 @@ function tapAt([x, y]) {
       if (Math.abs(x - a) < w / 2) i = j;
     });
     if (i < 0) return;
-    if (save.opt.tap) addRune(l[i], 0);
+    if (save.opt.tap || keeper().rest) tapRune(l[i]);
     else {
       G.ghost = { k: l[i], t: 0, life: 2.6 };
       hand = '';
@@ -17023,9 +17111,9 @@ function tapAt([x, y]) {
   }
   if (!castAt(x, y) && !G.lesson) {
     ring(x, y, 4, 20, 0.35, INK);
-    if (once('empty')) {
-      say('Draw a rune first', '', 1.8);
-    }
+    if (G.chain.length) {
+      if (once('found')) say('Draw a rune first', 'The found rune needs one of your own', 1.8);
+    } else if (once('empty')) say(`${keeper().rest ? 'Tap' : 'Draw'} a rune first`, '', 1.8);
   }
 }
 /* where a stroke was */
@@ -17043,6 +17131,7 @@ function lift() {
   pen = null;
   scratch(false);
   if (!q || phase !== 'play') return;
+  if (keeper().rest) return say('Tap the runes below', `${keeper().name} never draws`, 2);
   const r = readStroke(q.p, G.runes);
   if (!r || (r.k.length < 2 && !G.runes.includes(r.k))) {
     for (let i = 0; i < q.p.length; i += 3)
@@ -17061,6 +17150,7 @@ function lift() {
     const l = p.slice(i * 40, i * 40 + 40);
     addRune(k, r.q, { p: l, g: matchWay(l, k), ...spanOf(l), top: i ? null : [b.cx, b.cy - b.s - 16], pair });
   });
+  if (keeper().strict && r.q <= cleanAt() && once('fix' + r.k)) say('Not clean', formOf(r.k).fix[r.why], 1.6);
   if (r.k.length > 1 && r.q > cleanAt() && ++G.pairs === TUNE.feat.pairs) earn('pairs');
 }
 cv.addEventListener('pointerdown', e => {
@@ -17068,6 +17158,8 @@ cv.addEventListener('pointerdown', e => {
   if (phase !== 'play') return;
   wake();
   const p = spot(e);
+  /* runes that are only ever tapped join as the finger lands */
+  if (keeper().rest && p[1] > H - 66) return tapAt(p);
   /* a second finger casts while the first is still drawing. A first finger always starts afresh, so a stroke whose end was lost can never block the next one */
   if (pen && !e.isPrimary) {
     tapAt(p);
@@ -17082,7 +17174,7 @@ cv.addEventListener('pointermove', e => {
   if (pen?.id !== e.pointerId) return;
   follow(pen.p, e, spot);
   for (const p of pen.p) pen.far = Math.max(pen.far, hyp(p[0] - pen.p[0][0], p[1] - pen.p[0][1]));
-  if (pen.far > 14) {
+  if (pen.far > 14 && !keeper().rest) {
     scratch(true);
     if (pen.p.length > 6) pen.guess = readStroke(pen.p, G.runes)?.k || null;
   }
@@ -17114,7 +17206,7 @@ addEventListener('keydown', e => {
   if (phase === 'fly') return hurry();
   if (phase !== 'play' || typing) return;
   const l = ORDER.split('').filter(q => G.runes.includes(q));
-  if (+k >= 1 && +k <= l.length) addRune(l[+k - 1], 0);
+  if (+k >= 1 && +k <= l.length) tapRune(l[+k - 1]);
   if (k === 'backspace') {
     dropRune();
     e.preventDefault();
@@ -17150,7 +17242,7 @@ function tick(dt) {
     /* time softens while a rune is being drawn, for a second or so */
     const more = has('slow') + (keeper().slow || 0),
       lim = (1100 + 450 * more) * (1 + pp('quick')),
-      on = pen && pen.far > 14 && performance.now() - pen.t < lim;
+      on = pen && !keeper().rest && pen.far > 14 && performance.now() - pen.t < lim;
     G.slow = lerp(
       G.slow,
       on ? Math.max(0.15, (0.45 - 0.1 * more) * (1 - pp('quick') - (G.harmony >= 3 ? pp('lull') : 0))) : 1,

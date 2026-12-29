@@ -23,7 +23,7 @@ function tapAt([x, y]) {
       if (Math.abs(x - a) < w / 2) i = j;
     });
     if (i < 0) return;
-    if (save.opt.tap) addRune(l[i], 0);
+    if (save.opt.tap || keeper().rest) tapRune(l[i]);
     else {
       G.ghost = { k: l[i], t: 0, life: 2.6 };
       hand = '';
@@ -46,9 +46,9 @@ function tapAt([x, y]) {
   }
   if (!castAt(x, y) && !G.lesson) {
     ring(x, y, 4, 20, 0.35, INK);
-    if (once('empty')) {
-      say('Draw a rune first', '', 1.8);
-    }
+    if (G.chain.length) {
+      if (once('found')) say('Draw a rune first', 'The found rune needs one of your own', 1.8);
+    } else if (once('empty')) say(`${keeper().rest ? 'Tap' : 'Draw'} a rune first`, '', 1.8);
   }
 }
 /* where a stroke was */
@@ -66,6 +66,7 @@ function lift() {
   pen = null;
   scratch(false);
   if (!q || phase !== 'play') return;
+  if (keeper().rest) return say('Tap the runes below', `${keeper().name} never draws`, 2);
   const r = readStroke(q.p, G.runes);
   if (!r || (r.k.length < 2 && !G.runes.includes(r.k))) {
     for (let i = 0; i < q.p.length; i += 3)
@@ -84,6 +85,7 @@ function lift() {
     const l = p.slice(i * 40, i * 40 + 40);
     addRune(k, r.q, { p: l, g: matchWay(l, k), ...spanOf(l), top: i ? null : [b.cx, b.cy - b.s - 16], pair });
   });
+  if (keeper().strict && r.q <= cleanAt() && once('fix' + r.k)) say('Not clean', formOf(r.k).fix[r.why], 1.6);
   if (r.k.length > 1 && r.q > cleanAt() && ++G.pairs === TUNE.feat.pairs) earn('pairs');
 }
 cv.addEventListener('pointerdown', e => {
@@ -91,6 +93,8 @@ cv.addEventListener('pointerdown', e => {
   if (phase !== 'play') return;
   wake();
   const p = spot(e);
+  /* runes that are only ever tapped join as the finger lands */
+  if (keeper().rest && p[1] > H - 66) return tapAt(p);
   /* a second finger casts while the first is still drawing. A first finger always starts afresh, so a stroke whose end was lost can never block the next one */
   if (pen && !e.isPrimary) {
     tapAt(p);
@@ -105,7 +109,7 @@ cv.addEventListener('pointermove', e => {
   if (pen?.id !== e.pointerId) return;
   follow(pen.p, e, spot);
   for (const p of pen.p) pen.far = Math.max(pen.far, hyp(p[0] - pen.p[0][0], p[1] - pen.p[0][1]));
-  if (pen.far > 14) {
+  if (pen.far > 14 && !keeper().rest) {
     scratch(true);
     if (pen.p.length > 6) pen.guess = readStroke(pen.p, G.runes)?.k || null;
   }
@@ -137,7 +141,7 @@ addEventListener('keydown', e => {
   if (phase === 'fly') return hurry();
   if (phase !== 'play' || typing) return;
   const l = ORDER.split('').filter(q => G.runes.includes(q));
-  if (+k >= 1 && +k <= l.length) addRune(l[+k - 1], 0);
+  if (+k >= 1 && +k <= l.length) tapRune(l[+k - 1]);
   if (k === 'backspace') {
     dropRune();
     e.preventDefault();
@@ -173,7 +177,7 @@ function tick(dt) {
     /* time softens while a rune is being drawn, for a second or so */
     const more = has('slow') + (keeper().slow || 0),
       lim = (1100 + 450 * more) * (1 + pp('quick')),
-      on = pen && pen.far > 14 && performance.now() - pen.t < lim;
+      on = pen && !keeper().rest && pen.far > 14 && performance.now() - pen.t < lim;
     G.slow = lerp(
       G.slow,
       on ? Math.max(0.15, (0.45 - 0.1 * more) * (1 - pp('quick') - (G.harmony >= 3 ? pp('lull') : 0))) : 1,

@@ -47,7 +47,7 @@ const BRANCH = [
         'callig',
         'The Scriptorium',
         3,
-        'Only clean runes join the chain. Every spell hits {1.6/1.75/1.9} times as hard',
+        'Only clean runes join the chain. Every spell hits {1.6/1.75/1.9} times as hard. No help to Sorrel or Yarrow, who have rules of their own',
         tg('chisel'),
       ],
       [

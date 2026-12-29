@@ -9,6 +9,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - Draw a rune in one stroke, anywhere. Two or three together make a bigger spell, and any mix works.
 - With practice, draw two runes in one stroke: the same rune twice, or a loop for Sun.
 - Tap where the spell should land. Most are small, so aim matters.
+- Each mage after Hazel has a rule of their own. Rook's runes burn out, Sorrel only takes clean ones, Bram starts every spell with a rune found by chance, and Yarrow taps runes in place of drawing.
 - Every spell is stronger on one kind of foe and weaker on another. The grimoire shows both.
 - Quick foes slip large spells and fall to short ones, unless you slow them first. Heavy foes shrug off short spells and need large ones.
 - Change spells from cast to cast and they hit a little harder, reach farther and last longer.
