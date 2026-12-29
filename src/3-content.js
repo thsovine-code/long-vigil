@@ -1568,7 +1568,7 @@ const TUNE = {
   moon: { harm: 1.5, dusk: 2, from: 5 },
   /* a tap with no rune drawn. harm: before the night and winter toughen it, as they do foes. reach: how near a foe the finger has to land.
      gather: seconds until the next one has all its strength. One sooner is weaker by far, so tapping fast does less, not more */
-  spark: { harm: 2, reach: 10, gather: 0.6 },
+  spark: { harm: 2.5, reach: 10, gather: 0.6 },
   match: 2,
   miss: 0.6,
   clean: 0.25,
