@@ -1,8 +1,8 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, and 34 to 39 on 29 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, and 34 to 40 on 29 December.
 
-## Next. One rune after another
+## 40. One rune after another
 
 - From winter 2 on, a rune lingers on a foe for 5 seconds and changes what the next spell does. There are 26 pairs, 17 that help and 9 that cost. The rune a spell holds most of is the one that makes a pair, and an even mix makes none.
 - Pairs come a few each winter until winter 9, at 60% of their strength in winter 2 and growing to all of it in winter 10, then half as much again deep in dread. Winters 0 and 1 have none. The winter picker names the new ones, and the guide lists those your winters have.
