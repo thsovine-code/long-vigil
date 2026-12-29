@@ -2,18 +2,6 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 33 on 28 December.
 
-## 33. Spells you can tell apart
-
-- Bursts now look like the runes in them: flames, crystals of ice, slabs and cracked ground, bolts, dark shards of moon and shafts of sun rise out of a faint bloom on the ground. Before, each was the same round flash in another color. Mixed spells show each of their runes, and Equinox is half fire, half ice.
-- What rises is tallest in the middle and half as tall at the rim, just as the blow is half as strong there. So a burst now shows where to aim it.
-- Foes stand among it. Most of a burst is behind them and only its near side in front, so faces and seals stay clear.
-- Fire, frost and stone leave a faint mark on the ground for a moment. It does no harm.
-- Lightning forks and flickers, and Tempest, Thundersnow, Firestorm and Stormcall strike with real bolts. Wind curls, sunbeams glint, Corona is a ring of flames, and meteors trail fire.
-- Long Night, Unmaking, Worldsong, Last Winter and Daybreak sweep the whole field.
-- Softer flashes, in Settings, dims all of this and stops the flicker.
-
-Only the look changed. 24 seeded simulated vigils, eight each in winters 1, 5 and 8, came out exactly the same as in version 32, so the nights are as hard as before.
-
 ## Not released yet. Quick foes and heavy foes
 
 - Quick foes, the Dust moth, Hollow owl, Hound and Wraith, slip most of a spell of three runes or more, and take three times the harm from one or two. Chill, freeze or hold them first and a large spell hits in full.
@@ -25,6 +13,18 @@ Only the look changed. 24 seeded simulated vigils, eight each in winters 1, 5 an
 How long a lone group lasts against only short spells or only full chains, for a strong player on night 7 of winter 8, before and after. One Hound: 4.2 and 3.6 seconds, now 2.1 and 4.2. Three Dust moths: 4.8 and 4.6, now 2.9 and 5.1. Two Husks: 6.3 and 4.3, now 8.6 and 3.9. Four Rootlings: 8.0 and 5.6, now 7.8 and 5.6.
 
 Wins before and after, in 100 simulated vigils of each kind, for players who mix lengths as it suits them: 71% to 80% in winter 1, 71% to 69% in winter 2, 18% to 24% in winter 4, 94% to 89% in winter 5 and 64% to 69% in winter 8. Always casting a full chain wins about as often as before, 80% to 83% in winter 8, and picking the length by the foe went from 60% to 74%.
+
+## 33. Spells you can tell apart
+
+- Bursts now look like the runes in them: flames, crystals of ice, slabs and cracked ground, bolts, dark shards of moon and shafts of sun rise out of a faint bloom on the ground. Before, each was the same round flash in another color. Mixed spells show each of their runes, and Equinox is half fire, half ice.
+- What rises is tallest in the middle and half as tall at the rim, just as the blow is half as strong there. So a burst now shows where to aim it.
+- Foes stand among it. Most of a burst is behind them and only its near side in front, so faces and seals stay clear.
+- Fire, frost and stone leave a faint mark on the ground for a moment. It does no harm.
+- Lightning forks and flickers, and Tempest, Thundersnow, Firestorm and Stormcall strike with real bolts. Wind curls, sunbeams glint, Corona is a ring of flames, and meteors trail fire.
+- Long Night, Unmaking, Worldsong, Last Winter and Daybreak sweep the whole field.
+- Softer flashes, in Settings, dims all of this and stops the flicker.
+
+Only the look changed. 24 seeded simulated vigils, eight each in winters 1, 5 and 8, came out exactly the same as in version 32, so the nights are as hard as before.
 
 ## 32. Walls that move
 
