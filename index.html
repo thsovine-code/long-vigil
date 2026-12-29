@@ -1612,6 +1612,7 @@ claude-share {
     <label class="tick"><span>Names under the runes<span>Shows what each rune would make next</span></span><input type="checkbox" id="oNames"></label>
     <label class="tick"><span>Tap runes to add them<span>Use the row at the bottom in place of drawing. They are never clean</span></span><input type="checkbox" id="oTap"></label>
     <label class="tick"><span>Softer flashes<span>Dims hits, blasts and beams</span></span><input type="checkbox" id="oSoft"></label>
+    <label class="tick" id="oBuzzL"><span>Vibration<span>A buzz for clean runes and large spells, and a thud when the wall is hit</span></span><input type="checkbox" id="oBuzz"></label>
     <label class="tick" id="oShareL"><span>Send where vigils end<span>Helps tune the nights. No name, and nothing that says who you are</span></span><input type="checkbox" id="oShare"></label>
   </div>
   <div class="stack"><button class="pill tonal" id="bInst">Add to your home screen</button><button class="pill tonal" id="bMove">Copy or bring in progress</button><button class="pill" data-close>Done</button></div>
@@ -1680,7 +1681,7 @@ claude-share {
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 38;
+const EDITION = 39;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -4411,6 +4412,7 @@ const OPT = {
   soft: false,
   tap: false,
   names: true,
+  buzz: true,
   share: null /* until the player is asked */,
 };
 let save = {
@@ -5899,6 +5901,7 @@ function addRune(k, q, from) {
     pair: from?.pair,
   });
   runeNote(k, clean);
+  if (clean) buzz(BUZZ.clean);
   if (clean && from?.top) fx('text', ...from.top, { s: 'clean', c: RUNES[k].c, l: 0.7 });
   if (G.lesson) lessonRune();
   return true;
@@ -6084,6 +6087,7 @@ function castAt(x, y) {
   }
   strum(list, 0.045, 0.1 + 0.02 * n);
   if (n > 2) bell(73.4 * (n > 3 ? 0.75 : 1), 0.1 + 0.05 * n, 1.4);
+  if (n > TUNE.build.short) buzz(BUZZ.large);
   if (G.lesson) lessonCast(k);
   return true;
 }
@@ -6735,6 +6739,7 @@ function hurt(n, f) {
   shake = Math.max(shake, soft() ? 0.2 : 0.55);
   fx('text', W / 2, G.y - 78, { s: '−' + Math.round(n), c: '#ff9670', l: 0.8 });
   thud(60);
+  buzz(BUZZ.wall);
   if (G.flame <= 0) {
     if (has('save') && !G.spare) {
       G.spare = 1;
@@ -7224,6 +7229,16 @@ const thud = r => {
   tone(62, 0.1 + Math.min(0.2, r / 500), 0.5);
   tone(98, 0.06, 0.3, 'triangle');
 };
+/* ---------- vibration, where the phone allows it. A page can only set how long a buzz lasts, so longer is stronger ---------- */
+const BUZZ = { clean: 20, large: 50, wall: 110 }; /* milliseconds */
+let buzzing = { ms: 0, end: 0 };
+/* a new buzz replaces the one before, so a lighter one is dropped while a stronger one lasts */
+function buzz(ms) {
+  const n = performance.now();
+  if (!save.opt.buzz || (n < buzzing.end && ms <= buzzing.ms)) return;
+  buzzing = { ms, end: n + ms };
+  navigator.vibrate?.(ms);
+}
 /* a soft chalk hush while a finger draws */
 let chalk = null;
 function scratch(on) {
@@ -16072,6 +16087,8 @@ function openOpts() {
   $('#oNames').checked = save.opt.names;
   $('#oTap').checked = save.opt.tap;
   $('#oSoft').checked = save.opt.soft;
+  $('#oBuzz').checked = save.opt.buzz;
+  $('#oBuzzL').hidden = !navigator.vibrate;
   $('#oShare').checked = !!save.opt.share;
   $('#oShareL').hidden = !away();
 }
@@ -16094,6 +16111,12 @@ for (const [id, k] of [
     keep();
   };
 
+/* turning it on gives a taste of it */
+$('#oBuzz').onchange = e => {
+  save.opt.buzz = e.target.checked;
+  keep();
+  buzz(BUZZ.large);
+};
 $('#oShare').onchange = e => shareEnds(e.target.checked);
 
 /* ---------- carrying progress between copies of the game ---------- */
@@ -16953,6 +16976,7 @@ function drillLift() {
       2 /
       Math.max(...g.flat().map(Math.abs)),
   };
+  if (clean) buzz(BUZZ.clean);
   if (hit) for (const x of k) runeNote(x, clean);
   else tone(196, 0.03, 0.25, 'triangle');
   const said = hit

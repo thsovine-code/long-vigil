@@ -98,6 +98,16 @@ const thud = r => {
   tone(62, 0.1 + Math.min(0.2, r / 500), 0.5);
   tone(98, 0.06, 0.3, 'triangle');
 };
+/* ---------- vibration, where the phone allows it. A page can only set how long a buzz lasts, so longer is stronger ---------- */
+const BUZZ = { clean: 20, large: 50, wall: 110 }; /* milliseconds */
+let buzzing = { ms: 0, end: 0 };
+/* a new buzz replaces the one before, so a lighter one is dropped while a stronger one lasts */
+function buzz(ms) {
+  const n = performance.now();
+  if (!save.opt.buzz || (n < buzzing.end && ms <= buzzing.ms)) return;
+  buzzing = { ms, end: n + ms };
+  navigator.vibrate?.(ms);
+}
 /* a soft chalk hush while a finger draws */
 let chalk = null;
 function scratch(on) {

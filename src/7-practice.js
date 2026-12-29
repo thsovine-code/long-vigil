@@ -83,6 +83,7 @@ function drillLift() {
       2 /
       Math.max(...g.flat().map(Math.abs)),
   };
+  if (clean) buzz(BUZZ.clean);
   if (hit) for (const x of k) runeNote(x, clean);
   else tone(196, 0.03, 0.25, 'triangle');
   const said = hit

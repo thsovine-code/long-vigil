@@ -1,6 +1,14 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, and 34 to 38 on 29 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, and 34 to 39 on 29 December.
+
+## 39. Spells you can feel
+
+- On phones that allow it, a clean rune gives a light buzz, a spell of three runes or more a stronger one, and a hit on the wall a thud. A ward that takes the hit stays quiet.
+- A clean stroke on the Practice screen buzzes too.
+- Settings has a Vibration switch, on to begin with. It is hidden where the browser cannot vibrate, as on an iPhone.
+
+Nothing about the difficulty changed.
 
 ## 38. A shorter pause menu
 

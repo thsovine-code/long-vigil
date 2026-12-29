@@ -1314,6 +1314,8 @@ function openOpts() {
   $('#oNames').checked = save.opt.names;
   $('#oTap').checked = save.opt.tap;
   $('#oSoft').checked = save.opt.soft;
+  $('#oBuzz').checked = save.opt.buzz;
+  $('#oBuzzL').hidden = !navigator.vibrate;
   $('#oShare').checked = !!save.opt.share;
   $('#oShareL').hidden = !away();
 }
@@ -1336,6 +1338,12 @@ for (const [id, k] of [
     keep();
   };
 
+/* turning it on gives a taste of it */
+$('#oBuzz').onchange = e => {
+  save.opt.buzz = e.target.checked;
+  keep();
+  buzz(BUZZ.large);
+};
 $('#oShare').onchange = e => shareEnds(e.target.checked);
 
 /* ---------- carrying progress between copies of the game ---------- */

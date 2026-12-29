@@ -7,6 +7,7 @@ const OPT = {
   soft: false,
   tap: false,
   names: true,
+  buzz: true,
   share: null /* until the player is asked */,
 };
 let save = {
@@ -1495,6 +1496,7 @@ function addRune(k, q, from) {
     pair: from?.pair,
   });
   runeNote(k, clean);
+  if (clean) buzz(BUZZ.clean);
   if (clean && from?.top) fx('text', ...from.top, { s: 'clean', c: RUNES[k].c, l: 0.7 });
   if (G.lesson) lessonRune();
   return true;
@@ -1680,6 +1682,7 @@ function castAt(x, y) {
   }
   strum(list, 0.045, 0.1 + 0.02 * n);
   if (n > 2) bell(73.4 * (n > 3 ? 0.75 : 1), 0.1 + 0.05 * n, 1.4);
+  if (n > TUNE.build.short) buzz(BUZZ.large);
   if (G.lesson) lessonCast(k);
   return true;
 }
@@ -2331,6 +2334,7 @@ function hurt(n, f) {
   shake = Math.max(shake, soft() ? 0.2 : 0.55);
   fx('text', W / 2, G.y - 78, { s: '−' + Math.round(n), c: '#ff9670', l: 0.8 });
   thud(60);
+  buzz(BUZZ.wall);
   if (G.flame <= 0) {
     if (has('save') && !G.spare) {
       G.spare = 1;
