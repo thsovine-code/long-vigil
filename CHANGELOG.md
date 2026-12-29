@@ -2,6 +2,16 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, and 12 to 32 on 28 December.
 
+## Not released yet. Short spells that lead
+
+- Hit a foe with a spell of one or two runes and your next spell of three or more is 50% stronger. The empty places in the chain turn gold while that is ready, and the name of the spell in hand shows it. A short spell that touches no foe leads nothing.
+- Spells of one rune are 2.4 times as strong as before, and spells of two about half again as strong. Spells of three or more are 13% to 22% weaker on their own, and 16% to 30% stronger when led.
+- Foes gain a little more health from night to night, so the winters stay about as hard: 3% more on night 2, 12% more by night 8.
+
+Before and after, in 100 simulated vigils of each kind, for players who mix lengths as it suits them: 76% to 78% wins in winter 1, 61% to 73% in winter 2, 16% to 19% in winter 4, 92% to 95% in winter 5 and 61% to 67% in winter 8.
+
+By style, in 60 vigils each, for a middling player in winter 2 and a strong one in winter 8. One rune at a time: 2% to 35%, and 0% to 2%. Always two: 37% to 50%, and 3% to 7%. One or two: 40% to 57%, and 10% to 23%. Always a full chain: 88% to 67%, and 73% to 57%. Short and large in turn: 73% to 87%, and 63% to 62%. Spark and Inferno in turn, whatever the foe: 0% to 2%, and 0% both times.
+
 ## 32. Walls that move
 
 - Cast Glacier, Menhir, Bastion or Sanctuary again while its wall stands and the wall moves to where you tap. It keeps the strength and the time it had left, and brings no more wards. Before, a second wall rose, or the first began its time anew.

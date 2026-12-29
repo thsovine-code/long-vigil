@@ -968,11 +968,13 @@ function chainDraw(dt) {
     }
     c.globalAlpha = 1;
   }
+  /* empty places light up while a short spell is ready to lead a large one */
+  const ready = leading();
   for (let i = 0; i < G.cap; i++) {
     const [x, y] = socket(i);
     if (i >= n) {
-      c.strokeStyle = INK;
-      c.globalAlpha = 0.3;
+      c.strokeStyle = ready ? '#ffe08a' : INK;
+      c.globalAlpha = ready ? 0.9 : 0.3;
       c.lineWidth = 1.5;
       disc(x, y, 11);
       c.stroke();
@@ -1023,7 +1025,9 @@ function chainDraw(dt) {
         nameOf(hand) +
         (known && tired >= 8 ? `, ${tired}% worn` : '') +
         (known && push < 95 ? (push < 5 ? ', no push' : `, ${push}% push`) : '') +
-        (known && lifted(hand) ? `, +${Math.round(TUNE.event.lift * 100)}%` : '');
+        (known && (lifted(hand) || led(hand))
+          ? `, +${Math.round(((lifted(hand) ? 1 + TUNE.event.lift : 1) * (led(hand) ? 1 + TUNE.lead.lift : 1) - 1) * 100)}%`
+          : '');
     c.font = `600 19px ${FD}`;
     c.textAlign = 'center';
     const y = G.y - 138,

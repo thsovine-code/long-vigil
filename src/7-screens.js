@@ -1182,6 +1182,11 @@ function openHow() {
       'Every different rune in a spell makes it stronger, and so does changing spells from cast to cast: they hit harder, reach farther and last longer. The same spell again and again wears out, down to 40%, and comes back as you cast others. Lean on one spell for much of a winter and the foes it barely hurts come more often, until you change your ways or the winter ends. The gift screen tells you when.',
     ],
     [
+      s('<circle cx="11" cy="30" r="5"/><circle cx="33" cy="22" r="11"/><path d="M11 18c3-6 7-9 12-9"/>'),
+      'Lead with a short spell',
+      `Hit a foe with a spell of one or two runes and your next spell of three or more is ${pct(TUNE.lead.lift)} stronger. The empty places in your chain turn gold while that is ready. A short spell that touches no foe leads nothing.`,
+    ],
+    [
       s('<path d="M6 18h26a6 6 0 1 0-6-6M6 26h34M6 34h20a5 5 0 1 1-5 5"/>'),
       'Push back once',
       'Spells that throw foes back share one strength. The second in a row throws half as far, the third not at all, until you cast something else or wait a few seconds. A foe thrown far enough digs in for good. Foes that walk ignore spells made only of Gale.',

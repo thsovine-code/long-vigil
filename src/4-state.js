@@ -1469,6 +1469,9 @@ const chainKey = () => keyOf(G.chain.map(r => r.k));
 /* how much of itself a spell has left: casting it again and again wears it out, casting others brings it back */
 const wearOf = k =>
   1 - TUNE.wear * Math.min(4, G.worn[k] || 0) * (1 - pp('fade')) * (pk.voice && new Set(k).size === 1 ? 0.5 : 1);
+/* whether a short spell has touched a foe since the last large one, where the chain can hold a large one. led: whether it leads this spell */
+const leading = () => G.cap > TUNE.lead.short && G.struck.has(G.lead),
+  led = k => k.length > TUNE.lead.short && leading();
 /* how varied the last spells were, from 0 to 1, seen from the one being cast */
 const varietyOf = k => (new Set(G.recent.filter(q => q !== k)).size / TUNE.varied.of) ** 2;
 function powerOf(k, clean = 0) {
@@ -1480,6 +1483,7 @@ function powerOf(k, clean = 0) {
   p *= 1 + r;
   if (lifted(k)) p *= 1 + TUNE.event.lift;
   p *= 1 + TUNE.varied.power * varietyOf(k);
+  if (led(k)) p *= 1 + TUNE.lead.lift;
   p *= 1 + (TUNE.clean * (1 + has('chisel')) + pp('clean')) * clean;
   if (kinds < n) p *= 1 + 0.35 * has('kindred') + pp('dup');
   if (n > 1 && kinds === n) p *= 1 + 0.25 * has('motley');
@@ -1558,6 +1562,8 @@ function castAt(x, y) {
   G.nightCasts++;
   G.cast = 1;
   G.castT = T;
+  if (n > TUNE.lead.short) G.lead = 0;
+  else if (!G.struck.has(G.lead)) G.lead = id;
   G.door = 0;
   if (throws(k)) {
     G.push = Math.min(2, G.push + 1);
@@ -1722,6 +1728,8 @@ function step(dt) {
       e.f();
     }
   }
+  if (!G.lesson && leading() && once('lead'))
+    say('A spell to lead with', 'Your next spell of three or more is stronger', 3.4, 56);
   for (const e of G.fx) {
     e.t += dt;
     if (e.vx !== undefined) {
@@ -2358,6 +2366,7 @@ function startNight() {
     tolls: 0,
     shaken: 0,
     joint: new Map() /* the joined strokes in each cast */,
+    lead: 0 /* the short cast that may lead the next large one */,
     struck: new Set() /* the casts that hurt a foe or opened a seal */,
     opening: null /* the last cast to open a seal, and how many it opened */,
     dusk: { drawn: G.drawn, kills: G.kills, reached: G.reached },

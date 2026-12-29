@@ -1479,7 +1479,7 @@ const ASKS = {
 /* ---------- numbers to tune ---------- */
 const TUNE = {
   hp: 1.17,
-  hpAdd: 0.1,
+  hpAdd: 0.13,
   late: 1.17,
   dreadLight: 0.5 /* each dread adds this much to light */,
   /* the same keeper vigil after vigil: how much less light each one in a row brings, and the most it can cost */
@@ -1495,7 +1495,9 @@ const TUNE = {
     hp: [0.85, 0.86, 0.88, 0.9, 0.92, 0.9, 0.97],
     boss: [0.75, 1.18],
   },
-  power: [0, 1, 1.15, 1.25, 1.35, 1.5] /* by runes in the chain, on top of what the spells do themselves */,
+  power: [0, 2.4, 1.75, 0.97, 1.1, 1.3] /* by runes in the chain, on top of what the spells do themselves */,
+  /* a short spell that touches a foe leads the next large one. short: the most runes it can hold. lift: how much stronger the large one is */
+  lead: { short: 2, lift: 0.5 },
   variety: [0, 1, 1.1, 1.22, 1.35, 1.5] /* by how many different runes the spell holds */,
   wear: 0.15,
   /* a spell cast too much in a winter draws the foes that slip past it, until that winter ends. from: the first night they come.
