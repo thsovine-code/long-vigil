@@ -8,7 +8,7 @@ Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28
 - Pairs come a few each winter until winter 9, at 60% of their strength in winter 2 and growing to all of it in winter 10, then half as much again deep in dread. Winters 0 and 1 have none. The winter picker names the new ones, and the guide lists those your winters have.
 - Frost sets up the most: Burst with Ember, Brittle with Stone, Glint with Sun, Conducting with Storm. Each of those spends the cold, so it pays off once.
 - Three clashes go both ways: Ember and Stone, Stone and Storm, Moon and Sun.
-- The mage shows each pair: the two runes join and shine when it helped, and knock apart when it cost. The pair's name shows the first time only.
+- The mage shows each pair: the two runes join and shine when it helped, and knock apart when it cost. The pair's name shows in small print beneath them, the first time only.
 - A small speck on a foe marks Stone, Gale or Storm that still lingers.
 - Dusk lasts 7 seconds, up from 4, and reaches a quarter farther. From winter 5 it also deepens, to twice the harm by winter 10. Hex lasts 8 seconds, up from 6, and reaches a sixth farther.
 - Foes are 3% tougher in winter 8, 4% in winter 9 and 6% in winter 10, to make up for what pairs add there.

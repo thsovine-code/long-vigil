@@ -5582,14 +5582,10 @@ const nearHarm = id => PAIRS[id].near * pairing() * (id === 'FE' ? 1 + pp('react
 function feel(id, bad, q) {
   const c = Math.floor(q.c),
     m = G.mood;
-  if (m?.c === c && (!m.bad || bad)) return;
-  G.mood = { id, bad, c, t: 0 };
-  if (PAIRS[id] && once('pair' + id))
-    fx('text', W / 2, G.y - 128, {
-      s: PAIRS[id].name,
-      c: bad ? '#c9d2d6' : blend(RUNES[id[0]].c, RUNES[id[1]].c, 0.5),
-      l: 1.5,
-    });
+  if (m?.name || (m?.c === c && (!m.bad || bad))) return; /* a name is left up to be read */
+  /* a pair's name shows only the first time it is met, and stays a little longer to be read */
+  const name = PAIRS[id] && once('pair' + id) ? PAIRS[id].name : '';
+  G.mood = { id, bad, c, name, t: 0, l: name ? 2.2 : 1.2 };
 }
 function hit(f, n, q, o = {}, echo) {
   if (f.dead || f.born < 0.2 || (o.land && f.air)) return 0;
@@ -6419,7 +6415,7 @@ function step(dt) {
   T += dt;
   G.time += dt;
   G.cast = Math.max(0, G.cast - dt * 3);
-  if (G.mood && (G.mood.t += dt) > 1.2) G.mood = null;
+  if (G.mood && (G.mood.t += dt) > G.mood.l) G.mood = null;
   for (const r of G.chain) r.t += dt;
   for (let i = G.shots.length - 1; i >= 0; i--) {
     const s = G.shots[i];
@@ -12083,13 +12079,13 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0) {
   c.restore();
 }
 /* the two runes of a pair beside the keeper: they join and shine when it helped, and knock apart when it cost */
-function moodDraw({ id, bad, t }) {
-  const u = t / 1.2,
+function moodDraw({ id, bad, name, t, l }) {
+  const u = t / l,
     a = Math.min(1, t * 8, (1 - u) * 4),
     near = calm ? 1 : clamp(t * 4, 0, 1),
-    x = W / 2 + 54,
-    y = G.y - 66 - (calm || bad ? 0 : 7 * u),
-    gap = bad ? 7 + (calm ? 5 : 9 * near) : lerp(15, 7, near);
+    x = W / 2 + 50,
+    y = G.y - 66 - (calm || bad ? 0 : 5 * u),
+    gap = bad ? 5.5 + (calm ? 4 : 6 * near) : lerp(12, 5.5, near);
   if (!bad) {
     c.globalAlpha = a * near;
     for (const [i, r] of [...id].entries()) {
@@ -12097,13 +12093,21 @@ function moodDraw({ id, bad, t }) {
       c.beginPath();
       for (let j = i; j < 6; j += 2) {
         const g = (j * TAU) / 6 - 0.5;
-        star4(x + Math.cos(g) * 21, y + Math.sin(g) * 16, 4.5);
+        star4(x + Math.cos(g) * 16, y + Math.sin(g) * 12, 3.2);
       }
       c.fill();
     }
   }
   for (const [i, r] of [...id].entries())
-    stone(x + (i ? gap : -gap), y + (bad && !calm ? 9 * u * u : 0), 7.5, r, !bad, bad ? a * 0.8 : a);
+    stone(x + (i ? gap : -gap), y + (bad && !calm ? 5 * u * u : 0), 5.8, r, !bad, bad ? a * 0.8 : a);
+  if (name) {
+    c.globalAlpha = a * 0.85;
+    c.font = `500 12px ${FB}`;
+    c.textAlign = 'center';
+    c.fillStyle = '#fff6df';
+    c.fillText(name, x, G.y - 46);
+    c.globalAlpha = 1;
+  }
 }
 const socket = i => {
   const n = G.cap,

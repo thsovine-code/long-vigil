@@ -1054,14 +1054,10 @@ const nearHarm = id => PAIRS[id].near * pairing() * (id === 'FE' ? 1 + pp('react
 function feel(id, bad, q) {
   const c = Math.floor(q.c),
     m = G.mood;
-  if (m?.c === c && (!m.bad || bad)) return;
-  G.mood = { id, bad, c, t: 0 };
-  if (PAIRS[id] && once('pair' + id))
-    fx('text', W / 2, G.y - 128, {
-      s: PAIRS[id].name,
-      c: bad ? '#c9d2d6' : blend(RUNES[id[0]].c, RUNES[id[1]].c, 0.5),
-      l: 1.5,
-    });
+  if (m?.name || (m?.c === c && (!m.bad || bad))) return; /* a name is left up to be read */
+  /* a pair's name shows only the first time it is met, and stays a little longer to be read */
+  const name = PAIRS[id] && once('pair' + id) ? PAIRS[id].name : '';
+  G.mood = { id, bad, c, name, t: 0, l: name ? 2.2 : 1.2 };
 }
 function hit(f, n, q, o = {}, echo) {
   if (f.dead || f.born < 0.2 || (o.land && f.air)) return 0;
@@ -1891,7 +1887,7 @@ function step(dt) {
   T += dt;
   G.time += dt;
   G.cast = Math.max(0, G.cast - dt * 3);
-  if (G.mood && (G.mood.t += dt) > 1.2) G.mood = null;
+  if (G.mood && (G.mood.t += dt) > G.mood.l) G.mood = null;
   for (const r of G.chain) r.t += dt;
   for (let i = G.shots.length - 1; i >= 0; i--) {
     const s = G.shots[i];

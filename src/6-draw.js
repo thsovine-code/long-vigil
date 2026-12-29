@@ -959,13 +959,13 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0) {
   c.restore();
 }
 /* the two runes of a pair beside the keeper: they join and shine when it helped, and knock apart when it cost */
-function moodDraw({ id, bad, t }) {
-  const u = t / 1.2,
+function moodDraw({ id, bad, name, t, l }) {
+  const u = t / l,
     a = Math.min(1, t * 8, (1 - u) * 4),
     near = calm ? 1 : clamp(t * 4, 0, 1),
-    x = W / 2 + 54,
-    y = G.y - 66 - (calm || bad ? 0 : 7 * u),
-    gap = bad ? 7 + (calm ? 5 : 9 * near) : lerp(15, 7, near);
+    x = W / 2 + 50,
+    y = G.y - 66 - (calm || bad ? 0 : 5 * u),
+    gap = bad ? 5.5 + (calm ? 4 : 6 * near) : lerp(12, 5.5, near);
   if (!bad) {
     c.globalAlpha = a * near;
     for (const [i, r] of [...id].entries()) {
@@ -973,13 +973,21 @@ function moodDraw({ id, bad, t }) {
       c.beginPath();
       for (let j = i; j < 6; j += 2) {
         const g = (j * TAU) / 6 - 0.5;
-        star4(x + Math.cos(g) * 21, y + Math.sin(g) * 16, 4.5);
+        star4(x + Math.cos(g) * 16, y + Math.sin(g) * 12, 3.2);
       }
       c.fill();
     }
   }
   for (const [i, r] of [...id].entries())
-    stone(x + (i ? gap : -gap), y + (bad && !calm ? 9 * u * u : 0), 7.5, r, !bad, bad ? a * 0.8 : a);
+    stone(x + (i ? gap : -gap), y + (bad && !calm ? 5 * u * u : 0), 5.8, r, !bad, bad ? a * 0.8 : a);
+  if (name) {
+    c.globalAlpha = a * 0.85;
+    c.font = `500 12px ${FB}`;
+    c.textAlign = 'center';
+    c.fillStyle = '#fff6df';
+    c.fillText(name, x, G.y - 46);
+    c.globalAlpha = 1;
+  }
 }
 const socket = i => {
   const n = G.cap,
