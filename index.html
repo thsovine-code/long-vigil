@@ -1686,7 +1686,7 @@ claude-share {
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 44;
+const EDITION = 45;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -5558,7 +5558,8 @@ function strikeLamp(f, n, q, o, echo) {
 const fx = (k, x, y, o = {}) => {
   if (G.fx.length < 220) G.fx.push({ k, x, y, t: 0, l: 0.5, ...o });
 };
-const ring = (x, y, r, to, l, col) => fx('ring', x, y, { r, to, l, c: col }),
+/* k: floor for a ring that runs along the ground, not one seen face on */
+const ring = (x, y, r, to, l, col, k = 'ring') => fx(k, x, y, { r, to, l, c: col }),
   disc2 = (x, y, r, l, col) => fx('disc', x, y, { r, l, c: col });
 /* a burst made of the runes in s, and the mark it leaves on the ground */
 function burst(x, y, r, l, s) {
@@ -5831,7 +5832,7 @@ function unearth(f) {
   f.born = 1;
   shake = Math.max(shake, 0.25);
   bits(f.x, f.y, 14, '#a5845f');
-  ring(f.x, f.y, 8, f.r + 26, 0.4, '#c9a06b');
+  ring(f.x, f.y, 8, f.r + 26, 0.4, '#c9a06b', 'floor');
   thud(40);
   askStep(f, null, 1);
 }
@@ -5981,7 +5982,7 @@ function spread(from, id, q, fire) {
     r = TUNE.pair.reach * reach();
   burst(x, y, r, 0.5, id);
   if (id === 'FE') {
-    ring(x, y, 8, r, 0.4, '#f4fbff');
+    ring(x, y, 8, r, 0.4, '#f4fbff', 'floor');
     bits(x, y, 5, RUNES.F.c, 'F');
     if (G.pairT !== T) thud(r); /* bursts of the same moment share one sound */
     G.pairT = T;
@@ -10875,6 +10876,18 @@ const speck = n => {
   const v = Math.sin(n * 127.1) * 43758.5453;
   return v - Math.floor(v);
 };
+/* The ground is seen from a little above, so what lies on it is SLANT times as tall as it is wide, and FOOT below where the spell is aimed, at the feet of the foes.
+   Only the drawing leans: a spell still reaches as far up and down the field as across it, so keep the slant slight or foes are hit well clear of what shows */
+const SLANT = 0.78,
+  FOOT = 6;
+/* draws what fn does round the height y as if painted on the ground */
+function laid(y, fn) {
+  c.save();
+  c.translate(0, y * (1 - SLANT) + FOOT);
+  c.scale(1, SLANT);
+  fn();
+  c.restore();
+}
 const outward = u => 1 - (1 - clamp(u, 0, 1)) ** 4;
 /* a ring of n points round x, y. bend curls them over like flames, and none leaves them straight like crystals */
 function spikes(x, y, r, inner, n, rot, bend = 0, seed = 0) {
@@ -11077,14 +11090,14 @@ function risingDraw(e, near) {
         const f = ((i + 0.3) / n) ** 0.62 * 0.96,
           a = i * 2.4 + seed,
           x = e.x + Math.cos(a) * f * e.r,
-          y = e.y + Math.sin(a) * f * e.r;
+          y = e.y + Math.sin(a) * f * e.r * SLANT;
         if (e.s === 'EEFF' ? x < e.x !== (k === 'E') : i % ks.length !== j) continue;
-        if (y > e.y + e.r * 0.3 !== near) continue;
+        if (Math.sin(a) * f > 0.3 !== near) continue;
         const size = (aim(f, 1) / aim(0, 1)) * (0.92 + 0.16 * speck(i + seed)),
           up = outward((u - f * 0.22) * 2.6) * (1 - gone),
           h = (18 + e.r * 0.36) * size * up,
           w = (4.5 + e.r * 0.06) * size * Math.min(1, 0.35 + up) * (k === 'O' ? 0.7 : 1);
-        if (h > 1) upright(k, x, y + 6, h, w, face, Math.cos(a) * f * 7 + (k === 'E' ? sway(9, i) * 3 : 0));
+        if (h > 1) upright(k, x, y + FOOT, h, w, face, Math.cos(a) * f * 7 + (k === 'E' ? sway(9, i) * 3 : 0));
       }
       c.fill();
     }
@@ -11092,7 +11105,7 @@ function risingDraw(e, near) {
   c.globalAlpha = 1;
 }
 function burstUnder(e) {
-  bloomDraw(e);
+  laid(e.y, () => bloomDraw(e));
   risingDraw(e, false);
 }
 const burstOver = e => risingDraw(e, true);
@@ -11130,15 +11143,17 @@ function wideDraw(e) {
   c.globalAlpha = o * 0.3;
   c.strokeStyle = MATTER[e.g].tones[0];
   c.lineWidth = 26 * o + 2;
-  disc(e.x, e.y, d);
-  c.stroke();
+  laid(e.y, () => {
+    disc(e.x, e.y, d);
+    c.stroke();
+  });
   c.globalAlpha = Math.min(1, o * 1.8);
   c.fillStyle = MATTER[e.g].piece;
   c.beginPath();
   for (let i = 0; i < n; i++) {
     const a = (i * TAU) / n + u * 0.5,
       q = d * (0.9 + 0.14 * speck(i));
-    piece(e.g, e.x + Math.cos(a) * q, e.y + Math.sin(a) * q, a, 8 + 7 * speck(i + 4));
+    piece(e.g, e.x + Math.cos(a) * q, e.y + FOOT + Math.sin(a) * q * SLANT, a, 8 + 7 * speck(i + 4));
   }
   c.fill();
 }
@@ -12462,11 +12477,13 @@ function zoneDraw(z) {
   if ((z.k === 'snow' || z.k === 'ash') && r) {
     c.globalAlpha = u * 0.2;
     c.fillStyle = z.k === 'ash' ? RUNES.E.c : RUNES.F.c;
-    disc(x, y, r);
-    c.fill();
-    c.globalAlpha = u * 0.16;
-    disc(x, y, r * 0.7);
-    c.fill();
+    laid(y, () => {
+      disc(x, y, r);
+      c.fill();
+      c.globalAlpha = u * 0.16;
+      disc(x, y, r * 0.7);
+      c.fill();
+    });
     c.globalAlpha = u * 0.9;
     c.strokeStyle = '#f2fbff';
     c.fillStyle = '#ffb08a';
@@ -12475,7 +12492,7 @@ function zoneDraw(z) {
       const a = i * 2.4 + z.ph + T * (z.k === 'ash' ? 0.3 : 0.9),
         d = r * 0.94 * Math.sqrt((i + 0.5) / 18),
         X = x + Math.cos(a) * d,
-        Y = y + Math.sin(a) * d + Math.sin(T * 2 + i) * 5;
+        Y = y + FOOT + Math.sin(a) * d * SLANT + Math.sin(T * 2 + i) * 5;
       z.k === 'ash' ? (disc(X, Y, 1.8 + (i % 3)), c.fill()) : flake(X, Y, 3 + (i % 3) * 1.5);
     }
   } else if (z.k === 'snow' || z.k === 'ash') {
@@ -12636,13 +12653,15 @@ function waveDraw(w) {
   if (w.k === 'corona') {
     /* a ring of flames, hollow, so whatever it has passed is clear again */
     const r = w.r || 1;
-    MATTER.E.tones.forEach((col, i) => {
-      c.fillStyle = col;
-      c.beginPath();
-      spikes(w.x, w.y, r + [24, 15, 8][i], (r + 3) / (r + [24, 15, 8][i]), 26, w.t * 1.5 + i * 0.06, 0.9, i);
-      c.arc(w.x, w.y, Math.max(0, r - [9, 6, 2][i]), 0, TAU, true);
-      c.fill();
-    });
+    laid(w.y, () =>
+      MATTER.E.tones.forEach((col, i) => {
+        c.fillStyle = col;
+        c.beginPath();
+        spikes(w.x, w.y, r + [24, 15, 8][i], (r + 3) / (r + [24, 15, 8][i]), 26, w.t * 1.5 + i * 0.06, 0.9, i);
+        c.arc(w.x, w.y, Math.max(0, r - [9, 6, 2][i]), 0, TAU, true);
+        c.fill();
+      }),
+    );
     return;
   }
   const y = w.y,
@@ -12751,6 +12770,15 @@ function waveDraw(w) {
   }
   c.globalAlpha = 1;
 }
+function ringDraw(e, o) {
+  c.strokeStyle = e.c;
+  c.lineWidth = 5 * o + 0.5;
+  disc(e.x, e.y, lerp(e.r, e.to, 1 - o * o * o));
+  c.stroke();
+  c.globalAlpha = o * 0.2;
+  c.lineWidth = 14 * o;
+  c.stroke();
+}
 function fxDraw(e) {
   const u = e.t / e.l,
     o = 1 - u;
@@ -12759,15 +12787,8 @@ function fxDraw(e) {
   c.lineCap = c.lineJoin = 'round';
   if (e.k === 'burst') burstOver(e);
   if (e.k === 'wide') wideDraw(e);
-  if (e.k === 'ring') {
-    c.strokeStyle = e.c;
-    c.lineWidth = 5 * o + 0.5;
-    disc(e.x, e.y, lerp(e.r, e.to, 1 - o * o * o));
-    c.stroke();
-    c.globalAlpha = o * 0.2;
-    c.lineWidth = 14 * o;
-    c.stroke();
-  }
+  if (e.k === 'ring') ringDraw(e, o);
+  if (e.k === 'floor') laid(e.y, () => ringDraw(e, o));
   if (e.k === 'disc') {
     const q = e.r * (1 - o ** 4);
     /* the flash, its round of light, and petals thrown to its true edge */
@@ -12893,7 +12914,7 @@ function fxDraw(e) {
       const v = clamp(u * 1.3 - (i % 3) * 0.12, 0, 1),
         a = (i * TAU) / 12 + v * v * 2.2,
         d = e.r * (1 - v * v);
-      piece('M', e.x + Math.cos(a) * d, e.y + Math.sin(a) * d, a + 1.9, 8 * (1 - v * 0.7));
+      piece('M', e.x + Math.cos(a) * d, e.y + FOOT + Math.sin(a) * d * SLANT, a + 1.9, 8 * (1 - v * 0.7));
     }
     c.fill();
   }
@@ -12903,7 +12924,7 @@ function fxDraw(e) {
   }
   if (e.k === 'bolt') {
     boltDraw(e, [e.x + 26, -5, e.x, e.y], 5, o);
-    strikeDraw(e.x, e.y, 22, u, '#ffe88f');
+    laid(e.y, () => strikeDraw(e.x, e.y, 30, u, '#ffe88f'));
   }
   if (e.k === 'pillar') {
     /* it drops, stands, and closes to a line */
@@ -12924,6 +12945,7 @@ function fxDraw(e) {
       c.quadraticCurveTo(e.x, y + w * z * 0.7, e.x - w * z, y);
       c.fill();
     }
+    if (y === e.y) laid(y, () => strikeDraw(e.x, y, e.w * 1.6, u, e.c));
     c.globalAlpha = Math.min(1, o * 2);
     c.fillStyle = '#ffffff';
     c.beginPath();
@@ -13081,7 +13103,7 @@ function fieldDraw(dt) {
     }
     c.globalAlpha = 1;
   }
-  for (const e of G.fx) if (e.k === 'mark') markDraw(e);
+  for (const e of G.fx) if (e.k === 'mark') laid(e.y, () => markDraw(e));
   for (const z of G.zones) if (z.k !== 'cloud') zoneDraw(z);
   for (const e of G.fx) if (e.k === 'burst') burstUnder(e);
   for (const d of G.falls) {

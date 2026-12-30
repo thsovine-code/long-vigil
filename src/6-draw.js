@@ -1219,11 +1219,13 @@ function zoneDraw(z) {
   if ((z.k === 'snow' || z.k === 'ash') && r) {
     c.globalAlpha = u * 0.2;
     c.fillStyle = z.k === 'ash' ? RUNES.E.c : RUNES.F.c;
-    disc(x, y, r);
-    c.fill();
-    c.globalAlpha = u * 0.16;
-    disc(x, y, r * 0.7);
-    c.fill();
+    laid(y, () => {
+      disc(x, y, r);
+      c.fill();
+      c.globalAlpha = u * 0.16;
+      disc(x, y, r * 0.7);
+      c.fill();
+    });
     c.globalAlpha = u * 0.9;
     c.strokeStyle = '#f2fbff';
     c.fillStyle = '#ffb08a';
@@ -1232,7 +1234,7 @@ function zoneDraw(z) {
       const a = i * 2.4 + z.ph + T * (z.k === 'ash' ? 0.3 : 0.9),
         d = r * 0.94 * Math.sqrt((i + 0.5) / 18),
         X = x + Math.cos(a) * d,
-        Y = y + Math.sin(a) * d + Math.sin(T * 2 + i) * 5;
+        Y = y + FOOT + Math.sin(a) * d * SLANT + Math.sin(T * 2 + i) * 5;
       z.k === 'ash' ? (disc(X, Y, 1.8 + (i % 3)), c.fill()) : flake(X, Y, 3 + (i % 3) * 1.5);
     }
   } else if (z.k === 'snow' || z.k === 'ash') {
@@ -1393,13 +1395,15 @@ function waveDraw(w) {
   if (w.k === 'corona') {
     /* a ring of flames, hollow, so whatever it has passed is clear again */
     const r = w.r || 1;
-    MATTER.E.tones.forEach((col, i) => {
-      c.fillStyle = col;
-      c.beginPath();
-      spikes(w.x, w.y, r + [24, 15, 8][i], (r + 3) / (r + [24, 15, 8][i]), 26, w.t * 1.5 + i * 0.06, 0.9, i);
-      c.arc(w.x, w.y, Math.max(0, r - [9, 6, 2][i]), 0, TAU, true);
-      c.fill();
-    });
+    laid(w.y, () =>
+      MATTER.E.tones.forEach((col, i) => {
+        c.fillStyle = col;
+        c.beginPath();
+        spikes(w.x, w.y, r + [24, 15, 8][i], (r + 3) / (r + [24, 15, 8][i]), 26, w.t * 1.5 + i * 0.06, 0.9, i);
+        c.arc(w.x, w.y, Math.max(0, r - [9, 6, 2][i]), 0, TAU, true);
+        c.fill();
+      }),
+    );
     return;
   }
   const y = w.y,
@@ -1508,6 +1512,15 @@ function waveDraw(w) {
   }
   c.globalAlpha = 1;
 }
+function ringDraw(e, o) {
+  c.strokeStyle = e.c;
+  c.lineWidth = 5 * o + 0.5;
+  disc(e.x, e.y, lerp(e.r, e.to, 1 - o * o * o));
+  c.stroke();
+  c.globalAlpha = o * 0.2;
+  c.lineWidth = 14 * o;
+  c.stroke();
+}
 function fxDraw(e) {
   const u = e.t / e.l,
     o = 1 - u;
@@ -1516,15 +1529,8 @@ function fxDraw(e) {
   c.lineCap = c.lineJoin = 'round';
   if (e.k === 'burst') burstOver(e);
   if (e.k === 'wide') wideDraw(e);
-  if (e.k === 'ring') {
-    c.strokeStyle = e.c;
-    c.lineWidth = 5 * o + 0.5;
-    disc(e.x, e.y, lerp(e.r, e.to, 1 - o * o * o));
-    c.stroke();
-    c.globalAlpha = o * 0.2;
-    c.lineWidth = 14 * o;
-    c.stroke();
-  }
+  if (e.k === 'ring') ringDraw(e, o);
+  if (e.k === 'floor') laid(e.y, () => ringDraw(e, o));
   if (e.k === 'disc') {
     const q = e.r * (1 - o ** 4);
     /* the flash, its round of light, and petals thrown to its true edge */
@@ -1650,7 +1656,7 @@ function fxDraw(e) {
       const v = clamp(u * 1.3 - (i % 3) * 0.12, 0, 1),
         a = (i * TAU) / 12 + v * v * 2.2,
         d = e.r * (1 - v * v);
-      piece('M', e.x + Math.cos(a) * d, e.y + Math.sin(a) * d, a + 1.9, 8 * (1 - v * 0.7));
+      piece('M', e.x + Math.cos(a) * d, e.y + FOOT + Math.sin(a) * d * SLANT, a + 1.9, 8 * (1 - v * 0.7));
     }
     c.fill();
   }
@@ -1660,7 +1666,7 @@ function fxDraw(e) {
   }
   if (e.k === 'bolt') {
     boltDraw(e, [e.x + 26, -5, e.x, e.y], 5, o);
-    strikeDraw(e.x, e.y, 22, u, '#ffe88f');
+    laid(e.y, () => strikeDraw(e.x, e.y, 30, u, '#ffe88f'));
   }
   if (e.k === 'pillar') {
     /* it drops, stands, and closes to a line */
@@ -1681,6 +1687,7 @@ function fxDraw(e) {
       c.quadraticCurveTo(e.x, y + w * z * 0.7, e.x - w * z, y);
       c.fill();
     }
+    if (y === e.y) laid(y, () => strikeDraw(e.x, y, e.w * 1.6, u, e.c));
     c.globalAlpha = Math.min(1, o * 2);
     c.fillStyle = '#ffffff';
     c.beginPath();
@@ -1838,7 +1845,7 @@ function fieldDraw(dt) {
     }
     c.globalAlpha = 1;
   }
-  for (const e of G.fx) if (e.k === 'mark') markDraw(e);
+  for (const e of G.fx) if (e.k === 'mark') laid(e.y, () => markDraw(e));
   for (const z of G.zones) if (z.k !== 'cloud') zoneDraw(z);
   for (const e of G.fx) if (e.k === 'burst') burstUnder(e);
   for (const d of G.falls) {
