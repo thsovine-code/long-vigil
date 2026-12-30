@@ -74,7 +74,7 @@ function sift(d) {
     asks: Object.fromEntries(
       Object.keys(ASKS)
         .filter(k => obj(d.asks)[k] > 0)
-        .map(k => [k, n(d.asks[k], 1, ASKS[k].need)]),
+        .map(k => [k, n(d.asks[k], 1, 1e5)]),
     ),
     seen: Object.fromEntries(
       Object.keys(obj(d.seen))
@@ -95,6 +95,9 @@ function sift(d) {
           .map(([k, v]) => [k, n(v, 0, 9)]),
       ),
       kit: typeof b?.kit === 'string' && Object.hasOwn(NODE, b.kit) ? b.kit : null,
+      by: Object.fromEntries(
+        Object.entries(obj(b?.by)).filter(([k, v]) => Object.hasOwn(NODE, k) && typeof v === 'string'),
+      ),
     })),
   };
 }

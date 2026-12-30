@@ -12,6 +12,8 @@ window.BOT = o => {
   V.save.builds = null;
   V.tidy();
   if (o.pts) V.save.builds[0] = { r: BUILD(o.pts, o.rims || [], o.like), kit: o.kit || null };
+  V.save.asks = { ...o.asks };
+  if (o.keep) SETTLE(o.keep);
   if (o.book === 0) V.save.book = {};
   V.begin();
   const G = () => V.G,
@@ -282,4 +284,35 @@ window.BUILD = (pts, rims, like) => {
     m[best] = (m[best] || 0) + 1;
   }
   return m;
+};
+/* every request met up to a level, and the few keepsakes a town has room for where they add the most */
+window.SETTLE = level => {
+  const V = window.V,
+    b = V.save.builds[0];
+  b.by = {};
+  for (const id in V.ASKS) {
+    let n = 0;
+    for (let k = 1; k <= level; k++) n += V.askNeed(id, k);
+    V.save.asks[id] = n;
+  }
+  const worth = () => Object.entries(V.aids(b)).reduce((n, [id, a]) => n + a * V.rankCost(id, 1) * b.r[id], 0);
+  /* one at a time, the keepsake and place that add the most */
+  while (Object.keys(b.by).length < V.TUNE.aid.out) {
+    let best = null,
+      most = worth();
+    for (const id in V.ASKS) {
+      if (Object.values(b.by).includes(id)) continue;
+      for (const at in b.r) {
+        if (b.by[at] || at === 'twin') continue;
+        b.by[at] = id;
+        if (worth() > most) {
+          most = worth();
+          best = [at, id];
+        }
+        delete b.by[at];
+      }
+    }
+    if (!best) break;
+    b.by[best[0]] = best[1];
+  }
 };

@@ -292,7 +292,9 @@ function fresh(cp, test, daily) {
     for (const id of rimsOf(nodes)) delete nodes[id];
     if (test.mark !== 'none') nodes[test.mark] = 3;
   }
+  const by = cp ? cp.by || {} : idsOf(nodes).length ? { ...build().by } : {};
   pk = { ...nodes };
+  pa = aids({ r: nodes, by });
   const who = test ? test.keeper : day ? day.keeper : save.keeper,
     k = KEEPERS[cp ? cp.keeper : who] || KEEPERS.hazel;
   G = Object.assign(
@@ -339,6 +341,7 @@ function fresh(cp, test, daily) {
       hurt: {},
       spare: 0,
       nodes,
+      by,
       town: null,
       worn: {},
       habit: {} /* how many runes went into each spell this winter */,
@@ -450,7 +453,9 @@ function deepen() {
 function retown() {
   if (G.daily || (G.test && !G.test.town)) return;
   G.nodes = { ...build().r };
+  G.by = { ...build().by };
   pk = { ...G.nodes };
+  pa = aids();
   G.town = idsOf(G.nodes).length ? G.nodes : build().r;
   G.max = maxFlame();
 }
@@ -499,6 +504,7 @@ const CP = [
   'offers',
   'at',
   'nodes',
+  'by',
   'worn',
   'habit',
   'trace',
@@ -822,27 +828,50 @@ function dawnFeats() {
   for (const id in FEATS) if (FEATS[id].ok?.(tonight)) earn(id);
 }
 /* requests: how far along each is, and which are open. Winter 0 counts here, since there is nothing to win but company */
-const askMet = id => (save.asks[id] || 0) >= ASKS[id].need,
+const askNeed = (id, k) => Math.round(ASKS[id].need * (1 + TUNE.asks.more * (k - 1))),
+  /* the highest level met, and how far along the next one is */
+  askAt = id => {
+    let n = save.asks[id] || 0,
+      k = 0;
+    while (n >= askNeed(id, k + 1)) n -= askNeed(id, ++k);
+    return { k, n, need: askNeed(id, k + 1) };
+  },
+  askLevel = id => askAt(id).k,
+  askMore = (id, k) => ASKS[id].more.filter((_, i) => k > 3 || k === i + 2).map(q => MORE[q]),
+  askText = (id, k) =>
+    [
+      ASKS[id].text(askNeed(id, k)),
+      askMore(id, k)
+        .map(q => q.text)
+        .join(' and '),
+    ]
+      .filter(q => q)
+      .join(', '),
+  /* those at the lowest level come first */
   openAsks = () =>
     Object.keys(ASKS)
-      .filter(id => !askMet(id))
-      .slice(0, TUNE.asks);
+      .map(id => [id, askLevel(id)])
+      .sort((a, b) => a[1] - b[1])
+      .slice(0, TUNE.asks.open)
+      .map(q => q[0]);
 /* a foe was felled by the spell q, or brought up out of the ground. Counts are written down with the next save */
 function askStep(f, q, dig = 0) {
   if (G.test || G.lesson) return;
   for (const id of openAsks()) {
-    const a = ASKS[id];
-    if ((a.dig || 0) !== dig || (a.kind && a.kind !== f.type) || (a.ok && !(q && a.ok(f, q)))) continue;
-    const n = (save.asks[id] = (save.asks[id] || 0) + 1);
-    if (n < a.need) {
+    const a = ASKS[id],
+      { k, n, need } = askAt(id);
+    if ((a.dig || 0) !== dig || (a.kind && a.kind !== f.type) || (!dig && !q)) continue;
+    if (![a, ...askMore(id, k + 1)].every(t => !t.ok || t.ok(f, q))) continue;
+    save.asks[id] = (save.asks[id] || 0) + 1;
+    if (n + 1 < need) {
       /* a long count is told at every fifth */
-      if (a.need < 10 || n % 5 === 0)
-        fx('text', f.x, f.y - f.r - 10, { s: `${a.who}, ${n} of ${a.need}`, c: '#ffe08a', l: 1.1 });
+      if (need < 10 || (n + 1) % 5 === 0)
+        fx('text', f.x, f.y - f.r - 10, { s: `${a.who}, ${n + 1} of ${need}`, c: '#ffe08a', l: 1.1 });
       continue;
     }
     keep();
-    G.asks.push({ id, night: G.night });
-    fx('page', W / 2, 0, { l: 3, s: a.gift, sub: `thanks from ${a.who}` });
+    G.asks = [...G.asks.filter(t => t.id !== id), { id, night: G.night, level: k + 1 }];
+    fx('page', W / 2, 0, { l: 3, s: k ? `${a.gift}, level ${k + 1}` : a.gift, sub: `thanks from ${a.who}` });
     G.later.push({ t: 0.2, f: () => chime(3, 5, 8) });
   }
 }

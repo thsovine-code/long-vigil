@@ -1247,6 +1247,21 @@ claude-share {
   margin: auto;
   object-fit: contain;
 }
+#kpL .g {
+  width: 100%;
+  text-align: left;
+  border-radius: 14px;
+}
+#kpL .g[aria-pressed='true'] {
+  background: var(--s2);
+}
+#kpL .pill {
+  width: 100%;
+  margin: 6px 0;
+}
+#kpL .g:disabled {
+  opacity: 0.5;
+}
 .g b {
   font: 600 21px/1.05 var(--head);
 }
@@ -1297,6 +1312,9 @@ claude-share {
 </section></div>
 <div class="scrim" id="asks" hidden><section class="sheet" tabindex="-1" aria-labelledby="asH">
   <h2 id="asH">Town requests</h2><p id="asT"></p><div id="asL"></div><div class="stack"><button class="pill tonal" data-close>Close</button></div>
+</section></div>
+<div class="scrim" id="keep" hidden><section class="sheet" tabindex="-1" aria-labelledby="kpH">
+  <h2 id="kpH"></h2><p id="kpT"></p><div id="kpL"></div><div class="stack"><button class="pill tonal" data-close>Close</button></div>
 </section></div>
 <div class="scrim" id="how" hidden><section class="sheet" tabindex="-1" aria-labelledby="hH">
   <h2 id="hH">How to play</h2><p>Foes of the dark come for your town. You stand on its wall, and the wall is all that keeps them out. Each night ends when the moon sets.</p><div id="hL"></div><div class="stack"><button class="pill tonal" data-close>Close</button></div>
@@ -1553,6 +1571,28 @@ claude-share {
   line-height: 1.3;
   min-height: 66px;
   padding-top: 4px;
+}
+#tN .what {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+#tN .what p {
+  flex: 1;
+}
+#bSpot {
+  width: 76px;
+  min-height: 66px;
+  border-radius: 16px;
+  background: var(--s1);
+  font-size: 14px;
+}
+#bSpot img,
+#bSpot b {
+  display: block;
+  height: 40px;
+  margin: 0 auto;
+  font: 600 32px/40px var(--head);
 }
 #tN .row {
   display: flex;

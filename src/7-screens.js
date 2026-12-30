@@ -121,6 +121,7 @@ const SHEETS = [
   'book',
   'feats',
   'asks',
+  'keep',
   'how',
   'drill',
   'opts',
@@ -1038,7 +1039,7 @@ const askCount = () => `${keepsakes().length} of ${Object.keys(ASKS).length}`;
 /* requests met on this vigil, each with its keepsake, or nothing */
 const askNote = l =>
   l.length
-    ? `<h3>New by the town square</h3><div class="chips">${l.map(q => `<span><img src="${keepsakePic(q.id)}" alt="">${ASKS[q.id].gift}, from ${ASKS[q.id].who}</span>`).join('')}</div>`
+    ? `<h3>Thanks from the town</h3><div class="chips">${l.map(q => `<span><img src="${keepsakePic(q.id)}" alt="">${ASKS[q.id].gift}, ${q.level > 1 ? `level ${q.level}` : `from ${ASKS[q.id].who}`}</span>`).join('')}</div>`
     : '';
 const tonightNote = () => {
   const now = l => l.filter(q => q.night === G.night);
@@ -1050,29 +1051,63 @@ const askAhead = see =>
     .filter(id => !ASKS[id].kind || see.kinds[ASKS[id].kind])
     .sort((a, b) => !ASKS[a].kind - !ASKS[b].kind)
     .slice(0, 2)
-    .map(
-      id =>
-        `<p class="ask"><img src="${villagerPic(id)}" alt=""><span>${ASKS[id].who} asks: ${ASKS[id].text(ASKS[id].need)}, <i>${save.asks[id] || 0} of ${ASKS[id].need}</i></span></p>`,
-    )
+    .map(id => {
+      const { k, n, need } = askAt(id);
+      return `<p class="ask"><img src="${villagerPic(id)}" alt=""><span>${ASKS[id].who} asks: ${askText(id, k + 1)}, <i>${n} of ${need}</i></span></p>`;
+    })
     .join('');
+const aidText = (id, k = askLevel(id)) => AIDS[ASKS[id].aid].text(+(aidOf(id, k) * 100).toFixed(1));
 function openAskList() {
-  const l = openAsks(),
-    met = keepsakes();
-  $('#asT').textContent = l.length
-    ? 'Small favors for the people you guard. There is no hurry, and they count in every vigil.'
-    : 'Every request is met. The town is glad of you.';
+  const met = keepsakes();
+  $('#asT').textContent =
+    'Small favors for the people you guard. There is no hurry, and they count in every vigil. Each comes back asking a little more.';
   $('#asL').innerHTML =
-    l
+    openAsks()
       .map(id => {
         const a = ASKS[id],
-          n = save.asks[id] || 0;
-        return `<div class="g"><img src="${villagerPic(id)}" alt=""><div><b>${a.who}</b><span>\u201c${a.says}\u201d</span><em>${a.text(a.need)}</em><div class="bar"><i style="width:${(n / a.need) * 100}%"></i></div><span class="num">${n} of ${a.need}</span></div></div>`;
+          { k, n, need } = askAt(id);
+        return `<div class="g"><img src="${villagerPic(id)}" alt=""><div><b>${a.who}${k ? `, level ${k + 1}` : ''}</b><span>\u201c${a.says}\u201d</span><em>${askText(id, k + 1)}</em><div class="bar"><i style="width:${(n / need) * 100}%"></i></div><span class="num">${n} of ${need}</span></div></div>`;
       })
       .join('') +
     (met.length
-      ? `<h3>By the town square, ${askCount()}</h3><div class="chips">${met.map(id => `<span><img src="${keepsakePic(id)}" alt="">${ASKS[id].gift}, from ${ASKS[id].who}</span>`).join('')}</div>`
-      : '<h3>Each one met puts something new by the town square.</h3>');
+      ? `<h3>Keepsakes, ${askCount()}</h3><p class="tiny">In Town, choose a building and set one beside it to make it stronger. Each town has room for ${TUNE.aid.out} beside its buildings. A higher level helps more, up to level ${TUNE.aid.top}.</p>${met.map(id => `<div class="g"><img src="${keepsakePic(id)}" alt=""><div><b>${ASKS[id].gift}, level ${askLevel(id)}</b><span>${aidText(id)}.</span></div></div>`).join('')}`
+      : '<h3>Each one met leaves a keepsake that can make buildings stronger.</h3>');
 }
+/* the keepsakes that could stand beside the chosen building, and what each would do there */
+function openKeep() {
+  const b = build(),
+    here = b.by[star],
+    out = Object.keys(b.by).filter(q => b.r[q]),
+    at = id => out.find(q => b.by[q] === id),
+    full = !here && out.length >= TUNE.aid.out;
+  $('#kpH').textContent = `Beside the ${NODE[star].name}`;
+  $('#kpT').textContent =
+    `${out.length} of ${TUNE.aid.out} are set beside buildings in this town. ` +
+    (full ? 'Move one of them here, or take one back to the square first.' : 'Move them as often as you like.');
+  $('#kpL').innerHTML =
+    (here ? '<button class="pill tonal" data-k="">Take it back to the square</button>' : '') +
+    keepsakes()
+      .sort((p, q) => !at(p) - !at(q))
+      .map(id => {
+        const l = aided(id, star, b.r).map(q => NODE[q].name);
+        return `<button class="g" data-k="${id}" aria-pressed="${id === here}" ${full && !at(id) ? 'disabled' : ''}><img src="${keepsakePic(id)}" alt=""><span><b>${ASKS[id].gift}, level ${askLevel(id)}</b><span>${aidText(id)}.</span><em>${l.length ? `Here: ${l.join(', ')}` : 'Helps nothing here yet'}</em>${at(id) && id !== here ? `<span>Now beside the ${NODE[at(id)].name}</span>` : ''}</span></button>`;
+      })
+      .join('');
+}
+$('#kpL').onclick = e => {
+  const q = e.target.closest('[data-k]');
+  if (!q) return;
+  const { r, by } = build(),
+    id = q.dataset.k;
+  /* one place each, one to a building, and none kept for a building that is gone */
+  for (const at in by) if (at === star || by[at] === id || !r[at]) delete by[at];
+  if (id) by[star] = id;
+  saveTree();
+  wake();
+  chime(2, 5);
+  shut();
+  tree();
+};
 const FOE_LIST = [
   'wisp',
   'moth',
@@ -1197,7 +1232,7 @@ function openHow() {
     [
       s('<path d="M7 10h34v22H24l-9 8v-8H7z"/><path d="M15 18h18M15 25h11"/>'),
       'Answer requests',
-      'Three people in the town each have a small favor to ask, such as felling an owl with Frost. Take as many nights as you like. Each thanks you with a keepsake that stands by the square. Find them in Town, or when paused.',
+      'Three people in the town each have a small favor to ask, such as felling an owl with Frost. Take as many nights as you like. Each thanks you with a keepsake, then asks again for a little more, and the keepsake grows stronger. In Town, set one beside a building to help it and others like it. Find requests in Town, or when paused.',
     ],
     [
       s('<circle cx="24" cy="18" r="11"/><path d="M17 27l-4 15 11-5 11 5-4-15"/>'),
@@ -1651,6 +1686,13 @@ function tree() {
     next = rankCost(star, k + 1);
   let act = '',
     why = '';
+  const aid = k ? aids(b)[star] : 0,
+    by = k && b.by[star],
+    /* a keepsake can go beside anything built but the square */
+    spot =
+      k && star !== 'twin' && keepsakes().length
+        ? `<button id="bSpot" aria-label="${by ? `${ASKS[by].gift} stands here. Change it` : 'Set a keepsake here'}">${by ? `<img src="${keepsakePic(by)}" alt="">` : '<b>+</b>'}Keepsake</button>`
+        : '';
   if (k) {
     if (n.kit !== undefined && b.kit !== star) act = '<button class="pill" data-act="kit">Open this one</button>';
     else if (k < n.max)
@@ -1663,7 +1705,7 @@ function tree() {
   } else
     act = `<button class="pill" data-act="on" ${d.cost > p ? 'disabled' : ''}>${d.drop.length ? 'Replace landmark' : d.way.length > 1 ? `Build ${d.way.length} places` : 'Build'} for ${d.cost}</button>`;
   $('#tN').innerHTML =
-    `<strong>${n.name}</strong> <span class="kind">${kind}${n.max > 1 ? `, level ${k} of ${n.max}` : k ? ', built' : ''}${b.kit === star ? ', open' : ''}</span><p>${tell(n, k, true)}.${why}${n.tier === 4 && !k ? ' ' + (d.drop.length ? `It would replace ${NODE[d.drop[0]].name}.` : b.r.twin ? 'This town has room for two landmarks, from different districts.' : 'A town has room for one landmark.') : ''}</p>
+    `<strong>${n.name}</strong> <span class="kind">${kind}${n.max > 1 ? `, level ${k} of ${n.max}` : k ? ', built' : ''}${b.kit === star ? ', open' : ''}</span><div class="what"><p>${tell(n, k, true)}.${aid ? ` <i>${+(aid * 100).toFixed(1)}% stronger from keepsakes.</i>` : ''}${why}${n.tier === 4 && !k ? ' ' + (d.drop.length ? `It would replace ${NODE[d.drop[0]].name}.` : b.r.twin ? 'This town has room for two landmarks, from different districts.' : 'A town has room for one landmark.') : ''}</p>${spot}</div>
     <div class="row">${act}</div>`;
   lookT();
 }
@@ -1672,6 +1714,10 @@ const saveTree = () => {
   push();
 };
 $('#tN').onclick = $('#tP').onclick = e => {
+  if (e.target.closest('#bSpot')) {
+    openKeep();
+    return show('keep', 'tree');
+  }
   const a = e.target.closest('[data-act]');
   if (!a || a.disabled) return;
   const b = build(),

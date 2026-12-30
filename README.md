@@ -26,7 +26,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - The light you keep draws settlers, who build the town. Every building helps later vigils.
 - When the wall falls, see which foes broke it and the runes that would have answered them.
 - Fell the boss of night 8 to win the winter, then go on into endless or begin the next one.
-- Answer requests from the townsfolk. Each one met puts a keepsake by the town square.
+- Answer requests from the townsfolk. Each one met leaves a keepsake, then comes back a little harder. Set up to four keepsakes beside buildings to make them stronger.
 - Earn feats, lasting badges for skilled play, each marked with the highest winter you have done it in.
 - Or rest in winter 0, a zen mode where the wall cannot fall.
 - Past winter 10 lies dread, where every winter's rule counts twice, then three times, and on.

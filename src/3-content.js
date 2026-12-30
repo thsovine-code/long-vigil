@@ -1434,11 +1434,20 @@ const FEATS = {
   },
 };
 
-/* ---------- requests: small favors the town asks for, in this order, with TUNE.asks of them open at once ----------
-   They have no end and cannot fail, and each one met puts a keepsake by the square. They give no light and no strength.
+/* ---------- requests: small favors the town asks for, with TUNE.asks.open of them open at once ----------
+   They have no end and cannot fail. Each has levels without a top, and every level asks for a little more.
+   The first is as written here, the second adds the first condition in more, the third the other one, and from the fourth on both hold.
    who asks, and from which district (b, as in BRANCH). kind: only foes of this kind. dig: counts foes brought up, not felled.
-   ok: whether felling f with the spell q counts. at: where the keepsake stands on the map, clear of plots and streets.
-   A need that is raised later would take back keepsakes already earned */
+   ok: whether felling f with the spell q counts. The first level leaves a keepsake, and each one after makes it stronger.
+   at: where the keepsake stands by the square, clear of plots and streets. aid: which buildings it helps once it is moved beside one, as in AIDS.
+   A save holds one count for each request over all its levels, so a need that is raised later would take back levels already met */
+const MORE = {
+  whole: { text: 'while the wall is whole', ok: () => G.flame >= G.max - 0.5 },
+  long: { text: 'using three or more runes', ok: (f, q) => q.k.length > 2 },
+  rare: { text: 'with spells cast no more than three times that night', ok: (f, q) => G.tonight[q.k] <= 3 },
+  soon: { text: 'before they are a third of the way to the wall', ok: f => f.y < lerp(horizon(), G.y, 1 / 3) },
+  crowd: { text: 'counting only those after a spell’s first', ok: (f, q) => q.took > 0 },
+};
 const ASKS = {
   root: {
     who: 'Odo',
@@ -1449,6 +1458,8 @@ const ASKS = {
     text: n => `Fell ${n} Rootlings with Ember in the spell`,
     gift: 'Bonfire',
     at: [39, -21],
+    more: ['long', 'crowd'],
+    aid: 'near',
     ok: (f, q) => q.k.includes('E'),
   },
   far: {
@@ -1459,6 +1470,8 @@ const ASKS = {
     text: n => `Fell ${n} foes before they are halfway to the wall`,
     gift: 'Scarecrow',
     at: [-42, 33],
+    more: ['rare', 'soon'],
+    aid: 'kind',
     ok: f => f.y < (horizon() + G.y) / 2,
   },
   steam: {
@@ -1469,6 +1482,8 @@ const ASKS = {
     text: n => `Fell ${n} foes with Steam, which is Ember and Frost`,
     gift: 'Washing line',
     at: [-39, -21],
+    more: ['soon', 'crowd'],
+    aid: 'kind',
     ok: (f, q) => q.s === 'EF',
   },
   moth: {
@@ -1480,6 +1495,8 @@ const ASKS = {
     text: n => `Fell ${n} Dust moths with Gale in the spell`,
     gift: 'Candle tree',
     at: [12, -30],
+    more: ['soon', 'crowd'],
+    aid: 'near',
     ok: (f, q) => q.k.includes('G'),
   },
   owl: {
@@ -1491,6 +1508,8 @@ const ASKS = {
     text: n => `Fell ${n} Hollow owls with Frost in the spell`,
     gift: 'Owl post',
     at: [-54, 15],
+    more: ['soon', 'long'],
+    aid: 'one',
     ok: (f, q) => q.k.includes('F'),
   },
   husk: {
@@ -1502,6 +1521,8 @@ const ASKS = {
     text: n => `Fell ${n} Husks with the same spell that opens their seal`,
     gift: 'Mended armor',
     at: [63, -18],
+    more: ['long', 'soon'],
+    aid: 'one',
     ok: (f, q) => Math.floor(f.lockBy) === Math.floor(q.c),
   },
   mole: {
@@ -1514,6 +1535,8 @@ const ASKS = {
     text: n => `Bring ${n} Delvers up out of the ground`,
     gift: 'Beehives',
     at: [24, 36],
+    more: ['whole', 'soon'],
+    aid: 'kind',
   },
   hound: {
     who: 'Wilf',
@@ -1524,6 +1547,8 @@ const ASKS = {
     text: n => `Fell ${n} Hounds while they are slowed, stunned or frozen`,
     gift: 'Two sheep',
     at: [-78, -6],
+    more: ['long', 'crowd'],
+    aid: 'kind',
     ok: f => f.stun > 0 || f.chill > 0.15 || f.lag > 0,
   },
   puff: {
@@ -1535,6 +1560,8 @@ const ASKS = {
     text: n => `Fell ${n} Puffcaps with Moon in the spell`,
     gift: 'Soup pot',
     at: [-63, -27],
+    more: ['soon', 'long'],
+    aid: 'near',
     ok: (f, q) => q.k.includes('M'),
   },
   hexer: {
@@ -1546,6 +1573,8 @@ const ASKS = {
     text: n => `Fell ${n} Hedge witches with a spell you cast for the first time that night`,
     gift: 'Lotte\u2019s cat',
     at: [54, 15],
+    more: ['whole', 'crowd'],
+    aid: 'near',
     ok: (f, q) => G.tonight[q.k] === 1,
   },
   wraith: {
@@ -1557,6 +1586,8 @@ const ASKS = {
     text: n => `Fell ${n} Wraiths with Sun in the spell`,
     gift: 'Sundial',
     at: [-15, -30],
+    more: ['soon', 'long'],
+    aid: 'one',
     ok: (f, q) => q.k.includes('O'),
   },
   garg: {
@@ -1568,6 +1599,8 @@ const ASKS = {
     text: n => `Fell ${n} Gargoyles with Storm in the spell`,
     gift: 'Kind gargoyle',
     at: [30, -42],
+    more: ['long', 'soon'],
+    aid: 'one',
     ok: (f, q) => q.k.includes('Z'),
   },
 };
@@ -1665,7 +1698,11 @@ const TUNE = {
   host: { winter: 5, from: 3, odds: 0.35, share: 0.65, hide: 0.45, strike: 3, gap: 1.25 },
   /* what the feats ask for. from: the first night that counts for those an early night would give away */
   feat: { from: 7, flock: 8, keys: 2, runes: 12, pairs: 8, few: 3 },
-  asks: 3 /* how many requests are open at once */,
+  /* requests. open: how many at once. more: how much each level adds to the count, as a share of the first */
+  asks: { open: 3, more: 1 },
+  /* what a keepsake beside a building adds to the numbers of those it helps, at its first level and for each one after, up to level top.
+     out: how many can stand beside buildings at once in one town.      most: the most that all of them together add to one building */
+  aid: { out: 4, one: [0.2, 0.05], near: [0.08, 0.02], kind: [0.1, 0.025], top: 5, most: 0.5 },
   /* how many of the known runes one night's seals and marks draw on: few in the first winters, most from the winter named in from */
   nightRunes: { few: 3, most: 4, from: 4 },
 };
