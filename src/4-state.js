@@ -1392,8 +1392,10 @@ function bossDown(f) {
 }
 
 /* ---------- the shapes spells are made of ---------- */
+/* how far f is from x, y as a spell on the ground measures it */
+const farFrom = (f, x, y) => hyp((f.x - x) / TUNE.ground.wide, (f.y - y) / TUNE.ground.tall);
 const close = (x, y, r, fn) => {
-  for (const f of [...G.foes]) if (!f.dead && hyp(f.x - x, f.y - y) < r + f.r * 0.8) fn(f);
+  for (const f of [...G.foes]) if (!f.dead && farFrom(f, x, y) < r + f.r * 0.8) fn(f);
 };
 /* a foe that a blow could reach. A closed boss cannot be hurt, but a lit lantern can */
 const bared = f => !f.deep && (!f.shut || f.lit);
@@ -1420,7 +1422,7 @@ function blast(q, x, y, r, n, o = {}) {
   r *= reach();
   burst(x, y, r, 0.55, q.s);
   bits(x, y, Math.min(18, (r / 8) | 0), tintOf(q), q.s[0]);
-  close(x, y, r, f => hit(f, n * aim(hyp(f.x - x, f.y - y), r), q, o));
+  close(x, y, r, f => hit(f, n * aim(farFrom(f, x, y), r), q, o));
 }
 /* a pair goes on from one foe to those near. Any of them with a pair of its own to make does that in turn, so chilled foes burst in a chain.
    Each cast can do this to a foe only once */
@@ -2065,7 +2067,7 @@ function step(dt) {
     if (z.o.vy) z.y += z.o.vy * dt * (z.q.push ?? 1);
     const inside = f =>
       z.r
-        ? hyp(f.x - z.x, f.y - z.y) < z.r + f.r * 0.6
+        ? farFrom(f, z.x, z.y) < z.r + f.r * 0.6
         : Math.abs(f.y - z.y) < (z.o.h || 80) + f.r && Math.abs(f.x - z.x) < (z.o.half || 1e3) + f.r;
     if (z.o.pull)
       for (const f of G.foes)
@@ -2159,7 +2161,7 @@ function moveFx(dt) {
       bits(d.x, d.y, Math.min(16, (d.r / 6) | 0), o.fire ? RUNES.E.c : RUNES.S.c, o.fire ? 'E' : 'S');
       shake = Math.max(shake, Math.min(0.8, d.r / 160));
       thud(d.r);
-      close(d.x, d.y, d.r, f => hit(f, d.n * (d.o.on ? 1 : aim(hyp(f.x - d.x, f.y - d.y), d.r)), d.q, o));
+      close(d.x, d.y, d.r, f => hit(f, d.n * (d.o.on ? 1 : aim(farFrom(f, d.x, d.y), d.r)), d.q, o));
     }
   }
   for (const w of G.waves) {
@@ -2172,7 +2174,7 @@ function moveFx(dt) {
       }
       w.r = r;
       for (const f of [...G.foes])
-        if (!f.dead && !w.on.has(f) && Math.abs(hyp(f.x - w.x, f.y - w.y) - r) < 24 + f.r) {
+        if (!f.dead && !w.on.has(f) && Math.abs(farFrom(f, w.x, w.y) - r) < 24 + f.r) {
           w.on.add(f);
           hit(f, w.n, w.q, w.o);
         }
