@@ -1686,7 +1686,7 @@ claude-share {
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 46;
+const EDITION = 47;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -3279,7 +3279,7 @@ const PATHS = {
   },
   ruins: {
     name: 'Sealed ruins',
-    text: 'Most foes wear seals. 60% more light.',
+    text: 'Most foes wear seals. 120% more light.',
     scene: 'ruins',
     d: 'M3 21V9a4 4 0 0 1 8 0v12H8.500v-7h-3v7zM13 21V6h3v3h2V6h3v15z',
   },
@@ -4921,7 +4921,7 @@ const countWatch = (q, nights) => {
 const lightMul = () =>
   winterMul() *
   (1 - G.stale) *
-  ({ glade: 0.6, ruins: 1.6, gale: 2 }[G.path] || 1) *
+  ({ glade: 0.6, ruins: 2.2, gale: 2 }[G.path] || 1) *
   (1 + pp('far')) *
   (G.path === 'glade' ? 1 : 1 + pp('wayL'));
 /* a daily is the same for everyone: who keeps watch, the winter, one gift, and everything each night brings */

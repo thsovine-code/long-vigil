@@ -1,6 +1,12 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, and 43 to 46 on 30 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, and 43 to 47 on 30 December.
+
+## 47. Ruins worth the trouble
+
+- The Sealed ruins pay 120% more light, up from 60%. The nights there are exactly as hard as before.
+
+The ruins cost the wall more than the Windy pass does, and paid less. Light from one night in the Windy pass and in the ruins, in about 250 simulated vigils of each kind: 7,007 and 8,633 on night 6 of winter 3 and 7,870 and 8,488 on night 6 of winter 4 for a middling player, 18,025 and 21,193 on night 7 of winter 8 for a strong one, and 2,331 and 3,071 on night 5 of winter 1 for a beginner.
 
 ## 46. Pairs for certain foes
 
