@@ -1217,7 +1217,7 @@ function openHow() {
     [
       s('<circle cx="11" cy="30" r="5"/><circle cx="33" cy="22" r="11"/><path d="M11 18c3-6 7-9 12-9"/>'),
       'Short or large',
-      `Quick foes, such as moths and hounds, slip most of a large spell, but one or two runes hit them ${TUNE.build.quick[0]} times as hard. Chill or freeze them and they slip nothing. Heavy foes, such as Husks and Gargoyles, shrug off half of a short spell and take ${pct(TUNE.build.heavy[1] - 1)} more from three runes or more. Against a crowd, large spells reach the most.`,
+      `Quick foes, such as moths and hounds, slip most of a large spell, but one or two runes hit them ${TUNE.build.quick[0]} times as hard. Chill or freeze them and they slip nothing. Heavy foes, such as Husks and Gargoyles, shrug off half of a short spell and take ${pct(TUNE.build.heavy[1] - 1)} more from three runes or more. Against a crowd, large spells reach the most. A sturdy foe larger than its kind has more health, goes slower and leaves more light.`,
     ],
     [
       s('<circle cx="15" cy="24" r="9"/><circle cx="33" cy="24" r="9"/><path d="M24 6v5M24 37v5"/>'),

@@ -432,6 +432,9 @@ const digs = (k, s) => (s ? !BENEATH.has(s) && (k.includes('S') || PULLS.has(s))
 const LANDS = new Set(['ES', 'FS', 'SZ', 'FFS', 'FSS', 'SZM'].map(k => keyOf(k)));
 const SPELL_KEYS = Object.keys(SPELLS).sort((a, b) => a.length - b.length);
 /* whether a kind of foe belongs to a group: what it is made of, how it is built, or whether it flies */
+/* foes that come in rows, and with the quick ones, those too slight to vary in size */
+const ROWS = new Set(['wisp', 'moth', 'root']);
+const isSlight = t => ROWS.has(t) || FOES[t].build === 'quick';
 const isOf = (t, g) => !!g && (g === FOES[t].body || g === FOES[t].build || g === (FOES[t].air ? 'air' : 'land'));
 /* what each spell is best and worst against: air, land, or what a foe is made of. A spell marked worst against air may not reach it at all.
    Daybreak has no line, since it ends the night for whatever it touches */
@@ -1591,9 +1594,12 @@ const TUNE = {
   gap: [3.9, 0.2, 2],
   gather: 0.24,
   /* fewer foes, each tougher, so what a spell leaves on them has time to matter. few: the part of the waves that stays away.
-     tough: how much more health the usual foes have, and how much more light they leave. ease: how much of both a vigil's first nights have, from the first.
+     tough: how much more health the usual foes have, and how much more light they leave: first the slight, which are quick or come in rows, then the sturdy.
+     alone: how often a sturdy foe that would come beside another stays away. ease: how much of all this a vigil's first nights have, from the first.
      first: how much of it winter 1 has */
-  crowd: { few: 0.25, tough: 0.5, ease: [0, 0.4, 0.7], first: 0.5 },
+  crowd: { few: 0.25, tough: [0.5, 1], alone: 0.4, ease: [0, 0.4, 0.7], first: 0.5 },
+  /* sturdy foes differ in size, most of them near the smallest. What the smallest and the largest have of the usual reach, health and speed. Light goes by health */
+  size: { r: [0.93, 1.27], hp: [0.8, 1.7], v: [1.04, 0.84] },
   mend: 12,
   /* a vigil opens gently and closes in. By night, from the first: how much further apart waves come, and how much of their strength foes have.
      Nights past the end of a list are untouched, so endless is too. boss is the same for the bosses of night 4 and night 8 */
@@ -1847,7 +1853,7 @@ const PAIRS = {
 const calmOf = (l, n) => l[n - 1] || 1;
 /* how far a night has fewer and tougher foes, from 0 to 1 */
 const crowdOf = n => (zen() ? 0 : (TUNE.crowd.ease[n - 1] ?? 1) * (WI(2) ? 1 : TUNE.crowd.first)),
-  toughOf = n => 1 + TUNE.crowd.tough * crowdOf(n);
+  toughOf = (t, n) => (FOES[t].w ? 1 + TUNE.crowd.tough[isSlight(t) ? 0 : 1] * crowdOf(n) : 1);
 const roundOf = n => Math.floor((n - 1) / 8);
 /* how hard a night is, in nights of an ordinary vigil */
 const dread = n => {

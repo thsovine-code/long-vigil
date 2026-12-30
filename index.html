@@ -2723,6 +2723,9 @@ const digs = (k, s) => (s ? !BENEATH.has(s) && (k.includes('S') || PULLS.has(s))
 const LANDS = new Set(['ES', 'FS', 'SZ', 'FFS', 'FSS', 'SZM'].map(k => keyOf(k)));
 const SPELL_KEYS = Object.keys(SPELLS).sort((a, b) => a.length - b.length);
 /* whether a kind of foe belongs to a group: what it is made of, how it is built, or whether it flies */
+/* foes that come in rows, and with the quick ones, those too slight to vary in size */
+const ROWS = new Set(['wisp', 'moth', 'root']);
+const isSlight = t => ROWS.has(t) || FOES[t].build === 'quick';
 const isOf = (t, g) => !!g && (g === FOES[t].body || g === FOES[t].build || g === (FOES[t].air ? 'air' : 'land'));
 /* what each spell is best and worst against: air, land, or what a foe is made of. A spell marked worst against air may not reach it at all.
    Daybreak has no line, since it ends the night for whatever it touches */
@@ -3882,9 +3885,12 @@ const TUNE = {
   gap: [3.9, 0.2, 2],
   gather: 0.24,
   /* fewer foes, each tougher, so what a spell leaves on them has time to matter. few: the part of the waves that stays away.
-     tough: how much more health the usual foes have, and how much more light they leave. ease: how much of both a vigil's first nights have, from the first.
+     tough: how much more health the usual foes have, and how much more light they leave: first the slight, which are quick or come in rows, then the sturdy.
+     alone: how often a sturdy foe that would come beside another stays away. ease: how much of all this a vigil's first nights have, from the first.
      first: how much of it winter 1 has */
-  crowd: { few: 0.25, tough: 0.5, ease: [0, 0.4, 0.7], first: 0.5 },
+  crowd: { few: 0.25, tough: [0.5, 1], alone: 0.4, ease: [0, 0.4, 0.7], first: 0.5 },
+  /* sturdy foes differ in size, most of them near the smallest. What the smallest and the largest have of the usual reach, health and speed. Light goes by health */
+  size: { r: [0.93, 1.27], hp: [0.8, 1.7], v: [1.04, 0.84] },
   mend: 12,
   /* a vigil opens gently and closes in. By night, from the first: how much further apart waves come, and how much of their strength foes have.
      Nights past the end of a list are untouched, so endless is too. boss is the same for the bosses of night 4 and night 8 */
@@ -4138,7 +4144,7 @@ const PAIRS = {
 const calmOf = (l, n) => l[n - 1] || 1;
 /* how far a night has fewer and tougher foes, from 0 to 1 */
 const crowdOf = n => (zen() ? 0 : (TUNE.crowd.ease[n - 1] ?? 1) * (WI(2) ? 1 : TUNE.crowd.first)),
-  toughOf = n => 1 + TUNE.crowd.tough * crowdOf(n);
+  toughOf = (t, n) => (FOES[t].w ? 1 + TUNE.crowd.tough[isSlight(t) ? 0 : 1] * crowdOf(n) : 1);
 const roundOf = n => Math.floor((n - 1) / 8);
 /* how hard a night is, in nights of an ordinary vigil */
 const dread = n => {
@@ -5276,6 +5282,7 @@ function layNight(n, way) {
     host = hostOf(n),
     len = boss ? 9 : 26 + Math.min(n, 9) * 2.2,
     rm = seedR(G.seed + n * 104729),
+    rs = seedR(G.seed + n * 15485863),
     mark = k => {
       const was = R;
       R = rm;
@@ -5334,7 +5341,7 @@ function layNight(n, way) {
       if (i === 0 && n < 3) k = 'wisp';
       if (i === 1 && n === 1) k = 'root';
     }
-    const many = k === 'wisp' || k === 'moth' || k === 'root',
+    const many = ROWS.has(k),
       num = many
         ? 2 + Math.min(4, Math.floor(e0 * 0.28 + R() * 1.7))
         : FOES[k].with
@@ -5348,6 +5355,7 @@ function layNight(n, way) {
     const lock = R() < lockOdds(n) ? (n > 9 && R() < 0.4 ? 3 : 2) : 1,
       pure = R() < pureOdds(n) && lock < 2 ? 1 : 0;
     for (let j = 0; j < num; j++) {
+      if (j && !isSlight(k) && rs() < TUNE.crowd.alone * crowdOf(n)) continue;
       const s = FOES[k].seal ? (n > 5 && G.cap > 2 && R() < 0.3 ? 3 : 2) : R() < sealed ? 2 : 0;
       ev.push({
         t: t + (form === 1 ? j * 0.55 : form === 2 ? Math.abs(j - (num - 1) / 2) * 0.4 : j * 0.12),
@@ -5427,6 +5435,8 @@ function layNight(n, way) {
         ev.push({ t: len + (u === 0.2 || u === 0.8 ? 3 : 9), k: 'elder', u, seal: 2 });
   }
   ev.sort((a, b) => a.t - b.t);
+  /* most sturdy foes are near the smallest, and a large one stands out */
+  for (const e of ev) if (e.k && FOES[e.k].w && !isSlight(e.k)) e.size = rs() ** 2;
   ev.len = len + (boss ? 2 : 5);
   return ev;
 }
@@ -5539,25 +5549,29 @@ function askStep(f, q, dig = 0) {
 function spawn(k, x, y, o = {}) {
   const d = FOES[k],
     e0 = dread(G.night),
+    sized = l => (o.size === undefined ? 1 : lerp(...l, o.size)),
+    bulk = toughOf(k, G.night) * sized(TUNE.size.hp),
     h =
       hpAt(e0) *
+      bulk *
       (d.boss === 1
         ? (1 + 0.35 * Math.max(0, e0 / 4 - 1)) *
           (WI(8) ? 1 + RULE.boss() : 1) *
           (zen() ? 1 : calmOf(TUNE.calm.boss, G.night / 4))
         : zen()
           ? 1
-          : calmOf(TUNE.calm.hp, G.night)) *
-      (d.w ? toughOf(G.night) : 1);
+          : calmOf(TUNE.calm.hp, G.night));
   const f = {
     id: ++uid,
     type: k,
     x,
     y,
     x0: x,
-    r: d.r,
+    r: d.r * sized(TUNE.size.r),
+    bulk /* how much more health it has than its kind, and so how much more light */,
     v:
       d.v *
+      sized(TUNE.size.v) *
       (1 + TUNE.speed * (e0 - 1)) *
       (zen() ? TUNE.zen.speed : WI(5) ? 1 + RULE.fast() : 1) *
       (G.path === 'gale' ? 1.25 : 1) *
@@ -6048,12 +6062,7 @@ function fell(f, q) {
     if (q.took === TUNE.feat.flock) earn('flock');
     if (d.air && /[GZ]/.test(q.k)) goalStep('air');
   }
-  gain(
-    d.light *
-      (d.w ? toughOf(G.night) : 1) *
-      (1 + 0.15 * (dread(G.night) - 1)) *
-      (f.boss || f.type === 'elder' ? 1 + pp('bigL') : 1),
-  );
+  gain(d.light * f.bulk * (1 + 0.15 * (dread(G.night) - 1)) * (f.boss || f.type === 'elder' ? 1 + pp('bigL') : 1));
   if (q && pk.many) {
     q.fell = (q.fell || 0) + 1;
     if (q.fell === 3) tune(pv('many'));
@@ -6785,6 +6794,7 @@ function step(dt) {
           seal: e.seal ? sealOf(e.seal) : [],
           lock: e.lock || 1,
           pure: e.pure || 0,
+          size: e.size,
         });
         const { tip } = FOES[e.k];
         if (tip && once('foe' + e.k)) say(...tip, 3.4, 56);
@@ -16792,7 +16802,7 @@ function openHow() {
     [
       s('<circle cx="11" cy="30" r="5"/><circle cx="33" cy="22" r="11"/><path d="M11 18c3-6 7-9 12-9"/>'),
       'Short or large',
-      `Quick foes, such as moths and hounds, slip most of a large spell, but one or two runes hit them ${TUNE.build.quick[0]} times as hard. Chill or freeze them and they slip nothing. Heavy foes, such as Husks and Gargoyles, shrug off half of a short spell and take ${pct(TUNE.build.heavy[1] - 1)} more from three runes or more. Against a crowd, large spells reach the most.`,
+      `Quick foes, such as moths and hounds, slip most of a large spell, but one or two runes hit them ${TUNE.build.quick[0]} times as hard. Chill or freeze them and they slip nothing. Heavy foes, such as Husks and Gargoyles, shrug off half of a short spell and take ${pct(TUNE.build.heavy[1] - 1)} more from three runes or more. Against a crowd, large spells reach the most. A sturdy foe larger than its kind has more health, goes slower and leaves more light.`,
     ],
     [
       s('<circle cx="15" cy="24" r="9"/><circle cx="33" cy="24" r="9"/><path d="M24 6v5M24 37v5"/>'),

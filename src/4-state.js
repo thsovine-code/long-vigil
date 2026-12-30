@@ -601,6 +601,7 @@ function layNight(n, way) {
     host = hostOf(n),
     len = boss ? 9 : 26 + Math.min(n, 9) * 2.2,
     rm = seedR(G.seed + n * 104729),
+    rs = seedR(G.seed + n * 15485863),
     mark = k => {
       const was = R;
       R = rm;
@@ -659,7 +660,7 @@ function layNight(n, way) {
       if (i === 0 && n < 3) k = 'wisp';
       if (i === 1 && n === 1) k = 'root';
     }
-    const many = k === 'wisp' || k === 'moth' || k === 'root',
+    const many = ROWS.has(k),
       num = many
         ? 2 + Math.min(4, Math.floor(e0 * 0.28 + R() * 1.7))
         : FOES[k].with
@@ -673,6 +674,7 @@ function layNight(n, way) {
     const lock = R() < lockOdds(n) ? (n > 9 && R() < 0.4 ? 3 : 2) : 1,
       pure = R() < pureOdds(n) && lock < 2 ? 1 : 0;
     for (let j = 0; j < num; j++) {
+      if (j && !isSlight(k) && rs() < TUNE.crowd.alone * crowdOf(n)) continue;
       const s = FOES[k].seal ? (n > 5 && G.cap > 2 && R() < 0.3 ? 3 : 2) : R() < sealed ? 2 : 0;
       ev.push({
         t: t + (form === 1 ? j * 0.55 : form === 2 ? Math.abs(j - (num - 1) / 2) * 0.4 : j * 0.12),
@@ -752,6 +754,8 @@ function layNight(n, way) {
         ev.push({ t: len + (u === 0.2 || u === 0.8 ? 3 : 9), k: 'elder', u, seal: 2 });
   }
   ev.sort((a, b) => a.t - b.t);
+  /* most sturdy foes are near the smallest, and a large one stands out */
+  for (const e of ev) if (e.k && FOES[e.k].w && !isSlight(e.k)) e.size = rs() ** 2;
   ev.len = len + (boss ? 2 : 5);
   return ev;
 }
@@ -864,25 +868,29 @@ function askStep(f, q, dig = 0) {
 function spawn(k, x, y, o = {}) {
   const d = FOES[k],
     e0 = dread(G.night),
+    sized = l => (o.size === undefined ? 1 : lerp(...l, o.size)),
+    bulk = toughOf(k, G.night) * sized(TUNE.size.hp),
     h =
       hpAt(e0) *
+      bulk *
       (d.boss === 1
         ? (1 + 0.35 * Math.max(0, e0 / 4 - 1)) *
           (WI(8) ? 1 + RULE.boss() : 1) *
           (zen() ? 1 : calmOf(TUNE.calm.boss, G.night / 4))
         : zen()
           ? 1
-          : calmOf(TUNE.calm.hp, G.night)) *
-      (d.w ? toughOf(G.night) : 1);
+          : calmOf(TUNE.calm.hp, G.night));
   const f = {
     id: ++uid,
     type: k,
     x,
     y,
     x0: x,
-    r: d.r,
+    r: d.r * sized(TUNE.size.r),
+    bulk /* how much more health it has than its kind, and so how much more light */,
     v:
       d.v *
+      sized(TUNE.size.v) *
       (1 + TUNE.speed * (e0 - 1)) *
       (zen() ? TUNE.zen.speed : WI(5) ? 1 + RULE.fast() : 1) *
       (G.path === 'gale' ? 1.25 : 1) *
@@ -1373,12 +1381,7 @@ function fell(f, q) {
     if (q.took === TUNE.feat.flock) earn('flock');
     if (d.air && /[GZ]/.test(q.k)) goalStep('air');
   }
-  gain(
-    d.light *
-      (d.w ? toughOf(G.night) : 1) *
-      (1 + 0.15 * (dread(G.night) - 1)) *
-      (f.boss || f.type === 'elder' ? 1 + pp('bigL') : 1),
-  );
+  gain(d.light * f.bulk * (1 + 0.15 * (dread(G.night) - 1)) * (f.boss || f.type === 'elder' ? 1 + pp('bigL') : 1));
   if (q && pk.many) {
     q.fell = (q.fell || 0) + 1;
     if (q.fell === 3) tune(pv('many'));
@@ -2110,6 +2113,7 @@ function step(dt) {
           seal: e.seal ? sealOf(e.seal) : [],
           lock: e.lock || 1,
           pure: e.pure || 0,
+          size: e.size,
         });
         const { tip } = FOES[e.k];
         if (tip && once('foe' + e.k)) say(...tip, 3.4, 56);
