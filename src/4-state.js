@@ -611,7 +611,9 @@ function layNight(n, way) {
     }
     return 'wisp';
   };
-  const sealed = (way === 'ruins' ? 0.55 : 0) + (WI(4) ? RULE.sealed() : 0) + (pk.keyer ? 0.3 : 0);
+  /* worn: how many foes wear a seal on any night. The ruins add to that, but the seals they add are always plain ones */
+  const worn = (WI(4) ? RULE.sealed() : 0) + (pk.keyer ? 0.3 : 0),
+    sealed = worn + (way === 'ruins' ? 0.55 : 0);
   let t = 0.8,
     i = 0;
   while (t < len) {
@@ -634,15 +636,18 @@ function layNight(n, way) {
     const lock = R() < lockOdds(n) ? (n > 9 && R() < 0.4 ? 3 : 2) : 1,
       pure = R() < pureOdds(n) && lock < 2 ? 1 : 0;
     for (let j = 0; j < num; j++) {
-      const s = FOES[k].seal ? (n > 5 && G.cap > 2 && R() < 0.3 ? 3 : 2) : R() < sealed ? 2 : 0;
+      const own = FOES[k].seal,
+        luck = own ? 0 : R(),
+        s = own ? (n > 5 && G.cap > 2 && R() < 0.3 ? 3 : 2) : luck < sealed ? 2 : 0,
+        plain = !own && luck >= worn;
       ev.push({
         t: t + (form === 1 ? j * 0.55 : form === 2 ? Math.abs(j - (num - 1) / 2) * 0.4 : j * 0.12),
         k,
         u: form === 1 ? clamp(u + (j % 2 ? 0.09 : -0.09), 0.1, 0.9) : (j + 0.75) / (num + 0.5),
         weak: n > 4 && j % 3 === 2 ? mark(k) : j % 2 ? b : a,
         seal: s,
-        lock: s ? lock : 1,
-        pure: s ? pure : 0,
+        lock: s && !plain ? lock : 1,
+        pure: s && !plain ? pure : 0,
       });
       if (WI(2))
         for (let q = RULE.more() - R(), at = 0.9; q > 0; q--, at += 0.6)

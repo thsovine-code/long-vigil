@@ -1,6 +1,13 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, and 43 and 44 on 30 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, and 43 to 45 on 30 December.
+
+## 45. Fairer ruins
+
+- In the Sealed ruins, the seals the ruins add are always plain: one spell with their runes opens them. Double and pure seals still come there as often as on any other night. Before, every seal the ruins added could be double or pure too.
+- Most foes there still wear seals, and the light is still 60% more.
+
+Harm to the wall on one night in the ruins, before and after, and in the Windy pass, which pays more light, in 250 simulated vigils of each kind: 36%, 24% and 29% on night 6 of winter 3 and 50%, 35% and 39% on night 6 of winter 4 for a middling player, and 36%, 17% and 26% on night 7 of winter 8 for a strong one. The margin is about 4 points. Other paths are laid out exactly as before.
 
 ## 44. A tap for motes
 
