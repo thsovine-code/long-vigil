@@ -48,7 +48,7 @@ function hud() {
     put(
       '#goal',
       g.done
-        ? `Goal met, ${fmt(g.pay)} light`
+        ? `Goal met, ${goalPay(g)}`
         : g.fail
           ? 'Goal missed, the wall was touched'
           : `${GOALS[g.id].text(g)}${g.need > 1 ? `, ${g.n} of ${g.need}` : ''}`,
@@ -109,6 +109,9 @@ const icon = d =>
   `<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="${d}"/></svg>`;
 const runesRow = k => `<div class="gl">${[...k].map(x => `<i>${x === '?' ? '?' : glyphSvg(x)}</i>`).join('')}</div>`;
 
+/* what a night's goal brings. A test brings no ribbon */
+const goalPay = g => `${fmt(g.pay)} light${G.test ? '' : ' and a ribbon'}`;
+
 /* ---------- moving between screens ---------- */
 const SHEETS = [
   'day',
@@ -148,6 +151,7 @@ function shut() {
   for (const s of SHEETS) $('#' + s).hidden = s !== b;
   if (!b && phase === 'title') showTitle();
   if (b === 'keepers') openKeepers();
+  if (b === 'tree') tellLooks();
 }
 /* the button in the corner of a sheet, and Escape. The hearth has neither: a way has to be chosen there */
 function leave() {
@@ -491,9 +495,7 @@ function hearth() {
     )
       .filter(([k], i) => i < 5 - ODD.filter(q => see.kinds[q]).length || ODD.includes(k))
       .map(([k, n]) => `<span><img src="${foePic(k)}" alt="${FOES[k].name}">${n || ''}</span>`)
-      .join(
-        '',
-      )}</div><p class="goal">${GOALS[G.goal.id].text(G.goal)}: <i>${fmt(G.goal.pay)} light</i></p>${askAhead(see)}`;
+      .join('')}</div><p class="goal">${GOALS[G.goal.id].text(G.goal)}: <i>${goalPay(G.goal)}</i></p>${askAhead(see)}`;
   if (!boss) {
     $('#ways').innerHTML = ways
       .map(
@@ -714,6 +716,7 @@ function whyFell() {
   );
 }
 function finish() {
+  goalRibbon();
   const T0 = G.test,
     solo = T0?.solo,
     stat = l => ($('#oS').innerHTML = l.map(([n, t]) => `<div><b class="num">${n}</b>${t}</div>`).join(''));
@@ -799,6 +802,7 @@ function finish() {
       : '') +
     featNote(G.feats) +
     askNote(G.asks) +
+    ribbonNote(G.asks, G.met.length) +
     (nw.length
       ? `<h3>${nw.length} new in your grimoire</h3><div class="chips">${nw.map(k => `<span>${[...k].map(x => glyphSvg(x)).join('')}${SPELLS[k][0]}</span>`).join('')}</div>`
       : '') +
@@ -1038,25 +1042,28 @@ const keepsakePic = id =>
     c.scale(1.5, 1.5);
     paint(c, keepsakeArt(id), paints(BRANCH[ASKS[id].b].c));
   });
-/* what a villager gives for meeting their request for the lv-th time */
-const givenBy = (who, lv) => PIECES.find(p => p.who === who && p.lv === lv);
-/* one piece on its own, on the keeper being dressed */
-const piecePic = p => keeperPic(save.keeper, { [p.slot]: p.id });
+const manyRibbons = n => `${fmt(n)} ${n === 1 ? 'ribbon' : 'ribbons'}`,
+  ribbonPic = icon(
+    'M12 9.500 4 4.500v10l8-3.500 8 3.500v-10zM10.500 12.800 7 21.500l3.200-1.200L12 16l1.800 4.300 3.200 1.200-3.500-8.700z',
+  );
 const askCount = () => `${keepsakes().length} of ${Object.keys(ASKS).length}`;
 /* requests met on this vigil, each with its keepsake, or nothing */
 const askNote = l =>
   l.length
-    ? `<h3>Thanks from the town</h3><div class="chips">${l.map(q => `<span><img src="${keepsakePic(q.id)}" alt="">${ASKS[q.id].gift}, ${q.level > 1 ? `level ${q.level}` : `from ${ASKS[q.id].who}`}</span>`).join('')}</div>${pieceNote(l)}`
+    ? `<h3>Thanks from the town</h3><div class="chips">${l.map(q => `<span><img src="${keepsakePic(q.id)}" alt="">${ASKS[q.id].gift}, ${q.level > 1 ? `level ${q.level}` : `from ${ASKS[q.id].who}`}</span>`).join('')}</div>`
     : '';
-const pieceNote = l => {
-  const got = l.map(q => givenBy(q.id, q.level || 1)).filter(Boolean);
-  return got.length
-    ? `<h3>New to wear</h3><div class="chips">${got.map(p => `<span><img src="${piecePic(p)}" alt="">${p.name}</span>`).join('')}</div>`
+/* ribbons brought in by the requests in l and by n goals */
+const ribbonNote = (l, n) => {
+  const got = l.reduce((t, q) => t + askPay(q.level), n * TUNE.ribbon.goal);
+  return got
+    ? `<h3>For outfits, in Town</h3><div class="chips"><span>${ribbonPic}${manyRibbons(got)}</span></div>`
     : '';
 };
 const tonightNote = () => {
   const now = l => l.filter(q => q.night === G.night);
-  return featNote(now(G.feats)) + askNote(now(G.asks));
+  return (
+    featNote(now(G.feats)) + askNote(now(G.asks)) + ribbonNote(now(G.asks), G.met.filter(n => n === G.night).length)
+  );
 };
 /* the open requests that the night ahead could move along: first those about a foe that is coming, and two at most */
 const askAhead = see =>
@@ -1069,10 +1076,6 @@ const askAhead = see =>
       return `<p class="ask"><img src="${villagerPic(id)}" alt=""><span>${ASKS[id].who} asks: ${askText(id, k + 1)}, <i>${n} of ${need}</i></span></p>`;
     })
     .join('');
-const gives = id => {
-  const p = givenBy(id, askLevel(id) + 1);
-  return p ? `<span>Gives something to wear: ${p.name}</span>` : '';
-};
 const aidText = (id, k = askLevel(id)) => AIDS[ASKS[id].aid].text(+(aidOf(id, k) * 100).toFixed(1));
 function openAskList() {
   const met = keepsakes();
@@ -1083,7 +1086,7 @@ function openAskList() {
       .map(id => {
         const a = ASKS[id],
           { k, n, need } = askAt(id);
-        return `<div class="g"><img src="${villagerPic(id)}" alt=""><div><b>${a.who}${k ? `, level ${k + 1}` : ''}</b><span>\u201c${a.says}\u201d</span><em>${askText(id, k + 1)}</em><div class="bar"><i style="width:${(n / need) * 100}%"></i></div><span class="num">${n} of ${need}</span>${gives(id)}</div></div>`;
+        return `<div class="g"><img src="${villagerPic(id)}" alt=""><div><b>${a.who}${k ? `, level ${k + 1}` : ''}</b><span>\u201c${a.says}\u201d</span><em>${askText(id, k + 1)}</em><div class="bar"><i style="width:${(n / need) * 100}%"></i></div><span class="num">${n} of ${need}, for ${manyRibbons(askPay(k + 1))}</span></div></div>`;
       })
       .join('') +
     (met.length
@@ -1244,12 +1247,17 @@ function openHow() {
     [
       s('<path d="M12 42V8M12 10h22l-6 8 6 8H12"/>'),
       'Meet the goal',
-      'Each night has one small goal, under the wall\u2019s bar. Meeting it brings extra light, missing it costs nothing. The gift screen shows the next one, and who is coming.',
+      'Each night has one small goal, under the wall\u2019s bar. Meeting it brings extra light and a ribbon, missing it costs nothing. The gift screen shows the next one, and who is coming.',
     ],
     [
       s('<path d="M7 10h34v22H24l-9 8v-8H7z"/><path d="M15 18h18M15 25h11"/>'),
       'Answer requests',
       'Three people in the town each have a small favor to ask, such as felling an owl with Frost. Take as many nights as you like. Each thanks you with a keepsake, then asks again for a little more, and the keepsake grows stronger. In Town, set one beside a building to help it and others like it. Find requests in Town, or when paused.',
+    ],
+    [
+      s('<path d="M24 20 9 11v20l15-8 15 8V11z"/><path d="M22 25l-7 17M26 25l7 17"/>'),
+      'Dress your mage',
+      'Nightly goals and town requests bring ribbons. Spend them on robes, scarves, hats, lights and small friends under Outfits, in Town. They change only how a mage looks.',
     ],
     [
       s('<circle cx="24" cy="18" r="11"/><path d="M17 27l-4 15 11-5 11 5-4-15"/>'),
@@ -1374,25 +1382,38 @@ function openKeepers() {
   tellW(save.winter);
 }
 /* ---------- outfits ---------- */
-const PIECES = Object.entries(OUTFIT).flatMap(([slot, s]) =>
-  Object.entries(s.l).map(([id, p]) => ({ ...p, id, slot })),
-);
-let slotNow = 'cut';
-/* tried: a piece looked at but not owned, shown on the keeper and never worn */
+let slotNow = 'cut',
+  dressing = 'hazel'; /* whose outfit is open. Looking at one does not choose them for the vigil */
+/* tried: a piece looked at but not owned, shown on the keeper and only worn once it is bought */
 function openLooks(tried) {
-  const id = save.keeper,
+  const id = dressing,
     worn = wornBy(id),
     s = OUTFIT[slotNow],
-    left = PIECES.filter(p => !owned(p)).length,
-    at = (p, name, on, off) =>
-      `<button data-p="${p}" class="${on ? 'sel' : ''}${off ? ' off' : ''}" aria-pressed="${on}"><img src="${keeperPic(id, p ? { [slotNow]: p } : {})}" alt="">${name}${off ? '<i>Not yet</i>' : ''}</button>`;
+    have = ribbons(),
+    at = (p, name, off) =>
+      `<button data-p="${p}" class="${(worn[slotNow] || '') === p ? 'sel' : ''}${off ? ' off' : ''}${tried?.id === p ? ' try' : ''}" aria-label="${name}${off ? `, ${manyRibbons(s.price)}` : ''}" aria-pressed="${(worn[slotNow] || '') === p}"><img src="${keeperPic(id, p ? { [slotNow]: p } : {})}" alt="">${name}${off ? `<i>${ribbonPic}<b class="num">${s.price}</b></i>` : ''}</button>`;
   $('#lkH').textContent = `${KEEPERS[id].name}\u2019s outfit`;
-  $('#lkI').src = picture('look' + id + JSON.stringify(worn) + (tried ? tried.id + tried.slot : ''), 150, 168, () =>
+  $('#lkR').innerHTML = `${ribbonPic}${manyRibbons(have)}`;
+  $('#lkW').innerHTML = keepersKnown()
+    .filter(([k]) => !locked(k))
+    .map(
+      ([k, q]) =>
+        `<button data-k="${k}" class="${k === id ? 'sel' : ''}" aria-pressed="${k === id}" aria-label="${q.name}"><img src="${keeperPic(k)}" alt=""></button>`,
+    )
+    .join('');
+  $('#lkI').src = picture('look' + id + JSON.stringify(worn) + (tried?.id || ''), 150, 168, () =>
     keeperDraw(76, 137, 1.4, id, 1, 0, 0, 0, tried ? { ...worn, [tried.slot]: tried.id } : worn),
   );
   $('#lkT').innerHTML = tried
-    ? `<b>${tried.name}</b>${ASKS[tried.who].who} gives this ${tried.lv > 1 ? `when their request has been met ${tried.lv === 2 ? 'twice' : 'three times'}` : 'when their request is met'}.`
-    : `<b>${s.l[worn[slotNow]]?.name || s.own}</b>${left ? `Townsfolk give new pieces when their requests are met. ${left} still to come.` : 'You have every piece the town can give.'}`;
+    ? `<b>${tried.name}</b>${have < s.price ? `Costs ${manyRibbons(s.price)}. You need ${s.price - have} more.` : 'Once bought, any mage can wear it.'}`
+    : `<b>${s.l[worn[slotNow]]?.name || s.own}</b>${PIECES.every(p => save.bought[p.id]) ? 'You have every piece there is.' : 'Ribbons come from nightly goals and town requests.'}`;
+  $('#bBuy').hidden = !tried || have < s.price;
+  $('#bBuy').textContent = `Buy for ${s.price}`;
+  $('#bBuy').onclick = () => {
+    save.bought[tried.id] = 1;
+    chime(4, 6, 8);
+    wear({ [tried.slot]: tried.id });
+  };
   $('#lkS').innerHTML = Object.entries(OUTFIT)
     .map(
       ([k, q]) =>
@@ -1400,19 +1421,26 @@ function openLooks(tried) {
     )
     .join('');
   $('#lkL').innerHTML =
-    at('', s.own, !worn[slotNow]) +
+    at('', s.own) +
     Object.entries(s.l)
-      .map(([p, q]) => at(p, q.name, worn[slotNow] === p, !owned(q)))
+      .map(([p, q]) => at(p, q.name, !save.bought[p]))
       .join('');
   $('#bPlain').hidden = !Object.keys(worn).length;
 }
 /* changes what the keeper wears: look holds the slots to change, with nothing in a slot for their own */
 function wear(look) {
-  const { t, ...was } = save.looks[save.keeper] || {},
+  const { t, ...was } = save.looks[dressing] || {},
     now = Object.entries({ ...was, ...look }).filter(q => q[1]);
-  save.looks[save.keeper] = { t: Date.now(), ...Object.fromEntries(now) };
+  save.looks[dressing] = { t: Date.now(), ...Object.fromEntries(now) };
   push();
+  openLooks();
 }
+$('#lkW').onclick = e => {
+  const b = e.target.closest('[data-k]');
+  if (!b) return;
+  dressing = b.dataset.k;
+  openLooks();
+};
 $('#lkS').onclick = e => {
   const b = e.target.closest('[data-s]');
   if (!b) return;
@@ -1423,14 +1451,11 @@ $('#lkL').onclick = e => {
   const b = e.target.closest('[data-p]');
   if (!b) return;
   const p = PIECES.find(q => q.slot === slotNow && q.id === b.dataset.p);
-  if (p && !owned(p)) return openLooks(p);
+  if (p && !save.bought[p.id]) return openLooks(p);
   wear({ [slotNow]: b.dataset.p });
-  openLooks();
 };
-$('#bPlain').onclick = () => {
-  wear(Object.fromEntries(Object.keys(OUTFIT).map(s => [s, ''])));
-  openLooks();
-};
+$('#bPlain').onclick = () => wear(Object.fromEntries(Object.keys(OUTFIT).map(s => [s, ''])));
+const tellLooks = () => ($('#bLooks').textContent = `Outfits, ${manyRibbons(ribbons())}`);
 const tellW = n => {
   $('#wT').innerHTML =
     `<b>${winterRule(n)[0]}</b>${winterRule(n)[1]}${n > topWinter() ? ` Opens when you win ${winterName(n - 1).toLowerCase()}, or in endless.` : n > 10 ? ` ${pct(0.9 + TUNE.dreadLight * (n - 10))} more light.` : n > 1 ? `${newFoes(n)}${newPairs(n)} Keeps every rule before it. ${(n - 1) * 10}% more light.` : ''}`;
@@ -1979,6 +2004,7 @@ const openTree = from => {
   eyeT.y = NODE[star].y * 0.6;
   MAP.key = '';
   $('#bAsks').textContent = `Requests, ${askCount()}`;
+  tellLooks();
   tree();
 };
 const go = (id, fn, to) =>
@@ -2000,7 +2026,12 @@ go('#bOpt', openOpts, 'opts');
 go('#bOpt2', openOpts, 'opts');
 go('#bMove', openMove, 'move');
 go('#bKeep', openKeepers, 'keepers');
-go('#bLooks', () => openLooks(), 'looks');
+const dress = () => {
+  dressing = save.keeper;
+  openLooks();
+};
+go('#bLooks', dress, 'looks');
+go('#bLooks2', dress, 'looks');
 $('#bTree').onclick = () => {
   wake();
   openTree(null);

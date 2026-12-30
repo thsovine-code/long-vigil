@@ -998,6 +998,15 @@ claude-share {
 #kL .off {
   color: var(--dim);
 }
+#kW {
+  position: relative;
+}
+#bLooks2 {
+  position: absolute;
+  top: 0;
+  right: 0;
+  color: var(--gold);
+}
 #kL .off img {
   filter: brightness(0.35);
 }
@@ -1046,16 +1055,55 @@ claude-share {
 </style>
 <div class="scrim" id="keepers" hidden><section class="sheet" tabindex="-1" aria-labelledby="kH">
   <h2 id="kH">Who keeps watch</h2><p>Fell the boss of night 8 to open the next winter.</p>
-  <div id="kL"></div><div class="tell" id="kT" aria-live="polite"></div>
-  <div class="stack"><button class="pill tonal" id="bLooks">Change outfit</button></div>
+  <div id="kL"></div><div id="kW"><div class="tell" id="kT" aria-live="polite"></div><button class="text" id="bLooks2">Customize</button></div>
   <h3>Town plan</h3><div class="builds" id="kB"></div>
   <h3>Winter</h3><div id="wL"></div><div id="wD2" hidden><h3>Dread</h3><div id="dL"></div></div><div class="tell" id="wT" aria-live="polite"></div>
   <div class="stack"><button class="pill" id="bStart">Begin the vigil</button><button class="pill tonal" id="bLab">Test vigil</button><button class="text" data-close>Back</button></div>
 </section></div>
 
 <style>
+#lkR,
+#lkL i {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#lkR {
+  color: var(--gold);
+}
+#lkR svg {
+  width: 22px;
+  height: 22px;
+}
+#lkW {
+  clear: both;
+  display: flex;
+  gap: 6px;
+  padding-top: 8px;
+}
+#lkW:not(:has(:nth-child(2))) {
+  display: none;
+}
+#lkW button {
+  width: 48px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--s2);
+  border: 2px solid transparent;
+}
+#lkW img {
+  height: 44px;
+  margin: auto;
+  display: block;
+}
+#bBuy {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+}
 #lkP {
   clear: both;
+  min-height: 160px;
   display: grid;
   grid-template-columns: 132px 1fr;
   gap: 10px;
@@ -1107,18 +1155,30 @@ claude-share {
   opacity: 0.4;
 }
 #lkL i {
-  display: block;
+  justify-content: center;
   font-style: normal;
-  font-size: 13px;
+  color: var(--gold);
+}
+#lkL i svg {
+  width: 16px;
+  height: 16px;
+}
+#lkL .try {
+  border-color: var(--ink);
+}
+#lkL .try img {
+  opacity: 1;
 }
 #lkS .sel,
+#lkW .sel,
 #lkL .sel {
   border-color: var(--gold);
   background: var(--s3);
 }
 </style>
 <div class="scrim" id="looks" hidden><section class="sheet" tabindex="-1" aria-labelledby="lkH">
-  <h2 id="lkH"></h2><div id="lkP"><img id="lkI" alt=""><div class="tell" id="lkT" aria-live="polite"></div></div>
+  <h2 id="lkH"></h2><p id="lkR" class="num" aria-live="polite"></p><div id="lkW"></div>
+  <div id="lkP"><img id="lkI" alt=""><div><div class="tell" id="lkT" aria-live="polite"></div><button class="pill" id="bBuy"></button></div></div>
   <div id="lkS"></div><div id="lkL"></div>
   <div class="stack"><button class="text" id="bPlain">Back to their own clothes</button><button class="pill tonal" data-close>Done</button></div>
 </section></div>
@@ -1595,12 +1655,16 @@ claude-share {
 #tS.named .nd:not(.got) .nm {
   fill: var(--dim);
 }
-#bAsks {
+#bAsks,
+#bLooks {
   position: absolute;
   left: 12px;
   top: 10px;
   background: var(--s2);
   box-shadow: 0 2px 8px #0004;
+}
+#bLooks {
+  top: 64px;
 }
 #tZ {
   position: absolute;
@@ -1679,7 +1743,7 @@ claude-share {
 </style>
 <div class="scrim" id="tree" hidden><section class="sheet" tabindex="-1" aria-labelledby="jH">
   <h2 id="jH">Your town</h2><div id="tP"></div><div class="builds" id="tB"></div>
-  <div id="tM"><canvas id="tC" aria-hidden="true"></canvas><svg id="tS" role="group" aria-label="Map of your town. Drag to move, pinch to zoom. Each piece of an outline is one level of a building."></svg><button class="text" id="bAsks"></button><button class="round" id="tZ" aria-label="Show the whole town"></button></div>
+  <div id="tM"><canvas id="tC" aria-hidden="true"></canvas><svg id="tS" role="group" aria-label="Map of your town. Drag to move, pinch to zoom. Each piece of an outline is one level of a building."></svg><button class="text" id="bAsks"></button><button class="text" id="bLooks"></button><button class="round" id="tZ" aria-label="Show the whole town"></button></div>
   <div id="tN" aria-live="polite"></div>
 </section></div>
 

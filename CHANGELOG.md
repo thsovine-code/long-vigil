@@ -14,8 +14,11 @@ Wins without keepsakes, with the best four at level 1, and at level 5, in 300 si
 
 ### Outfits
 
-- Each mage can be dressed from **Change outfit** on the mage screen, in six ways: robe, color, scarf, hat, light and a small friend. There are 36 pieces, and they change only the look.
-- Each villager gives three, for levels 1 to 3 of their request. Levels already met count. What a mage wears travels with a progress code.
+- Each mage can be dressed in six ways: scarf, color, hat, light, robe and a small friend. There are 36 pieces, and they change only the look. Find them under **Outfits** in Town, or with **Customize** where you choose a mage.
+- Pieces cost ribbons. A nightly goal brings 1, and a town request 3 at level 1 and one more for each level after. Requests already met count. A scarf costs 5, a color 8, a hat 12, a light 15, a robe 20 and a friend 40. Any mage can wear what you have bought.
+- Ribbons, pieces and what each mage wears travel with a progress code.
+
+Simulated players who do not aim for goals or requests bring in about 7 ribbons a vigil as beginners and 26 as middling players in winters 1 and 3. All 36 pieces cost 558.
 
 ## 50. Fewer, tougher foes
 

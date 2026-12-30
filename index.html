@@ -998,6 +998,15 @@ claude-share {
 #kL .off {
   color: var(--dim);
 }
+#kW {
+  position: relative;
+}
+#bLooks2 {
+  position: absolute;
+  top: 0;
+  right: 0;
+  color: var(--gold);
+}
 #kL .off img {
   filter: brightness(0.35);
 }
@@ -1046,16 +1055,55 @@ claude-share {
 </style>
 <div class="scrim" id="keepers" hidden><section class="sheet" tabindex="-1" aria-labelledby="kH">
   <h2 id="kH">Who keeps watch</h2><p>Fell the boss of night 8 to open the next winter.</p>
-  <div id="kL"></div><div class="tell" id="kT" aria-live="polite"></div>
-  <div class="stack"><button class="pill tonal" id="bLooks">Change outfit</button></div>
+  <div id="kL"></div><div id="kW"><div class="tell" id="kT" aria-live="polite"></div><button class="text" id="bLooks2">Customize</button></div>
   <h3>Town plan</h3><div class="builds" id="kB"></div>
   <h3>Winter</h3><div id="wL"></div><div id="wD2" hidden><h3>Dread</h3><div id="dL"></div></div><div class="tell" id="wT" aria-live="polite"></div>
   <div class="stack"><button class="pill" id="bStart">Begin the vigil</button><button class="pill tonal" id="bLab">Test vigil</button><button class="text" data-close>Back</button></div>
 </section></div>
 
 <style>
+#lkR,
+#lkL i {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#lkR {
+  color: var(--gold);
+}
+#lkR svg {
+  width: 22px;
+  height: 22px;
+}
+#lkW {
+  clear: both;
+  display: flex;
+  gap: 6px;
+  padding-top: 8px;
+}
+#lkW:not(:has(:nth-child(2))) {
+  display: none;
+}
+#lkW button {
+  width: 48px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--s2);
+  border: 2px solid transparent;
+}
+#lkW img {
+  height: 44px;
+  margin: auto;
+  display: block;
+}
+#bBuy {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+}
 #lkP {
   clear: both;
+  min-height: 160px;
   display: grid;
   grid-template-columns: 132px 1fr;
   gap: 10px;
@@ -1107,18 +1155,30 @@ claude-share {
   opacity: 0.4;
 }
 #lkL i {
-  display: block;
+  justify-content: center;
   font-style: normal;
-  font-size: 13px;
+  color: var(--gold);
+}
+#lkL i svg {
+  width: 16px;
+  height: 16px;
+}
+#lkL .try {
+  border-color: var(--ink);
+}
+#lkL .try img {
+  opacity: 1;
 }
 #lkS .sel,
+#lkW .sel,
 #lkL .sel {
   border-color: var(--gold);
   background: var(--s3);
 }
 </style>
 <div class="scrim" id="looks" hidden><section class="sheet" tabindex="-1" aria-labelledby="lkH">
-  <h2 id="lkH"></h2><div id="lkP"><img id="lkI" alt=""><div class="tell" id="lkT" aria-live="polite"></div></div>
+  <h2 id="lkH"></h2><p id="lkR" class="num" aria-live="polite"></p><div id="lkW"></div>
+  <div id="lkP"><img id="lkI" alt=""><div><div class="tell" id="lkT" aria-live="polite"></div><button class="pill" id="bBuy"></button></div></div>
   <div id="lkS"></div><div id="lkL"></div>
   <div class="stack"><button class="text" id="bPlain">Back to their own clothes</button><button class="pill tonal" data-close>Done</button></div>
 </section></div>
@@ -1595,12 +1655,16 @@ claude-share {
 #tS.named .nd:not(.got) .nm {
   fill: var(--dim);
 }
-#bAsks {
+#bAsks,
+#bLooks {
   position: absolute;
   left: 12px;
   top: 10px;
   background: var(--s2);
   box-shadow: 0 2px 8px #0004;
+}
+#bLooks {
+  top: 64px;
 }
 #tZ {
   position: absolute;
@@ -1679,7 +1743,7 @@ claude-share {
 </style>
 <div class="scrim" id="tree" hidden><section class="sheet" tabindex="-1" aria-labelledby="jH">
   <h2 id="jH">Your town</h2><div id="tP"></div><div class="builds" id="tB"></div>
-  <div id="tM"><canvas id="tC" aria-hidden="true"></canvas><svg id="tS" role="group" aria-label="Map of your town. Drag to move, pinch to zoom. Each piece of an outline is one level of a building."></svg><button class="text" id="bAsks"></button><button class="round" id="tZ" aria-label="Show the whole town"></button></div>
+  <div id="tM"><canvas id="tC" aria-hidden="true"></canvas><svg id="tS" role="group" aria-label="Map of your town. Drag to move, pinch to zoom. Each piece of an outline is one level of a building."></svg><button class="text" id="bAsks"></button><button class="text" id="bLooks"></button><button class="round" id="tZ" aria-label="Show the whole town"></button></div>
   <div id="tN" aria-live="polite"></div>
 </section></div>
 
@@ -4014,80 +4078,86 @@ const ASKS = {
   },
 };
 
-/* ---------- outfits: how a keeper looks, and nothing else. Every piece is a thank you for a request ----------
-   Each keeper wears one piece from every slot, or their own. who gives it, and lv: how many times their request has to be met.
+/* ---------- outfits: how a keeper looks, and nothing else. Bought with ribbons, which come from quests ----------
+   Each keeper wears one piece from every slot, or their own. price: what any piece of the slot costs. A piece is known by its name in l alone, so no two slots may share one.
    c: the color, or the two colors of a robe or a flame. What a piece without one looks like is in 6-outfit.js, under the same name */
 const OUTFIT = {
   cut: {
     name: 'Robe',
+    price: 20,
     own: 'Plain robe',
     l: {
-      wool: { name: 'Woolly mantle', who: 'hound', lv: 1 },
-      cape: { name: 'Traveler\u2019s cape', who: 'owl', lv: 2 },
-      tiers: { name: 'Layered robe', who: 'steam', lv: 3 },
-      patch: { name: 'Patchwork robe', who: 'far', lv: 3 },
-      plate: { name: 'Plated mantle', who: 'husk', lv: 3 },
-      stars: { name: 'Starry robe', who: 'wraith', lv: 3 },
+      wool: { name: 'Woolly mantle' },
+      cape: { name: 'Traveler\u2019s cape' },
+      tiers: { name: 'Layered robe' },
+      patch: { name: 'Patchwork robe' },
+      plate: { name: 'Plated mantle' },
+      stars: { name: 'Starry robe' },
     },
   },
   dye: {
     name: 'Color',
+    price: 8,
     own: 'Own color',
     l: {
-      ember: { name: 'Ember red', who: 'root', lv: 1, c: ['#e8705c', '#b8463f'] },
-      linen: { name: 'Fresh linen', who: 'steam', lv: 1, c: ['#fffaf0', '#cfd3dd'] },
-      sun: { name: 'Sunny gold', who: 'wraith', lv: 1, c: ['#f7cf62', '#d69a3a'] },
-      turnip: { name: 'Turnip pink', who: 'far', lv: 2, c: ['#ee9cc0', '#b95c92'] },
-      steel: { name: 'Steel blue', who: 'husk', lv: 2, c: ['#6f8fc4', '#46618f'] },
-      leaf: { name: 'Leaf green', who: 'mole', lv: 2, c: ['#86c46a', '#558c4c'] },
-      broth: { name: 'Deep teal', who: 'puff', lv: 2, c: ['#4fb0a8', '#2f7c80'] },
-      slate: { name: 'Gargoyle slate', who: 'garg', lv: 2, c: ['#7d7a90', '#55526a'] },
+      ember: { name: 'Ember red', c: ['#e8705c', '#b8463f'] },
+      linen: { name: 'Fresh linen', c: ['#fffaf0', '#cfd3dd'] },
+      sun: { name: 'Sunny gold', c: ['#f7cf62', '#d69a3a'] },
+      turnip: { name: 'Turnip pink', c: ['#ee9cc0', '#b95c92'] },
+      steel: { name: 'Steel blue', c: ['#6f8fc4', '#46618f'] },
+      leaf: { name: 'Leaf green', c: ['#86c46a', '#558c4c'] },
+      broth: { name: 'Deep teal', c: ['#4fb0a8', '#2f7c80'] },
+      slate: { name: 'Gargoyle slate', c: ['#7d7a90', '#55526a'] },
     },
   },
   trim: {
     name: 'Scarf',
+    price: 5,
     own: 'Own scarf',
     l: {
-      iron: { name: 'Iron gray', who: 'husk', lv: 1, c: '#a9b2c2' },
-      witch: { name: 'Witch violet', who: 'hexer', lv: 1, c: '#9b6fe0' },
-      moss: { name: 'Moss green', who: 'garg', lv: 1, c: '#8fb35c' },
-      sky: { name: 'Washday blue', who: 'steam', lv: 2, c: '#6cc0f0' },
-      wax: { name: 'Candle gold', who: 'moth', lv: 2, c: '#ffd25e' },
-      fleece: { name: 'Fleece white', who: 'hound', lv: 2, c: '#fff6e6' },
+      iron: { name: 'Iron gray', c: '#a9b2c2' },
+      witch: { name: 'Witch violet', c: '#9b6fe0' },
+      moss: { name: 'Moss green', c: '#8fb35c' },
+      sky: { name: 'Washday blue', c: '#6cc0f0' },
+      wax: { name: 'Candle gold', c: '#ffd25e' },
+      fleece: { name: 'Fleece white', c: '#fff6e6' },
     },
   },
   hat: {
     name: 'Hat',
+    price: 12,
     own: 'Hood only',
     l: {
-      straw: { name: 'Straw hat', who: 'far', lv: 1 },
-      point: { name: 'Perrin\u2019s good hat', who: 'owl', lv: 1 },
-      flower: { name: 'Flower crown', who: 'mole', lv: 1 },
-      puff: { name: 'Puffcap', who: 'puff', lv: 1 },
-      ears: { name: 'Cat ears', who: 'hexer', lv: 2 },
-      root: { name: 'Root crown', who: 'root', lv: 3 },
-      candle: { name: 'Candle crown', who: 'moth', lv: 3 },
+      straw: { name: 'Straw hat' },
+      point: { name: 'Perrin\u2019s good hat' },
+      flower: { name: 'Flower crown' },
+      puff: { name: 'Puffcap' },
+      ears: { name: 'Cat ears' },
+      root: { name: 'Root crown' },
+      candle: { name: 'Candle crown' },
     },
   },
   lamp: {
     name: 'Light',
+    price: 15,
     own: 'Own light',
     l: {
-      moth: { name: 'Moth green', who: 'moth', lv: 1, c: ['#8fe08a', '#eaffd0'] },
-      hearth: { name: 'Hearth red', who: 'root', lv: 2, c: ['#ff5f4d', '#ffc38a'] },
-      dial: { name: 'Clear day blue', who: 'wraith', lv: 2, c: ['#6fc4ff', '#eafaff'] },
-      moon: { name: 'Moonlight violet', who: 'puff', lv: 3, c: ['#b48cff', '#f3e6ff'] },
+      moth: { name: 'Moth green', c: ['#8fe08a', '#eaffd0'] },
+      hearth: { name: 'Hearth red', c: ['#ff5f4d', '#ffc38a'] },
+      dial: { name: 'Clear day blue', c: ['#6fc4ff', '#eafaff'] },
+      moon: { name: 'Moonlight violet', c: ['#b48cff', '#f3e6ff'] },
     },
   },
   pal: {
     name: 'Friend',
+    price: 40,
     own: 'No one',
     l: {
-      owl: { name: 'Small owl', who: 'owl', lv: 3 },
-      bees: { name: 'Two bees', who: 'mole', lv: 3 },
-      lamb: { name: 'Lamb', who: 'hound', lv: 3 },
-      cat: { name: 'Lotte\u2019s kitten', who: 'hexer', lv: 3 },
-      garg: { name: 'Pocket gargoyle', who: 'garg', lv: 3 },
+      owl: { name: 'Small owl' },
+      bees: { name: 'Two bees' },
+      lamb: { name: 'Lamb' },
+      cat: { name: 'Lotte\u2019s kitten' },
+      garg: { name: 'Pocket gargoyle' },
     },
   },
 };
@@ -4202,6 +4272,8 @@ const TUNE = {
   feat: { from: 7, flock: 8, keys: 2, runes: 12, pairs: 8, few: 3 },
   /* requests. open: how many at once. more: how much each level adds to the count, as a share of the first */
   asks: { open: 3, more: 1 },
+  /* ribbons, which buy outfits. goal: for a night's goal. ask: for a request at level 1, and how many more for each level after */
+  ribbon: { goal: 1, ask: [3, 1] },
   /* what a keepsake beside a building adds to the numbers of those it helps, at its first level and for each one after, up to level top.
      out: how many can stand beside buildings at once in one town.      most: the most that all of them together add to one building */
   aid: { out: 4, one: [0.2, 0.05], near: [0.08, 0.02], kind: [0.1, 0.025], top: 5, most: 0.5 },
@@ -4974,6 +5046,8 @@ let save = {
   book: {},
   feats: {} /* each feat done, and the highest winter it was done in */,
   asks: {} /* how far along each request is */,
+  met: 0 /* how many nightly goals have been met */,
+  bought: {} /* the pieces of outfits that are owned */,
   looks: {} /* what each keeper wears, by slot, and when that was last changed (t) */,
   drill: {} /* the last few practice strokes of each rune, out of 100 */,
   beat: 0,
@@ -5046,6 +5120,8 @@ const record = () => ({
   book: save.book,
   feats: save.feats,
   asks: save.asks,
+  met: save.met,
+  bought: save.bought,
   looks: save.looks,
   beat: save.beat,
   seen: save.seen,
@@ -5073,6 +5149,11 @@ const furthest = (all, a = {}, b = {}) =>
       .map(k => [k, Math.max(+a[k] || 0, +b[k] || 0)])
       .filter(q => q[1]),
   );
+/* the pieces of outfits, and those of them that a save owns */
+const PIECES = Object.entries(OUTFIT).flatMap(([slot, s]) =>
+    Object.entries(s.l).map(([id, p]) => ({ ...p, id, slot })),
+  ),
+  boughtOf = d => Object.fromEntries(PIECES.filter(p => d?.[p.id]).map(p => [p.id, 1]));
 /* what each keeper wears in two saves together, whichever was changed last. A code can come from anyone, so only what is known gets through */
 const looksOf = (a, b) =>
   Object.fromEntries(
@@ -5125,6 +5206,8 @@ function tidy() {
     save.book = { ...(d.book || {}), ...save.book };
     save.feats = furthest(FEATS, save.feats, d.feats);
     save.asks = furthest(ASKS, save.asks, d.asks);
+    save.met = Math.max(save.met, +d.met || 0);
+    save.bought = { ...save.bought, ...boughtOf(d.bought) };
     save.looks = looksOf(save.looks, d.looks);
     save.beat = Math.max(save.beat || 0, +d.beat || 0);
     save.seen = { ...seenOf(d), ...save.seen };
@@ -5149,6 +5232,8 @@ function tidy() {
           book: d.book,
           feats: d.feats,
           asks: d.asks,
+          met: d.met,
+          bought: d.bought,
           looks: d.looks,
           beat: d.beat,
           seen: d.seen,
@@ -5321,6 +5406,7 @@ function fresh(cp, test, daily) {
       trace: [],
       feats: [],
       asks: [],
+      met: [] /* the nights whose goal was met */,
       /* gifts taken, and foes that reached the wall. A vigil saved before these were counted cannot say, so it is not taken for none */
       taken: cp ? 1 : 0,
       reached: cp ? 1 : 0,
@@ -5846,12 +5932,25 @@ const askNeed = (id, k) => Math.round(ASKS[id].need * (1 + TUNE.asks.more * (k -
       .sort((a, b) => a[1] - b[1])
       .slice(0, TUNE.asks.open)
       .map(q => q[0]);
-/* a piece of an outfit belongs to the player once its request has been met often enough. What a keeper wears leaves out the rest */
-const owned = ({ who, lv }) => askLevel(who) >= lv,
-  wornBy = id =>
-    Object.fromEntries(
-      Object.entries(save.looks[id] || {}).filter(([s, p]) => OUTFIT[s]?.l[p] && owned(OUTFIT[s].l[p])),
-    );
+/* ribbons: what a request met at level k brings, and how many are left. Only the goals met and the pieces bought are written down */
+const askPay = k => TUNE.ribbon.ask[0] + TUNE.ribbon.ask[1] * (k - 1),
+  ribbons = () => {
+    let n = save.met * TUNE.ribbon.goal;
+    for (const id in ASKS) for (let k = askLevel(id); k; k--) n += askPay(k);
+    for (const p of PIECES) if (save.bought[p.id]) n -= OUTFIT[p.slot].price;
+    return Math.max(0, n);
+  };
+/* what a keeper wears, leaving out anything not owned */
+const wornBy = id =>
+  Object.fromEntries(Object.entries(save.looks[id] || {}).filter(([s, p]) => OUTFIT[s]?.l[p] && save.bought[p]));
+/* a goal brings its ribbon as the night ends, so a night left and begun again brings only one */
+function goalRibbon() {
+  if (!G.goal?.done || G.goal.night !== G.night || G.goal.given || G.test) return;
+  G.goal.given = 1;
+  save.met++;
+  G.met.push(G.night);
+  keep();
+}
 /* a foe was felled by the spell q, or brought up out of the ground. Counts are written down with the next save */
 function askStep(f, q, dig = 0) {
   if (G.test || G.lesson) return;
@@ -7672,6 +7771,7 @@ function answerTo(blows) {
 }
 function endNight() {
   goalStep('hold');
+  goalRibbon();
   dawnFeats();
   phase = 'clear';
   G.end = 0;
@@ -7794,6 +7894,8 @@ const parcel = () => ({
   book: save.book,
   feats: save.feats,
   asks: save.asks,
+  met: save.met,
+  bought: save.bought,
   looks: save.looks,
   beat: save.beat | 0,
   seen: save.seen,
@@ -7864,6 +7966,8 @@ function sift(d) {
         .filter(k => obj(d.asks)[k] > 0)
         .map(k => [k, n(d.asks[k], 1, 1e5)]),
     ),
+    met: n(d.met, 0, 1e5),
+    bought: boughtOf(obj(d.bought)),
     looks: looksOf(obj(d.looks)),
     seen: Object.fromEntries(
       Object.keys(obj(d.seen))
@@ -7906,6 +8010,8 @@ function bringIn(d) {
   save.runs = topRuns([...d.runs, ...save.runs]);
   save.feats = furthest(FEATS, save.feats, d.feats);
   save.asks = furthest(ASKS, save.asks, d.asks);
+  save.met = Math.max(save.met, d.met);
+  save.bought = { ...save.bought, ...d.bought };
   save.looks = looksOf(save.looks, d.looks);
   save.beat = Math.max(save.beat || 0, d.beat);
   save.seen = { ...seenOf(d), ...save.seen };
@@ -16438,7 +16544,7 @@ function hud() {
     put(
       '#goal',
       g.done
-        ? `Goal met, ${fmt(g.pay)} light`
+        ? `Goal met, ${goalPay(g)}`
         : g.fail
           ? 'Goal missed, the wall was touched'
           : `${GOALS[g.id].text(g)}${g.need > 1 ? `, ${g.n} of ${g.need}` : ''}`,
@@ -16499,6 +16605,9 @@ const icon = d =>
   `<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="${d}"/></svg>`;
 const runesRow = k => `<div class="gl">${[...k].map(x => `<i>${x === '?' ? '?' : glyphSvg(x)}</i>`).join('')}</div>`;
 
+/* what a night's goal brings. A test brings no ribbon */
+const goalPay = g => `${fmt(g.pay)} light${G.test ? '' : ' and a ribbon'}`;
+
 /* ---------- moving between screens ---------- */
 const SHEETS = [
   'day',
@@ -16538,6 +16647,7 @@ function shut() {
   for (const s of SHEETS) $('#' + s).hidden = s !== b;
   if (!b && phase === 'title') showTitle();
   if (b === 'keepers') openKeepers();
+  if (b === 'tree') tellLooks();
 }
 /* the button in the corner of a sheet, and Escape. The hearth has neither: a way has to be chosen there */
 function leave() {
@@ -16881,9 +16991,7 @@ function hearth() {
     )
       .filter(([k], i) => i < 5 - ODD.filter(q => see.kinds[q]).length || ODD.includes(k))
       .map(([k, n]) => `<span><img src="${foePic(k)}" alt="${FOES[k].name}">${n || ''}</span>`)
-      .join(
-        '',
-      )}</div><p class="goal">${GOALS[G.goal.id].text(G.goal)}: <i>${fmt(G.goal.pay)} light</i></p>${askAhead(see)}`;
+      .join('')}</div><p class="goal">${GOALS[G.goal.id].text(G.goal)}: <i>${goalPay(G.goal)}</i></p>${askAhead(see)}`;
   if (!boss) {
     $('#ways').innerHTML = ways
       .map(
@@ -17104,6 +17212,7 @@ function whyFell() {
   );
 }
 function finish() {
+  goalRibbon();
   const T0 = G.test,
     solo = T0?.solo,
     stat = l => ($('#oS').innerHTML = l.map(([n, t]) => `<div><b class="num">${n}</b>${t}</div>`).join(''));
@@ -17189,6 +17298,7 @@ function finish() {
       : '') +
     featNote(G.feats) +
     askNote(G.asks) +
+    ribbonNote(G.asks, G.met.length) +
     (nw.length
       ? `<h3>${nw.length} new in your grimoire</h3><div class="chips">${nw.map(k => `<span>${[...k].map(x => glyphSvg(x)).join('')}${SPELLS[k][0]}</span>`).join('')}</div>`
       : '') +
@@ -17428,25 +17538,28 @@ const keepsakePic = id =>
     c.scale(1.5, 1.5);
     paint(c, keepsakeArt(id), paints(BRANCH[ASKS[id].b].c));
   });
-/* what a villager gives for meeting their request for the lv-th time */
-const givenBy = (who, lv) => PIECES.find(p => p.who === who && p.lv === lv);
-/* one piece on its own, on the keeper being dressed */
-const piecePic = p => keeperPic(save.keeper, { [p.slot]: p.id });
+const manyRibbons = n => `${fmt(n)} ${n === 1 ? 'ribbon' : 'ribbons'}`,
+  ribbonPic = icon(
+    'M12 9.500 4 4.500v10l8-3.500 8 3.500v-10zM10.500 12.800 7 21.500l3.200-1.200L12 16l1.800 4.300 3.200 1.200-3.500-8.700z',
+  );
 const askCount = () => `${keepsakes().length} of ${Object.keys(ASKS).length}`;
 /* requests met on this vigil, each with its keepsake, or nothing */
 const askNote = l =>
   l.length
-    ? `<h3>Thanks from the town</h3><div class="chips">${l.map(q => `<span><img src="${keepsakePic(q.id)}" alt="">${ASKS[q.id].gift}, ${q.level > 1 ? `level ${q.level}` : `from ${ASKS[q.id].who}`}</span>`).join('')}</div>${pieceNote(l)}`
+    ? `<h3>Thanks from the town</h3><div class="chips">${l.map(q => `<span><img src="${keepsakePic(q.id)}" alt="">${ASKS[q.id].gift}, ${q.level > 1 ? `level ${q.level}` : `from ${ASKS[q.id].who}`}</span>`).join('')}</div>`
     : '';
-const pieceNote = l => {
-  const got = l.map(q => givenBy(q.id, q.level || 1)).filter(Boolean);
-  return got.length
-    ? `<h3>New to wear</h3><div class="chips">${got.map(p => `<span><img src="${piecePic(p)}" alt="">${p.name}</span>`).join('')}</div>`
+/* ribbons brought in by the requests in l and by n goals */
+const ribbonNote = (l, n) => {
+  const got = l.reduce((t, q) => t + askPay(q.level), n * TUNE.ribbon.goal);
+  return got
+    ? `<h3>For outfits, in Town</h3><div class="chips"><span>${ribbonPic}${manyRibbons(got)}</span></div>`
     : '';
 };
 const tonightNote = () => {
   const now = l => l.filter(q => q.night === G.night);
-  return featNote(now(G.feats)) + askNote(now(G.asks));
+  return (
+    featNote(now(G.feats)) + askNote(now(G.asks)) + ribbonNote(now(G.asks), G.met.filter(n => n === G.night).length)
+  );
 };
 /* the open requests that the night ahead could move along: first those about a foe that is coming, and two at most */
 const askAhead = see =>
@@ -17459,10 +17572,6 @@ const askAhead = see =>
       return `<p class="ask"><img src="${villagerPic(id)}" alt=""><span>${ASKS[id].who} asks: ${askText(id, k + 1)}, <i>${n} of ${need}</i></span></p>`;
     })
     .join('');
-const gives = id => {
-  const p = givenBy(id, askLevel(id) + 1);
-  return p ? `<span>Gives something to wear: ${p.name}</span>` : '';
-};
 const aidText = (id, k = askLevel(id)) => AIDS[ASKS[id].aid].text(+(aidOf(id, k) * 100).toFixed(1));
 function openAskList() {
   const met = keepsakes();
@@ -17473,7 +17582,7 @@ function openAskList() {
       .map(id => {
         const a = ASKS[id],
           { k, n, need } = askAt(id);
-        return `<div class="g"><img src="${villagerPic(id)}" alt=""><div><b>${a.who}${k ? `, level ${k + 1}` : ''}</b><span>\u201c${a.says}\u201d</span><em>${askText(id, k + 1)}</em><div class="bar"><i style="width:${(n / need) * 100}%"></i></div><span class="num">${n} of ${need}</span>${gives(id)}</div></div>`;
+        return `<div class="g"><img src="${villagerPic(id)}" alt=""><div><b>${a.who}${k ? `, level ${k + 1}` : ''}</b><span>\u201c${a.says}\u201d</span><em>${askText(id, k + 1)}</em><div class="bar"><i style="width:${(n / need) * 100}%"></i></div><span class="num">${n} of ${need}, for ${manyRibbons(askPay(k + 1))}</span></div></div>`;
       })
       .join('') +
     (met.length
@@ -17634,12 +17743,17 @@ function openHow() {
     [
       s('<path d="M12 42V8M12 10h22l-6 8 6 8H12"/>'),
       'Meet the goal',
-      'Each night has one small goal, under the wall\u2019s bar. Meeting it brings extra light, missing it costs nothing. The gift screen shows the next one, and who is coming.',
+      'Each night has one small goal, under the wall\u2019s bar. Meeting it brings extra light and a ribbon, missing it costs nothing. The gift screen shows the next one, and who is coming.',
     ],
     [
       s('<path d="M7 10h34v22H24l-9 8v-8H7z"/><path d="M15 18h18M15 25h11"/>'),
       'Answer requests',
       'Three people in the town each have a small favor to ask, such as felling an owl with Frost. Take as many nights as you like. Each thanks you with a keepsake, then asks again for a little more, and the keepsake grows stronger. In Town, set one beside a building to help it and others like it. Find requests in Town, or when paused.',
+    ],
+    [
+      s('<path d="M24 20 9 11v20l15-8 15 8V11z"/><path d="M22 25l-7 17M26 25l7 17"/>'),
+      'Dress your mage',
+      'Nightly goals and town requests bring ribbons. Spend them on robes, scarves, hats, lights and small friends under Outfits, in Town. They change only how a mage looks.',
     ],
     [
       s('<circle cx="24" cy="18" r="11"/><path d="M17 27l-4 15 11-5 11 5-4-15"/>'),
@@ -17764,25 +17878,38 @@ function openKeepers() {
   tellW(save.winter);
 }
 /* ---------- outfits ---------- */
-const PIECES = Object.entries(OUTFIT).flatMap(([slot, s]) =>
-  Object.entries(s.l).map(([id, p]) => ({ ...p, id, slot })),
-);
-let slotNow = 'cut';
-/* tried: a piece looked at but not owned, shown on the keeper and never worn */
+let slotNow = 'cut',
+  dressing = 'hazel'; /* whose outfit is open. Looking at one does not choose them for the vigil */
+/* tried: a piece looked at but not owned, shown on the keeper and only worn once it is bought */
 function openLooks(tried) {
-  const id = save.keeper,
+  const id = dressing,
     worn = wornBy(id),
     s = OUTFIT[slotNow],
-    left = PIECES.filter(p => !owned(p)).length,
-    at = (p, name, on, off) =>
-      `<button data-p="${p}" class="${on ? 'sel' : ''}${off ? ' off' : ''}" aria-pressed="${on}"><img src="${keeperPic(id, p ? { [slotNow]: p } : {})}" alt="">${name}${off ? '<i>Not yet</i>' : ''}</button>`;
+    have = ribbons(),
+    at = (p, name, off) =>
+      `<button data-p="${p}" class="${(worn[slotNow] || '') === p ? 'sel' : ''}${off ? ' off' : ''}${tried?.id === p ? ' try' : ''}" aria-label="${name}${off ? `, ${manyRibbons(s.price)}` : ''}" aria-pressed="${(worn[slotNow] || '') === p}"><img src="${keeperPic(id, p ? { [slotNow]: p } : {})}" alt="">${name}${off ? `<i>${ribbonPic}<b class="num">${s.price}</b></i>` : ''}</button>`;
   $('#lkH').textContent = `${KEEPERS[id].name}\u2019s outfit`;
-  $('#lkI').src = picture('look' + id + JSON.stringify(worn) + (tried ? tried.id + tried.slot : ''), 150, 168, () =>
+  $('#lkR').innerHTML = `${ribbonPic}${manyRibbons(have)}`;
+  $('#lkW').innerHTML = keepersKnown()
+    .filter(([k]) => !locked(k))
+    .map(
+      ([k, q]) =>
+        `<button data-k="${k}" class="${k === id ? 'sel' : ''}" aria-pressed="${k === id}" aria-label="${q.name}"><img src="${keeperPic(k)}" alt=""></button>`,
+    )
+    .join('');
+  $('#lkI').src = picture('look' + id + JSON.stringify(worn) + (tried?.id || ''), 150, 168, () =>
     keeperDraw(76, 137, 1.4, id, 1, 0, 0, 0, tried ? { ...worn, [tried.slot]: tried.id } : worn),
   );
   $('#lkT').innerHTML = tried
-    ? `<b>${tried.name}</b>${ASKS[tried.who].who} gives this ${tried.lv > 1 ? `when their request has been met ${tried.lv === 2 ? 'twice' : 'three times'}` : 'when their request is met'}.`
-    : `<b>${s.l[worn[slotNow]]?.name || s.own}</b>${left ? `Townsfolk give new pieces when their requests are met. ${left} still to come.` : 'You have every piece the town can give.'}`;
+    ? `<b>${tried.name}</b>${have < s.price ? `Costs ${manyRibbons(s.price)}. You need ${s.price - have} more.` : 'Once bought, any mage can wear it.'}`
+    : `<b>${s.l[worn[slotNow]]?.name || s.own}</b>${PIECES.every(p => save.bought[p.id]) ? 'You have every piece there is.' : 'Ribbons come from nightly goals and town requests.'}`;
+  $('#bBuy').hidden = !tried || have < s.price;
+  $('#bBuy').textContent = `Buy for ${s.price}`;
+  $('#bBuy').onclick = () => {
+    save.bought[tried.id] = 1;
+    chime(4, 6, 8);
+    wear({ [tried.slot]: tried.id });
+  };
   $('#lkS').innerHTML = Object.entries(OUTFIT)
     .map(
       ([k, q]) =>
@@ -17790,19 +17917,26 @@ function openLooks(tried) {
     )
     .join('');
   $('#lkL').innerHTML =
-    at('', s.own, !worn[slotNow]) +
+    at('', s.own) +
     Object.entries(s.l)
-      .map(([p, q]) => at(p, q.name, worn[slotNow] === p, !owned(q)))
+      .map(([p, q]) => at(p, q.name, !save.bought[p]))
       .join('');
   $('#bPlain').hidden = !Object.keys(worn).length;
 }
 /* changes what the keeper wears: look holds the slots to change, with nothing in a slot for their own */
 function wear(look) {
-  const { t, ...was } = save.looks[save.keeper] || {},
+  const { t, ...was } = save.looks[dressing] || {},
     now = Object.entries({ ...was, ...look }).filter(q => q[1]);
-  save.looks[save.keeper] = { t: Date.now(), ...Object.fromEntries(now) };
+  save.looks[dressing] = { t: Date.now(), ...Object.fromEntries(now) };
   push();
+  openLooks();
 }
+$('#lkW').onclick = e => {
+  const b = e.target.closest('[data-k]');
+  if (!b) return;
+  dressing = b.dataset.k;
+  openLooks();
+};
 $('#lkS').onclick = e => {
   const b = e.target.closest('[data-s]');
   if (!b) return;
@@ -17813,14 +17947,11 @@ $('#lkL').onclick = e => {
   const b = e.target.closest('[data-p]');
   if (!b) return;
   const p = PIECES.find(q => q.slot === slotNow && q.id === b.dataset.p);
-  if (p && !owned(p)) return openLooks(p);
+  if (p && !save.bought[p.id]) return openLooks(p);
   wear({ [slotNow]: b.dataset.p });
-  openLooks();
 };
-$('#bPlain').onclick = () => {
-  wear(Object.fromEntries(Object.keys(OUTFIT).map(s => [s, ''])));
-  openLooks();
-};
+$('#bPlain').onclick = () => wear(Object.fromEntries(Object.keys(OUTFIT).map(s => [s, ''])));
+const tellLooks = () => ($('#bLooks').textContent = `Outfits, ${manyRibbons(ribbons())}`);
 const tellW = n => {
   $('#wT').innerHTML =
     `<b>${winterRule(n)[0]}</b>${winterRule(n)[1]}${n > topWinter() ? ` Opens when you win ${winterName(n - 1).toLowerCase()}, or in endless.` : n > 10 ? ` ${pct(0.9 + TUNE.dreadLight * (n - 10))} more light.` : n > 1 ? `${newFoes(n)}${newPairs(n)} Keeps every rule before it. ${(n - 1) * 10}% more light.` : ''}`;
@@ -18369,6 +18500,7 @@ const openTree = from => {
   eyeT.y = NODE[star].y * 0.6;
   MAP.key = '';
   $('#bAsks').textContent = `Requests, ${askCount()}`;
+  tellLooks();
   tree();
 };
 const go = (id, fn, to) =>
@@ -18390,7 +18522,12 @@ go('#bOpt', openOpts, 'opts');
 go('#bOpt2', openOpts, 'opts');
 go('#bMove', openMove, 'move');
 go('#bKeep', openKeepers, 'keepers');
-go('#bLooks', () => openLooks(), 'looks');
+const dress = () => {
+  dressing = save.keeper;
+  openLooks();
+};
+go('#bLooks', dress, 'looks');
+go('#bLooks2', dress, 'looks');
 $('#bTree').onclick = () => {
   wake();
   openTree(null);

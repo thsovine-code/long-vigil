@@ -26,6 +26,8 @@ let save = {
   book: {},
   feats: {} /* each feat done, and the highest winter it was done in */,
   asks: {} /* how far along each request is */,
+  met: 0 /* how many nightly goals have been met */,
+  bought: {} /* the pieces of outfits that are owned */,
   looks: {} /* what each keeper wears, by slot, and when that was last changed (t) */,
   drill: {} /* the last few practice strokes of each rune, out of 100 */,
   beat: 0,
@@ -98,6 +100,8 @@ const record = () => ({
   book: save.book,
   feats: save.feats,
   asks: save.asks,
+  met: save.met,
+  bought: save.bought,
   looks: save.looks,
   beat: save.beat,
   seen: save.seen,
@@ -125,6 +129,11 @@ const furthest = (all, a = {}, b = {}) =>
       .map(k => [k, Math.max(+a[k] || 0, +b[k] || 0)])
       .filter(q => q[1]),
   );
+/* the pieces of outfits, and those of them that a save owns */
+const PIECES = Object.entries(OUTFIT).flatMap(([slot, s]) =>
+    Object.entries(s.l).map(([id, p]) => ({ ...p, id, slot })),
+  ),
+  boughtOf = d => Object.fromEntries(PIECES.filter(p => d?.[p.id]).map(p => [p.id, 1]));
 /* what each keeper wears in two saves together, whichever was changed last. A code can come from anyone, so only what is known gets through */
 const looksOf = (a, b) =>
   Object.fromEntries(
@@ -177,6 +186,8 @@ function tidy() {
     save.book = { ...(d.book || {}), ...save.book };
     save.feats = furthest(FEATS, save.feats, d.feats);
     save.asks = furthest(ASKS, save.asks, d.asks);
+    save.met = Math.max(save.met, +d.met || 0);
+    save.bought = { ...save.bought, ...boughtOf(d.bought) };
     save.looks = looksOf(save.looks, d.looks);
     save.beat = Math.max(save.beat || 0, +d.beat || 0);
     save.seen = { ...seenOf(d), ...save.seen };
@@ -201,6 +212,8 @@ function tidy() {
           book: d.book,
           feats: d.feats,
           asks: d.asks,
+          met: d.met,
+          bought: d.bought,
           looks: d.looks,
           beat: d.beat,
           seen: d.seen,
@@ -373,6 +386,7 @@ function fresh(cp, test, daily) {
       trace: [],
       feats: [],
       asks: [],
+      met: [] /* the nights whose goal was met */,
       /* gifts taken, and foes that reached the wall. A vigil saved before these were counted cannot say, so it is not taken for none */
       taken: cp ? 1 : 0,
       reached: cp ? 1 : 0,
@@ -898,12 +912,25 @@ const askNeed = (id, k) => Math.round(ASKS[id].need * (1 + TUNE.asks.more * (k -
       .sort((a, b) => a[1] - b[1])
       .slice(0, TUNE.asks.open)
       .map(q => q[0]);
-/* a piece of an outfit belongs to the player once its request has been met often enough. What a keeper wears leaves out the rest */
-const owned = ({ who, lv }) => askLevel(who) >= lv,
-  wornBy = id =>
-    Object.fromEntries(
-      Object.entries(save.looks[id] || {}).filter(([s, p]) => OUTFIT[s]?.l[p] && owned(OUTFIT[s].l[p])),
-    );
+/* ribbons: what a request met at level k brings, and how many are left. Only the goals met and the pieces bought are written down */
+const askPay = k => TUNE.ribbon.ask[0] + TUNE.ribbon.ask[1] * (k - 1),
+  ribbons = () => {
+    let n = save.met * TUNE.ribbon.goal;
+    for (const id in ASKS) for (let k = askLevel(id); k; k--) n += askPay(k);
+    for (const p of PIECES) if (save.bought[p.id]) n -= OUTFIT[p.slot].price;
+    return Math.max(0, n);
+  };
+/* what a keeper wears, leaving out anything not owned */
+const wornBy = id =>
+  Object.fromEntries(Object.entries(save.looks[id] || {}).filter(([s, p]) => OUTFIT[s]?.l[p] && save.bought[p]));
+/* a goal brings its ribbon as the night ends, so a night left and begun again brings only one */
+function goalRibbon() {
+  if (!G.goal?.done || G.goal.night !== G.night || G.goal.given || G.test) return;
+  G.goal.given = 1;
+  save.met++;
+  G.met.push(G.night);
+  keep();
+}
 /* a foe was felled by the spell q, or brought up out of the ground. Counts are written down with the next save */
 function askStep(f, q, dig = 0) {
   if (G.test || G.lesson) return;
@@ -2724,6 +2751,7 @@ function answerTo(blows) {
 }
 function endNight() {
   goalStep('hold');
+  goalRibbon();
   dawnFeats();
   phase = 'clear';
   G.end = 0;
