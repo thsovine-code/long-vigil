@@ -1,6 +1,14 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, and 43 and 44 on 30 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, and 43 to 45 on 30 December.
+
+## 45. Spells that land on the ground
+
+- What a spell leaves on the ground now leans with it, as if seen from a little above: the glow and the line round a burst, its scorch, frost or cracks, snow and ash pools, Corona's ring, the rings of the great spells, and the ring of bursting cold.
+- Flames, ice, slabs and light still stand straight up, now closer together from front to back.
+- Lightning and light from the sky leave a star on the ground at the foe's feet, not round its middle. Smite and the others like it had none before.
+
+Only the drawing changed. Spells reach as far and hit as hard as before, and 24 seeded vigils came out the same to the last blow. Because the reach is still round, the widest spells can catch a foe standing just past the drawn edge, straight above or below.
 
 ## Next. Pairs for certain foes
 

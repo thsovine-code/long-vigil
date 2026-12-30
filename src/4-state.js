@@ -1003,7 +1003,8 @@ function strikeLamp(f, n, q, o, echo) {
 const fx = (k, x, y, o = {}) => {
   if (G.fx.length < 220) G.fx.push({ k, x, y, t: 0, l: 0.5, ...o });
 };
-const ring = (x, y, r, to, l, col) => fx('ring', x, y, { r, to, l, c: col }),
+/* k: floor for a ring that runs along the ground, not one seen face on */
+const ring = (x, y, r, to, l, col, k = 'ring') => fx(k, x, y, { r, to, l, c: col }),
   disc2 = (x, y, r, l, col) => fx('disc', x, y, { r, l, c: col });
 /* a burst made of the runes in s, and the mark it leaves on the ground */
 function burst(x, y, r, l, s) {
@@ -1280,7 +1281,7 @@ function unearth(f) {
   f.born = 1;
   shake = Math.max(shake, 0.25);
   bits(f.x, f.y, 14, '#a5845f');
-  ring(f.x, f.y, 8, f.r + 26, 0.4, '#c9a06b');
+  ring(f.x, f.y, 8, f.r + 26, 0.4, '#c9a06b', 'floor');
   thud(40);
   askStep(f, null, 1);
 }
@@ -1429,7 +1430,7 @@ function spread(from, id, q, fire) {
     r = TUNE.pair.reach * reach();
   burst(x, y, r, 0.5, id);
   if (id === 'FE') {
-    ring(x, y, 8, r, 0.4, '#f4fbff');
+    ring(x, y, 8, r, 0.4, '#f4fbff', 'floor');
     bits(x, y, 5, RUNES.F.c, 'F');
     if (G.pairT !== T) thud(r); /* bursts of the same moment share one sound */
     G.pairT = T;

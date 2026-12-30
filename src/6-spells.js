@@ -15,6 +15,18 @@ const speck = n => {
   const v = Math.sin(n * 127.1) * 43758.5453;
   return v - Math.floor(v);
 };
+/* The ground is seen from a little above, so what lies on it is SLANT times as tall as it is wide, and FOOT below where the spell is aimed, at the feet of the foes.
+   Only the drawing leans: a spell still reaches as far up and down the field as across it, so keep the slant slight or foes are hit well clear of what shows */
+const SLANT = 0.78,
+  FOOT = 6;
+/* draws what fn does round the height y as if painted on the ground */
+function laid(y, fn) {
+  c.save();
+  c.translate(0, y * (1 - SLANT) + FOOT);
+  c.scale(1, SLANT);
+  fn();
+  c.restore();
+}
 const outward = u => 1 - (1 - clamp(u, 0, 1)) ** 4;
 /* a ring of n points round x, y. bend curls them over like flames, and none leaves them straight like crystals */
 function spikes(x, y, r, inner, n, rot, bend = 0, seed = 0) {
@@ -217,14 +229,14 @@ function risingDraw(e, near) {
         const f = ((i + 0.3) / n) ** 0.62 * 0.96,
           a = i * 2.4 + seed,
           x = e.x + Math.cos(a) * f * e.r,
-          y = e.y + Math.sin(a) * f * e.r;
+          y = e.y + Math.sin(a) * f * e.r * SLANT;
         if (e.s === 'EEFF' ? x < e.x !== (k === 'E') : i % ks.length !== j) continue;
-        if (y > e.y + e.r * 0.3 !== near) continue;
+        if (Math.sin(a) * f > 0.3 !== near) continue;
         const size = (aim(f, 1) / aim(0, 1)) * (0.92 + 0.16 * speck(i + seed)),
           up = outward((u - f * 0.22) * 2.6) * (1 - gone),
           h = (18 + e.r * 0.36) * size * up,
           w = (4.5 + e.r * 0.06) * size * Math.min(1, 0.35 + up) * (k === 'O' ? 0.7 : 1);
-        if (h > 1) upright(k, x, y + 6, h, w, face, Math.cos(a) * f * 7 + (k === 'E' ? sway(9, i) * 3 : 0));
+        if (h > 1) upright(k, x, y + FOOT, h, w, face, Math.cos(a) * f * 7 + (k === 'E' ? sway(9, i) * 3 : 0));
       }
       c.fill();
     }
@@ -232,7 +244,7 @@ function risingDraw(e, near) {
   c.globalAlpha = 1;
 }
 function burstUnder(e) {
-  bloomDraw(e);
+  laid(e.y, () => bloomDraw(e));
   risingDraw(e, false);
 }
 const burstOver = e => risingDraw(e, true);
@@ -270,15 +282,17 @@ function wideDraw(e) {
   c.globalAlpha = o * 0.3;
   c.strokeStyle = MATTER[e.g].tones[0];
   c.lineWidth = 26 * o + 2;
-  disc(e.x, e.y, d);
-  c.stroke();
+  laid(e.y, () => {
+    disc(e.x, e.y, d);
+    c.stroke();
+  });
   c.globalAlpha = Math.min(1, o * 1.8);
   c.fillStyle = MATTER[e.g].piece;
   c.beginPath();
   for (let i = 0; i < n; i++) {
     const a = (i * TAU) / n + u * 0.5,
       q = d * (0.9 + 0.14 * speck(i));
-    piece(e.g, e.x + Math.cos(a) * q, e.y + Math.sin(a) * q, a, 8 + 7 * speck(i + 4));
+    piece(e.g, e.x + Math.cos(a) * q, e.y + FOOT + Math.sin(a) * q * SLANT, a, 8 + 7 * speck(i + 4));
   }
   c.fill();
 }
