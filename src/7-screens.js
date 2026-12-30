@@ -478,9 +478,10 @@ function hearth() {
     who = Object.entries(see.kinds).sort((a, b) => b[1] - a[1]),
     sum =
       see.fly > see.walk * 1.6 ? 'Mostly flyers' : see.walk > see.fly * 1.6 ? 'Mostly on foot' : 'Some fly, some walk',
-    event = eventOf(nx);
+    event = eventOf(nx),
+    host = hostOf(nx);
   $('#ahead').innerHTML =
-    `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p>${event ? `<p class="event"><b>${EVENTS[event].name}</b>${eventText(event)}.</p>` : ''}${waryNote(nx, see)}<div class="who">${(boss
+    `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p>${event ? `<p class="event"><b>${EVENTS[event].name}</b>${eventText(event)}.</p>` : ''}${host ? `<p class="event"><b>${HOSTS[host].name}</b>${hostText(host)}.${suited(host).length ? ' They wear no marks.' : ''}</p>` : ''}${waryNote(nx, see)}<div class="who">${(boss
       ? [[bossAt(nx), 0], ...who]
       : who
     )
@@ -1104,7 +1105,7 @@ const strokeRow = (k, text) => {
   return `<div class="g">${glyphSvg(k)}<div><b>${name}</b><span>${how[0].toUpperCase() + how.slice(1)}. ${text}</span></div></div>`;
 };
 const pairRow = ([k, p]) =>
-  `<div class="g pair">${glyphSvg(k[0])}${glyphSvg(k[1])}<div><b>${p.name}${p.bad ? ', costs you' : ''}</b><span>${p.text}</span></div></div>`;
+  `<div class="g pair">${glyphSvg(k[0])}${glyphSvg(k[1])}<div><b>${p.name}${p.bad ? ', costs you' : ''}</b><span>${p.text}${p.on ? ` Best on ${HOSTS[p.on].who}.` : ''}</span></div></div>`;
 /* the pairs that the furthest open winter has, by the rune cast first */
 const pairList = () => {
   const w = topWinter(),
@@ -1221,7 +1222,7 @@ function openHow() {
     [
       s('<circle cx="15" cy="24" r="9"/><circle cx="33" cy="24" r="9"/><path d="M24 6v5M24 37v5"/>'),
       'Follow one rune with another',
-      `From winter ${TUNE.pair.from} on, a rune lingers on a foe for ${TUNE.pair.last} seconds and changes what the next spell does. Some pairs help and some cost you. The rune a spell holds most of is the one that counts, and an even mix makes no pairs at all. Your mage shows the two runes, joined when they helped and knocked apart when they did not. Pairs grow stronger every winter.`,
+      `From winter ${TUNE.pair.from} on, a rune lingers on a foe for ${TUNE.pair.last} seconds and changes what the next spell does. Some pairs help and some cost you. The rune a spell holds most of is the one that counts, and an even mix makes no pairs at all. Your mage shows the two runes, joined when they helped and knocked apart when they did not. Each good pair does ${pct(TUNE.pair.suit - 1)} more to one kind of foe, and from winter ${TUNE.host.winter} on that kind sometimes gathers for a night. Pairs grow stronger every winter.`,
     ],
     [
       s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),

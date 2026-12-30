@@ -1,13 +1,30 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, and 43 to 45 on 30 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, and 43 to 47 on 30 December.
 
-## 45. Fairer ruins
+## 47. Fairer ruins
 
 - In the Sealed ruins, the seals the ruins add are always plain: one spell with their runes opens them. Double and pure seals still come there as often as on any other night. Before, every seal the ruins added could be double or pure too.
 - Most foes there still wear seals, and the light is still 60% more.
 
-Harm to the wall on one night in the ruins, before and after, and in the Windy pass, which pays more light, in 250 simulated vigils of each kind: 36%, 24% and 29% on night 6 of winter 3 and 50%, 35% and 39% on night 6 of winter 4 for a middling player, and 36%, 17% and 26% on night 7 of winter 8 for a strong one. The margin is about 4 points. Other paths are laid out exactly as before.
+Harm to the wall on one night in the ruins, before and after, and in the Windy pass, which pays more light, in 250 simulated vigils of each kind: 35%, 21% and 29% on night 6 of winter 3 and 52%, 36% and 37% on night 6 of winter 4 for a middling player, and 35%, 22% and 31% on night 7 of winter 8 for a strong one. The margin is about 4 points. Other paths are laid out exactly as before.
+
+## 46. Pairs for certain foes
+
+- Each of the 17 good pairs now suits one kind of foe and does 75% more to it: Burst, Drift and Flash frost to beasts, Fanned and Kindled to wood, Overcharge, Brittle and Conducting to armor, Clear sky and Glint to spirits, Thunderhead, Afterglow and Shimmer to flyers, Dust storm and Static to quick foes, Falling and Sinkhole to heavy ones. The guide says which.
+- From winter 5, night 3, one kind of foe sometimes gathers for a night, on about a third of the nights with no boss or event. Up to two thirds of the foes are of that kind, and waves come a little further apart.
+- A gathered foe wears no marks and shrugs off 45% of other spells. A pair that suits it does three times as much. The evening before, and again at dusk, the game names up to two pairs you can make. With no such pair, its foes wear marks as usual.
+- Fanned and Kindled also do some harm at once.
+
+Wins before and after, in 130 simulated vigils of each kind, for a player who does not think about pairs: 68% to 65% in winter 3 and 33% to 28% in winter 4 for a middling one, 28% to 25% in winter 10 for a strong one. Measured on version 43: 18% to 19% in winter 5 for a middling one, 99% to 100% in winter 6 and 80% to 82% in winter 8 for a strong one. The margin across a comparison is about 11 points, so none of these is likely more than chance. Against five gathered foes in winter 8, the best pair fells them in 2.5 to about 6 seconds of casting and the best single spell in 4 to 7. That is for foes with no seals.
+
+## 45. Spells that land on the ground
+
+- What a spell leaves on the ground now leans with it, as if seen from a little above: the glow and the line round a burst, its scorch, frost or cracks, snow and ash pools, Corona's ring, the rings of the great spells, and the ring of bursting cold.
+- Flames, ice, slabs and light still stand straight up, now closer together from front to back.
+- Lightning and light from the sky leave a star on the ground at the foe's feet, not round its middle. Smite and the others like it had none before.
+
+Only the drawing changed. Spells reach as far and hit as hard as before, and 24 seeded vigils came out the same to the last blow. Because the reach is still round, the widest spells can catch a foe standing just past the drawn edge, straight above or below.
 
 ## 44. A tap for motes
 

@@ -429,6 +429,8 @@ const digs = (k, s) => (s ? !BENEATH.has(s) && (k.includes('S') || PULLS.has(s))
 /* spells that only touch foes that walk. Flyers pass over them */
 const LANDS = new Set(['ES', 'FS', 'SZ', 'FFS', 'FSS', 'SZM'].map(k => keyOf(k)));
 const SPELL_KEYS = Object.keys(SPELLS).sort((a, b) => a.length - b.length);
+/* whether a kind of foe belongs to a group: what it is made of, how it is built, or whether it flies */
+const isOf = (t, g) => !!g && (g === FOES[t].body || g === FOES[t].build || g === (FOES[t].air ? 'air' : 'land'));
 /* what each spell is best and worst against: air, land, or what a foe is made of. A spell marked worst against air may not reach it at all.
    Daybreak has no line, since it ends the night for whatever it touches */
 const NICHE = {};
@@ -453,9 +455,8 @@ for (const [[up, down], l] of [
   for (const k of l.split(' ')) NICHE[keyOf(k)] = { up, down };
 /* how much of its harm a spell does to a kind of foe, on top of what its runes do */
 const nicheOf = (s, t) => {
-  const n = NICHE[s],
-    is = g => g === FOES[t].body || g === (FOES[t].air ? 'air' : 'land');
-  return n ? (is(n.up) ? TUNE.niche.up : 1) * (is(n.down) ? TUNE.niche.down : 1) : 1;
+  const n = NICHE[s];
+  return n ? (isOf(t, n.up) ? TUNE.niche.up : 1) * (isOf(t, n.down) ? TUNE.niche.down : 1) : 1;
 };
 /* how much of its harm a chain does to a kind of foe for being short or large */
 const buildOf = (k, t) => (FOES[t].build ? TUNE.build[FOES[t].build][k.length > TUNE.build.short ? 1 : 0] : 1);
@@ -1131,6 +1132,17 @@ const EVENTS = {
 const eventText = k =>
   `Spells with ${[...EVENTS[k].runes].map(r => RUNES[r].name).join(' or ')} are ${Math.round(TUNE.event.lift * 100)}% stronger`;
 
+/* ---------- hosts: nights when most foes are of one group. It wears no marks, and a pair that suits it strikes like one ---------- */
+const HOSTS = {
+  beast: { name: 'The pack', who: 'beasts' },
+  wood: { name: 'The walking wood', who: 'foes of wood' },
+  armor: { name: 'The iron march', who: 'foes in armor' },
+  spirit: { name: 'The restless', who: 'spirits' },
+  air: { name: 'Dark wings', who: 'foes that fly' },
+  quick: { name: 'The swift', who: 'quick foes' },
+  heavy: { name: 'The heavy tread', who: 'heavy foes' },
+};
+
 /* ---------- winters, by number: each keeps every rule before it. 0 stands apart, a place to rest that never gets hard ---------- */
 const WINTERS = [
   [
@@ -1612,8 +1624,9 @@ const TUNE = {
   niche: { up: 1.3, down: 0.8 } /* what a spell does to the foes it is best and worst against */,
   /* pairs of runes cast one after the other, see PAIRS. last: seconds a rune lingers on a foe. cold: how chilled a foe has to be, about when it
      begins to look it. fire: how much burn has to be left. reach: how far a pair carries to the foes near. gap: seconds until it goes on to the next.
-     from: the first winter with pairs. grow: how strong they are then, and by how much each winter adds until top */
-  pair: { last: 5, cold: 0.15, fire: 0.5, reach: 52, gap: 0.09, from: 2, grow: [0.6, 0.05], top: 1.5 },
+     from: the first winter with pairs. grow: how strong they are then, and by how much each winter adds until top.
+     suit: how much more a good pair does to the group it suits, named by on in PAIRS */
+  pair: { last: 5, cold: 0.15, fire: 0.5, reach: 52, gap: 0.09, from: 2, grow: [0.6, 0.05], top: 1.5, suit: 1.75 },
   /* how much harm foes under Moon take, and under Dusk from the winter named in from, which is cast to set up another spell */
   moon: { harm: 1.5, dusk: 2, from: 5 },
   /* a tap with no rune drawn. harm: before the night and winter toughen it, as they do foes, and never less than a mote has. reach: how near a foe the finger has to land.
@@ -1644,6 +1657,9 @@ const TUNE = {
   round: { from: 4.8, step: 0.6, more: 1.4 },
   /* night events. from: the first night one can come. odds: the chance of one on any night after that. lift: how much stronger its runes are */
   event: { from: 2, odds: 0.16, lift: 0.3 },
+  /* nights when one group of foes gathers, see HOSTS. winter, from: the first winter and night. odds: the chance of one on a night with no event.
+     share: how much of the night is that group. hide: the harm it shrugs off, and strike: how much more a pair that suits it does. gap: how much further apart its waves come */
+  host: { winter: 5, from: 3, odds: 0.35, share: 0.65, hide: 0.45, strike: 3, gap: 1.25 },
   /* what the feats ask for. from: the first night that counts for those an early night would give away */
   feat: { from: 7, flock: 8, keys: 2, runes: 12, pairs: 8, few: 3 },
   asks: 3 /* how many requests are open at once */,
@@ -1657,11 +1673,13 @@ const TUNE = {
    near: harm to the foe and to those near. harm: change to the second spell, by how much of it is the second rune.
    feed: change to the fire already burning, and carry spreads it. kindle: change to new fire. hold: seconds the foe is held.
    weak: how much less the second spell slows and holds. chill, daze: what goes on to the foes near. spend: the cold is used up.
+   on: the group of foes it suits, where it does more, by TUNE.pair.suit.
    Dusk helps every rune but Sun by itself, through TUNE.moon */
 const PAIRS = {
   FE: {
     from: 2,
     name: 'Burst',
+    on: 'beast',
     near: 28,
     spend: 1,
     text: 'A chilled foe bursts, and sets off chilled foes near it. The cold is spent.',
@@ -1674,26 +1692,43 @@ const PAIRS = {
     weak: 0.3,
     text: 'Frost puts out half of the fire, and the chill is weaker.',
   },
-  GZ: { from: 2, name: 'Thunderhead', harm: 0.5, text: 'Lightning finds foes the wind has shaken.' },
-  EG: { from: 3, name: 'Fanned', feed: 3, carry: 1, text: 'Wind feeds the fire and carries it to the foes near.' },
+  GZ: { from: 2, name: 'Thunderhead', on: 'air', harm: 0.5, text: 'Lightning finds foes the wind has shaken.' },
+  EG: {
+    from: 3,
+    name: 'Fanned',
+    on: 'wood',
+    feed: 3,
+    carry: 1,
+    near: 10,
+    text: 'Wind feeds the fire, which flares up and spreads to the foes near.',
+  },
   ZO: {
     from: 3,
     name: 'Overcharge',
+    on: 'armor',
     near: 20,
     text: 'Light sets off the charge that is left, and strikes the foes near.',
   },
   ES: { from: 3, name: 'Smothered', bad: 1, feed: -0.5, text: 'Stone puts out half of the fire.' },
   SE: { from: 3, name: 'Buried', bad: 1, kindle: -0.5, text: 'Fire catches badly on broken ground.' },
-  GS: { from: 4, name: 'Falling', harm: 0.4, text: 'Stone hits harder while a foe is off balance from the wind.' },
+  GS: {
+    from: 4,
+    name: 'Falling',
+    on: 'heavy',
+    harm: 0.4,
+    text: 'Stone hits harder while a foe is off balance from the wind.',
+  },
   SG: {
     from: 4,
     name: 'Dust storm',
+    on: 'quick',
     near: 10,
     text: 'Wind throws up the broken ground, and the grit stings all near.',
   },
   FS: {
     from: 4,
     name: 'Brittle',
+    on: 'armor',
     harm: 0.6,
     spend: 1,
     text: 'Stone hits a chilled foe much harder. The cold is spent.',
@@ -1713,18 +1748,39 @@ const PAIRS = {
     weak: 0.5,
     text: 'Light drives the dark off. Moon does less, and holds half as long.',
   },
-  GO: { from: 5, name: 'Clear sky', harm: 0.5, text: 'Wind clears the haze, so light strikes harder.' },
-  OE: { from: 5, name: 'Kindled', kindle: 1, text: 'Fire burns longer on a foe warmed by Sun.' },
-  SM: { from: 6, name: 'Sinkhole', near: 14, hold: 1, text: 'Moon drags foes into the broken ground and holds them.' },
+  GO: { from: 5, name: 'Clear sky', on: 'spirit', harm: 0.5, text: 'Wind clears the haze, so light strikes harder.' },
+  OE: {
+    from: 5,
+    name: 'Kindled',
+    on: 'wood',
+    kindle: 1,
+    near: 10,
+    text: 'Fire flares on a foe warmed by Sun, licks at those near, and burns longer.',
+  },
+  SM: {
+    from: 6,
+    name: 'Sinkhole',
+    on: 'heavy',
+    near: 14,
+    hold: 1,
+    text: 'Moon drags foes into the broken ground and holds them.',
+  },
   FO: {
     from: 6,
     name: 'Glint',
+    on: 'spirit',
     near: 16,
     spend: 1,
     text: 'Light splits on the ice and strikes the foes near. The cold is spent.',
   },
-  OZ: { from: 6, name: 'Afterglow', harm: 0.5, text: 'Lightning follows the light to a dazzled foe.' },
-  ZM: { from: 7, name: 'Static', near: 16, text: 'Moon draws shocked foes together, and they spark on each other.' },
+  OZ: { from: 6, name: 'Afterglow', on: 'air', harm: 0.5, text: 'Lightning follows the light to a dazzled foe.' },
+  ZM: {
+    from: 7,
+    name: 'Static',
+    on: 'quick',
+    near: 16,
+    text: 'Moon draws shocked foes together, and they spark on each other.',
+  },
   GM: {
     from: 7,
     name: 'Scattered',
@@ -1739,7 +1795,14 @@ const PAIRS = {
     weak: 0.5,
     text: 'Ice holds foes where they stand, so Moon holds them half as long.',
   },
-  FG: { from: 8, name: 'Drift', near: 8, chill: 0.6, text: 'Wind drives the cold on. It stings, and slows more foes.' },
+  FG: {
+    from: 8,
+    name: 'Drift',
+    on: 'beast',
+    near: 8,
+    chill: 0.6,
+    text: 'Wind drives the cold on. It stings, and slows more foes.',
+  },
   SZ: { from: 8, name: 'Grounded', bad: 1, harm: -0.3, text: 'Broken ground draws the lightning off.' },
   ZS: {
     from: 8,
@@ -1751,12 +1814,19 @@ const PAIRS = {
   FZ: {
     from: 9,
     name: 'Conducting',
+    on: 'armor',
     harm: 0.6,
     spend: 1,
     text: 'Lightning bites deeper into chilled foes. The cold is spent.',
   },
-  OG: { from: 9, name: 'Shimmer', daze: 9, text: 'Wind carries the light on, and dazzles more foes.' },
-  ZF: { from: 9, name: 'Flash frost', hold: 1, text: 'Frost on a shocked foe locks it in place a moment longer.' },
+  OG: { from: 9, name: 'Shimmer', on: 'air', daze: 9, text: 'Wind carries the light on, and dazzles more foes.' },
+  ZF: {
+    from: 9,
+    name: 'Flash frost',
+    on: 'beast',
+    hold: 1,
+    text: 'Frost on a shocked foe locks it in place a moment longer.',
+  },
 };
 const calmOf = (l, n) => l[n - 1] || 1;
 const roundOf = n => Math.floor((n - 1) / 8);

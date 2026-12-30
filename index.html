@@ -1686,7 +1686,7 @@ claude-share {
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 45;
+const EDITION = 47;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -2720,6 +2720,8 @@ const digs = (k, s) => (s ? !BENEATH.has(s) && (k.includes('S') || PULLS.has(s))
 /* spells that only touch foes that walk. Flyers pass over them */
 const LANDS = new Set(['ES', 'FS', 'SZ', 'FFS', 'FSS', 'SZM'].map(k => keyOf(k)));
 const SPELL_KEYS = Object.keys(SPELLS).sort((a, b) => a.length - b.length);
+/* whether a kind of foe belongs to a group: what it is made of, how it is built, or whether it flies */
+const isOf = (t, g) => !!g && (g === FOES[t].body || g === FOES[t].build || g === (FOES[t].air ? 'air' : 'land'));
 /* what each spell is best and worst against: air, land, or what a foe is made of. A spell marked worst against air may not reach it at all.
    Daybreak has no line, since it ends the night for whatever it touches */
 const NICHE = {};
@@ -2744,9 +2746,8 @@ for (const [[up, down], l] of [
   for (const k of l.split(' ')) NICHE[keyOf(k)] = { up, down };
 /* how much of its harm a spell does to a kind of foe, on top of what its runes do */
 const nicheOf = (s, t) => {
-  const n = NICHE[s],
-    is = g => g === FOES[t].body || g === (FOES[t].air ? 'air' : 'land');
-  return n ? (is(n.up) ? TUNE.niche.up : 1) * (is(n.down) ? TUNE.niche.down : 1) : 1;
+  const n = NICHE[s];
+  return n ? (isOf(t, n.up) ? TUNE.niche.up : 1) * (isOf(t, n.down) ? TUNE.niche.down : 1) : 1;
 };
 /* how much of its harm a chain does to a kind of foe for being short or large */
 const buildOf = (k, t) => (FOES[t].build ? TUNE.build[FOES[t].build][k.length > TUNE.build.short ? 1 : 0] : 1);
@@ -3422,6 +3423,17 @@ const EVENTS = {
 const eventText = k =>
   `Spells with ${[...EVENTS[k].runes].map(r => RUNES[r].name).join(' or ')} are ${Math.round(TUNE.event.lift * 100)}% stronger`;
 
+/* ---------- hosts: nights when most foes are of one group. It wears no marks, and a pair that suits it strikes like one ---------- */
+const HOSTS = {
+  beast: { name: 'The pack', who: 'beasts' },
+  wood: { name: 'The walking wood', who: 'foes of wood' },
+  armor: { name: 'The iron march', who: 'foes in armor' },
+  spirit: { name: 'The restless', who: 'spirits' },
+  air: { name: 'Dark wings', who: 'foes that fly' },
+  quick: { name: 'The swift', who: 'quick foes' },
+  heavy: { name: 'The heavy tread', who: 'heavy foes' },
+};
+
 /* ---------- winters, by number: each keeps every rule before it. 0 stands apart, a place to rest that never gets hard ---------- */
 const WINTERS = [
   [
@@ -3903,8 +3915,9 @@ const TUNE = {
   niche: { up: 1.3, down: 0.8 } /* what a spell does to the foes it is best and worst against */,
   /* pairs of runes cast one after the other, see PAIRS. last: seconds a rune lingers on a foe. cold: how chilled a foe has to be, about when it
      begins to look it. fire: how much burn has to be left. reach: how far a pair carries to the foes near. gap: seconds until it goes on to the next.
-     from: the first winter with pairs. grow: how strong they are then, and by how much each winter adds until top */
-  pair: { last: 5, cold: 0.15, fire: 0.5, reach: 52, gap: 0.09, from: 2, grow: [0.6, 0.05], top: 1.5 },
+     from: the first winter with pairs. grow: how strong they are then, and by how much each winter adds until top.
+     suit: how much more a good pair does to the group it suits, named by on in PAIRS */
+  pair: { last: 5, cold: 0.15, fire: 0.5, reach: 52, gap: 0.09, from: 2, grow: [0.6, 0.05], top: 1.5, suit: 1.75 },
   /* how much harm foes under Moon take, and under Dusk from the winter named in from, which is cast to set up another spell */
   moon: { harm: 1.5, dusk: 2, from: 5 },
   /* a tap with no rune drawn. harm: before the night and winter toughen it, as they do foes, and never less than a mote has. reach: how near a foe the finger has to land.
@@ -3935,6 +3948,9 @@ const TUNE = {
   round: { from: 4.8, step: 0.6, more: 1.4 },
   /* night events. from: the first night one can come. odds: the chance of one on any night after that. lift: how much stronger its runes are */
   event: { from: 2, odds: 0.16, lift: 0.3 },
+  /* nights when one group of foes gathers, see HOSTS. winter, from: the first winter and night. odds: the chance of one on a night with no event.
+     share: how much of the night is that group. hide: the harm it shrugs off, and strike: how much more a pair that suits it does. gap: how much further apart its waves come */
+  host: { winter: 5, from: 3, odds: 0.35, share: 0.65, hide: 0.45, strike: 3, gap: 1.25 },
   /* what the feats ask for. from: the first night that counts for those an early night would give away */
   feat: { from: 7, flock: 8, keys: 2, runes: 12, pairs: 8, few: 3 },
   asks: 3 /* how many requests are open at once */,
@@ -3948,11 +3964,13 @@ const TUNE = {
    near: harm to the foe and to those near. harm: change to the second spell, by how much of it is the second rune.
    feed: change to the fire already burning, and carry spreads it. kindle: change to new fire. hold: seconds the foe is held.
    weak: how much less the second spell slows and holds. chill, daze: what goes on to the foes near. spend: the cold is used up.
+   on: the group of foes it suits, where it does more, by TUNE.pair.suit.
    Dusk helps every rune but Sun by itself, through TUNE.moon */
 const PAIRS = {
   FE: {
     from: 2,
     name: 'Burst',
+    on: 'beast',
     near: 28,
     spend: 1,
     text: 'A chilled foe bursts, and sets off chilled foes near it. The cold is spent.',
@@ -3965,26 +3983,43 @@ const PAIRS = {
     weak: 0.3,
     text: 'Frost puts out half of the fire, and the chill is weaker.',
   },
-  GZ: { from: 2, name: 'Thunderhead', harm: 0.5, text: 'Lightning finds foes the wind has shaken.' },
-  EG: { from: 3, name: 'Fanned', feed: 3, carry: 1, text: 'Wind feeds the fire and carries it to the foes near.' },
+  GZ: { from: 2, name: 'Thunderhead', on: 'air', harm: 0.5, text: 'Lightning finds foes the wind has shaken.' },
+  EG: {
+    from: 3,
+    name: 'Fanned',
+    on: 'wood',
+    feed: 3,
+    carry: 1,
+    near: 10,
+    text: 'Wind feeds the fire, which flares up and spreads to the foes near.',
+  },
   ZO: {
     from: 3,
     name: 'Overcharge',
+    on: 'armor',
     near: 20,
     text: 'Light sets off the charge that is left, and strikes the foes near.',
   },
   ES: { from: 3, name: 'Smothered', bad: 1, feed: -0.5, text: 'Stone puts out half of the fire.' },
   SE: { from: 3, name: 'Buried', bad: 1, kindle: -0.5, text: 'Fire catches badly on broken ground.' },
-  GS: { from: 4, name: 'Falling', harm: 0.4, text: 'Stone hits harder while a foe is off balance from the wind.' },
+  GS: {
+    from: 4,
+    name: 'Falling',
+    on: 'heavy',
+    harm: 0.4,
+    text: 'Stone hits harder while a foe is off balance from the wind.',
+  },
   SG: {
     from: 4,
     name: 'Dust storm',
+    on: 'quick',
     near: 10,
     text: 'Wind throws up the broken ground, and the grit stings all near.',
   },
   FS: {
     from: 4,
     name: 'Brittle',
+    on: 'armor',
     harm: 0.6,
     spend: 1,
     text: 'Stone hits a chilled foe much harder. The cold is spent.',
@@ -4004,18 +4039,39 @@ const PAIRS = {
     weak: 0.5,
     text: 'Light drives the dark off. Moon does less, and holds half as long.',
   },
-  GO: { from: 5, name: 'Clear sky', harm: 0.5, text: 'Wind clears the haze, so light strikes harder.' },
-  OE: { from: 5, name: 'Kindled', kindle: 1, text: 'Fire burns longer on a foe warmed by Sun.' },
-  SM: { from: 6, name: 'Sinkhole', near: 14, hold: 1, text: 'Moon drags foes into the broken ground and holds them.' },
+  GO: { from: 5, name: 'Clear sky', on: 'spirit', harm: 0.5, text: 'Wind clears the haze, so light strikes harder.' },
+  OE: {
+    from: 5,
+    name: 'Kindled',
+    on: 'wood',
+    kindle: 1,
+    near: 10,
+    text: 'Fire flares on a foe warmed by Sun, licks at those near, and burns longer.',
+  },
+  SM: {
+    from: 6,
+    name: 'Sinkhole',
+    on: 'heavy',
+    near: 14,
+    hold: 1,
+    text: 'Moon drags foes into the broken ground and holds them.',
+  },
   FO: {
     from: 6,
     name: 'Glint',
+    on: 'spirit',
     near: 16,
     spend: 1,
     text: 'Light splits on the ice and strikes the foes near. The cold is spent.',
   },
-  OZ: { from: 6, name: 'Afterglow', harm: 0.5, text: 'Lightning follows the light to a dazzled foe.' },
-  ZM: { from: 7, name: 'Static', near: 16, text: 'Moon draws shocked foes together, and they spark on each other.' },
+  OZ: { from: 6, name: 'Afterglow', on: 'air', harm: 0.5, text: 'Lightning follows the light to a dazzled foe.' },
+  ZM: {
+    from: 7,
+    name: 'Static',
+    on: 'quick',
+    near: 16,
+    text: 'Moon draws shocked foes together, and they spark on each other.',
+  },
   GM: {
     from: 7,
     name: 'Scattered',
@@ -4030,7 +4086,14 @@ const PAIRS = {
     weak: 0.5,
     text: 'Ice holds foes where they stand, so Moon holds them half as long.',
   },
-  FG: { from: 8, name: 'Drift', near: 8, chill: 0.6, text: 'Wind drives the cold on. It stings, and slows more foes.' },
+  FG: {
+    from: 8,
+    name: 'Drift',
+    on: 'beast',
+    near: 8,
+    chill: 0.6,
+    text: 'Wind drives the cold on. It stings, and slows more foes.',
+  },
   SZ: { from: 8, name: 'Grounded', bad: 1, harm: -0.3, text: 'Broken ground draws the lightning off.' },
   ZS: {
     from: 8,
@@ -4042,12 +4105,19 @@ const PAIRS = {
   FZ: {
     from: 9,
     name: 'Conducting',
+    on: 'armor',
     harm: 0.6,
     spend: 1,
     text: 'Lightning bites deeper into chilled foes. The cold is spent.',
   },
-  OG: { from: 9, name: 'Shimmer', daze: 9, text: 'Wind carries the light on, and dazzles more foes.' },
-  ZF: { from: 9, name: 'Flash frost', hold: 1, text: 'Frost on a shocked foe locks it in place a moment longer.' },
+  OG: { from: 9, name: 'Shimmer', on: 'air', daze: 9, text: 'Wind carries the light on, and dazzles more foes.' },
+  ZF: {
+    from: 9,
+    name: 'Flash frost',
+    on: 'beast',
+    hold: 1,
+    text: 'Frost on a shocked foe locks it in place a moment longer.',
+  },
 };
 const calmOf = (l, n) => l[n - 1] || 1;
 const roundOf = n => Math.floor((n - 1) / 8);
@@ -5140,6 +5210,19 @@ const lifted = k => {
   const e = eventOf();
   return !!e && [...EVENTS[e].runes].some(r => k.includes(r));
 };
+/* The group of foes that gathers on a night, if any. Like an event it comes from the seed alone, and never shares a night with one */
+function hostOf(n = G.night) {
+  if (G.test?.host) return HOSTS[G.test.host] && !bossNight(n) ? G.test.host : '';
+  if (winterNow() < TUNE.host.winter || n < TUNE.host.from || bossNight(n) || G.test || eventOf(n)) return '';
+  return withSeed(G.seed ^ hashOf('host ' + n), () => (R() < TUNE.host.odds ? pick(Object.keys(HOSTS)) : ''));
+}
+/* the pairs you can make that suit a group. With none of them, a host wears marks as foes always do */
+const suited = g =>
+  Object.entries(PAIRS).filter(
+    ([k, p]) => p.on === g && p.from <= winterNow() && [...k].every(r => G.runes.includes(r)),
+  );
+/* whether a kind of foe belongs to tonight's host, and so wears no marks */
+const hosted = t => !!G.host && isOf(t, G.host);
 /* The spells cast too much this winter, and how far each has gone, from 0 to 1. Casts only come during a night, so the look ahead stays true.
    Never in winter 0, nor in the daily, where everyone meets the same foes */
 function overused(n) {
@@ -5159,6 +5242,7 @@ function layNight(n, way) {
   const ev = [],
     e0 = dread(n),
     boss = bossNight(n),
+    host = hostOf(n),
     len = boss ? 9 : 26 + Math.min(n, 9) * 2.2,
     rm = seedR(G.seed + n * 104729),
     mark = k => {
@@ -5173,7 +5257,8 @@ function layNight(n, way) {
   const gap =
     Math.max(TUNE.gap[2], TUNE.gap[0] - TUNE.gap[1] * e0) *
     (way === 'road' ? 0.66 : way === 'glade' ? 1.4 : 1) *
-    (zen() ? TUNE.zen.gap : calmOf(TUNE.calm.gap, n));
+    (zen() ? TUNE.zen.gap : calmOf(TUNE.calm.gap, n)) *
+    (host ? TUNE.host.gap : 1);
   const only = G.test?.foe,
     kinds =
       only && FOES[only]
@@ -5186,6 +5271,13 @@ function layNight(n, way) {
           );
   const over = overused(n),
     odds = new Map(kinds.map(([k, f]) => [k, f.w * (f.from === n && n > 1 ? 2.5 : 1) * lured(k, over)]));
+  if (host && !only) {
+    const sum = l => l.reduce((s, k) => s + odds.get(k), 0),
+      group = [...odds.keys()].filter(k => isOf(k, host)),
+      most = TUNE.host.share,
+      grow = (sum([...odds.keys()]) / sum(group) - 1) * (most / (1 - most));
+    if (grow > 1) for (const k of group) odds.set(k, odds.get(k) * grow);
+  }
   const roll = () => {
     let t = 0;
     const w = ([k]) => odds.get(k);
@@ -5309,6 +5401,14 @@ function onlyBoss(plan) {
     ev = plan.filter(e => e.boss || e.k === 'elder').map(e => ({ ...e, t: e.t - wait }));
   ev.len = plan.len - wait;
   return ev;
+}
+/* what is told of a host: the pairs you know that suit it, by the runes to cast in turn */
+function hostText(g) {
+  const l = suited(g)
+    .sort((a, b) => b[1].from - a[1].from)
+    .slice(0, 2)
+    .map(([k]) => `${RUNES[k[0]].name} then ${RUNES[k[1]].name}`);
+  return `Mostly ${HOSTS[g].who}${l.length ? `. Cast ${l.join(', or ')}` : ''}`;
 }
 /* what a night will bring, counted from its plan */
 function foresee(n, way) {
@@ -5459,7 +5559,8 @@ function spawn(k, x, y, o = {}) {
     ...o,
   };
   if (k === 'spore' || k === 'mote') f.hp = f.mhp = d.hp * Math.min(h, 3);
-  if (!f.seal.length && !f.weak && !f.boss && k !== 'mote') f.weak = markFor(k);
+  if (hosted(k)) f.weak = null;
+  else if (!f.seal.length && !f.weak && !f.boss && k !== 'mote') f.weak = markFor(k);
   if (WI(6) && !f.boss && f.weak && R() < RULE.shift() && !f.deep) f.shift = 1;
   G.foes.push(f);
   return f;
@@ -5563,7 +5664,8 @@ function strikeLamp(f, n, q, o, echo) {
 const fx = (k, x, y, o = {}) => {
   if (G.fx.length < 220) G.fx.push({ k, x, y, t: 0, l: 0.5, ...o });
 };
-const ring = (x, y, r, to, l, col) => fx('ring', x, y, { r, to, l, c: col }),
+/* k: floor for a ring that runs along the ground, not one seen face on */
+const ring = (x, y, r, to, l, col, k = 'ring') => fx(k, x, y, { r, to, l, c: col }),
   disc2 = (x, y, r, l, col) => fx('disc', x, y, { r, l, c: col });
 /* a burst made of the runes in s, and the mark it leaves on the ground */
 function burst(x, y, r, l, s) {
@@ -5628,6 +5730,8 @@ const pairing = (w = winterNow()) => {
   const { from, grow, top } = TUNE.pair;
   return w < from ? 0 : Math.min(top, grow[0] + grow[1] * (w - from));
 };
+/* the same against one kind of foe, since a pair does more to the group it suits */
+const pairOn = (id, f) => pairing() * (isOf(f.type, PAIRS[id].on) ? TUNE.pair.suit : 1);
 /* whether a rune still lingers on a foe from an earlier cast */
 const lingers = (f, r) =>
   f.left[r] > T &&
@@ -5656,7 +5760,7 @@ function pairOf(f, k) {
 /* the first time a cast meets what lingers on a foe. It uses that up, and gives back the harm done on the spot */
 function react(f, id, q) {
   const p = PAIRS[id],
-    s = pairing(),
+    s = pairOn(id, f),
     fire = f.burn;
   q.felt.set(f, id);
   delete f.left[id[0]];
@@ -5665,9 +5769,10 @@ function react(f, id, q) {
   if (id === 'MO') f.hush = 0;
   if (p.near || p.carry || p.daze) G.later.push({ t: TUNE.pair.gap, f: () => spread(f, id, q, fire) });
   feel(id, p.bad, q);
-  return p.near ? nearHarm(id) : 0;
+  if (isOf(f.type, p.on)) fx('spark', f.x, f.y, { r: f.r, l: 0.35 });
+  return p.near ? nearHarm(id, f) : 0;
 }
-const nearHarm = id => PAIRS[id].near * pairing() * (id === 'FE' ? 1 + pp('react') : 1);
+const nearHarm = (id, f) => PAIRS[id].near * pairOn(id, f) * (id === 'FE' ? 1 + pp('react') : 1);
 /* the keeper shows how a pair went, once for each cast. A good one is shown over a bad one */
 function feel(id, bad, q) {
   const c = Math.floor(q.c),
@@ -5748,9 +5853,10 @@ function hit(f, n, q, o = {}, echo) {
   let id = f.seal.length || echo ? null : q.felt.get(f);
   if (id === undefined && (id = pairOf(f, q.k))) n += react(f, id, q);
   const pair = PAIRS[id],
-    grown = pair && pairing(),
+    grown = pair && pairOn(id, f),
     kindle = 1 + (pair?.kindle || 0) * (grown || 0),
     grip = 1 - (pair?.weak || 0);
+  if (hosted(f.type) && !(T < f.raw)) m *= (o.pair || pair?.on) === G.host ? TUNE.host.strike : 1 - TUNE.host.hide;
   if (pair?.harm) m *= 1 + pair.harm * grown * ([...q.k].filter(r => r === id[1]).length / q.k.length);
   if (f.hush > 0) {
     m *= f.dark + pp('dusk');
@@ -5836,7 +5942,7 @@ function unearth(f) {
   f.born = 1;
   shake = Math.max(shake, 0.25);
   bits(f.x, f.y, 14, '#a5845f');
-  ring(f.x, f.y, 8, f.r + 26, 0.4, '#c9a06b');
+  ring(f.x, f.y, 8, f.r + 26, 0.4, '#c9a06b', 'floor');
   thud(40);
   askStep(f, null, 1);
 }
@@ -5981,25 +6087,25 @@ function blast(q, x, y, r, n, o = {}) {
    Each cast can do this to a foe only once */
 function spread(from, id, q, fire) {
   const p = PAIRS[id],
-    s = pairing(),
     { x, y } = from,
     r = TUNE.pair.reach * reach();
   burst(x, y, r, 0.5, id);
   if (id === 'FE') {
-    ring(x, y, 8, r, 0.4, '#f4fbff');
+    ring(x, y, 8, r, 0.4, '#f4fbff', 'floor');
     bits(x, y, 5, RUNES.F.c, 'F');
     if (G.pairT !== T) thud(r); /* bursts of the same moment share one sound */
     G.pairT = T;
   }
   close(x, y, r, f => {
     if (f.deep || f.shut || f.seal.length || barred(f.type, q.k)) return;
+    const s = pairOn(id, f);
     if (p.carry && f !== from) f.burn = Math.max(f.burn, fire * p.feed * s);
     if (p.chill) f.chill = Math.max(f.chill, p.chill);
     if (p.daze) f.daze = Math.max(f.daze, p.daze * s);
     if (!p.near || q.felt.has(f)) return;
     if (pairOf(f, q.k)) return hit(f, 0, q);
     q.felt.set(f, null);
-    hit(f, nearHarm(id), q);
+    hit(f, nearHarm(id, f), q, { pair: p.on });
   });
 }
 /* wind from the lantern toward the spot you tap. half is half its angle */
@@ -7227,14 +7333,16 @@ function startNight() {
   if (G.test?.solo) G.plan = onlyBoss(G.plan);
   G.len = G.plan.len;
   const event = eventOf(),
-    tell = () => say(EVENTS[event].name, eventText(event), 3.6);
+    host = hostOf(),
+    tell = () => (event ? say(EVENTS[event].name, eventText(event), 3.6) : say(HOSTS[host].name, hostText(host), 4.2));
+  G.host = host && suited(host).length ? host : '';
   if (G.fresh) {
     const r = RUNES[G.fresh];
     say(r.name, `Draw ${r.how}`, 3.6);
     G.ghost = { k: G.fresh, t: 0, life: 3.6 };
     G.fresh = null;
-    if (event) G.later.push({ t: 3.8, f: tell });
-  } else if (event) tell();
+    if (event || host) G.later.push({ t: 3.8, f: tell });
+  } else if (event || host) tell();
   else
     say(
       `Night ${G.night}`,
@@ -10880,6 +10988,18 @@ const speck = n => {
   const v = Math.sin(n * 127.1) * 43758.5453;
   return v - Math.floor(v);
 };
+/* The ground is seen from a little above, so what lies on it is SLANT times as tall as it is wide, and FOOT below where the spell is aimed, at the feet of the foes.
+   Only the drawing leans: a spell still reaches as far up and down the field as across it, so keep the slant slight or foes are hit well clear of what shows */
+const SLANT = 0.78,
+  FOOT = 6;
+/* draws what fn does round the height y as if painted on the ground */
+function laid(y, fn) {
+  c.save();
+  c.translate(0, y * (1 - SLANT) + FOOT);
+  c.scale(1, SLANT);
+  fn();
+  c.restore();
+}
 const outward = u => 1 - (1 - clamp(u, 0, 1)) ** 4;
 /* a ring of n points round x, y. bend curls them over like flames, and none leaves them straight like crystals */
 function spikes(x, y, r, inner, n, rot, bend = 0, seed = 0) {
@@ -11082,14 +11202,14 @@ function risingDraw(e, near) {
         const f = ((i + 0.3) / n) ** 0.62 * 0.96,
           a = i * 2.4 + seed,
           x = e.x + Math.cos(a) * f * e.r,
-          y = e.y + Math.sin(a) * f * e.r;
+          y = e.y + Math.sin(a) * f * e.r * SLANT;
         if (e.s === 'EEFF' ? x < e.x !== (k === 'E') : i % ks.length !== j) continue;
-        if (y > e.y + e.r * 0.3 !== near) continue;
+        if (Math.sin(a) * f > 0.3 !== near) continue;
         const size = (aim(f, 1) / aim(0, 1)) * (0.92 + 0.16 * speck(i + seed)),
           up = outward((u - f * 0.22) * 2.6) * (1 - gone),
           h = (18 + e.r * 0.36) * size * up,
           w = (4.5 + e.r * 0.06) * size * Math.min(1, 0.35 + up) * (k === 'O' ? 0.7 : 1);
-        if (h > 1) upright(k, x, y + 6, h, w, face, Math.cos(a) * f * 7 + (k === 'E' ? sway(9, i) * 3 : 0));
+        if (h > 1) upright(k, x, y + FOOT, h, w, face, Math.cos(a) * f * 7 + (k === 'E' ? sway(9, i) * 3 : 0));
       }
       c.fill();
     }
@@ -11097,7 +11217,7 @@ function risingDraw(e, near) {
   c.globalAlpha = 1;
 }
 function burstUnder(e) {
-  bloomDraw(e);
+  laid(e.y, () => bloomDraw(e));
   risingDraw(e, false);
 }
 const burstOver = e => risingDraw(e, true);
@@ -11135,15 +11255,17 @@ function wideDraw(e) {
   c.globalAlpha = o * 0.3;
   c.strokeStyle = MATTER[e.g].tones[0];
   c.lineWidth = 26 * o + 2;
-  disc(e.x, e.y, d);
-  c.stroke();
+  laid(e.y, () => {
+    disc(e.x, e.y, d);
+    c.stroke();
+  });
   c.globalAlpha = Math.min(1, o * 1.8);
   c.fillStyle = MATTER[e.g].piece;
   c.beginPath();
   for (let i = 0; i < n; i++) {
     const a = (i * TAU) / n + u * 0.5,
       q = d * (0.9 + 0.14 * speck(i));
-    piece(e.g, e.x + Math.cos(a) * q, e.y + Math.sin(a) * q, a, 8 + 7 * speck(i + 4));
+    piece(e.g, e.x + Math.cos(a) * q, e.y + FOOT + Math.sin(a) * q * SLANT, a, 8 + 7 * speck(i + 4));
   }
   c.fill();
 }
@@ -12467,11 +12589,13 @@ function zoneDraw(z) {
   if ((z.k === 'snow' || z.k === 'ash') && r) {
     c.globalAlpha = u * 0.2;
     c.fillStyle = z.k === 'ash' ? RUNES.E.c : RUNES.F.c;
-    disc(x, y, r);
-    c.fill();
-    c.globalAlpha = u * 0.16;
-    disc(x, y, r * 0.7);
-    c.fill();
+    laid(y, () => {
+      disc(x, y, r);
+      c.fill();
+      c.globalAlpha = u * 0.16;
+      disc(x, y, r * 0.7);
+      c.fill();
+    });
     c.globalAlpha = u * 0.9;
     c.strokeStyle = '#f2fbff';
     c.fillStyle = '#ffb08a';
@@ -12480,7 +12604,7 @@ function zoneDraw(z) {
       const a = i * 2.4 + z.ph + T * (z.k === 'ash' ? 0.3 : 0.9),
         d = r * 0.94 * Math.sqrt((i + 0.5) / 18),
         X = x + Math.cos(a) * d,
-        Y = y + Math.sin(a) * d + Math.sin(T * 2 + i) * 5;
+        Y = y + FOOT + Math.sin(a) * d * SLANT + Math.sin(T * 2 + i) * 5;
       z.k === 'ash' ? (disc(X, Y, 1.8 + (i % 3)), c.fill()) : flake(X, Y, 3 + (i % 3) * 1.5);
     }
   } else if (z.k === 'snow' || z.k === 'ash') {
@@ -12641,13 +12765,15 @@ function waveDraw(w) {
   if (w.k === 'corona') {
     /* a ring of flames, hollow, so whatever it has passed is clear again */
     const r = w.r || 1;
-    MATTER.E.tones.forEach((col, i) => {
-      c.fillStyle = col;
-      c.beginPath();
-      spikes(w.x, w.y, r + [24, 15, 8][i], (r + 3) / (r + [24, 15, 8][i]), 26, w.t * 1.5 + i * 0.06, 0.9, i);
-      c.arc(w.x, w.y, Math.max(0, r - [9, 6, 2][i]), 0, TAU, true);
-      c.fill();
-    });
+    laid(w.y, () =>
+      MATTER.E.tones.forEach((col, i) => {
+        c.fillStyle = col;
+        c.beginPath();
+        spikes(w.x, w.y, r + [24, 15, 8][i], (r + 3) / (r + [24, 15, 8][i]), 26, w.t * 1.5 + i * 0.06, 0.9, i);
+        c.arc(w.x, w.y, Math.max(0, r - [9, 6, 2][i]), 0, TAU, true);
+        c.fill();
+      }),
+    );
     return;
   }
   const y = w.y,
@@ -12756,6 +12882,15 @@ function waveDraw(w) {
   }
   c.globalAlpha = 1;
 }
+function ringDraw(e, o) {
+  c.strokeStyle = e.c;
+  c.lineWidth = 5 * o + 0.5;
+  disc(e.x, e.y, lerp(e.r, e.to, 1 - o * o * o));
+  c.stroke();
+  c.globalAlpha = o * 0.2;
+  c.lineWidth = 14 * o;
+  c.stroke();
+}
 function fxDraw(e) {
   const u = e.t / e.l,
     o = 1 - u;
@@ -12764,15 +12899,8 @@ function fxDraw(e) {
   c.lineCap = c.lineJoin = 'round';
   if (e.k === 'burst') burstOver(e);
   if (e.k === 'wide') wideDraw(e);
-  if (e.k === 'ring') {
-    c.strokeStyle = e.c;
-    c.lineWidth = 5 * o + 0.5;
-    disc(e.x, e.y, lerp(e.r, e.to, 1 - o * o * o));
-    c.stroke();
-    c.globalAlpha = o * 0.2;
-    c.lineWidth = 14 * o;
-    c.stroke();
-  }
+  if (e.k === 'ring') ringDraw(e, o);
+  if (e.k === 'floor') laid(e.y, () => ringDraw(e, o));
   if (e.k === 'disc') {
     const q = e.r * (1 - o ** 4);
     /* the flash, its round of light, and petals thrown to its true edge */
@@ -12898,7 +13026,7 @@ function fxDraw(e) {
       const v = clamp(u * 1.3 - (i % 3) * 0.12, 0, 1),
         a = (i * TAU) / 12 + v * v * 2.2,
         d = e.r * (1 - v * v);
-      piece('M', e.x + Math.cos(a) * d, e.y + Math.sin(a) * d, a + 1.9, 8 * (1 - v * 0.7));
+      piece('M', e.x + Math.cos(a) * d, e.y + FOOT + Math.sin(a) * d * SLANT, a + 1.9, 8 * (1 - v * 0.7));
     }
     c.fill();
   }
@@ -12908,7 +13036,7 @@ function fxDraw(e) {
   }
   if (e.k === 'bolt') {
     boltDraw(e, [e.x + 26, -5, e.x, e.y], 5, o);
-    strikeDraw(e.x, e.y, 22, u, '#ffe88f');
+    laid(e.y, () => strikeDraw(e.x, e.y, 30, u, '#ffe88f'));
   }
   if (e.k === 'pillar') {
     /* it drops, stands, and closes to a line */
@@ -12929,6 +13057,7 @@ function fxDraw(e) {
       c.quadraticCurveTo(e.x, y + w * z * 0.7, e.x - w * z, y);
       c.fill();
     }
+    if (y === e.y) laid(y, () => strikeDraw(e.x, y, e.w * 1.6, u, e.c));
     c.globalAlpha = Math.min(1, o * 2);
     c.fillStyle = '#ffffff';
     c.beginPath();
@@ -13086,7 +13215,7 @@ function fieldDraw(dt) {
     }
     c.globalAlpha = 1;
   }
-  for (const e of G.fx) if (e.k === 'mark') markDraw(e);
+  for (const e of G.fx) if (e.k === 'mark') laid(e.y, () => markDraw(e));
   for (const z of G.zones) if (z.k !== 'cloud') zoneDraw(z);
   for (const e of G.fx) if (e.k === 'burst') burstUnder(e);
   for (const d of G.falls) {
@@ -15834,9 +15963,10 @@ function hearth() {
     who = Object.entries(see.kinds).sort((a, b) => b[1] - a[1]),
     sum =
       see.fly > see.walk * 1.6 ? 'Mostly flyers' : see.walk > see.fly * 1.6 ? 'Mostly on foot' : 'Some fly, some walk',
-    event = eventOf(nx);
+    event = eventOf(nx),
+    host = hostOf(nx);
   $('#ahead').innerHTML =
-    `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p>${event ? `<p class="event"><b>${EVENTS[event].name}</b>${eventText(event)}.</p>` : ''}${waryNote(nx, see)}<div class="who">${(boss
+    `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p>${event ? `<p class="event"><b>${EVENTS[event].name}</b>${eventText(event)}.</p>` : ''}${host ? `<p class="event"><b>${HOSTS[host].name}</b>${hostText(host)}.${suited(host).length ? ' They wear no marks.' : ''}</p>` : ''}${waryNote(nx, see)}<div class="who">${(boss
       ? [[bossAt(nx), 0], ...who]
       : who
     )
@@ -16460,7 +16590,7 @@ const strokeRow = (k, text) => {
   return `<div class="g">${glyphSvg(k)}<div><b>${name}</b><span>${how[0].toUpperCase() + how.slice(1)}. ${text}</span></div></div>`;
 };
 const pairRow = ([k, p]) =>
-  `<div class="g pair">${glyphSvg(k[0])}${glyphSvg(k[1])}<div><b>${p.name}${p.bad ? ', costs you' : ''}</b><span>${p.text}</span></div></div>`;
+  `<div class="g pair">${glyphSvg(k[0])}${glyphSvg(k[1])}<div><b>${p.name}${p.bad ? ', costs you' : ''}</b><span>${p.text}${p.on ? ` Best on ${HOSTS[p.on].who}.` : ''}</span></div></div>`;
 /* the pairs that the furthest open winter has, by the rune cast first */
 const pairList = () => {
   const w = topWinter(),
@@ -16577,7 +16707,7 @@ function openHow() {
     [
       s('<circle cx="15" cy="24" r="9"/><circle cx="33" cy="24" r="9"/><path d="M24 6v5M24 37v5"/>'),
       'Follow one rune with another',
-      `From winter ${TUNE.pair.from} on, a rune lingers on a foe for ${TUNE.pair.last} seconds and changes what the next spell does. Some pairs help and some cost you. The rune a spell holds most of is the one that counts, and an even mix makes no pairs at all. Your mage shows the two runes, joined when they helped and knocked apart when they did not. Pairs grow stronger every winter.`,
+      `From winter ${TUNE.pair.from} on, a rune lingers on a foe for ${TUNE.pair.last} seconds and changes what the next spell does. Some pairs help and some cost you. The rune a spell holds most of is the one that counts, and an even mix makes no pairs at all. Your mage shows the two runes, joined when they helped and knocked apart when they did not. Each good pair does ${pct(TUNE.pair.suit - 1)} more to one kind of foe, and from winter ${TUNE.host.winter} on that kind sometimes gathers for a night. Pairs grow stronger every winter.`,
     ],
     [
       s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),

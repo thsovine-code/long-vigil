@@ -554,6 +554,19 @@ const lifted = k => {
   const e = eventOf();
   return !!e && [...EVENTS[e].runes].some(r => k.includes(r));
 };
+/* The group of foes that gathers on a night, if any. Like an event it comes from the seed alone, and never shares a night with one */
+function hostOf(n = G.night) {
+  if (G.test?.host) return HOSTS[G.test.host] && !bossNight(n) ? G.test.host : '';
+  if (winterNow() < TUNE.host.winter || n < TUNE.host.from || bossNight(n) || G.test || eventOf(n)) return '';
+  return withSeed(G.seed ^ hashOf('host ' + n), () => (R() < TUNE.host.odds ? pick(Object.keys(HOSTS)) : ''));
+}
+/* the pairs you can make that suit a group. With none of them, a host wears marks as foes always do */
+const suited = g =>
+  Object.entries(PAIRS).filter(
+    ([k, p]) => p.on === g && p.from <= winterNow() && [...k].every(r => G.runes.includes(r)),
+  );
+/* whether a kind of foe belongs to tonight's host, and so wears no marks */
+const hosted = t => !!G.host && isOf(t, G.host);
 /* The spells cast too much this winter, and how far each has gone, from 0 to 1. Casts only come during a night, so the look ahead stays true.
    Never in winter 0, nor in the daily, where everyone meets the same foes */
 function overused(n) {
@@ -573,6 +586,7 @@ function layNight(n, way) {
   const ev = [],
     e0 = dread(n),
     boss = bossNight(n),
+    host = hostOf(n),
     len = boss ? 9 : 26 + Math.min(n, 9) * 2.2,
     rm = seedR(G.seed + n * 104729),
     mark = k => {
@@ -587,7 +601,8 @@ function layNight(n, way) {
   const gap =
     Math.max(TUNE.gap[2], TUNE.gap[0] - TUNE.gap[1] * e0) *
     (way === 'road' ? 0.66 : way === 'glade' ? 1.4 : 1) *
-    (zen() ? TUNE.zen.gap : calmOf(TUNE.calm.gap, n));
+    (zen() ? TUNE.zen.gap : calmOf(TUNE.calm.gap, n)) *
+    (host ? TUNE.host.gap : 1);
   const only = G.test?.foe,
     kinds =
       only && FOES[only]
@@ -600,6 +615,13 @@ function layNight(n, way) {
           );
   const over = overused(n),
     odds = new Map(kinds.map(([k, f]) => [k, f.w * (f.from === n && n > 1 ? 2.5 : 1) * lured(k, over)]));
+  if (host && !only) {
+    const sum = l => l.reduce((s, k) => s + odds.get(k), 0),
+      group = [...odds.keys()].filter(k => isOf(k, host)),
+      most = TUNE.host.share,
+      grow = (sum([...odds.keys()]) / sum(group) - 1) * (most / (1 - most));
+    if (grow > 1) for (const k of group) odds.set(k, odds.get(k) * grow);
+  }
   const roll = () => {
     let t = 0;
     const w = ([k]) => odds.get(k);
@@ -723,6 +745,14 @@ function onlyBoss(plan) {
     ev = plan.filter(e => e.boss || e.k === 'elder').map(e => ({ ...e, t: e.t - wait }));
   ev.len = plan.len - wait;
   return ev;
+}
+/* what is told of a host: the pairs you know that suit it, by the runes to cast in turn */
+function hostText(g) {
+  const l = suited(g)
+    .sort((a, b) => b[1].from - a[1].from)
+    .slice(0, 2)
+    .map(([k]) => `${RUNES[k[0]].name} then ${RUNES[k[1]].name}`);
+  return `Mostly ${HOSTS[g].who}${l.length ? `. Cast ${l.join(', or ')}` : ''}`;
 }
 /* what a night will bring, counted from its plan */
 function foresee(n, way) {
@@ -873,7 +903,8 @@ function spawn(k, x, y, o = {}) {
     ...o,
   };
   if (k === 'spore' || k === 'mote') f.hp = f.mhp = d.hp * Math.min(h, 3);
-  if (!f.seal.length && !f.weak && !f.boss && k !== 'mote') f.weak = markFor(k);
+  if (hosted(k)) f.weak = null;
+  else if (!f.seal.length && !f.weak && !f.boss && k !== 'mote') f.weak = markFor(k);
   if (WI(6) && !f.boss && f.weak && R() < RULE.shift() && !f.deep) f.shift = 1;
   G.foes.push(f);
   return f;
@@ -977,7 +1008,8 @@ function strikeLamp(f, n, q, o, echo) {
 const fx = (k, x, y, o = {}) => {
   if (G.fx.length < 220) G.fx.push({ k, x, y, t: 0, l: 0.5, ...o });
 };
-const ring = (x, y, r, to, l, col) => fx('ring', x, y, { r, to, l, c: col }),
+/* k: floor for a ring that runs along the ground, not one seen face on */
+const ring = (x, y, r, to, l, col, k = 'ring') => fx(k, x, y, { r, to, l, c: col }),
   disc2 = (x, y, r, l, col) => fx('disc', x, y, { r, l, c: col });
 /* a burst made of the runes in s, and the mark it leaves on the ground */
 function burst(x, y, r, l, s) {
@@ -1042,6 +1074,8 @@ const pairing = (w = winterNow()) => {
   const { from, grow, top } = TUNE.pair;
   return w < from ? 0 : Math.min(top, grow[0] + grow[1] * (w - from));
 };
+/* the same against one kind of foe, since a pair does more to the group it suits */
+const pairOn = (id, f) => pairing() * (isOf(f.type, PAIRS[id].on) ? TUNE.pair.suit : 1);
 /* whether a rune still lingers on a foe from an earlier cast */
 const lingers = (f, r) =>
   f.left[r] > T &&
@@ -1070,7 +1104,7 @@ function pairOf(f, k) {
 /* the first time a cast meets what lingers on a foe. It uses that up, and gives back the harm done on the spot */
 function react(f, id, q) {
   const p = PAIRS[id],
-    s = pairing(),
+    s = pairOn(id, f),
     fire = f.burn;
   q.felt.set(f, id);
   delete f.left[id[0]];
@@ -1079,9 +1113,10 @@ function react(f, id, q) {
   if (id === 'MO') f.hush = 0;
   if (p.near || p.carry || p.daze) G.later.push({ t: TUNE.pair.gap, f: () => spread(f, id, q, fire) });
   feel(id, p.bad, q);
-  return p.near ? nearHarm(id) : 0;
+  if (isOf(f.type, p.on)) fx('spark', f.x, f.y, { r: f.r, l: 0.35 });
+  return p.near ? nearHarm(id, f) : 0;
 }
-const nearHarm = id => PAIRS[id].near * pairing() * (id === 'FE' ? 1 + pp('react') : 1);
+const nearHarm = (id, f) => PAIRS[id].near * pairOn(id, f) * (id === 'FE' ? 1 + pp('react') : 1);
 /* the keeper shows how a pair went, once for each cast. A good one is shown over a bad one */
 function feel(id, bad, q) {
   const c = Math.floor(q.c),
@@ -1162,9 +1197,10 @@ function hit(f, n, q, o = {}, echo) {
   let id = f.seal.length || echo ? null : q.felt.get(f);
   if (id === undefined && (id = pairOf(f, q.k))) n += react(f, id, q);
   const pair = PAIRS[id],
-    grown = pair && pairing(),
+    grown = pair && pairOn(id, f),
     kindle = 1 + (pair?.kindle || 0) * (grown || 0),
     grip = 1 - (pair?.weak || 0);
+  if (hosted(f.type) && !(T < f.raw)) m *= (o.pair || pair?.on) === G.host ? TUNE.host.strike : 1 - TUNE.host.hide;
   if (pair?.harm) m *= 1 + pair.harm * grown * ([...q.k].filter(r => r === id[1]).length / q.k.length);
   if (f.hush > 0) {
     m *= f.dark + pp('dusk');
@@ -1250,7 +1286,7 @@ function unearth(f) {
   f.born = 1;
   shake = Math.max(shake, 0.25);
   bits(f.x, f.y, 14, '#a5845f');
-  ring(f.x, f.y, 8, f.r + 26, 0.4, '#c9a06b');
+  ring(f.x, f.y, 8, f.r + 26, 0.4, '#c9a06b', 'floor');
   thud(40);
   askStep(f, null, 1);
 }
@@ -1395,25 +1431,25 @@ function blast(q, x, y, r, n, o = {}) {
    Each cast can do this to a foe only once */
 function spread(from, id, q, fire) {
   const p = PAIRS[id],
-    s = pairing(),
     { x, y } = from,
     r = TUNE.pair.reach * reach();
   burst(x, y, r, 0.5, id);
   if (id === 'FE') {
-    ring(x, y, 8, r, 0.4, '#f4fbff');
+    ring(x, y, 8, r, 0.4, '#f4fbff', 'floor');
     bits(x, y, 5, RUNES.F.c, 'F');
     if (G.pairT !== T) thud(r); /* bursts of the same moment share one sound */
     G.pairT = T;
   }
   close(x, y, r, f => {
     if (f.deep || f.shut || f.seal.length || barred(f.type, q.k)) return;
+    const s = pairOn(id, f);
     if (p.carry && f !== from) f.burn = Math.max(f.burn, fire * p.feed * s);
     if (p.chill) f.chill = Math.max(f.chill, p.chill);
     if (p.daze) f.daze = Math.max(f.daze, p.daze * s);
     if (!p.near || q.felt.has(f)) return;
     if (pairOf(f, q.k)) return hit(f, 0, q);
     q.felt.set(f, null);
-    hit(f, nearHarm(id), q);
+    hit(f, nearHarm(id, f), q, { pair: p.on });
   });
 }
 /* wind from the lantern toward the spot you tap. half is half its angle */
@@ -2641,14 +2677,16 @@ function startNight() {
   if (G.test?.solo) G.plan = onlyBoss(G.plan);
   G.len = G.plan.len;
   const event = eventOf(),
-    tell = () => say(EVENTS[event].name, eventText(event), 3.6);
+    host = hostOf(),
+    tell = () => (event ? say(EVENTS[event].name, eventText(event), 3.6) : say(HOSTS[host].name, hostText(host), 4.2));
+  G.host = host && suited(host).length ? host : '';
   if (G.fresh) {
     const r = RUNES[G.fresh];
     say(r.name, `Draw ${r.how}`, 3.6);
     G.ghost = { k: G.fresh, t: 0, life: 3.6 };
     G.fresh = null;
-    if (event) G.later.push({ t: 3.8, f: tell });
-  } else if (event) tell();
+    if (event || host) G.later.push({ t: 3.8, f: tell });
+  } else if (event || host) tell();
   else
     say(
       `Night ${G.night}`,
