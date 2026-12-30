@@ -9,7 +9,7 @@ Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28
 - A gathered foe wears no marks and shrugs off 45% of other spells. A pair that suits it does three times as much. The evening before, and again at dusk, the game names up to two pairs you can make. With no such pair, its foes wear marks as usual.
 - Fanned and Kindled also do some harm at once.
 
-Wins before and after, in 130 simulated vigils of each kind, for a player who does not think about pairs: 68% to 65% in winter 3 and 33% to 28% in winter 4 for a middling one, 28% to 25% in winter 10 for a strong one. Measured on version 43: 18% to 19% in winter 5 for a middling one, 99% to 100% in winter 6 and 80% to 82% in winter 8 for a strong one. The margin across a comparison is about 11 points, so none of these is likely more than chance. Against five gathered foes in winter 8, the best pair fells them in 2.5 to 5.5 seconds of casting and the best single spell in 4 to 7.
+Wins before and after, in 130 simulated vigils of each kind, for a player who does not think about pairs: 68% to 65% in winter 3 and 33% to 28% in winter 4 for a middling one, 28% to 25% in winter 10 for a strong one. Measured on version 43: 18% to 19% in winter 5 for a middling one, 99% to 100% in winter 6 and 80% to 82% in winter 8 for a strong one. The margin across a comparison is about 11 points, so none of these is likely more than chance. Against five gathered foes in winter 8, the best pair fells them in 2.5 to about 6 seconds of casting and the best single spell in 4 to 7. That is for foes with no seals.
 
 ## 44. A tap for motes
 
