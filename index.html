@@ -1686,7 +1686,7 @@ claude-share {
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 49;
+const EDITION = 50;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -3944,6 +3944,9 @@ const TUNE = {
   /* a tap with no rune drawn. harm: before the night and winter toughen it, as they do foes, and never less than a mote has. reach: how near a foe the finger has to land.
      gather: seconds until the next one has all its strength. One sooner is weaker by far, so tapping fast does less, not more */
   spark: { harm: 3, reach: 16, gather: 0.6 },
+  /* a last hit of more than this many times a foe's whole health marks where it fell with a small explosion.
+     Motes and spores, which any spell overwhelms, leave none. Only for show */
+  overkill: 2,
   match: 2,
   miss: 0.6,
   clean: 0.25,
@@ -5973,7 +5976,11 @@ function harm(f, n, q) {
   f.hit = 1;
   if (G.test?.nums && n >= 0.5)
     fx('num', f.x + (R() - 0.5) * 22, f.y - f.r - 4, { s: n < 10 ? n.toFixed(1) : Math.round(n), l: 0.7 });
-  if (!f.dead && (f.hp <= 0 || (pk.cull && !f.boss && f.type !== 'elder' && f.hp < f.mhp * pp('cull')))) fell(f, q);
+  if (!f.dead && (f.hp <= 0 || (pk.cull && !f.boss && f.type !== 'elder' && f.hp < f.mhp * pp('cull')))) {
+    fell(f, q);
+    if (n > f.mhp * TUNE.overkill && f.type !== 'mote' && f.type !== 'spore')
+      fx('boom', f.x, f.y - f.r - 14, { r: clamp(f.r * 0.8, 15, 26), l: 0.9 });
+  }
 }
 /* one layer of a seal comes away */
 function crack(f) {
@@ -12991,6 +12998,25 @@ function ringDraw(e, o) {
   c.lineWidth = 14 * o;
   c.stroke();
 }
+/* a small explosion over a foe felled by far more than it took: jagged flat steps that pop up, hold and fade */
+function boomDraw(e, u) {
+  const r = e.r * (calm ? 1 : spring(u * 5));
+  c.globalAlpha = Math.min(1, (1 - u) * 3);
+  for (const [col, z] of [
+    ['#c9604a', 1],
+    ['#e08a5c', 0.76],
+    ['#efb98a', 0.5],
+  ]) {
+    c.fillStyle = col;
+    c.beginPath();
+    for (let i = 0; i < 18; i++) {
+      const a = (i * TAU) / 18 - Math.PI / 2,
+        d = r * z * (i % 2 ? 0.62 : i % 4 ? 0.86 : 1.08);
+      c.lineTo(e.x + Math.cos(a) * d, e.y + Math.sin(a) * d);
+    }
+    c.fill();
+  }
+}
 function fxDraw(e) {
   const u = e.t / e.l,
     o = 1 - u;
@@ -13050,6 +13076,7 @@ function fxDraw(e) {
       c.stroke();
     }
   }
+  if (e.k === 'boom') boomDraw(e, u);
   if (e.k === 'num') {
     c.globalAlpha = Math.min(1, o * 2.5);
     c.font = `600 16px ${FB}`;
@@ -13375,7 +13402,8 @@ function fieldDraw(dt) {
     }
     c.globalAlpha = 1;
   }
-  for (const e of G.fx) if (e.k !== 'page' && e.k !== 'mark') fxDraw(e);
+  for (const e of G.fx) if (!['page', 'mark', 'text'].includes(e.k)) fxDraw(e);
+  /* words go over the rest */ for (const e of G.fx) if (e.k === 'text') fxDraw(e);
   if (G.ward)
     for (let i = 0; i < G.ward; i++) {
       c.strokeStyle = RUNES.S.c;

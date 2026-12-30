@@ -1292,7 +1292,11 @@ function harm(f, n, q) {
   f.hit = 1;
   if (G.test?.nums && n >= 0.5)
     fx('num', f.x + (R() - 0.5) * 22, f.y - f.r - 4, { s: n < 10 ? n.toFixed(1) : Math.round(n), l: 0.7 });
-  if (!f.dead && (f.hp <= 0 || (pk.cull && !f.boss && f.type !== 'elder' && f.hp < f.mhp * pp('cull')))) fell(f, q);
+  if (!f.dead && (f.hp <= 0 || (pk.cull && !f.boss && f.type !== 'elder' && f.hp < f.mhp * pp('cull')))) {
+    fell(f, q);
+    if (n > f.mhp * TUNE.overkill && f.type !== 'mote' && f.type !== 'spore')
+      fx('boom', f.x, f.y - f.r - 14, { r: clamp(f.r * 0.8, 15, 26), l: 0.9 });
+  }
 }
 /* one layer of a seal comes away */
 function crack(f) {

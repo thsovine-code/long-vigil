@@ -1653,6 +1653,9 @@ const TUNE = {
   /* a tap with no rune drawn. harm: before the night and winter toughen it, as they do foes, and never less than a mote has. reach: how near a foe the finger has to land.
      gather: seconds until the next one has all its strength. One sooner is weaker by far, so tapping fast does less, not more */
   spark: { harm: 3, reach: 16, gather: 0.6 },
+  /* a last hit of more than this many times a foe's whole health marks where it fell with a small explosion.
+     Motes and spores, which any spell overwhelms, leave none. Only for show */
+  overkill: 2,
   match: 2,
   miss: 0.6,
   clean: 0.25,
