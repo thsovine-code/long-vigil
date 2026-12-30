@@ -12596,6 +12596,9 @@ function crack(x, y, r, k, on, a, slight) {
         c.fill();
         if (on) glyph(0, 0, 1, k, CRACK.lit, 1.36);
         glyph(0, 0, 1, k, CRACK.pit, on ? 1 : 0.96);
+        /* dark inside the rune's shape too, closed from end to end */
+        c.fillStyle = CRACK.pit;
+        c.fill();
         glyph(0, 0, 1, k, col, on ? 0.6 : 0.42);
         return;
       }
