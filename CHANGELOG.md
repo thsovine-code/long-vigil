@@ -2,6 +2,10 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, and 43 to 49 on 30 December.
 
+## Next. A mark for overkills
+
+- A small explosion pops up over a foe whose last hit did more than twice its whole health. Motes and spores leave none, as almost any spell overwhelms them. It is only for show and changes no harm, light or health.
+
 ## 49. Flatter ground, wider spells
 
 - What lies on the ground is seen at a steeper slant. Bursts, pools, whirls and Corona's ring reach 20% farther to each side, and 20% less straight up and down the field.

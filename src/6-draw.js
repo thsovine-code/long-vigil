@@ -1521,6 +1521,25 @@ function ringDraw(e, o) {
   c.lineWidth = 14 * o;
   c.stroke();
 }
+/* a small explosion over a foe felled by far more than it took: jagged flat steps that pop up, hold and fade */
+function boomDraw(e, u) {
+  const r = e.r * (calm ? 1 : spring(u * 5));
+  c.globalAlpha = Math.min(1, (1 - u) * 3);
+  for (const [col, z] of [
+    ['#c23a2b', 1],
+    ['#ff9a3d', 0.76],
+    ['#ffe08a', 0.5],
+  ]) {
+    c.fillStyle = col;
+    c.beginPath();
+    for (let i = 0; i < 18; i++) {
+      const a = (i * TAU) / 18 - Math.PI / 2,
+        d = r * z * (i % 2 ? 0.62 : i % 4 ? 0.86 : 1.08);
+      c.lineTo(e.x + Math.cos(a) * d, e.y + Math.sin(a) * d);
+    }
+    c.fill();
+  }
+}
 function fxDraw(e) {
   const u = e.t / e.l,
     o = 1 - u;
@@ -1580,6 +1599,7 @@ function fxDraw(e) {
       c.stroke();
     }
   }
+  if (e.k === 'boom') boomDraw(e, u);
   if (e.k === 'num') {
     c.globalAlpha = Math.min(1, o * 2.5);
     c.font = `600 16px ${FB}`;
@@ -1905,7 +1925,8 @@ function fieldDraw(dt) {
     }
     c.globalAlpha = 1;
   }
-  for (const e of G.fx) if (e.k !== 'page' && e.k !== 'mark') fxDraw(e);
+  for (const e of G.fx) if (!['page', 'mark', 'text'].includes(e.k)) fxDraw(e);
+  /* words go over the rest */ for (const e of G.fx) if (e.k === 'text') fxDraw(e);
   if (G.ward)
     for (let i = 0; i < G.ward; i++) {
       c.strokeStyle = RUNES.S.c;
