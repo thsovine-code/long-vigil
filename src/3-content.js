@@ -488,7 +488,9 @@ const nameOf = k =>
     .map(s => SPELLS[s][0])
     .join(' + ');
 
-/* ---------- foes ---------- */
+/* ---------- foes ----------
+   from: the first night a foe can come. winter: the first winter it can come in, or for a boss, close. w: how common it is, and 0 for those that need a reason.
+   with: who walks ahead of it, and how many. tip: what is said the first time one comes */
 const FOES = {
   wisp: {
     name: 'Wisp',
@@ -621,6 +623,50 @@ const FOES = {
     w: 3,
     text: 'Stone that flies. Lightning finds it.',
   },
+  thistle: {
+    name: 'Thistledown',
+    air: 1,
+    body: 'wood',
+    hp: 30,
+    r: 20,
+    v: 25,
+    leak: 8,
+    light: 9,
+    from: 3,
+    winter: 2,
+    w: 3.5,
+    tip: ['A Thistledown', 'A hit that does not fell it blows it aside'],
+    text: 'A hit that does not fell it blows it aside. Fell it in one, or slow it or draw it in with Moon.',
+  },
+  door: {
+    name: 'Doorkeeper',
+    body: 'spirit',
+    hp: 30,
+    r: 22,
+    v: 22,
+    leak: 9,
+    light: 10,
+    from: 4,
+    winter: 3,
+    w: 3.5,
+    tip: ['A Doorkeeper', 'Tap its head, above the door'],
+    text: 'Hides behind a stolen door that stops most of a spell. Tap its head, or behind it, to get past.',
+  },
+  toad: {
+    name: 'Drum toad',
+    body: 'beast',
+    hp: 34,
+    r: 22,
+    v: 20,
+    leak: 9,
+    light: 11,
+    from: 5,
+    winter: 4,
+    w: 3,
+    with: ['root', 2],
+    tip: ['A Drum toad', 'Foes inside its ring march faster'],
+    text: 'Foes inside its ring march faster. Fell it first, or freeze it to stop the drum.',
+  },
   spore: { name: 'Spore', air: 1, body: 'wood', hp: 6, r: 9, v: 40, leak: 2, light: 1, w: 0 },
   mote: {
     name: 'Mote',
@@ -733,7 +779,6 @@ const FOES = {
     boss: 1,
     hint: 'Each wears its own seal. One spell can hold both',
   },
-  /* winter: the first winter a boss can close */
   thief: {
     name: 'Lantern Thief',
     body: 'spirit',
@@ -1563,6 +1608,11 @@ const TUNE = {
   /* varied casting pays, quietly. of: how many of the last spells are looked at. With every one of them different, and none the spell being cast,
      it has this much more damage, reach and length of effect. The first few different ones count for little, so two spells in turn earn next to nothing */
   varied: { of: 5, power: 0.08, reach: 0.06, effect: 0.1 },
+  /* the Drum toad. reach: how far its drum carries. haste: how much faster foes inside walk or fly. beat: seconds between two beats */
+  drum: { reach: 115, haste: 1.4, beat: 1.1 },
+  /* the Doorkeeper. stop: how much of a spell the door lets through. lip: how far above its middle a spell has to land to clear the door, in its own size */
+  door: { stop: 0.25, lip: 0.3 },
+  blown: 70 /* how far aside a hit blows a Thistledown */,
   wallEnd: 1.5 /* a conjured wall fades for this many seconds. Until then, casting its spell again only moves it */,
   rest: 8 /* each repeat costs a spell this much, down to 40%. Any other cast gives one step back, and so do this many seconds */,
   /* spells that throw foes back share one wear: a second in a row throws half as far, a third not at all. Any other spell gives one step back,

@@ -490,6 +490,121 @@ const ART = {
     });
     c.restore();
   },
+  thistle(p, f, k, w) {
+    c.rotate(w * 0.09);
+    part('thistle', p, 1.6, () => {
+      /* a round head of down, with a seed for a face */
+      c.strokeStyle = p.foeM;
+      c.lineWidth = 0.07;
+      c.beginPath();
+      for (let i = 0; i < 18; i++) {
+        const a = (i * TAU) / 18,
+          r = i % 2 ? 1.02 : 1.28;
+        c.moveTo(Math.cos(a) * 0.5, Math.sin(a) * 0.5);
+        c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      c.stroke();
+      for (let i = 0; i < 18; i++) {
+        const a = (i * TAU) / 18,
+          r = i % 2 ? 1.02 : 1.28;
+        c.fillStyle = i % 2 ? p.foe : p.lit;
+        oval(Math.cos(a) * r, Math.sin(a) * r, 0.15);
+      }
+      c.save();
+      c.scale(0.76, 0.76);
+      shape(BODY.ball, p);
+      c.restore();
+      cheeks(p, 0.44, -0.08, 0.11);
+      c.strokeStyle = DARK;
+      c.lineWidth = 0.06;
+      lines([-0.07, -0.08, 0, -0.01, 0.07, -0.08]);
+    });
+    eyes(f, 0.24, -0.26, 0.11, DARK, 1.3);
+  },
+  door(p, f, k, w) {
+    c.save();
+    c.translate(w * 0.03, 0);
+    part('door ghost', p, 1.7, () => {
+      shape(BODY.hood, p);
+      cheeks(p, 0.56, -0.62, 0.12);
+    });
+    eyes(f, 0.3, -0.8, 0.14, DARK, 1.35);
+    c.restore();
+    part('door', p, 1.5, () => {
+      const wood = blend(p.foeL, '#a5744a', 0.55),
+        dark = blend(p.foeD, '#6b4526', 0.4);
+      c.fillStyle = wood;
+      c.beginPath();
+      c.roundRect(-0.98, -0.36, 1.96, 1.48, 0.12);
+      c.fill();
+      c.fillStyle = blend(wood, p.lit, 0.3);
+      c.beginPath();
+      c.roundRect(-0.98, -0.36, 1.96, 0.13, 0.06);
+      c.fill();
+      c.strokeStyle = dark;
+      c.lineWidth = 0.06;
+      lines([-0.5, -0.2, -0.5, 1.1], [0, -0.2, 0, 1.1], [0.5, -0.2, 0.5, 1.1]);
+      c.fillStyle = dark;
+      for (const y of [-0.06, 0.82]) {
+        c.beginPath();
+        c.roundRect(-0.98, y, 0.62, 0.14, 0.06);
+        c.fill();
+      }
+      c.fillStyle = '#ffd659';
+      oval(0.76, 0.42, 0.1);
+      /* its fingers, over the top */
+      c.fillStyle = p.foe;
+      for (const x of [-0.72, -0.54, 0.54, 0.72]) oval(x, -0.33, 0.1, 0.14);
+    });
+  },
+  toad(p, f, k, w) {
+    const { beat } = TUNE.drum,
+      hitting = f && !(f.stun > 0) ? Math.max(0, 1 - ((f.age % beat) / beat) * 3) : 0;
+    part('toad', p, 1.6, () => {
+      c.fillStyle = p.foeL;
+      pair(() => oval(0.86, 0.86, 0.36, 0.2));
+      c.save();
+      c.translate(0, 0.1);
+      c.scale(1.14, 0.9);
+      shape(BODY.ball, p);
+      c.restore();
+      c.fillStyle = p.foe;
+      pair(() => oval(0.52, -0.78, 0.33));
+      c.fillStyle = p.foeL;
+      for (const [x, y, r] of [
+        [-0.16, -0.62, 0.09],
+        [0.1, -0.5, 0.07],
+        [0.92, -0.14, 0.1],
+        [-0.94, -0.05, 0.08],
+      ])
+        oval(x, y, r, r * 0.8);
+      cheeks(p, 0.72, -0.28, 0.13);
+      c.strokeStyle = DARK;
+      c.lineWidth = 0.07;
+      lines([-0.4, -0.3, 0, -0.12, 0.4, -0.3]);
+      /* the drum */
+      c.fillStyle = blend(p.foeD, '#a5744a', 0.45);
+      c.beginPath();
+      c.roundRect(-0.68, 0.24, 1.36, 0.88, 0.2);
+      c.fill();
+      c.fillStyle = p.lit;
+      oval(0, 0.36, 0.7, 0.24);
+      c.fillStyle = p.foeM;
+      oval(0, 0.38, 0.56, 0.16);
+    });
+    eyes(f, 0.52, -0.82, 0.16, DARK, 1.15);
+    pair(() => {
+      c.translate(1.02, 0.2);
+      c.rotate(-0.35 + (1 - hitting) * 0.5 + w * 0.04);
+      c.strokeStyle = p.foeL;
+      c.lineWidth = 0.1;
+      lines([0, 0, -0.62, 0]);
+      c.fillStyle = p.lit;
+      oval(-0.64, 0, 0.13);
+      c.fillStyle = p.foe;
+      oval(0, 0, 0.18);
+    });
+  },
   hexer(p, f, k, w) {
     const u = f ? clamp(1 - f.gun / 1.2, 0, 1) : 0.3;
     part('hexer', p, 2, () => {
@@ -958,6 +1073,9 @@ const RUNE_AT = {
   sunless: 0.54,
   moth: 0.46,
   mole: 0.47,
+  thistle: 0.5,
+  door: 0.42,
+  toad: 0.72,
   stag: 0.42,
   bell: 0.36,
   mask: -0.64,
@@ -1045,6 +1163,22 @@ function deepDraw(f, r, a) {
   c.stroke();
   c.globalAlpha = 1;
 }
+/* how far a drum carries, with a ring running out to its edge on each beat */
+function drumDraw(f, a) {
+  const { reach, beat } = TUNE.drum,
+    u = (f.age % beat) / beat;
+  c.strokeStyle = land.p.foe;
+  c.globalAlpha = a * 0.4;
+  c.lineWidth = 2;
+  c.setLineDash([4, 9]);
+  disc(f.x, f.y, reach);
+  c.stroke();
+  c.setLineDash([]);
+  c.globalAlpha = a * 0.45 * (1 - u);
+  c.lineWidth = 3;
+  disc(f.x, f.y, lerp(f.r, reach, u));
+  c.stroke();
+}
 function foeDraw(f, dt) {
   const p = land.p,
     s = depth(f.y),
@@ -1055,6 +1189,7 @@ function foeDraw(f, dt) {
     a = born * (t === 'wraith' ? 1 - 0.72 * f.fade : 1) * fogged;
   if (a <= 0.02) return;
   if (f.deep) return deepDraw(f, r, a);
+  if (t === 'toad' && f.stun <= 0) drumDraw(f, a);
   c.save();
   c.translate(f.x, f.y);
   c.globalAlpha = a;
@@ -1071,6 +1206,21 @@ function foeDraw(f, dt) {
     bob = held ? 0 : f.air ? Math.sin(f.age * 2.6 + f.ph) * 4 : -step * 3;
   c.translate(0, bob);
   if (!f.air && !f.boss && !held && t !== 'elder') c.rotate(Math.sin(f.age * 5 + f.ph) * 0.06);
+  /* it hears a drum: short streaks behind it */
+  if (f.haste && !held) {
+    c.strokeStyle = p.foe;
+    c.lineWidth = 2.5;
+    c.beginPath();
+    for (const [x, y] of [
+      [-0.6, 4],
+      [0, 9],
+      [0.6, 4],
+    ]) {
+      c.moveTo(x * r, -r * 1.2 - y);
+      c.lineTo(x * r, -r * 1.2 - y - 8);
+    }
+    c.stroke();
+  }
   c.save();
   if (f.nope > 0) c.translate(Math.sin(f.nope * 22) * 3 * f.nope, 0);
   /* it swells in as it arrives, sits into each step, and squashes when struck */
