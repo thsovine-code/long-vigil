@@ -515,7 +515,7 @@ function bossAt(n) {
   if (G.test?.boss) return G.test.boss;
   const i = n / 4 - 1,
     round = roundOf(n),
-    late = zen() ? [] : Object.keys(FOES).filter(k => FOES[k].winter <= G.first + round);
+    late = zen() ? [] : Object.keys(FOES).filter(k => FOES[k].boss === 1 && FOES[k].winter <= G.first + round);
   if (!late.length) return G.bosses[i % 4];
   return n % 8 ? G.bosses[(round + 1) % 4] : late[((G.seed >>> 0) + round) % late.length];
 }
@@ -593,7 +593,10 @@ function layNight(n, way) {
       only && FOES[only]
         ? [[only, { ...FOES[only], w: 1 }]]
         : Object.entries(FOES).filter(
-            ([, f]) => f.w && (f.from <= n || only) && (!only || (only === 'air') === !!f.air),
+            ([, f]) =>
+              f.w &&
+              ((f.from <= n && (f.winter || 0) <= winterNow()) || only) &&
+              (!only || (only === 'air') === !!f.air),
           );
   const over = overused(n),
     odds = new Map(kinds.map(([k, f]) => [k, f.w * (f.from === n && n > 1 ? 2.5 : 1) * lured(k, over)]));
@@ -620,7 +623,9 @@ function layNight(n, way) {
     const many = k === 'wisp' || k === 'moth' || k === 'root',
       num = many
         ? 2 + Math.min(4, Math.floor(e0 * 0.28 + R() * 1.7))
-        : 1 + Math.min(2, Math.floor(R() * 1.15 + e0 * 0.1));
+        : FOES[k].with
+          ? 1
+          : 1 + Math.min(2, Math.floor(R() * 1.15 + e0 * 0.1));
     /* a wave shares one or two weaknesses, so one spell can answer all of it */
     const a = mark(k),
       b = n > 1 && R() < 0.6 ? mark(k) : a,
@@ -642,6 +647,11 @@ function layNight(n, way) {
       if (WI(2))
         for (let q = RULE.more() - R(), at = 0.9; q > 0; q--, at += 0.6)
           ev.push({ t: t + j * 0.3 + at, k: 'wisp', u: 0.12 + R() * 0.76, weak: mark('wisp'), seal: 0 });
+    }
+    if (FOES[k].with && !only) {
+      const [q, some] = FOES[k].with;
+      for (let j = 0; j < some; j++)
+        ev.push({ t: t - 0.4, k: q, u: clamp(0.5 + (j - (some - 1) / 2) * 0.24, 0.1, 0.9), weak: a, seal: 0 });
     }
     /* others come along: walkers with flyers, flyers with walkers, so no one spell answers it all */
     const mate = R(),
@@ -997,11 +1007,27 @@ const markMul = (weak, k) => {
   if (!pk.tongue && !k.includes(weak)) return TUNE.miss;
   return TUNE.match * (pk.tongue ? pp('tongue') : 1) * (1 + 0.3 * has('weak') + pp('e1'));
 };
+const slowed = f => f.chill > TUNE.build.slow || f.stun > 0 || f.lag > 0;
 /* buildOf for the foe as it stands: one that is slowed, frozen or held slips nothing */
 const fitOf = (f, k) => {
   const m = buildOf(k, f.type);
-  return m < 1 && FOES[f.type].build === 'quick' && (f.chill > TUNE.build.slow || f.stun > 0 || f.lag > 0) ? 1 : m;
+  return m < 1 && FOES[f.type].build === 'quick' && slowed(f) ? 1 : m;
 };
+/* where a spell meant for a foe should land: past the door of one that carries it */
+const backOf = f => f.y - (f.type === 'door' ? f.r : 0);
+/* whether the door is between a foe and where a spell landed */
+const doored = (f, y) => f.type === 'door' && y > f.y - f.r * TUNE.door.lip;
+/* a hit that leaves a Thistledown standing blows it away from the tap, or toward the middle if it was struck square on. Once a cast,
+   and not while it is slowed or being drawn in */
+function blow(f, q) {
+  const c = Math.floor(q.c);
+  if (f.blown === c || slowed(f) || f.slideX || f.slideY) return;
+  f.blown = c;
+  const way = Math.sign(f.x - q.x) || (f.x < W / 2 ? 1 : -1);
+  f.slideX = clamp(f.x + way * TUNE.blown, 24, W - 24) - f.x;
+  f.slideY = 0;
+  bits(f.x, f.y, 5, land.p.foe);
+}
 /* Dusk deepens once its winter comes */
 const duskHarm = () => lerp(TUNE.moon.harm, TUNE.moon.dusk, winterNow() < TUNE.moon.from ? 0 : pairing());
 /* ---------- pairs ---------- */
@@ -1111,7 +1137,14 @@ function hit(f, n, q, o = {}, echo) {
     free = f.type === 'moonless' && q.k.includes('M'),
     wear = q.w ?? 1;
   m *= body;
-  if (f.cue < T && !f.seal.length && Math.abs(body - 1) > 0.19) {
+  if (doored(f, q.y)) {
+    m *= TUNE.door.stop;
+    if (f.nope <= 0) {
+      f.nope = 1;
+      fx('dull', f.x, f.y, { r: f.r, l: 0.3 });
+      thud(24);
+    }
+  } else if (f.cue < T && !f.seal.length && Math.abs(body - 1) > 0.19) {
     f.cue = T + 0.5;
     body > 1 ? fx('spark', f.x, f.y, { r: f.r, l: 0.35 }) : fx('dull', f.x, f.y, { r: f.r, l: 0.3 });
   }
@@ -1168,6 +1201,7 @@ function hit(f, n, q, o = {}, echo) {
   /* an echo counts for the cast it came from */
   if (n > 0) G.struck.add(Math.floor(q.c));
   harm(f, n, q);
+  if (f.type === 'thistle' && !f.dead && n > 0) blow(f, q);
   if (f.hex > 0 && !echo)
     for (const g of [...G.foes]) if (g !== f && g.hex > 0 && !g.dead && !g.seal.length && !g.shut) harm(g, n * 0.45, q);
   return n;
@@ -1698,7 +1732,7 @@ function castAt(x, y) {
   const f = closest(x, y, 40, null, { dig: digs(chainKey()) });
   if (f) {
     x = f.x;
-    y = f.y;
+    y = doored(f, y) ? f.y : backOf(f);
   }
   x = clamp(x, 12, W - 12);
   y = clamp(y, horizon() - 10, G.y - 50);
@@ -1960,7 +1994,7 @@ function step(dt) {
     const f = G.foes
       .filter(f => !f.dead && f.born > 0.4 && (!f.deep || digs(chainKey())) && !(f.type === 'wraith' && f.fade > 0.5))
       .sort((a, b) => b.y - a.y)[0];
-    if (f) castAt(f.x, f.y);
+    if (f) castAt(f.x, backOf(f));
   }
   if (!G.lesson) {
     G.clock += dt;
@@ -1977,6 +2011,8 @@ function step(dt) {
           lock: e.lock || 1,
           pure: e.pure || 0,
         });
+        const { tip } = FOES[e.k];
+        if (tip && once('foe' + e.k)) say(...tip, 3.4, 56);
         if (e.k === 'mole' && once('dig'))
           say('Something tunnels', 'Stone, or a spell that pulls, brings it up', 3.4, 56);
         if (e.k === 'sunless' && once('sunless'))
@@ -2153,6 +2189,12 @@ function moveFx(dt) {
   }
   G.darts = G.darts.filter(d => d.t < d.l);
 }
+/* whether a foe hears a drum. A toad that is held cannot beat it */
+const drummed = f =>
+  !f.boss &&
+  !f.deep &&
+  f.type !== 'toad' &&
+  G.foes.some(g => g.type === 'toad' && !g.dead && g.stun <= 0 && hyp(g.x - f.x, g.y - f.y) < TUNE.drum.reach);
 function moveFoe(f, dt) {
   f.age += dt;
   f.born = Math.min(1, f.born + dt * 1.8);
@@ -2190,8 +2232,10 @@ function moveFoe(f, dt) {
     f.kb -= s;
     f.y = Math.max(horizon() - 6, f.y - s);
   }
+  f.haste = drummed(f);
   let v =
     f.v *
+    (f.haste ? TUNE.drum.haste : 1) *
     (G.clock > G.len + 18 && !f.boss ? 1.8 : 1) *
     (1 - 0.6 * Math.min(1, f.chill)) *
     (G.still > 0 && f.type !== 'moonless' ? 0.35 : 1) *

@@ -221,7 +221,9 @@ window.BOT = o => {
         } else if ((miss.length && g.chain.length < g.cap) || (miss.length && plan.t.seal.length && !plan.spam)) {
           put(miss[0], 0.6 + R() * 0.42, { cx: 0, cy: 0, s: 1, p: [], g: [] });
         } else {
-          V.castAt(plan.t.x + (R() - 0.5) * 24, plan.t.y + (R() - 0.5) * 24);
+          /* past a Doorkeeper's door, if the finger lands well */
+          const over = plan.t.type === 'door' ? plan.t.r * 0.9 : 0;
+          V.castAt(plan.t.x + (R() - 0.5) * 24, plan.t.y - over + (R() - 0.5) * 24);
           busy = o.pause * (0.7 + R() * 0.6);
           plan = null;
         }
