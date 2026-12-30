@@ -23,33 +23,58 @@ const glyphSvg = (k, o = '') => {
   /* between the ends of a joined stroke is the loop, which is Sun's */
   return `<svg viewBox="-1.500 -1.500 3 3" aria-hidden="true" ${o}>${line(pts, k[0])}${k.length > 1 && k[0] !== k[1] ? line(pts.slice(1, -1), k[1]) : ''}</svg>`;
 };
-/* a rune on its small dark stone: the one sign used everywhere in the game */
-function stone(x, y, r, k, on, a = 1) {
+/* the outline of a mark: a little shield, about as large as a stone of the same r */
+function shield(x, y, r) {
+  const at = (u, v) => [x + u * r, y + v * r];
+  c.beginPath();
+  c.moveTo(...at(0, -1.12));
+  c.quadraticCurveTo(...at(0.5, -0.86), ...at(1.02, -0.86));
+  c.bezierCurveTo(...at(1.12, 0.2), ...at(0.76, 0.86), ...at(0, 1.28));
+  c.bezierCurveTo(...at(-0.76, 0.86), ...at(-1.12, 0.2), ...at(-1.02, -0.86));
+  c.quadraticCurveTo(...at(-0.5, -0.86), ...at(0, -1.12));
+  c.closePath();
+}
+/* a rune on its small dark stone: the one sign used everywhere in the game. A foe's mark wears a shield in the stone's place */
+function stone(x, y, r, k, on, a = 1, shape = disc) {
   const z = Math.ceil((r * S) / 6) * 6,
-    q = kept(`stone${k}${on ? 1 : 0} ${z}`, z * 2.6, z * 2.8, () => {
+    q = kept(`${shape.name}${k}${on ? 1 : 0} ${z}`, z * 2.6, z * 2.8, () => {
       const col = RUNES[k].c,
         base = on ? col : DARK;
       c.scale(z, z);
       c.translate(1.3, 1.3);
       c.fillStyle = '#00000048';
-      disc(0.05, 0.2, 1.02);
+      shape(0.05, 0.2, 1.02);
       c.fill();
       /* three flat steps: its edge, its face, and light across the top */
       c.fillStyle = on ? blend(base, DARK, 0.34) : blend(DARK, '#000000', 0.5);
-      disc(0, 0.1, 1);
+      shape(0, 0.1, 1);
       c.fill();
       c.fillStyle = base;
-      disc(0, 0, 1);
+      shape(0, 0, 1);
       c.fill();
-      c.fillStyle = blend(base, on ? '#ffffff' : col, on ? 0.38 : 0.2);
-      c.save();
-      disc(0, 0, 1);
-      c.clip();
-      c.beginPath();
-      c.rect(-1.2, -1.2, 2.4, 2.4);
-      c.arc(0.1, 0.15, 0.98, 0, TAU, true);
-      c.fill('evenodd');
-      c.restore();
+      if (shape === shield) {
+        /* a rim in the rune's color, and one half of the face a shade lighter, so it reads as a shield at a glance */
+        c.fillStyle = on ? blend(col, '#ffffff', 0.45) : blend(DARK, col, 0.62);
+        c.fill();
+        c.fillStyle = base;
+        shape(0, 0.01, 0.8);
+        c.fill();
+        c.save();
+        c.clip();
+        c.fillStyle = blend(base, on ? '#ffffff' : col, on ? 0.24 : 0.16);
+        c.fillRect(-1.2, -1.3, 1.2, 2.8);
+        c.restore();
+      } else {
+        c.fillStyle = blend(base, on ? '#ffffff' : col, on ? 0.38 : 0.2);
+        c.save();
+        disc(0, 0, 1);
+        c.clip();
+        c.beginPath();
+        c.rect(-1.2, -1.2, 2.4, 2.4);
+        c.arc(0.1, 0.15, 0.98, 0, TAU, true);
+        c.fill('evenodd');
+        c.restore();
+      }
       glyph(0, 0, 0.5, k, on ? DARK : col, 0.23);
     });
   c.globalAlpha = a;

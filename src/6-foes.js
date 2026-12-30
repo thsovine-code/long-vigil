@@ -1330,12 +1330,12 @@ function foeDraw(f, dt) {
   if (f.weak && !f.seal.length && (!f.shut || f.lit || f.due)) {
     const on = hand.includes(f.weak),
       z = t === 'spore' ? 8.5 : f.boss === 1 ? 14 : 10.5;
-    stone(0, my, z, f.weak, on, a);
+    stone(0, my, z, f.weak, on, a, shield);
     if (on) {
       c.globalAlpha = a;
       c.strokeStyle = '#fff6df';
       c.lineWidth = 2;
-      disc(0, my, z + 2.5);
+      shield(0, my, z + 2.5);
       c.stroke();
     }
   }
