@@ -988,7 +988,7 @@ const PATHS = {
   },
   ruins: {
     name: 'Sealed ruins',
-    text: 'Most foes wear seals. 60% more light.',
+    text: 'Most foes wear seals. 150% more light.',
     scene: 'ruins',
     d: 'M3 21V9a4 4 0 0 1 8 0v12H8.500v-7h-3v7zM13 21V6h3v3h2V6h3v15z',
   },
