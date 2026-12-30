@@ -2,6 +2,15 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, and 43 and 44 on 30 December.
 
+## Next. Pairs for certain foes
+
+- Each of the 17 good pairs now suits one kind of foe and does 75% more to it: Burst, Drift and Flash frost to beasts, Fanned and Kindled to wood, Overcharge, Brittle and Conducting to armor, Clear sky and Glint to spirits, Thunderhead, Afterglow and Shimmer to flyers, Dust storm and Static to quick foes, Falling and Sinkhole to heavy ones. The guide says which.
+- From winter 5, night 3, one kind of foe sometimes gathers for a night, on about a third of the nights with no boss or event. Up to two thirds of the foes are of that kind, and waves come a little further apart.
+- A gathered foe wears no marks and shrugs off 45% of other spells. A pair that suits it does three times as much. The evening before, and again at dusk, the game names up to two pairs you can make. With no such pair, its foes wear marks as usual.
+- Fanned and Kindled also do some harm at once.
+
+Wins before and after, in 130 simulated vigils of each kind, for a player who does not think about pairs: 68% to 65% in winter 3 and 33% to 28% in winter 4 for a middling one, 28% to 25% in winter 10 for a strong one. Measured on version 43: 18% to 19% in winter 5 for a middling one, 99% to 100% in winter 6 and 80% to 82% in winter 8 for a strong one. The margin across a comparison is about 11 points, so none of these is likely more than chance. Against five gathered foes in winter 8, the best pair fells them in 2.5 to 5.5 seconds of casting and the best single spell in 4 to 7.
+
 ## 44. A tap for motes
 
 - A tap with no rune drawn hits 20% harder, about a fifth of a Wisp's health on night 1. A gathered one now always breaks a mote. Before, in the early nights, it left most mages' motes with a sliver of health.

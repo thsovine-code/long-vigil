@@ -19,6 +19,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - Change spells from cast to cast and they hit a little harder, reach farther and last longer.
 - Lean on one spell too much and the foes it barely hurts come more often, until the winter ends. A spell with Sun in it draws the Sunless, which it cannot touch at all.
 - Watch for rare night events, such as a blizzard or a full moon, that make two runes stronger.
+- From winter 5, watch for nights when one kind of foe gathers. The right pair of runes, cast one after the other, fells it far faster than anything else.
 - Cast a wall again while it stands and it moves. Delvers tunnel beneath walls of ice and light, but not stone.
 - Break seals with a spell that holds every rune on them.
 - Each night, seals and the marks on foes keep to a few of the runes you know, and the next night to others.
@@ -70,7 +71,7 @@ sh tools/build.sh
 | --- | --- |
 | `0-head.html` | Styles and the markup of every sheet |
 | `1-base.js`, `2-runes.js` | Helpers, palettes, reading a drawn rune |
-| `3-content.js` | Spells, foes, gifts, paths, night events, winters, keepers, goals, feats, requests and the numbers to tune |
+| `3-content.js` | Spells, foes, gifts, paths, night events, gatherings, winters, keepers, goals, feats, requests and the numbers to tune |
 | `3-tree.js` | The town's buildings and what each one does |
 | `4-state.js` | Saves and the rules of a night |
 | `4-share.js` | Progress codes, and talking to the score server |
