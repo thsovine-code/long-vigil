@@ -1,8 +1,8 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, and 43 to 46 on 30 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, and 43 to 47 on 30 December.
 
-## Not released yet. Sorrel comes last, and is kinder
+## 47. Sorrel comes last, and is kinder
 
 - Sorrel accepts much rougher runes. Of 64 practice strokes a real player drew, read as the right rune, 95% now join the chain, up from 75%. As so few are lost, spells hit 20% harder in place of 80%.
 - Sorrel now comes last, at winter 7. Bram comes at winter 3 in place of 5, and Yarrow at 5 in place of 7. The picker shows the mages in that order.
