@@ -1,6 +1,12 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, and 43 to 51 on 30 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, and 43 to 52 on 30 December.
+
+## 52. Marks that crack the shell
+
+- The mark on a foe, the rune that hurts it most, is now a crack in its body with the rune glowing inside, in place of a round stone. It lights up as before when you hold that rune.
+- The marks are smaller. On small foes the crack keeps close to the rune, so you can see their faces.
+- Seals are still round stones above a foe. Only the look changed, and 24 seeded simulated vigils came out the same as before.
 
 ## 51. Requests that come back, keepsakes with powers, and outfits
 

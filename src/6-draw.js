@@ -58,7 +58,7 @@ function stone(x, y, r, k, on, a = 1) {
 }
 /* a foe's mark: its rune, glowing through a crack in its shell. It lights up when that rune is in hand.
    r is half the rune's width. On a slight foe the crack is no wider than the rune itself, so the body still shows */
-const CRACK = {
+const FISSURE = {
   /* the jagged edge of the hole, as angle and reach. Its long points taper out over the body */
   rim: [
     [-1.75, 1.45],
@@ -92,18 +92,18 @@ const CRACK = {
   pit: '#2b2034',
   lit: '#fff6df',
 };
-function crack(x, y, r, k, on, a, slight) {
+function fissure(x, y, r, k, on, a, slight) {
   const z = Math.ceil((r * S) / 3) * 3,
-    q = kept(`crack${k}${on ? 1 : 0}${slight ? 1 : 0} ${z}`, z * 6, z * 6, () => {
+    q = kept(`fissure${k}${on ? 1 : 0}${slight ? 1 : 0} ${z}`, z * 6, z * 6, () => {
       const col = RUNES[k].c,
-        edge = on ? CRACK.lit : '#ffffff';
+        edge = on ? FISSURE.lit : '#ffffff';
       c.scale(z, z);
       c.translate(3, 3);
       if (slight) {
         /* splits run out from the rune, thin enough to see the body between them */
         c.beginPath();
         const from = 0.5;
-        for (const [g, to] of CRACK.splits) {
+        for (const [g, to] of FISSURE.splits) {
           const at = (a, l) => c.lineTo(Math.cos(a) * l, Math.sin(a) * l),
             bend = g + 0.16,
             mid = lerp(from, to, 0.6);
@@ -113,28 +113,28 @@ function crack(x, y, r, k, on, a, slight) {
           at(bend + 0.16, mid);
           at(g + 0.5, from);
         }
-        c.fillStyle = CRACK.pit;
+        c.fillStyle = FISSURE.pit;
         c.fill();
-        if (on) glyph(0, 0, 1, k, CRACK.lit, 1.36);
-        glyph(0, 0, 1, k, CRACK.pit, on ? 1 : 0.96);
+        if (on) glyph(0, 0, 1, k, FISSURE.lit, 1.36);
+        glyph(0, 0, 1, k, FISSURE.pit, on ? 1 : 0.96);
         /* dark inside the rune's shape too, closed from end to end */
-        c.fillStyle = CRACK.pit;
+        c.fillStyle = FISSURE.pit;
         c.fill();
         glyph(0, 0, 1, k, col, on ? 0.6 : 0.42);
         return;
       }
       const hole = m => {
         c.beginPath();
-        for (const [g, v] of CRACK.rim) c.lineTo(Math.cos(g) * v * m, Math.sin(g) * v * m);
+        for (const [g, v] of FISSURE.rim) c.lineTo(Math.cos(g) * v * m, Math.sin(g) * v * m);
         c.closePath();
       };
       c.strokeStyle = edge;
       c.lineWidth = on ? 0.6 : 0.24;
       hole(1);
       c.stroke();
-      c.fillStyle = on ? blend(col, DARK, 0.35) : CRACK.pit;
+      c.fillStyle = on ? blend(col, DARK, 0.35) : FISSURE.pit;
       c.fill();
-      c.fillStyle = on ? col : blend(CRACK.pit, col, 0.2);
+      c.fillStyle = on ? col : blend(FISSURE.pit, col, 0.2);
       c.translate(0.05, 0.14);
       hole(0.84);
       c.fill();
