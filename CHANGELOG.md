@@ -2,6 +2,13 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, and 34 to 42 on 29 December.
 
+## 43. A tap for motes
+
+- A tap with no rune drawn hits 20% harder, about a fifth of a Wisp's health on night 1. A gathered one now always breaks a mote. Before, in the early nights, it left most mages' motes with a sliver of health.
+- The finger can land a little farther from a foe. A tap about as precise as a thumb on a moving mote lands 95% of the time, up from 80%.
+
+Wins before and after, in 240 simulated vigils of each kind: with Hazel 78% to 82% in winter 1, 65% to 63% in winter 3, 89% to 91% in winter 6 and 34% to 24% in winter 9. With the mage of the stronger sparks 85% to 88%, 73% to 71%, 97% to 98% and 30% to 32%. The margin is about 8 points, and the simulated player already aims perfectly, so it gains less from this than people may. A player who does nothing but tap still never got past night 3 in winter 1.
+
 ## 42. Swipe to choose
 
 - On the title screen, swipe left or right to change your mage, and up or down for a harder or calmer winter. It works on the big mage and on the button with their name.

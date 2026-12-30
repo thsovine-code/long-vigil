@@ -630,7 +630,7 @@ const FOES = {
     leak: 3,
     light: 1,
     w: 0,
-    text: 'Small, dark and quick. Any spell breaks one.',
+    text: 'Small, dark and quick. Any spell breaks one, and so does a tap with no rune.',
   },
   moonless: {
     name: 'Moonless',
@@ -1566,9 +1566,9 @@ const TUNE = {
   pair: { last: 5, cold: 0.15, fire: 0.5, reach: 52, gap: 0.09, from: 2, grow: [0.6, 0.05], top: 1.5 },
   /* how much harm foes under Moon take, and under Dusk from the winter named in from, which is cast to set up another spell */
   moon: { harm: 1.5, dusk: 2, from: 5 },
-  /* a tap with no rune drawn. harm: before the night and winter toughen it, as they do foes. reach: how near a foe the finger has to land.
+  /* a tap with no rune drawn. harm: before the night and winter toughen it, as they do foes, and never less than a mote has. reach: how near a foe the finger has to land.
      gather: seconds until the next one has all its strength. One sooner is weaker by far, so tapping fast does less, not more */
-  spark: { harm: 2.5, reach: 10, gather: 0.6 },
+  spark: { harm: 3, reach: 16, gather: 0.6 },
   match: 2,
   miss: 0.6,
   clean: 0.25,
