@@ -1,6 +1,19 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, and 43 to 49 on 30 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, and 43 to 50 on 30 December.
+
+## 50. Fewer, tougher foes
+
+- About a fifth fewer foes come, and those that do have more health and leave more light, so slows, burns and holds have time to matter. Quick foes, and the ones that come in rows, have half again as much health. The sturdier ones have about twice as much, and fewer come side by side. The first three nights and winter 1 have less of all this. Bosses, elders and Delvers are as they were.
+- Sturdy foes now differ in size. A large one has up to twice the health of a small one, walks up to a fifth slower and leaves more light. Most are near the smallest.
+- Nights when one group gathers start in winter 2 in place of 5, and come about 2 to 3 times a vigil in place of 1. Walkers can gather too. No group comes twice before the rest have come. About two thirds of the night is the group. From winter 5 it wears no marks, as before.
+- Lean on one spell and a gathering that spell is good against shrinks to about half the night, with foes that slip the spell in its place.
+- Menhir stands for 20 seconds in place of 8. Each other spell cast near the stones echoes once at the foe nearest to them, at 40% strength. Walls and wards do not echo.
+- Quake shakes a layer off the seal of each walker it hits, or one rune off the last layer. It never takes the last rune.
+- Rift stays open 0.6 seconds longer for each foe it takes, up to 4.2.
+- A small explosion pops up over a foe whose last hit did more than twice its whole health. Motes and spores leave none, as almost any spell overwhelms them. It is only for show and changes no harm, light or health.
+
+Wins before and after, in 300 simulated vigils of each kind with Hazel: 62% to 66%, 55% to 68%, 53% to 64% and 28% to 33% in winters 1 to 4 for a middling player, 94% to 91% in winter 6 and 53% to 46% in winter 8 for a strong one, and 22% to 19% in winter 10 for a strong one with 90 settlers (200 and 150 vigils). The margin is about 8 points. A night brings about 2% to 5% more light. With one of the three spells as half of all casts in winter 5, in 150 vigils each and before foes differed in size: Menhir 5% to 17%, Quake 9% to 13%, Rift 15% to 17%.
 
 ## 49. Flatter ground, wider spells
 

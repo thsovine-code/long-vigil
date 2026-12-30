@@ -74,10 +74,10 @@ const SPELLS = {
   ],
   SZ: [
     'Quake',
-    'Shakes the ground under foes that walk.',
+    'Shakes the ground under foes that walk, and shakes their seals loose.',
     q => {
       shake = 0.8;
-      blast(q, q.x, q.y, 108, 18, { stun: 0.9, land: 1 });
+      blast(q, q.x, q.y, 108, 18, { stun: 0.9, land: 1, loosen: 1 });
     },
   ],
   SM: [
@@ -193,8 +193,8 @@ const SPELLS = {
   ],
   FSS: [
     'Menhir',
-    'Standing stones. Nothing walks past them for 8 seconds.',
-    q => wall(q, 'stone', q.y, 8, 10, { chill: 0.4 }, 108),
+    'Standing stones. Nothing walks past them for 20 seconds, and each other spell you cast near them echoes once.',
+    q => wall(q, 'stone', q.y, 20, 10, { chill: 0.4 }, 108),
   ],
   FFF: [
     'Winter',
@@ -244,7 +244,7 @@ const SPELLS = {
   ],
   SZM: [
     'Rift',
-    'The ground opens under all that walk, and swallows the weak.',
+    'The ground opens under all that walk, and swallows the weak. Each foe it takes keeps it open longer.',
     q => zone(q, 'rift', q.x, q.y, 82, 3.5, 18, { pull: 120, cull: 0.35, land: 1 }),
   ],
   SOO: [
@@ -420,6 +420,8 @@ const SPELLS = {
 }
 /* spells whose point is to throw foes back, or carry them off */
 const THROWS = new Set(['G', 'GG', 'GM', 'GO', 'EEF', 'FFS', 'GGZ', 'GGG', 'EFGS', 'GGZZ', 'EFSGZ'].map(k => keyOf(k)));
+/* spells that raise a wall or a ward. Standing stones do not echo them, as that would put up a second one */
+const GUARDS = new Set(['SO', 'FS', 'FSS', 'SOO', 'OOSS'].map(k => keyOf(k)));
 /* spells that pull foes in. These, and any spell with Stone in it that is not in BENEATH, bring up what tunnels */
 const PULLS = new Set(['M', 'GM', 'MM', 'MMM', 'EGZ', 'GGZ', 'SZM'].map(k => keyOf(k)));
 /* walls that are not mainly stone. What tunnels goes beneath them */
@@ -430,6 +432,9 @@ const digs = (k, s) => (s ? !BENEATH.has(s) && (k.includes('S') || PULLS.has(s))
 const LANDS = new Set(['ES', 'FS', 'SZ', 'FFS', 'FSS', 'SZM'].map(k => keyOf(k)));
 const SPELL_KEYS = Object.keys(SPELLS).sort((a, b) => a.length - b.length);
 /* whether a kind of foe belongs to a group: what it is made of, how it is built, or whether it flies */
+/* foes that come in rows, and with the quick ones, those too slight to vary in size */
+const ROWS = new Set(['wisp', 'moth', 'root']);
+const isSlight = t => ROWS.has(t) || FOES[t].build === 'quick';
 const isOf = (t, g) => !!g && (g === FOES[t].body || g === FOES[t].build || g === (FOES[t].air ? 'air' : 'land'));
 /* what each spell is best and worst against: air, land, or what a foe is made of. A spell marked worst against air may not reach it at all.
    Daybreak has no line, since it ends the night for whatever it touches */
@@ -1132,13 +1137,15 @@ const EVENTS = {
 const eventText = k =>
   `Spells with ${[...EVENTS[k].runes].map(r => RUNES[r].name).join(' or ')} are ${Math.round(TUNE.event.lift * 100)}% stronger`;
 
-/* ---------- hosts: nights when most foes are of one group. It wears no marks, and a pair that suits it strikes like one ---------- */
+/* ---------- hosts: nights when most foes are of one group. In later winters it wears no marks, and a pair that suits it strikes like one ----------
+   tip: what to know of a group that no pair, or more than a pair, suits */
 const HOSTS = {
   beast: { name: 'The pack', who: 'beasts' },
   wood: { name: 'The walking wood', who: 'foes of wood' },
   armor: { name: 'The iron march', who: 'foes in armor' },
   spirit: { name: 'The restless', who: 'spirits' },
-  air: { name: 'Dark wings', who: 'foes that fly' },
+  air: { name: 'Dark wings', who: 'foes that fly', tip: 'Quake, pools and stone walls miss them all' },
+  land: { name: 'The long march', who: 'foes that walk', tip: 'Quake, pools and walls reach them all' },
   quick: { name: 'The swift', who: 'quick foes' },
   heavy: { name: 'The heavy tread', who: 'heavy foes' },
 };
@@ -1619,6 +1626,13 @@ const TUNE = {
   ground: { wide: 1.2, tall: 0.8 },
   gap: [3.9, 0.2, 2],
   gather: 0.24,
+  /* fewer foes, each tougher, so what a spell leaves on them has time to matter. few: the part of the waves that stays away.
+     tough: how much more health the usual foes have, and how much more light they leave: first the slight, which are quick or come in rows, then the sturdy.
+     alone: how often a sturdy foe that would come beside another stays away. ease: how much of all this a vigil's first nights have, from the first.
+     first: how much of it winter 1 has */
+  crowd: { few: 0.25, tough: [0.5, 1], alone: 0.4, ease: [0, 0.4, 0.7], first: 0.5 },
+  /* sturdy foes differ in size, most of them near the smallest. What the smallest and the largest have of the usual reach, health and speed. Light goes by health */
+  size: { r: [0.93, 1.27], hp: [0.8, 1.7], v: [1.04, 0.84] },
   mend: 12,
   /* a vigil opens gently and closes in. By night, from the first: how much further apart waves come, and how much of their strength foes have.
      Nights past the end of a list are untouched, so endless is too. boss is the same for the bosses of night 4 and night 8 */
@@ -1650,6 +1664,10 @@ const TUNE = {
   door: { stop: 0.25, lip: 0.3 },
   blown: 70 /* how far aside a hit blows a Thistledown */,
   wallEnd: 1.5 /* a conjured wall fades for this many seconds. Until then, casting its spell again only moves it */,
+  /* the standing stones of Menhir. hear: how near a spell has to land for them to echo it. part: how strong the echo is. after: seconds until it comes */
+  stones: { hear: 130, part: 0.4, after: 0.6 },
+  /* each foe a Rift takes keeps it open this many seconds more, and this many at most */
+  rift: { more: 0.6, most: 4.2 },
   rest: 8 /* each repeat costs a spell this much, down to 40%. Any other cast gives one step back, and so do this many seconds */,
   /* spells that throw foes back share one wear: a second in a row throws half as far, a third not at all. Any other spell gives one step back,
      and so does a rest of this many seconds. Each foe can also only be thrown this far in all before it digs in */
@@ -1668,6 +1686,9 @@ const TUNE = {
   /* a tap with no rune drawn. harm: before the night and winter toughen it, as they do foes, and never less than a mote has. reach: how near a foe the finger has to land.
      gather: seconds until the next one has all its strength. One sooner is weaker by far, so tapping fast does less, not more */
   spark: { harm: 3, reach: 16, gather: 0.6 },
+  /* a last hit of more than this many times a foe's whole health marks where it fell with a small explosion.
+     Motes and spores, which any spell overwhelms, leave none. Only for show */
+  overkill: 2,
   match: 2,
   miss: 0.6,
   clean: 0.25,
@@ -1694,8 +1715,9 @@ const TUNE = {
   /* night events. from: the first night one can come. odds: the chance of one on any night after that. lift: how much stronger its runes are */
   event: { from: 2, odds: 0.16, lift: 0.3 },
   /* nights when one group of foes gathers, see HOSTS. winter, from: the first winter and night. odds: the chance of one on a night with no event.
-     share: how much of the night is that group. hide: the harm it shrugs off, and strike: how much more a pair that suits it does. gap: how much further apart its waves come */
-  host: { winter: 5, from: 3, odds: 0.35, share: 0.65, hide: 0.45, strike: 3, gap: 1.25 },
+     share: how much of the night is that group, and how much of it once a spell the group does not slip is cast far too much, which makes room for foes that do.
+     mates: how much rarer foes that come along with a wave are. bare: the first winter in which the group wears no marks. hide: the harm it shrugs off, and strike: how much more a pair that suits it does. gap: how much further apart its waves come then */
+  host: { winter: 2, from: 3, odds: 0.7, share: [0.72, 0.5], mates: 0.4, bare: 5, hide: 0.45, strike: 3, gap: 1.25 },
   /* what the feats ask for. from: the first night that counts for those an early night would give away */
   feat: { from: 7, flock: 8, keys: 2, runes: 12, pairs: 8, few: 3 },
   /* requests. open: how many at once. more: how much each level adds to the count, as a share of the first */
@@ -1869,6 +1891,9 @@ const PAIRS = {
   },
 };
 const calmOf = (l, n) => l[n - 1] || 1;
+/* how far a night has fewer and tougher foes, from 0 to 1 */
+const crowdOf = n => (zen() ? 0 : (TUNE.crowd.ease[n - 1] ?? 1) * (WI(2) ? 1 : TUNE.crowd.first)),
+  toughOf = (t, n) => (FOES[t].w ? 1 + TUNE.crowd.tough[isSlight(t) ? 0 : 1] * crowdOf(n) : 1);
 const roundOf = n => Math.floor((n - 1) / 8);
 /* how hard a night is, in nights of an ordinary vigil */
 const dread = n => {
