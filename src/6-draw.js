@@ -800,10 +800,10 @@ function flameArt(x, y, r, col = '#ff9670', in_ = '#fff0b4') {
     c.fill();
   }
 }
-/* The keeper. Cloth that holds still is kept as a picture for each keeper; the scarf, the eyes and the flame move */
+/* The keeper, in what they wear. Cloth that holds still is kept as a picture for each look; the scarf, the eyes and the flame move */
 /* mood: 1 when a pair of runes has just helped, -1 when one has cost, 0 otherwise */
-function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0) {
-  const k = KEEPERS[id] || KEEPERS.hazel,
+function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0, look = wornBy(id)) {
+  const k = dressed(id, look),
     b = sway(1.6) * 0.8,
     lift = cast * 7,
     lean = sway(0.8) * 0.012 - cast * 0.03;
@@ -819,15 +819,15 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0) {
   const shade = blend(k.b, DARK, 0.17),
     lit = blend(k.a, '#ffffff', 0.55),
     z = Math.ceil((s * S) / 0.25) * 0.25,
-    cloth = (name, fn) =>
+    cloth = (name, fn, up = 0) =>
       c.drawImage(
-        kept(`keeper ${name} ${id} ${z}`, 80 * z, 100 * z, () => {
+        kept(`keeper ${name} ${k.a} ${k.b} ${k.trim} ${z}`, 80 * z, 100 * z, () => {
           c.scale(z, z);
           c.translate(40, 74);
           fn();
         }),
         -40,
-        -74,
+        -74 - up,
         80,
         100,
       ),
@@ -860,9 +860,9 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0) {
   c.beginPath();
   c.roundRect(11, -57.5 - lift, 13, 4, 2);
   c.fill();
-  glow(17.5, -64 - lift, 17 + cast * 12, '#ffb45e', 0.55 * (0.4 + 0.6 * flame));
-  flameArt(17.5, -59 - lift, 5.6 * (0.55 + 0.45 * flame) * (1 + cast * 0.7));
-  cloth('cloak', () => {
+  glow(17.5, -64 - lift, 17 + cast * 12, k.lamp?.[0] || '#ffb45e', 0.55 * (0.4 + 0.6 * flame));
+  flameArt(17.5, -59 - lift, 5.6 * (0.55 + 0.45 * flame) * (1 + cast * 0.7), ...(k.lamp || []));
+  cloth('cloak ' + (look.cut || ''), () => {
     fold(k.a, 0, -42, -15, -28, -23, 14, -10, 18, 0, 15, 0, -10, 0, -42);
     fold(k.b, 0, -42, 16, -28, 24, 14, 11, 18, 0, 15, 0, -10, 0, -42);
     /* light down one side, and folds that widen toward the hem */
@@ -885,6 +885,7 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0) {
     ])
       star4(X, Y, 1.9);
     c.fill();
+    CUTS[look.cut]?.(k, fold);
   });
   /* the sleeve that holds the staff rises as a spell leaves */
   c.save();
@@ -935,6 +936,15 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0) {
       c.fill();
     }
   });
+  if (look.hat)
+    cloth(
+      'hat ' + look.hat,
+      () => {
+        c.translate(0, HAT_UP);
+        HATS[look.hat](k, fold);
+      },
+      HAT_UP,
+    );
   /* eyes: wide as a spell is let go, now and then a blink */
   c.fillStyle = '#fff0b4';
   const shut = Math.sin(T * 1.9) > 0.988 ? 0.15 : 1 + cast * 0.25;
@@ -956,6 +966,7 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0) {
     }
     c.fill();
   }
+  PALS[look.pal]?.(b, fold);
   c.restore();
 }
 /* the two runes of a pair beside the keeper: they join and shine when it helped, and knock apart when it cost */

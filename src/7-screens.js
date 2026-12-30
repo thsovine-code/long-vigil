@@ -78,7 +78,8 @@ function picture(key, w, h, fn) {
   }
   return (pics[key] = q.toDataURL());
 }
-const keeperPic = id => picture('k' + id, 64, 76, () => keeperDraw(30, 62, 0.86, id, 0.6, 0, 0));
+const keeperPic = (id, look = wornBy(id)) =>
+  picture('k' + id + Object.values(look).join(), 64, 76, () => keeperDraw(33, 62, 0.8, id, 0.6, 0, 0, 0, look));
 const foePic = t =>
   picture('f' + t, 64, 64, () => {
     c.translate(32, t === 'elder' || t === 'stag' ? 44 : 35);
@@ -117,6 +118,7 @@ const SHEETS = [
   'over',
   'runs',
   'keepers',
+  'looks',
   'lab',
   'book',
   'feats',
@@ -144,6 +146,7 @@ function shut() {
   const b = stackS.pop();
   for (const s of SHEETS) $('#' + s).hidden = s !== b;
   if (!b && phase === 'title') showTitle();
+  if (b === 'keepers') openKeepers();
 }
 /* the button in the corner of a sheet, and Escape. The hearth has neither: a way has to be chosen there */
 function leave() {
@@ -1034,12 +1037,22 @@ const keepsakePic = id =>
     c.scale(1.5, 1.5);
     paint(c, keepsakeArt(id), paints(BRANCH[ASKS[id].b].c));
   });
+/* what a villager gives for meeting their request for the lv-th time */
+const givenBy = (who, lv) => PIECES.find(p => p.who === who && p.lv === lv);
+/* one piece on its own, on the keeper being dressed */
+const piecePic = p => keeperPic(save.keeper, { [p.slot]: p.id });
 const askCount = () => `${keepsakes().length} of ${Object.keys(ASKS).length}`;
 /* requests met on this vigil, each with its keepsake, or nothing */
 const askNote = l =>
   l.length
-    ? `<h3>New by the town square</h3><div class="chips">${l.map(q => `<span><img src="${keepsakePic(q.id)}" alt="">${ASKS[q.id].gift}, from ${ASKS[q.id].who}</span>`).join('')}</div>`
+    ? `<h3>New by the town square</h3><div class="chips">${l.map(q => `<span><img src="${keepsakePic(q.id)}" alt="">${ASKS[q.id].gift}, from ${ASKS[q.id].who}</span>`).join('')}</div>${pieceNote(l)}`
     : '';
+const pieceNote = l => {
+  const got = l.map(q => givenBy(q.id, q.level || 1)).filter(Boolean);
+  return got.length
+    ? `<h3>New to wear</h3><div class="chips">${got.map(p => `<span><img src="${piecePic(p)}" alt="">${p.name}</span>`).join('')}</div>`
+    : '';
+};
 const tonightNote = () => {
   const now = l => l.filter(q => q.night === G.night);
   return featNote(now(G.feats)) + askNote(now(G.asks));
@@ -1055,6 +1068,10 @@ const askAhead = see =>
         `<p class="ask"><img src="${villagerPic(id)}" alt=""><span>${ASKS[id].who} asks: ${ASKS[id].text(ASKS[id].need)}, <i>${save.asks[id] || 0} of ${ASKS[id].need}</i></span></p>`,
     )
     .join('');
+const gives = id => {
+  const p = givenBy(id, askLevel(id) + 1);
+  return p ? `<span>Gives something to wear: ${p.name}</span>` : '';
+};
 function openAskList() {
   const l = openAsks(),
     met = keepsakes();
@@ -1066,7 +1083,7 @@ function openAskList() {
       .map(id => {
         const a = ASKS[id],
           n = save.asks[id] || 0;
-        return `<div class="g"><img src="${villagerPic(id)}" alt=""><div><b>${a.who}</b><span>\u201c${a.says}\u201d</span><em>${a.text(a.need)}</em><div class="bar"><i style="width:${(n / a.need) * 100}%"></i></div><span class="num">${n} of ${a.need}</span></div></div>`;
+        return `<div class="g"><img src="${villagerPic(id)}" alt=""><div><b>${a.who}</b><span>\u201c${a.says}\u201d</span><em>${a.text(a.need)}</em><div class="bar"><i style="width:${(n / a.need) * 100}%"></i></div><span class="num">${n} of ${a.need}</span>${gives(id)}</div></div>`;
       })
       .join('') +
     (met.length
@@ -1321,6 +1338,64 @@ function openKeepers() {
     .join('');
   tellW(save.winter);
 }
+/* ---------- outfits ---------- */
+const PIECES = Object.entries(OUTFIT).flatMap(([slot, s]) =>
+  Object.entries(s.l).map(([id, p]) => ({ ...p, id, slot })),
+);
+let slotNow = 'cut';
+/* tried: a piece looked at but not owned, shown on the keeper and never worn */
+function openLooks(tried) {
+  const id = save.keeper,
+    worn = wornBy(id),
+    s = OUTFIT[slotNow],
+    left = PIECES.filter(p => !owned(p)).length,
+    at = (p, name, on, off) =>
+      `<button data-p="${p}" class="${on ? 'sel' : ''}${off ? ' off' : ''}" aria-pressed="${on}"><img src="${keeperPic(id, p ? { [slotNow]: p } : {})}" alt="">${name}${off ? '<i>Not yet</i>' : ''}</button>`;
+  $('#lkH').textContent = `${KEEPERS[id].name}\u2019s outfit`;
+  $('#lkI').src = picture('look' + id + JSON.stringify(worn) + (tried ? tried.id + tried.slot : ''), 150, 168, () =>
+    keeperDraw(76, 137, 1.4, id, 1, 0, 0, 0, tried ? { ...worn, [tried.slot]: tried.id } : worn),
+  );
+  $('#lkT').innerHTML = tried
+    ? `<b>${tried.name}</b>${ASKS[tried.who].who} gives this ${tried.lv > 1 ? `when their request has been met ${tried.lv === 2 ? 'twice' : 'three times'}` : 'when their request is met'}.`
+    : `<b>${s.l[worn[slotNow]]?.name || s.own}</b>${left ? `Townsfolk give new pieces when their requests are met. ${left} still to come.` : 'You have every piece the town can give.'}`;
+  $('#lkS').innerHTML = Object.entries(OUTFIT)
+    .map(
+      ([k, q]) =>
+        `<button data-s="${k}" class="${k === slotNow ? 'sel' : ''}" aria-pressed="${k === slotNow}">${q.name}</button>`,
+    )
+    .join('');
+  $('#lkL').innerHTML =
+    at('', s.own, !worn[slotNow]) +
+    Object.entries(s.l)
+      .map(([p, q]) => at(p, q.name, worn[slotNow] === p, !owned(q)))
+      .join('');
+  $('#bPlain').hidden = !Object.keys(worn).length;
+}
+/* changes what the keeper wears: look holds the slots to change, with nothing in a slot for their own */
+function wear(look) {
+  const { t, ...was } = save.looks[save.keeper] || {},
+    now = Object.entries({ ...was, ...look }).filter(q => q[1]);
+  save.looks[save.keeper] = { t: Date.now(), ...Object.fromEntries(now) };
+  push();
+}
+$('#lkS').onclick = e => {
+  const b = e.target.closest('[data-s]');
+  if (!b) return;
+  slotNow = b.dataset.s;
+  openLooks();
+};
+$('#lkL').onclick = e => {
+  const b = e.target.closest('[data-p]');
+  if (!b) return;
+  const p = PIECES.find(q => q.slot === slotNow && q.id === b.dataset.p);
+  if (p && !owned(p)) return openLooks(p);
+  wear({ [slotNow]: b.dataset.p });
+  openLooks();
+};
+$('#bPlain').onclick = () => {
+  wear(Object.fromEntries(Object.keys(OUTFIT).map(s => [s, ''])));
+  openLooks();
+};
 const tellW = n => {
   $('#wT').innerHTML =
     `<b>${winterRule(n)[0]}</b>${winterRule(n)[1]}${n > topWinter() ? ` Opens when you win ${winterName(n - 1).toLowerCase()}, or in endless.` : n > 10 ? ` ${pct(0.9 + TUNE.dreadLight * (n - 10))} more light.` : n > 1 ? `${newFoes(n)}${newPairs(n)} Keeps every rule before it. ${(n - 1) * 10}% more light.` : ''}`;
@@ -1879,6 +1954,7 @@ go('#bOpt', openOpts, 'opts');
 go('#bOpt2', openOpts, 'opts');
 go('#bMove', openMove, 'move');
 go('#bKeep', openKeepers, 'keepers');
+go('#bLooks', () => openLooks(), 'looks');
 $('#bTree').onclick = () => {
   wake();
   openTree(null);

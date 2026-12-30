@@ -26,6 +26,7 @@ let save = {
   book: {},
   feats: {} /* each feat done, and the highest winter it was done in */,
   asks: {} /* how far along each request is */,
+  looks: {} /* what each keeper wears, by slot, and when that was last changed (t) */,
   drill: {} /* the last few practice strokes of each rune, out of 100 */,
   beat: 0,
   winter: 1,
@@ -97,6 +98,7 @@ const record = () => ({
   book: save.book,
   feats: save.feats,
   asks: save.asks,
+  looks: save.looks,
   beat: save.beat,
   seen: save.seen,
   total: Math.floor(save.total || 0),
@@ -122,6 +124,27 @@ const furthest = (all, a = {}, b = {}) =>
     Object.keys(all)
       .map(k => [k, Math.max(+a[k] || 0, +b[k] || 0)])
       .filter(q => q[1]),
+  );
+/* what each keeper wears in two saves together, whichever was changed last. A code can come from anyone, so only what is known gets through */
+const looksOf = (a, b) =>
+  Object.fromEntries(
+    Object.keys(KEEPERS)
+      .map(id => [
+        id,
+        [a?.[id], b?.[id]].filter(q => q && typeof q === 'object').sort((x, y) => (+y.t || 0) - (+x.t || 0))[0],
+      ])
+      .filter(q => q[1])
+      .map(([id, q]) => [
+        id,
+        {
+          t: clamp(Math.floor(+q.t || 0), 0, 1e14),
+          ...Object.fromEntries(
+            Object.keys(OUTFIT)
+              .filter(s => typeof q[s] === 'string' && Object.hasOwn(OUTFIT[s].l, q[s]))
+              .map(s => [s, q[s]]),
+          ),
+        },
+      ]),
   );
 /* vigils from before the skill tree count toward its points */
 function tidy() {
@@ -154,6 +177,7 @@ function tidy() {
     save.book = { ...(d.book || {}), ...save.book };
     save.feats = furthest(FEATS, save.feats, d.feats);
     save.asks = furthest(ASKS, save.asks, d.asks);
+    save.looks = looksOf(save.looks, d.looks);
     save.beat = Math.max(save.beat || 0, +d.beat || 0);
     save.seen = { ...seenOf(d), ...save.seen };
     save.daily = { ...(save.daily || {}), ...(d.daily || {}) };
@@ -177,6 +201,7 @@ function tidy() {
           book: d.book,
           feats: d.feats,
           asks: d.asks,
+          looks: d.looks,
           beat: d.beat,
           seen: d.seen,
           total: d.total,
@@ -823,10 +848,18 @@ function dawnFeats() {
 }
 /* requests: how far along each is, and which are open. Winter 0 counts here, since there is nothing to win but company */
 const askMet = id => (save.asks[id] || 0) >= ASKS[id].need,
+  /* how many times a request has been met */
+  askLevel = id => +askMet(id),
   openAsks = () =>
     Object.keys(ASKS)
       .filter(id => !askMet(id))
       .slice(0, TUNE.asks);
+/* a piece of an outfit belongs to the player once its request has been met often enough. What a keeper wears leaves out the rest */
+const owned = ({ who, lv }) => askLevel(who) >= lv,
+  wornBy = id =>
+    Object.fromEntries(
+      Object.entries(save.looks[id] || {}).filter(([s, p]) => OUTFIT[s]?.l[p] && owned(OUTFIT[s].l[p])),
+    );
 /* a foe was felled by the spell q, or brought up out of the ground. Counts are written down with the next save */
 function askStep(f, q, dig = 0) {
   if (G.test || G.lesson) return;

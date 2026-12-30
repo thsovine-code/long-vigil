@@ -1047,9 +1047,80 @@ claude-share {
 <div class="scrim" id="keepers" hidden><section class="sheet" tabindex="-1" aria-labelledby="kH">
   <h2 id="kH">Who keeps watch</h2><p>Fell the boss of night 8 to open the next winter.</p>
   <div id="kL"></div><div class="tell" id="kT" aria-live="polite"></div>
+  <div class="stack"><button class="pill tonal" id="bLooks">Change outfit</button></div>
   <h3>Town plan</h3><div class="builds" id="kB"></div>
   <h3>Winter</h3><div id="wL"></div><div id="wD2" hidden><h3>Dread</h3><div id="dL"></div></div><div class="tell" id="wT" aria-live="polite"></div>
   <div class="stack"><button class="pill" id="bStart">Begin the vigil</button><button class="pill tonal" id="bLab">Test vigil</button><button class="text" data-close>Back</button></div>
+</section></div>
+
+<style>
+#lkP {
+  clear: both;
+  display: grid;
+  grid-template-columns: 132px 1fr;
+  gap: 10px;
+  align-items: center;
+}
+#lkP img {
+  width: 132px;
+  height: 148px;
+  display: block;
+}
+#lkS {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  margin-top: 10px;
+}
+#lkS button,
+#lkL button {
+  border-radius: 14px;
+  background: var(--s2);
+  border: 2px solid transparent;
+  font-size: 15px;
+  line-height: 1.1;
+}
+#lkS button {
+  min-height: 44px;
+}
+#lkL {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-content: start;
+  gap: 6px;
+  margin-top: 8px;
+  min-height: 352px;
+}
+#lkL button {
+  padding: 6px 2px 8px;
+  min-height: 113px;
+}
+#lkL img {
+  height: 64px;
+  display: block;
+  margin: 0 auto 2px;
+}
+#lkL .off {
+  color: var(--dim);
+}
+#lkL .off img {
+  opacity: 0.4;
+}
+#lkL i {
+  display: block;
+  font-style: normal;
+  font-size: 13px;
+}
+#lkS .sel,
+#lkL .sel {
+  border-color: var(--gold);
+  background: var(--s3);
+}
+</style>
+<div class="scrim" id="looks" hidden><section class="sheet" tabindex="-1" aria-labelledby="lkH">
+  <h2 id="lkH"></h2><div id="lkP"><img id="lkI" alt=""><div class="tell" id="lkT" aria-live="polite"></div></div>
+  <div id="lkS"></div><div id="lkL"></div>
+  <div class="stack"><button class="text" id="bPlain">Back to their own clothes</button><button class="pill tonal" data-close>Done</button></div>
 </section></div>
 
 <style>

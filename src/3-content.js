@@ -1572,6 +1572,84 @@ const ASKS = {
   },
 };
 
+/* ---------- outfits: how a keeper looks, and nothing else. Every piece is a thank you for a request ----------
+   Each keeper wears one piece from every slot, or their own. who gives it, and lv: how many times their request has to be met.
+   c: the color, or the two colors of a robe or a flame. What a piece without one looks like is in 6-outfit.js, under the same name */
+const OUTFIT = {
+  cut: {
+    name: 'Robe',
+    own: 'Plain robe',
+    l: {
+      wool: { name: 'Woolly mantle', who: 'hound', lv: 1 },
+      cape: { name: 'Traveler\u2019s cape', who: 'owl', lv: 2 },
+      tiers: { name: 'Layered robe', who: 'steam', lv: 3 },
+      patch: { name: 'Patchwork robe', who: 'far', lv: 3 },
+      plate: { name: 'Plated mantle', who: 'husk', lv: 3 },
+      stars: { name: 'Starry robe', who: 'wraith', lv: 3 },
+    },
+  },
+  dye: {
+    name: 'Color',
+    own: 'Own color',
+    l: {
+      ember: { name: 'Ember red', who: 'root', lv: 1, c: ['#e8705c', '#b8463f'] },
+      linen: { name: 'Fresh linen', who: 'steam', lv: 1, c: ['#fffaf0', '#cfd3dd'] },
+      sun: { name: 'Sunny gold', who: 'wraith', lv: 1, c: ['#f7cf62', '#d69a3a'] },
+      turnip: { name: 'Turnip pink', who: 'far', lv: 2, c: ['#ee9cc0', '#b95c92'] },
+      steel: { name: 'Steel blue', who: 'husk', lv: 2, c: ['#6f8fc4', '#46618f'] },
+      leaf: { name: 'Leaf green', who: 'mole', lv: 2, c: ['#86c46a', '#558c4c'] },
+      broth: { name: 'Deep teal', who: 'puff', lv: 2, c: ['#4fb0a8', '#2f7c80'] },
+      slate: { name: 'Gargoyle slate', who: 'garg', lv: 2, c: ['#7d7a90', '#55526a'] },
+    },
+  },
+  trim: {
+    name: 'Scarf',
+    own: 'Own scarf',
+    l: {
+      iron: { name: 'Iron gray', who: 'husk', lv: 1, c: '#a9b2c2' },
+      witch: { name: 'Witch violet', who: 'hexer', lv: 1, c: '#9b6fe0' },
+      moss: { name: 'Moss green', who: 'garg', lv: 1, c: '#8fb35c' },
+      sky: { name: 'Washday blue', who: 'steam', lv: 2, c: '#6cc0f0' },
+      wax: { name: 'Candle gold', who: 'moth', lv: 2, c: '#ffd25e' },
+      fleece: { name: 'Fleece white', who: 'hound', lv: 2, c: '#fff6e6' },
+    },
+  },
+  hat: {
+    name: 'Hat',
+    own: 'Hood only',
+    l: {
+      straw: { name: 'Straw hat', who: 'far', lv: 1 },
+      point: { name: 'Perrin\u2019s good hat', who: 'owl', lv: 1 },
+      flower: { name: 'Flower crown', who: 'mole', lv: 1 },
+      puff: { name: 'Puffcap', who: 'puff', lv: 1 },
+      ears: { name: 'Cat ears', who: 'hexer', lv: 2 },
+      root: { name: 'Root crown', who: 'root', lv: 3 },
+      candle: { name: 'Candle crown', who: 'moth', lv: 3 },
+    },
+  },
+  lamp: {
+    name: 'Light',
+    own: 'Own light',
+    l: {
+      moth: { name: 'Moth green', who: 'moth', lv: 1, c: ['#8fe08a', '#eaffd0'] },
+      hearth: { name: 'Hearth red', who: 'root', lv: 2, c: ['#ff5f4d', '#ffc38a'] },
+      dial: { name: 'Clear day blue', who: 'wraith', lv: 2, c: ['#6fc4ff', '#eafaff'] },
+      moon: { name: 'Moonlight violet', who: 'puff', lv: 3, c: ['#b48cff', '#f3e6ff'] },
+    },
+  },
+  pal: {
+    name: 'Friend',
+    own: 'No one',
+    l: {
+      owl: { name: 'Small owl', who: 'owl', lv: 3 },
+      bees: { name: 'Two bees', who: 'mole', lv: 3 },
+      lamb: { name: 'Lamb', who: 'hound', lv: 3 },
+      cat: { name: 'Lotte\u2019s kitten', who: 'hexer', lv: 3 },
+      garg: { name: 'Pocket gargoyle', who: 'garg', lv: 3 },
+    },
+  },
+};
+
 /* ---------- numbers to tune ---------- */
 const TUNE = {
   hp: 1.17,

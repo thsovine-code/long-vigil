@@ -1047,9 +1047,80 @@ claude-share {
 <div class="scrim" id="keepers" hidden><section class="sheet" tabindex="-1" aria-labelledby="kH">
   <h2 id="kH">Who keeps watch</h2><p>Fell the boss of night 8 to open the next winter.</p>
   <div id="kL"></div><div class="tell" id="kT" aria-live="polite"></div>
+  <div class="stack"><button class="pill tonal" id="bLooks">Change outfit</button></div>
   <h3>Town plan</h3><div class="builds" id="kB"></div>
   <h3>Winter</h3><div id="wL"></div><div id="wD2" hidden><h3>Dread</h3><div id="dL"></div></div><div class="tell" id="wT" aria-live="polite"></div>
   <div class="stack"><button class="pill" id="bStart">Begin the vigil</button><button class="pill tonal" id="bLab">Test vigil</button><button class="text" data-close>Back</button></div>
+</section></div>
+
+<style>
+#lkP {
+  clear: both;
+  display: grid;
+  grid-template-columns: 132px 1fr;
+  gap: 10px;
+  align-items: center;
+}
+#lkP img {
+  width: 132px;
+  height: 148px;
+  display: block;
+}
+#lkS {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  margin-top: 10px;
+}
+#lkS button,
+#lkL button {
+  border-radius: 14px;
+  background: var(--s2);
+  border: 2px solid transparent;
+  font-size: 15px;
+  line-height: 1.1;
+}
+#lkS button {
+  min-height: 44px;
+}
+#lkL {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-content: start;
+  gap: 6px;
+  margin-top: 8px;
+  min-height: 352px;
+}
+#lkL button {
+  padding: 6px 2px 8px;
+  min-height: 113px;
+}
+#lkL img {
+  height: 64px;
+  display: block;
+  margin: 0 auto 2px;
+}
+#lkL .off {
+  color: var(--dim);
+}
+#lkL .off img {
+  opacity: 0.4;
+}
+#lkL i {
+  display: block;
+  font-style: normal;
+  font-size: 13px;
+}
+#lkS .sel,
+#lkL .sel {
+  border-color: var(--gold);
+  background: var(--s3);
+}
+</style>
+<div class="scrim" id="looks" hidden><section class="sheet" tabindex="-1" aria-labelledby="lkH">
+  <h2 id="lkH"></h2><div id="lkP"><img id="lkI" alt=""><div class="tell" id="lkT" aria-live="polite"></div></div>
+  <div id="lkS"></div><div id="lkL"></div>
+  <div class="stack"><button class="text" id="bPlain">Back to their own clothes</button><button class="pill tonal" data-close>Done</button></div>
 </section></div>
 
 <style>
@@ -3863,6 +3934,84 @@ const ASKS = {
   },
 };
 
+/* ---------- outfits: how a keeper looks, and nothing else. Every piece is a thank you for a request ----------
+   Each keeper wears one piece from every slot, or their own. who gives it, and lv: how many times their request has to be met.
+   c: the color, or the two colors of a robe or a flame. What a piece without one looks like is in 6-outfit.js, under the same name */
+const OUTFIT = {
+  cut: {
+    name: 'Robe',
+    own: 'Plain robe',
+    l: {
+      wool: { name: 'Woolly mantle', who: 'hound', lv: 1 },
+      cape: { name: 'Traveler\u2019s cape', who: 'owl', lv: 2 },
+      tiers: { name: 'Layered robe', who: 'steam', lv: 3 },
+      patch: { name: 'Patchwork robe', who: 'far', lv: 3 },
+      plate: { name: 'Plated mantle', who: 'husk', lv: 3 },
+      stars: { name: 'Starry robe', who: 'wraith', lv: 3 },
+    },
+  },
+  dye: {
+    name: 'Color',
+    own: 'Own color',
+    l: {
+      ember: { name: 'Ember red', who: 'root', lv: 1, c: ['#e8705c', '#b8463f'] },
+      linen: { name: 'Fresh linen', who: 'steam', lv: 1, c: ['#fffaf0', '#cfd3dd'] },
+      sun: { name: 'Sunny gold', who: 'wraith', lv: 1, c: ['#f7cf62', '#d69a3a'] },
+      turnip: { name: 'Turnip pink', who: 'far', lv: 2, c: ['#ee9cc0', '#b95c92'] },
+      steel: { name: 'Steel blue', who: 'husk', lv: 2, c: ['#6f8fc4', '#46618f'] },
+      leaf: { name: 'Leaf green', who: 'mole', lv: 2, c: ['#86c46a', '#558c4c'] },
+      broth: { name: 'Deep teal', who: 'puff', lv: 2, c: ['#4fb0a8', '#2f7c80'] },
+      slate: { name: 'Gargoyle slate', who: 'garg', lv: 2, c: ['#7d7a90', '#55526a'] },
+    },
+  },
+  trim: {
+    name: 'Scarf',
+    own: 'Own scarf',
+    l: {
+      iron: { name: 'Iron gray', who: 'husk', lv: 1, c: '#a9b2c2' },
+      witch: { name: 'Witch violet', who: 'hexer', lv: 1, c: '#9b6fe0' },
+      moss: { name: 'Moss green', who: 'garg', lv: 1, c: '#8fb35c' },
+      sky: { name: 'Washday blue', who: 'steam', lv: 2, c: '#6cc0f0' },
+      wax: { name: 'Candle gold', who: 'moth', lv: 2, c: '#ffd25e' },
+      fleece: { name: 'Fleece white', who: 'hound', lv: 2, c: '#fff6e6' },
+    },
+  },
+  hat: {
+    name: 'Hat',
+    own: 'Hood only',
+    l: {
+      straw: { name: 'Straw hat', who: 'far', lv: 1 },
+      point: { name: 'Perrin\u2019s good hat', who: 'owl', lv: 1 },
+      flower: { name: 'Flower crown', who: 'mole', lv: 1 },
+      puff: { name: 'Puffcap', who: 'puff', lv: 1 },
+      ears: { name: 'Cat ears', who: 'hexer', lv: 2 },
+      root: { name: 'Root crown', who: 'root', lv: 3 },
+      candle: { name: 'Candle crown', who: 'moth', lv: 3 },
+    },
+  },
+  lamp: {
+    name: 'Light',
+    own: 'Own light',
+    l: {
+      moth: { name: 'Moth green', who: 'moth', lv: 1, c: ['#8fe08a', '#eaffd0'] },
+      hearth: { name: 'Hearth red', who: 'root', lv: 2, c: ['#ff5f4d', '#ffc38a'] },
+      dial: { name: 'Clear day blue', who: 'wraith', lv: 2, c: ['#6fc4ff', '#eafaff'] },
+      moon: { name: 'Moonlight violet', who: 'puff', lv: 3, c: ['#b48cff', '#f3e6ff'] },
+    },
+  },
+  pal: {
+    name: 'Friend',
+    own: 'No one',
+    l: {
+      owl: { name: 'Small owl', who: 'owl', lv: 3 },
+      bees: { name: 'Two bees', who: 'mole', lv: 3 },
+      lamb: { name: 'Lamb', who: 'hound', lv: 3 },
+      cat: { name: 'Lotte\u2019s kitten', who: 'hexer', lv: 3 },
+      garg: { name: 'Pocket gargoyle', who: 'garg', lv: 3 },
+    },
+  },
+};
+
 /* ---------- numbers to tune ---------- */
 const TUNE = {
   hp: 1.17,
@@ -4685,6 +4834,7 @@ let save = {
   book: {},
   feats: {} /* each feat done, and the highest winter it was done in */,
   asks: {} /* how far along each request is */,
+  looks: {} /* what each keeper wears, by slot, and when that was last changed (t) */,
   drill: {} /* the last few practice strokes of each rune, out of 100 */,
   beat: 0,
   winter: 1,
@@ -4756,6 +4906,7 @@ const record = () => ({
   book: save.book,
   feats: save.feats,
   asks: save.asks,
+  looks: save.looks,
   beat: save.beat,
   seen: save.seen,
   total: Math.floor(save.total || 0),
@@ -4781,6 +4932,27 @@ const furthest = (all, a = {}, b = {}) =>
     Object.keys(all)
       .map(k => [k, Math.max(+a[k] || 0, +b[k] || 0)])
       .filter(q => q[1]),
+  );
+/* what each keeper wears in two saves together, whichever was changed last. A code can come from anyone, so only what is known gets through */
+const looksOf = (a, b) =>
+  Object.fromEntries(
+    Object.keys(KEEPERS)
+      .map(id => [
+        id,
+        [a?.[id], b?.[id]].filter(q => q && typeof q === 'object').sort((x, y) => (+y.t || 0) - (+x.t || 0))[0],
+      ])
+      .filter(q => q[1])
+      .map(([id, q]) => [
+        id,
+        {
+          t: clamp(Math.floor(+q.t || 0), 0, 1e14),
+          ...Object.fromEntries(
+            Object.keys(OUTFIT)
+              .filter(s => typeof q[s] === 'string' && Object.hasOwn(OUTFIT[s].l, q[s]))
+              .map(s => [s, q[s]]),
+          ),
+        },
+      ]),
   );
 /* vigils from before the skill tree count toward its points */
 function tidy() {
@@ -4813,6 +4985,7 @@ function tidy() {
     save.book = { ...(d.book || {}), ...save.book };
     save.feats = furthest(FEATS, save.feats, d.feats);
     save.asks = furthest(ASKS, save.asks, d.asks);
+    save.looks = looksOf(save.looks, d.looks);
     save.beat = Math.max(save.beat || 0, +d.beat || 0);
     save.seen = { ...seenOf(d), ...save.seen };
     save.daily = { ...(save.daily || {}), ...(d.daily || {}) };
@@ -4836,6 +5009,7 @@ function tidy() {
           book: d.book,
           feats: d.feats,
           asks: d.asks,
+          looks: d.looks,
           beat: d.beat,
           seen: d.seen,
           total: d.total,
@@ -5482,10 +5656,18 @@ function dawnFeats() {
 }
 /* requests: how far along each is, and which are open. Winter 0 counts here, since there is nothing to win but company */
 const askMet = id => (save.asks[id] || 0) >= ASKS[id].need,
+  /* how many times a request has been met */
+  askLevel = id => +askMet(id),
   openAsks = () =>
     Object.keys(ASKS)
       .filter(id => !askMet(id))
       .slice(0, TUNE.asks);
+/* a piece of an outfit belongs to the player once its request has been met often enough. What a keeper wears leaves out the rest */
+const owned = ({ who, lv }) => askLevel(who) >= lv,
+  wornBy = id =>
+    Object.fromEntries(
+      Object.entries(save.looks[id] || {}).filter(([s, p]) => OUTFIT[s]?.l[p] && owned(OUTFIT[s].l[p])),
+    );
 /* a foe was felled by the spell q, or brought up out of the ground. Counts are written down with the next save */
 function askStep(f, q, dig = 0) {
   if (G.test || G.lesson) return;
@@ -7374,6 +7556,7 @@ const parcel = () => ({
   book: save.book,
   feats: save.feats,
   asks: save.asks,
+  looks: save.looks,
   beat: save.beat | 0,
   seen: save.seen,
   builds: save.builds,
@@ -7443,6 +7626,7 @@ function sift(d) {
         .filter(k => obj(d.asks)[k] > 0)
         .map(k => [k, n(d.asks[k], 1, ASKS[k].need)]),
     ),
+    looks: looksOf(obj(d.looks)),
     seen: Object.fromEntries(
       Object.keys(obj(d.seen))
         .filter(k => /^\w{1,12}$/.test(k))
@@ -7481,6 +7665,7 @@ function bringIn(d) {
   save.runs = topRuns([...d.runs, ...save.runs]);
   save.feats = furthest(FEATS, save.feats, d.feats);
   save.asks = furthest(ASKS, save.asks, d.asks);
+  save.looks = looksOf(save.looks, d.looks);
   save.beat = Math.max(save.beat || 0, d.beat);
   save.seen = { ...seenOf(d), ...save.seen };
   save.daily = { ...d.daily, ...save.daily };
@@ -11378,6 +11563,428 @@ function fallDraw(x, y, r, u, fire) {
     c.fill();
   }
 }
+/* ---------- outfits: the pieces of OUTFIT that are more than a color ----------
+   All are drawn in the keeper's own space: the face is at 0,-36, the hem at 14, and the lantern at 17,-64, which no piece may cover.
+   k: the keeper's colors as worn. fold fills a run of curves */
+const HAT_UP = 22; /* how much taller the picture of a hat is than that of a hood */
+/* a keeper's colors, with what they wear in place of their own */
+const dressed = (id, look) => {
+  const k = KEEPERS[id] || KEEPERS.hazel,
+    of = s => OUTFIT[s].l[look[s]]?.c,
+    [a, b] = of('dye') || [k.a, k.b];
+  return { a, b, trim: of('trim') || k.trim, lamp: of('lamp') };
+};
+const WOOL = '#fbf0dc',
+  WOOL_LOW = '#dccbb2',
+  blot = (col, x, y, rx, ry = rx, turn = 0) => {
+    c.fillStyle = col;
+    c.beginPath();
+    c.ellipse(x, y, rx, ry, turn, 0, TAU);
+    c.fill();
+  },
+  /* keeps what fn draws to the cloth of the robe */
+  onCloak = fn => {
+    c.save();
+    c.beginPath();
+    c.moveTo(0, -42);
+    c.quadraticCurveTo(-15, -28, -23, 14);
+    c.quadraticCurveTo(-10, 18, 0, 15);
+    c.quadraticCurveTo(11, 18, 24, 14);
+    c.quadraticCurveTo(16, -28, 0, -42);
+    c.clip();
+    fn();
+    c.restore();
+  };
+/* robes, drawn over the plain one */
+const CUTS = {
+  wool() {
+    for (const [col, dy] of [
+      [WOOL_LOW, 1.6],
+      [WOOL, 0],
+    ]) {
+      for (let i = -4; i <= 4; i++) blot(col, i * 3.9, -17 - i * i * 0.42 + dy, 4.3);
+      for (let i = -5; i <= 5; i++) blot(col, i * 4.3 + 0.4, 14.4 - Math.abs(i) * 0.35 + dy, 3);
+    }
+  },
+  cape(k, fold) {
+    const col = blend(k.trim, k.b, 0.35);
+    fold(k.trim, 0, -34, -16, -26, -20.5, -5, -9, 1.5, 0, -2, 10, 1.5, 21, -5, 16, -26, 0, -34);
+    fold(col, 0, -34, -15, -26, -19, -7, -9, -1.5, 0, -5, 0, -20, 0, -34);
+    fold(blend(col, DARK, 0.2), 0, -34, 15, -26, 19.5, -7, 10, -1.5, 0, -5, 0, -20, 0, -34);
+  },
+  tiers(k, fold) {
+    onCloak(() => {
+      for (const [y, t] of [
+        [7, 0.55],
+        [-3, 0.25],
+        [-13, 0],
+      ]) {
+        for (const [col, dy] of [
+          [blend(k.b, DARK, 0.25), 2],
+          [blend(k.a, k.trim, t), 0],
+        ])
+          fold(
+            col,
+            ...[
+              -26,
+              y - 12,
+              -26,
+              y - 6,
+              -26,
+              y + dy,
+              -19.5,
+              y + 6 + dy,
+              -13,
+              y + 1 + dy,
+              -6.5,
+              y + 7 + dy,
+              0,
+              y + 2 + dy,
+            ],
+            ...[
+              6.5,
+              y + 7 + dy,
+              13,
+              y + 1 + dy,
+              19.5,
+              y + 6 + dy,
+              26,
+              y + dy,
+              26,
+              y - 6,
+              26,
+              y - 12,
+              0,
+              y - 12,
+              -26,
+              y - 12,
+            ],
+          );
+      }
+    });
+  },
+  patch(k) {
+    onCloak(() => {
+      c.lineWidth = 1.1;
+      for (const [x, y, w, turn, col] of [
+        [-14, 3, 11, 0.12, k.trim],
+        [-6, -9, 10, -0.2, '#e58a78'],
+        [3, 5, 11, 0.08, '#7fb0c9'],
+        [13, -6, 10, -0.1, '#e7c46a'],
+        [16, 9, 10, 0.2, '#93b872'],
+      ]) {
+        c.save();
+        c.translate(x, y);
+        c.rotate(turn);
+        c.fillStyle = blend(col, k.b, x > 0 ? 0.35 : 0.12);
+        c.beginPath();
+        c.roundRect(-w / 2, -w / 2, w, w, 1.5);
+        c.fill();
+        c.setLineDash([2, 1.6]);
+        c.strokeStyle = '#fff6df';
+        c.beginPath();
+        c.roundRect(-w / 2 + 1.4, -w / 2 + 1.4, w - 2.8, w - 2.8, 1);
+        c.stroke();
+        c.restore();
+      }
+    });
+  },
+  plate(k) {
+    onCloak(() => {
+      c.fillStyle = '#5d4334';
+      c.fillRect(-26, -6, 52, 4.6);
+    });
+    blot('#ffd25e', 0, -3.7, 3.4);
+    blot('#a9762f', 0, -3.7, 1.5);
+    for (const d of [-1, 1])
+      for (const [i, col] of [
+        [1, '#66718a'],
+        [0, d < 0 ? '#c3ccda' : '#97a3b8'],
+      ]) {
+        blot(col, d * (15 + i * 1.6), -18.5 + i * 5, 8.6, 6.2, d * 0.5);
+        if (!i) blot(k.trim, d * 16.5, -18, 1.7);
+      }
+  },
+  stars() {
+    onCloak(() => {
+      c.fillStyle = '#453b80';
+      c.fillRect(-26, -44, 26, 64);
+      c.fillStyle = '#2f2860';
+      c.fillRect(0, -44, 26, 64);
+      c.fillStyle = '#fff0b4';
+      c.beginPath();
+      for (const [x, y, r] of [
+        [-12, -8, 3.6],
+        [-16, 6, 2.6],
+        [-6, 3, 2.2],
+        [-5, -14, 2],
+        [4, 10, 3],
+        [16, 7, 2.4],
+        [13, -9, 2.2],
+        [8, -1, 1.7],
+      ])
+        star4(x, y, r);
+      c.fill();
+    });
+  },
+};
+/* a brim seen a little from above, dark beneath */
+const brim = (col, y, rx) => {
+  blot(blend(col, DARK, 0.35), 0, y + 1.4, rx, 4.6);
+  blot(col, 0, y, rx, 4.2);
+};
+const HATS = {
+  straw(k, fold) {
+    brim('#eac878', -48.5, 18);
+    fold('#eac878', -10.5, -49, -11, -66, 1, -66, 12, -66, 10.5, -49, 0, -45.5, -10.5, -49);
+    fold('#cda356', 3, -65.8, 12, -65, 10.5, -49, 8, -47.5, 5, -47, 7, -58, 3, -65.8);
+    fold(k.trim, -10.7, -53, 0, -49, 10.7, -53, 10.8, -51, 10.5, -49, 0, -45.5, -10.5, -49, -10.8, -51, -10.7, -53);
+  },
+  point(k, fold) {
+    const col = blend(k.b, DARK, 0.42);
+    brim(col, -48.5, 18.5);
+    fold(col, -11, -49, -9, -66, -5, -73, -10, -81, -18, -80, -9, -89, 1, -78, 8, -66, 11, -49, 0, -45.5, -11, -49);
+    fold(blend(col, DARK, 0.25), 1, -78, 8, -66, 11, -49, 8, -47.5, 5, -47, 5, -64, 1, -78);
+    fold(k.trim, -11, -53.5, 0, -49.5, 10.6, -53.5, 11, -51, 11, -49, 0, -45.5, -11, -49, -11.2, -51, -11, -53.5);
+  },
+  flower() {
+    c.strokeStyle = '#5f8f4c';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(-14.5, -47);
+    c.quadraticCurveTo(0, -55, 12.5, -47);
+    c.stroke();
+    for (const [x, y, col] of [
+      [-13.5, -47, '#ff9d8a'],
+      [-7.5, -50.5, '#fff6e6'],
+      [-0.8, -52, '#f58fb5'],
+      [6, -50.5, '#ffd25e'],
+      [11.8, -47, '#b79af0'],
+    ]) {
+      for (let i = 0; i < 5; i++)
+        blot(col, x + Math.cos((i * TAU) / 5 - 1.57) * 2.4, y + Math.sin((i * TAU) / 5 - 1.57) * 2.4, 1.9);
+      blot(col === '#ffd25e' ? '#b9672f' : '#ffd25e', x, y, 1.5);
+    }
+  },
+  puff(k, fold) {
+    fold('#b8463f', -20, -48, -21, -70, -2, -70, 12, -70, 13, -48, 0, -43, -20, -48);
+    fold('#d9614f', -20, -48, -21, -70, -2, -70, 6, -69, 8, -60, 4, -48, -8, -46, -15, -46, -20, -48);
+    for (const [x, y, r] of [
+      [-10, -55, 3.4],
+      [-1, -63, 3],
+      [2.5, -52.5, 2.3],
+      [7.5, -58, 2.2],
+    ])
+      blot('#fff0dc', x, y, r, r * 0.85);
+  },
+  ears(k, fold) {
+    for (const d of [-1, 1]) {
+      const x = d < 0 ? -9 : 8.5;
+      fold(d < 0 ? k.a : k.b, x - 6, -50, x - 4, -58, x + d * 3, -67, x + 5, -60, x + 6, -51, x, -54, x - 6, -50);
+      fold('#ff9d8a', x - 2.6, -54, x - 1.5, -59, x + d * 2, -62.5, x + 2.6, -58, x + 3, -54.5, x, -56, x - 2.6, -54);
+    }
+  },
+  root() {
+    for (const [col, w, dx] of [
+      ['#5f4130', 3.6, 0],
+      ['#8f6749', 1.3, -0.8],
+    ]) {
+      c.strokeStyle = col;
+      c.lineWidth = w;
+      c.beginPath();
+      for (const l of [
+        [-8, -54, -12, -64, -20, -72],
+        [-13, -64, -19, -63, -23, -65],
+        [-14.5, -67, -12, -73, -13, -78],
+        [6, -55, 8, -63, 7, -76],
+        [7.6, -65, 3, -69, 1, -74],
+      ]) {
+        c.moveTo(l[0] + dx, l[1]);
+        c.quadraticCurveTo(l[2] + dx, l[3], l[4] + dx, l[5]);
+      }
+      c.stroke();
+    }
+    for (const [x, y, t] of [
+      [-23, -66, -0.6],
+      [-14, -79, 0.4],
+      [1, -75, -0.5],
+      [7, -77, 0.5],
+    ])
+      blot('#86c46a', x, y, 3.2, 1.9, t);
+  },
+  candle(k, fold) {
+    fold('#d69a3a', -13.5, -53, 0, -48, 11.5, -53, 12, -50, 11.5, -47.5, 0, -43, -13.5, -47.5, -14, -50, -13.5, -53);
+    for (const [x, y, h] of [
+      [-10, -50.5, 9],
+      [-1, -48.5, 13],
+      [8, -50.5, 9],
+    ]) {
+      c.fillStyle = '#fff6e6';
+      c.beginPath();
+      c.roundRect(x - 2.2, y - h, 4.4, h, 1.4);
+      c.fill();
+      blot('#ff9670', x, y - h - 3.4, 2, 3.6);
+      blot('#fff0b4', x, y - h - 2.6, 1.1, 2.1);
+    }
+  },
+};
+/* a face of two bright eyes, for the small friends */
+const peep = (x, y, gap, r = 0.9, col = DARK) => {
+  const shut = Math.sin(T * 1.7 + 2) > 0.985 ? 0.2 : 1;
+  for (const d of [-1, 1]) blot(col, x + d * gap, y, r, r * shut);
+};
+/* friends. bob: how far the keeper's shoulders have moved, which those on the ground do not follow */
+const PALS = {
+  owl(bob, fold) {
+    blot('#7a553d', -15, -29.5, 6, 8);
+    blot('#a87b55', -16, -29, 4, 6);
+    for (const d of [-1, 1]) {
+      fold(
+        '#7a553d',
+        -15 + d * 1.5,
+        -36,
+        -15 + d * 5,
+        -37,
+        -15 + d * 5.5,
+        -41,
+        -15 + d * 6,
+        -36,
+        -15 + d * 5,
+        -33,
+        -15 + d * 3,
+        -34,
+        -15 + d * 1.5,
+        -36,
+      );
+      blot('#fff0b4', -15 + d * 2.5, -33, 2.5);
+    }
+    peep(-15, -33, 2.5, 1.2);
+    fold('#ffb45e', -16, -31.5, -15, -31.9, -14, -31.5, -14.5, -30, -15, -29, -15.5, -30, -16, -31.5);
+  },
+  bees() {
+    for (const i of [0, 1]) {
+      const u = (calm ? 1 : T * (1.1 + i * 0.35)) + i * 2.6,
+        x = -27 + Math.cos(u) * 6 + i * 3,
+        y = -34 + Math.sin(u * 2) * 4 - i * 14;
+      blot('#ffffffb0', x - 1, y - 3, 1.6, 2.6 + sway(30, i) * 0.6, -0.4);
+      blot('#ffffffb0', x + 1.6, y - 3, 1.6, 2.6 - sway(30, i) * 0.6, 0.4);
+      blot('#ffd25e', x, y, 3.8, 2.7);
+      c.fillStyle = DARK;
+      c.fillRect(x - 1.5, y - 2.4, 1.2, 4.8);
+      c.fillRect(x + 0.8, y - 2.2, 1.2, 4.4);
+    }
+  },
+  lamb(bob) {
+    const y = 8 - bob;
+    c.fillStyle = '#4b3a3a';
+    for (const x of [-30, -21]) c.fillRect(x, y + 3, 2.2, 6);
+    for (const [col, dy] of [
+      [WOOL_LOW, 1.4],
+      [WOOL, 0],
+    ])
+      for (const [dx, h, r] of [
+        [-4.5, 1, 4],
+        [0, 2, 4.4],
+        [4.5, 1, 4],
+        [-2.5, -2.5, 4],
+        [2.5, -2.5, 4],
+      ])
+        blot(col, -24.5 + dx, y + h + dy, r);
+    const n = y - 4 + sway(1.1) * 0.6;
+    blot('#4b3a3a', -36, n - 0.5, 2.4, 1.3, 0.4);
+    blot('#4b3a3a', -27.5, n - 0.5, 2.4, 1.3, -0.4);
+    blot('#5f4a48', -31.8, n + 1, 3.6, 4.4);
+    blot(WOOL, -31.8, n - 3, 3.2, 2.2);
+    peep(-31.8, n + 0.8, 1.5, 0.9, '#fff6df');
+  },
+  cat(bob, fold) {
+    const y = 14 - bob,
+      w = sway(1.5) * 3;
+    c.strokeStyle = '#c9743f';
+    c.lineWidth = 2.6;
+    c.beginPath();
+    c.moveTo(-22, y - 1);
+    c.quadraticCurveTo(-15 + w * 0.4, y, -15 + w, y - 9);
+    c.stroke();
+    fold('#e8955a', -27, y - 13, -34, y - 4, -32, y + 1.5, -26, y + 3, -20.5, y + 1.5, -20, y - 6, -27, y - 13);
+    blot('#ffe3c4', -27.5, y - 3.5, 2.6, 4);
+    for (const d of [-1, 1])
+      fold(
+        '#c9743f',
+        -27.5 + d * 1.5,
+        y - 17,
+        -27.5 + d * 5,
+        y - 20,
+        -27.5 + d * 5.3,
+        y - 22.5,
+        -27.5 + d * 6.5,
+        y - 17,
+        -27.5 + d * 5,
+        y - 14,
+        -27.5 + d * 3,
+        y - 16,
+        -27.5 + d * 1.5,
+        y - 17,
+      );
+    blot('#e8955a', -27.5, y - 14, 6, 5);
+    blot('#ffe3c4', -27.5, y - 11.8, 2.8, 1.9);
+    peep(-27.5, y - 14.5, 2.6);
+    blot('#d9614f', -27.5, y - 12.6, 0.8, 0.6);
+  },
+  garg(bob, fold) {
+    const y = 14 - bob,
+      f = sway(2) * 1.5;
+    for (const d of [-1, 1]) {
+      const x = -27 + d * 3;
+      fold(
+        '#62607a',
+        x,
+        y - 9,
+        x + d * 6,
+        y - 18 - f,
+        x + d * 9,
+        y - 15 - f,
+        x + d * 8,
+        y - 9,
+        x + d * 6,
+        y - 5,
+        x + d * 3,
+        y - 6,
+        x,
+        y - 5,
+        x,
+        y - 7,
+        x,
+        y - 9,
+      );
+    }
+    blot('#8d8aa3', -27, y - 4, 5.6, 6);
+    blot('#a9a6bd', -28, y - 3.5, 3.2, 4);
+    for (const d of [-1, 1])
+      fold(
+        '#62607a',
+        -27 + d * 1.5,
+        y - 16,
+        -27 + d * 4,
+        y - 18,
+        -27 + d * 5.5,
+        y - 21.5,
+        -27 + d * 6,
+        y - 17,
+        -27 + d * 4.5,
+        y - 13,
+        -27 + d * 3,
+        y - 14,
+        -27 + d * 1.5,
+        y - 16,
+      );
+    blot('#8d8aa3', -27, y - 12.5, 5.6, 4.8);
+    peep(-27, y - 13, 2.4, 1.2, '#ffd25e');
+    c.fillStyle = '#fff6df';
+    c.fillRect(-29.2, y - 10.2, 1.2, 1.8);
+    c.fillRect(-26, y - 10.2, 1.2, 1.8);
+  },
+};
 /* ---------- drawing: paper shapes, light from the upper left, a flat shadow under each ---------- */
 const INK = '#fbf1de',
   DARK = '#1b0f1c';
@@ -12180,10 +12787,10 @@ function flameArt(x, y, r, col = '#ff9670', in_ = '#fff0b4') {
     c.fill();
   }
 }
-/* The keeper. Cloth that holds still is kept as a picture for each keeper; the scarf, the eyes and the flame move */
+/* The keeper, in what they wear. Cloth that holds still is kept as a picture for each look; the scarf, the eyes and the flame move */
 /* mood: 1 when a pair of runes has just helped, -1 when one has cost, 0 otherwise */
-function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0) {
-  const k = KEEPERS[id] || KEEPERS.hazel,
+function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0, look = wornBy(id)) {
+  const k = dressed(id, look),
     b = sway(1.6) * 0.8,
     lift = cast * 7,
     lean = sway(0.8) * 0.012 - cast * 0.03;
@@ -12199,15 +12806,15 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0) {
   const shade = blend(k.b, DARK, 0.17),
     lit = blend(k.a, '#ffffff', 0.55),
     z = Math.ceil((s * S) / 0.25) * 0.25,
-    cloth = (name, fn) =>
+    cloth = (name, fn, up = 0) =>
       c.drawImage(
-        kept(`keeper ${name} ${id} ${z}`, 80 * z, 100 * z, () => {
+        kept(`keeper ${name} ${k.a} ${k.b} ${k.trim} ${z}`, 80 * z, 100 * z, () => {
           c.scale(z, z);
           c.translate(40, 74);
           fn();
         }),
         -40,
-        -74,
+        -74 - up,
         80,
         100,
       ),
@@ -12240,9 +12847,9 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0) {
   c.beginPath();
   c.roundRect(11, -57.5 - lift, 13, 4, 2);
   c.fill();
-  glow(17.5, -64 - lift, 17 + cast * 12, '#ffb45e', 0.55 * (0.4 + 0.6 * flame));
-  flameArt(17.5, -59 - lift, 5.6 * (0.55 + 0.45 * flame) * (1 + cast * 0.7));
-  cloth('cloak', () => {
+  glow(17.5, -64 - lift, 17 + cast * 12, k.lamp?.[0] || '#ffb45e', 0.55 * (0.4 + 0.6 * flame));
+  flameArt(17.5, -59 - lift, 5.6 * (0.55 + 0.45 * flame) * (1 + cast * 0.7), ...(k.lamp || []));
+  cloth('cloak ' + (look.cut || ''), () => {
     fold(k.a, 0, -42, -15, -28, -23, 14, -10, 18, 0, 15, 0, -10, 0, -42);
     fold(k.b, 0, -42, 16, -28, 24, 14, 11, 18, 0, 15, 0, -10, 0, -42);
     /* light down one side, and folds that widen toward the hem */
@@ -12265,6 +12872,7 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0) {
     ])
       star4(X, Y, 1.9);
     c.fill();
+    CUTS[look.cut]?.(k, fold);
   });
   /* the sleeve that holds the staff rises as a spell leaves */
   c.save();
@@ -12315,6 +12923,15 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0) {
       c.fill();
     }
   });
+  if (look.hat)
+    cloth(
+      'hat ' + look.hat,
+      () => {
+        c.translate(0, HAT_UP);
+        HATS[look.hat](k, fold);
+      },
+      HAT_UP,
+    );
   /* eyes: wide as a spell is let go, now and then a blink */
   c.fillStyle = '#fff0b4';
   const shut = Math.sin(T * 1.9) > 0.988 ? 0.15 : 1 + cast * 0.25;
@@ -12336,6 +12953,7 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0) {
     }
     c.fill();
   }
+  PALS[look.pal]?.(b, fold);
   c.restore();
 }
 /* the two runes of a pair beside the keeper: they join and shine when it helped, and knock apart when it cost */
@@ -15573,7 +16191,8 @@ function picture(key, w, h, fn) {
   }
   return (pics[key] = q.toDataURL());
 }
-const keeperPic = id => picture('k' + id, 64, 76, () => keeperDraw(30, 62, 0.86, id, 0.6, 0, 0));
+const keeperPic = (id, look = wornBy(id)) =>
+  picture('k' + id + Object.values(look).join(), 64, 76, () => keeperDraw(33, 62, 0.8, id, 0.6, 0, 0, 0, look));
 const foePic = t =>
   picture('f' + t, 64, 64, () => {
     c.translate(32, t === 'elder' || t === 'stag' ? 44 : 35);
@@ -15612,6 +16231,7 @@ const SHEETS = [
   'over',
   'runs',
   'keepers',
+  'looks',
   'lab',
   'book',
   'feats',
@@ -15639,6 +16259,7 @@ function shut() {
   const b = stackS.pop();
   for (const s of SHEETS) $('#' + s).hidden = s !== b;
   if (!b && phase === 'title') showTitle();
+  if (b === 'keepers') openKeepers();
 }
 /* the button in the corner of a sheet, and Escape. The hearth has neither: a way has to be chosen there */
 function leave() {
@@ -16529,12 +17150,22 @@ const keepsakePic = id =>
     c.scale(1.5, 1.5);
     paint(c, keepsakeArt(id), paints(BRANCH[ASKS[id].b].c));
   });
+/* what a villager gives for meeting their request for the lv-th time */
+const givenBy = (who, lv) => PIECES.find(p => p.who === who && p.lv === lv);
+/* one piece on its own, on the keeper being dressed */
+const piecePic = p => keeperPic(save.keeper, { [p.slot]: p.id });
 const askCount = () => `${keepsakes().length} of ${Object.keys(ASKS).length}`;
 /* requests met on this vigil, each with its keepsake, or nothing */
 const askNote = l =>
   l.length
-    ? `<h3>New by the town square</h3><div class="chips">${l.map(q => `<span><img src="${keepsakePic(q.id)}" alt="">${ASKS[q.id].gift}, from ${ASKS[q.id].who}</span>`).join('')}</div>`
+    ? `<h3>New by the town square</h3><div class="chips">${l.map(q => `<span><img src="${keepsakePic(q.id)}" alt="">${ASKS[q.id].gift}, from ${ASKS[q.id].who}</span>`).join('')}</div>${pieceNote(l)}`
     : '';
+const pieceNote = l => {
+  const got = l.map(q => givenBy(q.id, q.level || 1)).filter(Boolean);
+  return got.length
+    ? `<h3>New to wear</h3><div class="chips">${got.map(p => `<span><img src="${piecePic(p)}" alt="">${p.name}</span>`).join('')}</div>`
+    : '';
+};
 const tonightNote = () => {
   const now = l => l.filter(q => q.night === G.night);
   return featNote(now(G.feats)) + askNote(now(G.asks));
@@ -16550,6 +17181,10 @@ const askAhead = see =>
         `<p class="ask"><img src="${villagerPic(id)}" alt=""><span>${ASKS[id].who} asks: ${ASKS[id].text(ASKS[id].need)}, <i>${save.asks[id] || 0} of ${ASKS[id].need}</i></span></p>`,
     )
     .join('');
+const gives = id => {
+  const p = givenBy(id, askLevel(id) + 1);
+  return p ? `<span>Gives something to wear: ${p.name}</span>` : '';
+};
 function openAskList() {
   const l = openAsks(),
     met = keepsakes();
@@ -16561,7 +17196,7 @@ function openAskList() {
       .map(id => {
         const a = ASKS[id],
           n = save.asks[id] || 0;
-        return `<div class="g"><img src="${villagerPic(id)}" alt=""><div><b>${a.who}</b><span>\u201c${a.says}\u201d</span><em>${a.text(a.need)}</em><div class="bar"><i style="width:${(n / a.need) * 100}%"></i></div><span class="num">${n} of ${a.need}</span></div></div>`;
+        return `<div class="g"><img src="${villagerPic(id)}" alt=""><div><b>${a.who}</b><span>\u201c${a.says}\u201d</span><em>${a.text(a.need)}</em><div class="bar"><i style="width:${(n / a.need) * 100}%"></i></div><span class="num">${n} of ${a.need}</span>${gives(id)}</div></div>`;
       })
       .join('') +
     (met.length
@@ -16816,6 +17451,64 @@ function openKeepers() {
     .join('');
   tellW(save.winter);
 }
+/* ---------- outfits ---------- */
+const PIECES = Object.entries(OUTFIT).flatMap(([slot, s]) =>
+  Object.entries(s.l).map(([id, p]) => ({ ...p, id, slot })),
+);
+let slotNow = 'cut';
+/* tried: a piece looked at but not owned, shown on the keeper and never worn */
+function openLooks(tried) {
+  const id = save.keeper,
+    worn = wornBy(id),
+    s = OUTFIT[slotNow],
+    left = PIECES.filter(p => !owned(p)).length,
+    at = (p, name, on, off) =>
+      `<button data-p="${p}" class="${on ? 'sel' : ''}${off ? ' off' : ''}" aria-pressed="${on}"><img src="${keeperPic(id, p ? { [slotNow]: p } : {})}" alt="">${name}${off ? '<i>Not yet</i>' : ''}</button>`;
+  $('#lkH').textContent = `${KEEPERS[id].name}\u2019s outfit`;
+  $('#lkI').src = picture('look' + id + JSON.stringify(worn) + (tried ? tried.id + tried.slot : ''), 150, 168, () =>
+    keeperDraw(76, 137, 1.4, id, 1, 0, 0, 0, tried ? { ...worn, [tried.slot]: tried.id } : worn),
+  );
+  $('#lkT').innerHTML = tried
+    ? `<b>${tried.name}</b>${ASKS[tried.who].who} gives this ${tried.lv > 1 ? `when their request has been met ${tried.lv === 2 ? 'twice' : 'three times'}` : 'when their request is met'}.`
+    : `<b>${s.l[worn[slotNow]]?.name || s.own}</b>${left ? `Townsfolk give new pieces when their requests are met. ${left} still to come.` : 'You have every piece the town can give.'}`;
+  $('#lkS').innerHTML = Object.entries(OUTFIT)
+    .map(
+      ([k, q]) =>
+        `<button data-s="${k}" class="${k === slotNow ? 'sel' : ''}" aria-pressed="${k === slotNow}">${q.name}</button>`,
+    )
+    .join('');
+  $('#lkL').innerHTML =
+    at('', s.own, !worn[slotNow]) +
+    Object.entries(s.l)
+      .map(([p, q]) => at(p, q.name, worn[slotNow] === p, !owned(q)))
+      .join('');
+  $('#bPlain').hidden = !Object.keys(worn).length;
+}
+/* changes what the keeper wears: look holds the slots to change, with nothing in a slot for their own */
+function wear(look) {
+  const { t, ...was } = save.looks[save.keeper] || {},
+    now = Object.entries({ ...was, ...look }).filter(q => q[1]);
+  save.looks[save.keeper] = { t: Date.now(), ...Object.fromEntries(now) };
+  push();
+}
+$('#lkS').onclick = e => {
+  const b = e.target.closest('[data-s]');
+  if (!b) return;
+  slotNow = b.dataset.s;
+  openLooks();
+};
+$('#lkL').onclick = e => {
+  const b = e.target.closest('[data-p]');
+  if (!b) return;
+  const p = PIECES.find(q => q.slot === slotNow && q.id === b.dataset.p);
+  if (p && !owned(p)) return openLooks(p);
+  wear({ [slotNow]: b.dataset.p });
+  openLooks();
+};
+$('#bPlain').onclick = () => {
+  wear(Object.fromEntries(Object.keys(OUTFIT).map(s => [s, ''])));
+  openLooks();
+};
 const tellW = n => {
   $('#wT').innerHTML =
     `<b>${winterRule(n)[0]}</b>${winterRule(n)[1]}${n > topWinter() ? ` Opens when you win ${winterName(n - 1).toLowerCase()}, or in endless.` : n > 10 ? ` ${pct(0.9 + TUNE.dreadLight * (n - 10))} more light.` : n > 1 ? `${newFoes(n)}${newPairs(n)} Keeps every rule before it. ${(n - 1) * 10}% more light.` : ''}`;
@@ -17374,6 +18067,7 @@ go('#bOpt', openOpts, 'opts');
 go('#bOpt2', openOpts, 'opts');
 go('#bMove', openMove, 'move');
 go('#bKeep', openKeepers, 'keepers');
+go('#bLooks', () => openLooks(), 'looks');
 $('#bTree').onclick = () => {
   wake();
   openTree(null);

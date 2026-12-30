@@ -27,6 +27,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - When the wall falls, see which foes broke it and the runes that would have answered them.
 - Fell the boss of night 8 to win the winter, then go on into endless or begin the next one.
 - Answer requests from the townsfolk. Each one met puts a keepsake by the town square.
+- Dress each mage as you like, from **Change outfit** on the mage screen. The townsfolk give robes, colors, scarves, hats, lights and small friends as their requests are met. They change nothing but the look.
 - Earn feats, lasting badges for skilled play, each marked with the highest winter you have done it in.
 - Or rest in winter 0, a zen mode where the wall cannot fall.
 - Past winter 10 lies dread, where every winter's rule counts twice, then three times, and on.
@@ -71,13 +72,14 @@ sh tools/build.sh
 | --- | --- |
 | `0-head.html` | Styles and the markup of every sheet |
 | `1-base.js`, `2-runes.js` | Helpers, palettes, reading a drawn rune |
-| `3-content.js` | Spells, foes, gifts, paths, night events, gatherings, winters, keepers, goals, feats, requests and the numbers to tune |
+| `3-content.js` | Spells, foes, gifts, paths, night events, gatherings, winters, keepers, goals, feats, requests, outfits and the numbers to tune |
 | `3-tree.js` | The town's buildings and what each one does |
 | `4-state.js` | Saves and the rules of a night |
 | `4-share.js` | Progress codes, and talking to the score server |
 | `5-paint.js` | Pictures drawn once and kept, light in flat steps, and small motions |
 | `5-sound.js`, `5-town.js`, `5-wall.js` | Sound and vibration, the town's art, layout, map and wall |
 | `6-spells.js` | What each rune's magic is made of: bursts, lightning, wind and falling stones |
+| `6-outfit.js` | What the pieces of an outfit look like on a mage |
 | `6-draw.js`, `6-events.js` | The field, and spells that linger, and the look of night events |
 | `6-foes.js`, `6-fly.js` | The foes, and the opening flight |
 | `7-screens.js`, `8-input.js` | Menus, touch, and the main loop |
