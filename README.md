@@ -16,17 +16,19 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - Quick foes slip large spells and fall to short ones, unless you slow them first. Heavy foes shrug off short spells and need large ones.
 - Winters 2 to 4 each bring a new foe with a trick of its own: one that drifts when struck, one behind a door, and one whose drum hurries the rest.
 - From winter 2 on, what one rune leaves on a foe changes what the next one does. Fire on a chilled foe bursts and wind carries fire along, but Frost puts a fire out. More pairs come with each winter, and your mage shows how each one went.
+- A small explosion over a fallen foe means the last hit did more than twice its whole health, so a smaller spell would have done.
 - Change spells from cast to cast and they hit a little harder, reach farther and last longer.
 - Lean on one spell too much and the foes it barely hurts come more often, until the winter ends. A spell with Sun in it draws the Sunless, which it cannot touch at all.
 - Watch for rare night events, such as a blizzard or a full moon, that make two runes stronger.
-- From winter 5, watch for nights when one kind of foe gathers. The right pair of runes, cast one after the other, fells it far faster than anything else.
+- From winter 2, watch for nights when one group gathers, such as walkers, flyers or foes in armor. The evening before tells you which. From winter 5 the group wears no marks, and the right pair of runes, cast one after the other, fells it far faster than anything else.
+- Foes are fewer but sturdy, so slowing, burning or holding them pays. The larger one is than the rest of its kind, the more health it has and the slower it goes.
 - Cast a wall again while it stands and it moves. Delvers tunnel beneath walls of ice and light, but not stone.
 - Break seals with a spell that holds every rune on them.
 - Each night, seals and the marks on foes keep to a few of the runes you know, and the next night to others.
 - The light you keep draws settlers, who build the town. Every building helps later vigils.
 - When the wall falls, see which foes broke it and the runes that would have answered them.
 - Fell the boss of night 8 to win the winter, then go on into endless or begin the next one.
-- Answer requests from the townsfolk. Each one met puts a keepsake by the town square.
+- Answer requests from the townsfolk. Each one met leaves a keepsake, then comes back a little harder. Set up to four keepsakes beside buildings to make them stronger.
 - Dress each mage as you like, from **Change outfit** on the mage screen. The townsfolk give robes, colors, scarves, hats, lights and small friends as their requests are met. They change nothing but the look.
 - Earn feats, lasting badges for skilled play, each marked with the highest winter you have done it in.
 - Or rest in winter 0, a zen mode where the wall cannot fall.
@@ -107,6 +109,12 @@ To try a player who leans on one spell, name it and how often they reach for it:
 
 ```sh
 node tools/simulate.js 40 ace:4:hazel:33:::EEE:0.5
+```
+
+To give that player's town its best keepsakes, end with the level they have reached:
+
+```sh
+node tools/simulate.js 40 mid:3:hazel:40:::::3
 ```
 
 To compare a round of endless with the same winter begun fresh:

@@ -428,9 +428,36 @@ const rankCost = (id, k) => {
   };
 }
 /* the numbers of a node at its rank in this vigil; 0 when it is not learned */
-let pk = {};
-const pv = (id, i = 0) => (pk[id] ? NODE[id].vals[i][Math.min(pk[id], NODE[id].max) - 1] : 0),
+let pk = {},
+  pa = {}; /* and what keepsakes add to it */
+const pv = (id, i = 0) => (pk[id] ? NODE[id].vals[i][Math.min(pk[id], NODE[id].max) - 1] * (1 + (pa[id] || 0)) : 0),
   pp = (id, i = 0) => pv(id, i) / 100;
+/* ---------- keepsakes beside buildings. A plan keeps them in by, as {building: request}. One that stands by the square helps nothing ---------- */
+const AIDS = {
+  one: { text: n => `Makes the building it stands by ${n}% stronger`, ok: (n, t) => n === t },
+  near: {
+    text: n => `Makes the building it stands by, and each that a street joins to it, ${n}% stronger`,
+    ok: (n, t) => n === t || n.to.includes(t.id),
+  },
+  kind: {
+    text: n => `Makes every building of the same kind in its district ${n}% stronger`,
+    ok: (n, t) => n.kit === undefined && n.b === t.b && n.tier === t.tier,
+  },
+};
+/* landmarks and storehouses gain nothing, and neither do buildings that count in whole things, such as wards */
+const WHOLE = ['wards', 'bolt', 'roll', 'known', 'fourth'],
+  aidable = id => NODE[id].b >= 0 && NODE[id].kit === undefined && !rim(id) && !WHOLE.includes(id),
+  aidOf = (ask, k = askLevel(ask)) => {
+    const [a, b] = TUNE.aid[ASKS[ask].aid];
+    return k ? a + b * (Math.min(k, TUNE.aid.top) - 1) : 0;
+  },
+  aided = (ask, at, m) => idsOf(m).filter(id => NODE[id] && aidable(id) && AIDS[ASKS[ask].aid].ok(NODE[at], NODE[id]));
+function aids({ r, by } = build()) {
+  const out = {};
+  for (const at in by)
+    if (r[at]) for (const id of aided(by[at], at, r)) out[id] = Math.min(TUNE.aid.most, (out[id] || 0) + aidOf(by[at]));
+  return out;
+}
 const rim = id => NODE[id].tier === 4,
   root = id => NODE[id].tier === 0;
 /* the total light at which the nth point arrives */
@@ -440,7 +467,7 @@ const pointAt = n => Math.round(1200 * n + 95 * n * (n - 1) + 0.6 * n * (n - 1) 
     while (pointAt(n + 1) <= t) n++;
     return n;
   };
-/* a build is a map of node to rank */
+/* a build is a map of node to rank, the storehouse that is open, and the keepsakes beside buildings */
 const build = () => save.builds[save.build] || save.builds[0],
   costAt = (id, k) => {
     let n = 0;
@@ -516,5 +543,16 @@ const cleanBuilds = l =>
       m[q] > 1 ? m[q]-- : delete m[q];
       m = rooted(m);
     }
-    return { r: m, kit: m[b?.kit] ? b.kit : null };
+    /* a keepsake stands in one place. Its place is kept while the building is gone */
+    const by = {};
+    for (const [at, id] of Object.entries(b?.by || {}))
+      if (
+        idsOf(by).length < TUNE.aid.out &&
+        NODE[at] &&
+        at !== 'twin' &&
+        Object.hasOwn(ASKS, id) &&
+        !Object.values(by).includes(id)
+      )
+        by[at] = id;
+    return { r: m, kit: m[b?.kit] ? b.kit : null, by };
   });

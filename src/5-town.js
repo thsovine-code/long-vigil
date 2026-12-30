@@ -1178,7 +1178,17 @@ const keepsakeArt = id =>
     KEEPSAKES[id](o);
     return o.map(([p, d]) => [p, new Path2D(d)]);
   })());
-const keepsakes = () => Object.keys(ASKS).filter(askMet);
+const keepsakes = () => Object.keys(ASKS).filter(askLevel);
+/* where each stands in the town m: to the left of its building, clear of the mark on its right, or by the square */
+const keepsakeSpots = m => {
+  const by = Object.entries(build().by);
+  return keepsakes().map(id => {
+    const at = by.find(q => q[1] === id && m[q[0]])?.[0];
+    if (!at) return { id, at: ASKS[id].at, home: 1 };
+    const { x, y, tier } = NODE[at];
+    return { id, at: [x - PLOT[tier] * 0.8 - 6, y + 8] };
+  });
+};
 
 /* a citizen: a hood, a cloak and something from the trade */
 const TRADE = [
@@ -1664,7 +1674,12 @@ const roadOf = (a, b) => TOWN.roads.find(r => (r.a === a && r.b === b) || (r.a =
    unless the streets already run around one, and then it waits inside as an empty lot.
    The wall is the edge of a soft field around those places, so it bends the way an old wall does */
 function wallLine(m, tall = 14) {
-  const src = [[0, 2, 66], ...keepsakes().map(id => [...ASKS[id].at, 34])],
+  const src = [
+      [0, 2, 66],
+      ...keepsakeSpots(m)
+        .filter(q => q.home)
+        .map(q => [...q.at, 34]),
+    ],
     keep = new Set(['']),
     built = idsOf(m).filter(id => NODE[id] && id !== 'twin'),
     from = {},

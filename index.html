@@ -1318,6 +1318,21 @@ claude-share {
   margin: auto;
   object-fit: contain;
 }
+#kpL .g {
+  width: 100%;
+  text-align: left;
+  border-radius: 14px;
+}
+#kpL .g[aria-pressed='true'] {
+  background: var(--s2);
+}
+#kpL .pill {
+  width: 100%;
+  margin: 6px 0;
+}
+#kpL .g:disabled {
+  opacity: 0.5;
+}
 .g b {
   font: 600 21px/1.05 var(--head);
 }
@@ -1368,6 +1383,9 @@ claude-share {
 </section></div>
 <div class="scrim" id="asks" hidden><section class="sheet" tabindex="-1" aria-labelledby="asH">
   <h2 id="asH">Town requests</h2><p id="asT"></p><div id="asL"></div><div class="stack"><button class="pill tonal" data-close>Close</button></div>
+</section></div>
+<div class="scrim" id="keep" hidden><section class="sheet" tabindex="-1" aria-labelledby="kpH">
+  <h2 id="kpH"></h2><p id="kpT"></p><div id="kpL"></div><div class="stack"><button class="pill tonal" data-close>Close</button></div>
 </section></div>
 <div class="scrim" id="how" hidden><section class="sheet" tabindex="-1" aria-labelledby="hH">
   <h2 id="hH">How to play</h2><p>Foes of the dark come for your town. You stand on its wall, and the wall is all that keeps them out. Each night ends when the moon sets.</p><div id="hL"></div><div class="stack"><button class="pill tonal" data-close>Close</button></div>
@@ -1625,6 +1643,28 @@ claude-share {
   min-height: 66px;
   padding-top: 4px;
 }
+#tN .what {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+#tN .what p {
+  flex: 1;
+}
+#bSpot {
+  width: 76px;
+  min-height: 66px;
+  border-radius: 16px;
+  background: var(--s1);
+  font-size: 14px;
+}
+#bSpot img,
+#bSpot b {
+  display: block;
+  height: 40px;
+  margin: 0 auto;
+  font: 600 32px/40px var(--head);
+}
 #tN .row {
   display: flex;
   gap: 6px;
@@ -1757,7 +1797,7 @@ claude-share {
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 49;
+const EDITION = 50;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -2436,10 +2476,10 @@ const SPELLS = {
   ],
   SZ: [
     'Quake',
-    'Shakes the ground under foes that walk.',
+    'Shakes the ground under foes that walk, and shakes their seals loose.',
     q => {
       shake = 0.8;
-      blast(q, q.x, q.y, 108, 18, { stun: 0.9, land: 1 });
+      blast(q, q.x, q.y, 108, 18, { stun: 0.9, land: 1, loosen: 1 });
     },
   ],
   SM: [
@@ -2555,8 +2595,8 @@ const SPELLS = {
   ],
   FSS: [
     'Menhir',
-    'Standing stones. Nothing walks past them for 8 seconds.',
-    q => wall(q, 'stone', q.y, 8, 10, { chill: 0.4 }, 108),
+    'Standing stones. Nothing walks past them for 20 seconds, and each other spell you cast near them echoes once.',
+    q => wall(q, 'stone', q.y, 20, 10, { chill: 0.4 }, 108),
   ],
   FFF: [
     'Winter',
@@ -2606,7 +2646,7 @@ const SPELLS = {
   ],
   SZM: [
     'Rift',
-    'The ground opens under all that walk, and swallows the weak.',
+    'The ground opens under all that walk, and swallows the weak. Each foe it takes keeps it open longer.',
     q => zone(q, 'rift', q.x, q.y, 82, 3.5, 18, { pull: 120, cull: 0.35, land: 1 }),
   ],
   SOO: [
@@ -2782,6 +2822,8 @@ const SPELLS = {
 }
 /* spells whose point is to throw foes back, or carry them off */
 const THROWS = new Set(['G', 'GG', 'GM', 'GO', 'EEF', 'FFS', 'GGZ', 'GGG', 'EFGS', 'GGZZ', 'EFSGZ'].map(k => keyOf(k)));
+/* spells that raise a wall or a ward. Standing stones do not echo them, as that would put up a second one */
+const GUARDS = new Set(['SO', 'FS', 'FSS', 'SOO', 'OOSS'].map(k => keyOf(k)));
 /* spells that pull foes in. These, and any spell with Stone in it that is not in BENEATH, bring up what tunnels */
 const PULLS = new Set(['M', 'GM', 'MM', 'MMM', 'EGZ', 'GGZ', 'SZM'].map(k => keyOf(k)));
 /* walls that are not mainly stone. What tunnels goes beneath them */
@@ -2792,6 +2834,9 @@ const digs = (k, s) => (s ? !BENEATH.has(s) && (k.includes('S') || PULLS.has(s))
 const LANDS = new Set(['ES', 'FS', 'SZ', 'FFS', 'FSS', 'SZM'].map(k => keyOf(k)));
 const SPELL_KEYS = Object.keys(SPELLS).sort((a, b) => a.length - b.length);
 /* whether a kind of foe belongs to a group: what it is made of, how it is built, or whether it flies */
+/* foes that come in rows, and with the quick ones, those too slight to vary in size */
+const ROWS = new Set(['wisp', 'moth', 'root']);
+const isSlight = t => ROWS.has(t) || FOES[t].build === 'quick';
 const isOf = (t, g) => !!g && (g === FOES[t].body || g === FOES[t].build || g === (FOES[t].air ? 'air' : 'land'));
 /* what each spell is best and worst against: air, land, or what a foe is made of. A spell marked worst against air may not reach it at all.
    Daybreak has no line, since it ends the night for whatever it touches */
@@ -3494,13 +3539,15 @@ const EVENTS = {
 const eventText = k =>
   `Spells with ${[...EVENTS[k].runes].map(r => RUNES[r].name).join(' or ')} are ${Math.round(TUNE.event.lift * 100)}% stronger`;
 
-/* ---------- hosts: nights when most foes are of one group. It wears no marks, and a pair that suits it strikes like one ---------- */
+/* ---------- hosts: nights when most foes are of one group. In later winters it wears no marks, and a pair that suits it strikes like one ----------
+   tip: what to know of a group that no pair, or more than a pair, suits */
 const HOSTS = {
   beast: { name: 'The pack', who: 'beasts' },
   wood: { name: 'The walking wood', who: 'foes of wood' },
   armor: { name: 'The iron march', who: 'foes in armor' },
   spirit: { name: 'The restless', who: 'spirits' },
-  air: { name: 'Dark wings', who: 'foes that fly' },
+  air: { name: 'Dark wings', who: 'foes that fly', tip: 'Quake, pools and stone walls miss them all' },
+  land: { name: 'The long march', who: 'foes that walk', tip: 'Quake, pools and walls reach them all' },
   quick: { name: 'The swift', who: 'quick foes' },
   heavy: { name: 'The heavy tread', who: 'heavy foes' },
 };
@@ -3796,11 +3843,20 @@ const FEATS = {
   },
 };
 
-/* ---------- requests: small favors the town asks for, in this order, with TUNE.asks of them open at once ----------
-   They have no end and cannot fail, and each one met puts a keepsake by the square. They give no light and no strength.
+/* ---------- requests: small favors the town asks for, with TUNE.asks.open of them open at once ----------
+   They have no end and cannot fail. Each has levels without a top, and every level asks for a little more.
+   The first is as written here, the second adds the first condition in more, the third the other one, and from the fourth on both hold.
    who asks, and from which district (b, as in BRANCH). kind: only foes of this kind. dig: counts foes brought up, not felled.
-   ok: whether felling f with the spell q counts. at: where the keepsake stands on the map, clear of plots and streets.
-   A need that is raised later would take back keepsakes already earned */
+   ok: whether felling f with the spell q counts. The first level leaves a keepsake, and each one after makes it stronger.
+   at: where the keepsake stands by the square, clear of plots and streets. aid: which buildings it helps once it is moved beside one, as in AIDS.
+   A save holds one count for each request over all its levels, so a need that is raised later would take back levels already met */
+const MORE = {
+  whole: { text: 'while the wall is whole', ok: () => G.flame >= G.max - 0.5 },
+  long: { text: 'using three or more runes', ok: (f, q) => q.k.length > 2 },
+  rare: { text: 'with spells cast no more than three times that night', ok: (f, q) => G.tonight[q.k] <= 3 },
+  soon: { text: 'before they are a third of the way to the wall', ok: f => f.y < lerp(horizon(), G.y, 1 / 3) },
+  crowd: { text: 'counting only those after the first that each spell fells', ok: (f, q) => q.took > 0 },
+};
 const ASKS = {
   root: {
     who: 'Odo',
@@ -3811,6 +3867,8 @@ const ASKS = {
     text: n => `Fell ${n} Rootlings with Ember in the spell`,
     gift: 'Bonfire',
     at: [39, -21],
+    more: ['long', 'crowd'],
+    aid: 'near',
     ok: (f, q) => q.k.includes('E'),
   },
   far: {
@@ -3821,6 +3879,8 @@ const ASKS = {
     text: n => `Fell ${n} foes before they are halfway to the wall`,
     gift: 'Scarecrow',
     at: [-42, 33],
+    more: ['rare', 'crowd'],
+    aid: 'kind',
     ok: f => f.y < (horizon() + G.y) / 2,
   },
   steam: {
@@ -3831,6 +3891,8 @@ const ASKS = {
     text: n => `Fell ${n} foes with Steam, which is Ember and Frost`,
     gift: 'Washing line',
     at: [-39, -21],
+    more: ['soon', 'crowd'],
+    aid: 'kind',
     ok: (f, q) => q.s === 'EF',
   },
   moth: {
@@ -3842,6 +3904,8 @@ const ASKS = {
     text: n => `Fell ${n} Dust moths with Gale in the spell`,
     gift: 'Candle tree',
     at: [12, -30],
+    more: ['soon', 'crowd'],
+    aid: 'near',
     ok: (f, q) => q.k.includes('G'),
   },
   owl: {
@@ -3853,6 +3917,8 @@ const ASKS = {
     text: n => `Fell ${n} Hollow owls with Frost in the spell`,
     gift: 'Owl post',
     at: [-54, 15],
+    more: ['soon', 'long'],
+    aid: 'one',
     ok: (f, q) => q.k.includes('F'),
   },
   husk: {
@@ -3864,6 +3930,8 @@ const ASKS = {
     text: n => `Fell ${n} Husks with the same spell that opens their seal`,
     gift: 'Mended armor',
     at: [63, -18],
+    more: ['long', 'soon'],
+    aid: 'one',
     ok: (f, q) => Math.floor(f.lockBy) === Math.floor(q.c),
   },
   mole: {
@@ -3876,6 +3944,8 @@ const ASKS = {
     text: n => `Bring ${n} Delvers up out of the ground`,
     gift: 'Beehives',
     at: [24, 36],
+    more: ['whole', 'soon'],
+    aid: 'kind',
   },
   hound: {
     who: 'Wilf',
@@ -3886,6 +3956,8 @@ const ASKS = {
     text: n => `Fell ${n} Hounds while they are slowed, stunned or frozen`,
     gift: 'Two sheep',
     at: [-78, -6],
+    more: ['long', 'crowd'],
+    aid: 'kind',
     ok: f => f.stun > 0 || f.chill > 0.15 || f.lag > 0,
   },
   puff: {
@@ -3897,6 +3969,8 @@ const ASKS = {
     text: n => `Fell ${n} Puffcaps with Moon in the spell`,
     gift: 'Soup pot',
     at: [-63, -27],
+    more: ['soon', 'long'],
+    aid: 'near',
     ok: (f, q) => q.k.includes('M'),
   },
   hexer: {
@@ -3908,6 +3982,8 @@ const ASKS = {
     text: n => `Fell ${n} Hedge witches with a spell you cast for the first time that night`,
     gift: 'Lotte\u2019s cat',
     at: [54, 15],
+    more: ['whole', 'crowd'],
+    aid: 'near',
     ok: (f, q) => G.tonight[q.k] === 1,
   },
   wraith: {
@@ -3919,6 +3995,8 @@ const ASKS = {
     text: n => `Fell ${n} Wraiths with Sun in the spell`,
     gift: 'Sundial',
     at: [-15, -30],
+    more: ['soon', 'long'],
+    aid: 'one',
     ok: (f, q) => q.k.includes('O'),
   },
   garg: {
@@ -3930,6 +4008,8 @@ const ASKS = {
     text: n => `Fell ${n} Gargoyles with Storm in the spell`,
     gift: 'Kind gargoyle',
     at: [30, -42],
+    more: ['long', 'soon'],
+    aid: 'one',
     ok: (f, q) => q.k.includes('Z'),
   },
 };
@@ -4026,6 +4106,13 @@ const TUNE = {
   ground: { wide: 1.2, tall: 0.8 },
   gap: [3.9, 0.2, 2],
   gather: 0.24,
+  /* fewer foes, each tougher, so what a spell leaves on them has time to matter. few: the part of the waves that stays away.
+     tough: how much more health the usual foes have, and how much more light they leave: first the slight, which are quick or come in rows, then the sturdy.
+     alone: how often a sturdy foe that would come beside another stays away. ease: how much of all this a vigil's first nights have, from the first.
+     first: how much of it winter 1 has */
+  crowd: { few: 0.25, tough: [0.5, 1], alone: 0.4, ease: [0, 0.4, 0.7], first: 0.5 },
+  /* sturdy foes differ in size, most of them near the smallest. What the smallest and the largest have of the usual reach, health and speed. Light goes by health */
+  size: { r: [0.93, 1.27], hp: [0.8, 1.7], v: [1.04, 0.84] },
   mend: 12,
   /* a vigil opens gently and closes in. By night, from the first: how much further apart waves come, and how much of their strength foes have.
      Nights past the end of a list are untouched, so endless is too. boss is the same for the bosses of night 4 and night 8 */
@@ -4057,6 +4144,10 @@ const TUNE = {
   door: { stop: 0.25, lip: 0.3 },
   blown: 70 /* how far aside a hit blows a Thistledown */,
   wallEnd: 1.5 /* a conjured wall fades for this many seconds. Until then, casting its spell again only moves it */,
+  /* the standing stones of Menhir. hear: how near a spell has to land for them to echo it. part: how strong the echo is. after: seconds until it comes */
+  stones: { hear: 130, part: 0.4, after: 0.6 },
+  /* each foe a Rift takes keeps it open this many seconds more, and this many at most */
+  rift: { more: 0.6, most: 4.2 },
   rest: 8 /* each repeat costs a spell this much, down to 40%. Any other cast gives one step back, and so do this many seconds */,
   /* spells that throw foes back share one wear: a second in a row throws half as far, a third not at all. Any other spell gives one step back,
      and so does a rest of this many seconds. Each foe can also only be thrown this far in all before it digs in */
@@ -4075,6 +4166,9 @@ const TUNE = {
   /* a tap with no rune drawn. harm: before the night and winter toughen it, as they do foes, and never less than a mote has. reach: how near a foe the finger has to land.
      gather: seconds until the next one has all its strength. One sooner is weaker by far, so tapping fast does less, not more */
   spark: { harm: 3, reach: 16, gather: 0.6 },
+  /* a last hit of more than this many times a foe's whole health marks where it fell with a small explosion.
+     Motes and spores, which any spell overwhelms, leave none. Only for show */
+  overkill: 2,
   match: 2,
   miss: 0.6,
   clean: 0.25,
@@ -4101,11 +4195,16 @@ const TUNE = {
   /* night events. from: the first night one can come. odds: the chance of one on any night after that. lift: how much stronger its runes are */
   event: { from: 2, odds: 0.16, lift: 0.3 },
   /* nights when one group of foes gathers, see HOSTS. winter, from: the first winter and night. odds: the chance of one on a night with no event.
-     share: how much of the night is that group. hide: the harm it shrugs off, and strike: how much more a pair that suits it does. gap: how much further apart its waves come */
-  host: { winter: 5, from: 3, odds: 0.35, share: 0.65, hide: 0.45, strike: 3, gap: 1.25 },
+     share: how much of the night is that group, and how much of it once a spell the group does not slip is cast far too much, which makes room for foes that do.
+     mates: how much rarer foes that come along with a wave are. bare: the first winter in which the group wears no marks. hide: the harm it shrugs off, and strike: how much more a pair that suits it does. gap: how much further apart its waves come then */
+  host: { winter: 2, from: 3, odds: 0.7, share: [0.72, 0.5], mates: 0.4, bare: 5, hide: 0.45, strike: 3, gap: 1.25 },
   /* what the feats ask for. from: the first night that counts for those an early night would give away */
   feat: { from: 7, flock: 8, keys: 2, runes: 12, pairs: 8, few: 3 },
-  asks: 3 /* how many requests are open at once */,
+  /* requests. open: how many at once. more: how much each level adds to the count, as a share of the first */
+  asks: { open: 3, more: 1 },
+  /* what a keepsake beside a building adds to the numbers of those it helps, at its first level and for each one after, up to level top.
+     out: how many can stand beside buildings at once in one town.      most: the most that all of them together add to one building */
+  aid: { out: 4, one: [0.2, 0.05], near: [0.08, 0.02], kind: [0.1, 0.025], top: 5, most: 0.5 },
   /* how many of the known runes one night's seals and marks draw on: few in the first winters, most from the winter named in from */
   nightRunes: { few: 3, most: 4, from: 4 },
 };
@@ -4272,6 +4371,9 @@ const PAIRS = {
   },
 };
 const calmOf = (l, n) => l[n - 1] || 1;
+/* how far a night has fewer and tougher foes, from 0 to 1 */
+const crowdOf = n => (zen() ? 0 : (TUNE.crowd.ease[n - 1] ?? 1) * (WI(2) ? 1 : TUNE.crowd.first)),
+  toughOf = (t, n) => (FOES[t].w ? 1 + TUNE.crowd.tough[isSlight(t) ? 0 : 1] * crowdOf(n) : 1);
 const roundOf = n => Math.floor((n - 1) / 8);
 /* how hard a night is, in nights of an ordinary vigil */
 const dread = n => {
@@ -4716,9 +4818,36 @@ const rankCost = (id, k) => {
   };
 }
 /* the numbers of a node at its rank in this vigil; 0 when it is not learned */
-let pk = {};
-const pv = (id, i = 0) => (pk[id] ? NODE[id].vals[i][Math.min(pk[id], NODE[id].max) - 1] : 0),
+let pk = {},
+  pa = {}; /* and what keepsakes add to it */
+const pv = (id, i = 0) => (pk[id] ? NODE[id].vals[i][Math.min(pk[id], NODE[id].max) - 1] * (1 + (pa[id] || 0)) : 0),
   pp = (id, i = 0) => pv(id, i) / 100;
+/* ---------- keepsakes beside buildings. A plan keeps them in by, as {building: request}. One that stands by the square helps nothing ---------- */
+const AIDS = {
+  one: { text: n => `Makes the building it stands by ${n}% stronger`, ok: (n, t) => n === t },
+  near: {
+    text: n => `Makes the building it stands by, and each that a street joins to it, ${n}% stronger`,
+    ok: (n, t) => n === t || n.to.includes(t.id),
+  },
+  kind: {
+    text: n => `Makes every building of the same kind in its district ${n}% stronger`,
+    ok: (n, t) => n.kit === undefined && n.b === t.b && n.tier === t.tier,
+  },
+};
+/* landmarks and storehouses gain nothing, and neither do buildings that count in whole things, such as wards */
+const WHOLE = ['wards', 'bolt', 'roll', 'known', 'fourth'],
+  aidable = id => NODE[id].b >= 0 && NODE[id].kit === undefined && !rim(id) && !WHOLE.includes(id),
+  aidOf = (ask, k = askLevel(ask)) => {
+    const [a, b] = TUNE.aid[ASKS[ask].aid];
+    return k ? a + b * (Math.min(k, TUNE.aid.top) - 1) : 0;
+  },
+  aided = (ask, at, m) => idsOf(m).filter(id => NODE[id] && aidable(id) && AIDS[ASKS[ask].aid].ok(NODE[at], NODE[id]));
+function aids({ r, by } = build()) {
+  const out = {};
+  for (const at in by)
+    if (r[at]) for (const id of aided(by[at], at, r)) out[id] = Math.min(TUNE.aid.most, (out[id] || 0) + aidOf(by[at]));
+  return out;
+}
 const rim = id => NODE[id].tier === 4,
   root = id => NODE[id].tier === 0;
 /* the total light at which the nth point arrives */
@@ -4728,7 +4857,7 @@ const pointAt = n => Math.round(1200 * n + 95 * n * (n - 1) + 0.6 * n * (n - 1) 
     while (pointAt(n + 1) <= t) n++;
     return n;
   };
-/* a build is a map of node to rank */
+/* a build is a map of node to rank, the storehouse that is open, and the keepsakes beside buildings */
 const build = () => save.builds[save.build] || save.builds[0],
   costAt = (id, k) => {
     let n = 0;
@@ -4804,7 +4933,18 @@ const cleanBuilds = l =>
       m[q] > 1 ? m[q]-- : delete m[q];
       m = rooted(m);
     }
-    return { r: m, kit: m[b?.kit] ? b.kit : null };
+    /* a keepsake stands in one place. Its place is kept while the building is gone */
+    const by = {};
+    for (const [at, id] of Object.entries(b?.by || {}))
+      if (
+        idsOf(by).length < TUNE.aid.out &&
+        NODE[at] &&
+        at !== 'twin' &&
+        Object.hasOwn(ASKS, id) &&
+        !Object.values(by).includes(id)
+      )
+        by[at] = id;
+    return { r: m, kit: m[b?.kit] ? b.kit : null, by };
   });
 /* ---------- saved data: this browser, plus the player's private row when signed in ---------- */
 const KEY = 'long-vigil-v1',
@@ -5125,7 +5265,9 @@ function fresh(cp, test, daily) {
     for (const id of rimsOf(nodes)) delete nodes[id];
     if (test.mark !== 'none') nodes[test.mark] = 3;
   }
+  const by = cp ? cp.by || {} : idsOf(nodes).length ? { ...build().by } : {};
   pk = { ...nodes };
+  pa = aids({ r: nodes, by });
   const who = test ? test.keeper : day ? day.keeper : save.keeper,
     k = KEEPERS[cp ? cp.keeper : who] || KEEPERS.hazel;
   G = Object.assign(
@@ -5172,6 +5314,7 @@ function fresh(cp, test, daily) {
       hurt: {},
       spare: 0,
       nodes,
+      by,
       town: null,
       worn: {},
       habit: {} /* how many runes went into each spell this winter */,
@@ -5283,7 +5426,9 @@ function deepen() {
 function retown() {
   if (G.daily || (G.test && !G.test.town)) return;
   G.nodes = { ...build().r };
+  G.by = { ...build().by };
   pk = { ...G.nodes };
+  pa = aids();
   G.town = idsOf(G.nodes).length ? G.nodes : build().r;
   G.max = maxFlame();
 }
@@ -5332,6 +5477,7 @@ const CP = [
   'offers',
   'at',
   'nodes',
+  'by',
   'worn',
   'habit',
   'trace',
@@ -5398,13 +5544,18 @@ const lifted = k => {
 function hostOf(n = G.night) {
   if (G.test?.host) return HOSTS[G.test.host] && !bossNight(n) ? G.test.host : '';
   if (winterNow() < TUNE.host.winter || n < TUNE.host.from || bossNight(n) || G.test || eventOf(n)) return '';
-  return withSeed(G.seed ^ hashOf('host ' + n), () => (R() < TUNE.host.odds ? pick(Object.keys(HOSTS)) : ''));
+  if (withSeed(G.seed ^ hashOf('host ' + n), () => R()) >= TUNE.host.odds) return '';
+  /* one order for the whole vigil, so no group comes back until the rest have had a night */
+  const order = withSeed(G.seed ^ hashOf('hosts'), () => mix(Object.keys(HOSTS)));
+  return order[n % order.length];
 }
 /* the pairs you can make that suit a group. With none of them, a host wears marks as foes always do */
 const suited = g =>
   Object.entries(PAIRS).filter(
     ([k, p]) => p.on === g && p.from <= winterNow() && [...k].every(r => G.runes.includes(r)),
   );
+/* whether a group comes without marks, so that a pair is what fells it. Only once you know such a pair */
+const unmarked = g => winterNow() >= TUNE.host.bare && suited(g).length > 0;
 /* whether a kind of foe belongs to tonight's host, and so wears no marks */
 const hosted = t => !!G.host && isOf(t, G.host);
 /* The spells cast too much this winter, and how far each has gone, from 0 to 1. Casts only come during a night, so the look ahead stays true.
@@ -5429,6 +5580,7 @@ function layNight(n, way) {
     host = hostOf(n),
     len = boss ? 9 : 26 + Math.min(n, 9) * 2.2,
     rm = seedR(G.seed + n * 104729),
+    rs = seedR(G.seed + n * 15485863),
     mark = k => {
       const was = R;
       R = rm;
@@ -5442,7 +5594,8 @@ function layNight(n, way) {
     Math.max(TUNE.gap[2], TUNE.gap[0] - TUNE.gap[1] * e0) *
     (way === 'road' ? 0.66 : way === 'glade' ? 1.4 : 1) *
     (zen() ? TUNE.zen.gap : calmOf(TUNE.calm.gap, n)) *
-    (host ? TUNE.host.gap : 1);
+    (1 / (1 - TUNE.crowd.few * crowdOf(n))) *
+    (host && winterNow() >= TUNE.host.bare ? TUNE.host.gap : 1);
   const only = G.test?.foe,
     kinds =
       only && FOES[only]
@@ -5455,19 +5608,23 @@ function layNight(n, way) {
           );
   const over = overused(n),
     odds = new Map(kinds.map(([k, f]) => [k, f.w * (f.from === n && n > 1 ? 2.5 : 1) * lured(k, over)]));
-  if (host && !only) {
-    const sum = l => l.reduce((s, k) => s + odds.get(k), 0),
-      group = [...odds.keys()].filter(k => isOf(k, host)),
-      most = TUNE.host.share,
-      grow = (sum([...odds.keys()]) / sum(group) - 1) * (most / (1 - most));
-    if (grow > 1) for (const k of group) odds.set(k, odds.get(k) * grow);
-  }
+  /* a gathering keeps count as the night is laid out, so its group holds its share whatever comes in rows */
+  const group = host && !only ? kinds.filter(([k]) => isOf(k, host)) : [],
+    others = kinds.filter(q => !group.includes(q)),
+    far = Math.max(0, ...over.map(([k, q]) => (group.some(([t]) => slips(t, k) >= TUNE.wary.full) ? 0 : q))),
+    most = lerp(...TUNE.host.share, far);
   const roll = () => {
+    const l =
+      !group.length || !others.length
+        ? kinds
+        : ev.filter(e => isOf(e.k, host)).length <= most * ev.length
+          ? group
+          : others;
     let t = 0;
     const w = ([k]) => odds.get(k);
-    for (const k of kinds) t += w(k);
+    for (const k of l) t += w(k);
     t *= R();
-    for (const k of kinds) {
+    for (const k of l) {
       t -= w(k);
       if (t <= 0) return k[0];
     }
@@ -5482,7 +5639,7 @@ function layNight(n, way) {
       if (i === 0 && n < 3) k = 'wisp';
       if (i === 1 && n === 1) k = 'root';
     }
-    const many = k === 'wisp' || k === 'moth' || k === 'root',
+    const many = ROWS.has(k),
       num = many
         ? 2 + Math.min(4, Math.floor(e0 * 0.28 + R() * 1.7))
         : FOES[k].with
@@ -5496,6 +5653,7 @@ function layNight(n, way) {
     const lock = R() < lockOdds(n) ? (n > 9 && R() < 0.4 ? 3 : 2) : 1,
       pure = R() < pureOdds(n) && lock < 2 ? 1 : 0;
     for (let j = 0; j < num; j++) {
+      if (j && !isSlight(k) && rs() < TUNE.crowd.alone * crowdOf(n)) continue;
       const s = FOES[k].seal ? (n > 5 && G.cap > 2 && R() < 0.3 ? 3 : 2) : R() < sealed ? 2 : 0;
       ev.push({
         t: t + (form === 1 ? j * 0.55 : form === 2 ? Math.abs(j - (num - 1) / 2) * 0.4 : j * 0.12),
@@ -5519,7 +5677,11 @@ function layNight(n, way) {
     const mate = R(),
       who = R(),
       side = R();
-    if (!only && n > (WI(2) ? 2 : 3) && mate < clamp(0.1 + 0.035 * e0 + 0.045 * (G.winter - 1), 0, 0.65)) {
+    if (
+      !only &&
+      n > (WI(2) ? 2 : 3) &&
+      mate < clamp(0.1 + 0.035 * e0 + 0.045 * (G.winter - 1), 0, 0.65) * (host ? TUNE.host.mates : 1)
+    ) {
       const l = kinds.filter(([q]) => !!FOES[q].air !== !!FOES[k].air).map(q => q[0]),
         q = l[(who * l.length) | 0];
       if (q)
@@ -5571,6 +5733,8 @@ function layNight(n, way) {
         ev.push({ t: len + (u === 0.2 || u === 0.8 ? 3 : 9), k: 'elder', u, seal: 2 });
   }
   ev.sort((a, b) => a.t - b.t);
+  /* most sturdy foes are near the smallest, and a large one stands out */
+  for (const e of ev) if (e.k && FOES[e.k].w && !isSlight(e.k)) e.size = rs() ** 2;
   ev.len = len + (boss ? 2 : 5);
   return ev;
 }
@@ -5583,11 +5747,12 @@ function onlyBoss(plan) {
 }
 /* what is told of a host: the pairs you know that suit it, by the runes to cast in turn */
 function hostText(g) {
-  const l = suited(g)
-    .sort((a, b) => b[1].from - a[1].from)
-    .slice(0, 2)
-    .map(([k]) => `${RUNES[k[0]].name} then ${RUNES[k[1]].name}`);
-  return `Mostly ${HOSTS[g].who}${l.length ? `. Cast ${l.join(', or ')}` : ''}`;
+  const tip = HOSTS[g].tip,
+    l = suited(g)
+      .sort((a, b) => b[1].from - a[1].from)
+      .slice(0, 2)
+      .map(([k]) => `${RUNES[k[0]].name} then ${RUNES[k[1]].name}`);
+  return `Mostly ${HOSTS[g].who}${tip ? `. ${tip}` : ''}${l.length ? `. Cast ${l.join(', or ')}` : ''}`;
 }
 /* what a night will bring, counted from its plan */
 function foresee(n, way) {
@@ -5655,13 +5820,32 @@ function dawnFeats() {
   for (const id in FEATS) if (FEATS[id].ok?.(tonight)) earn(id);
 }
 /* requests: how far along each is, and which are open. Winter 0 counts here, since there is nothing to win but company */
-const askMet = id => (save.asks[id] || 0) >= ASKS[id].need,
-  /* how many times a request has been met */
-  askLevel = id => +askMet(id),
+const askNeed = (id, k) => Math.round(ASKS[id].need * (1 + TUNE.asks.more * (k - 1))),
+  /* the highest level met, and how far along the next one is */
+  askAt = id => {
+    let n = save.asks[id] || 0,
+      k = 0;
+    while (n >= askNeed(id, k + 1)) n -= askNeed(id, ++k);
+    return { k, n, need: askNeed(id, k + 1) };
+  },
+  askLevel = id => askAt(id).k,
+  askMore = (id, k) => ASKS[id].more.filter((_, i) => k > 3 || k === i + 2).map(q => MORE[q]),
+  askText = (id, k) =>
+    [
+      ASKS[id].text(askNeed(id, k)),
+      askMore(id, k)
+        .map(q => q.text)
+        .join(' and '),
+    ]
+      .filter(q => q)
+      .join(', '),
+  /* those at the lowest level come first */
   openAsks = () =>
     Object.keys(ASKS)
-      .filter(id => !askMet(id))
-      .slice(0, TUNE.asks);
+      .map(id => [id, askLevel(id)])
+      .sort((a, b) => a[1] - b[1])
+      .slice(0, TUNE.asks.open)
+      .map(q => q[0]);
 /* a piece of an outfit belongs to the player once its request has been met often enough. What a keeper wears leaves out the rest */
 const owned = ({ who, lv }) => askLevel(who) >= lv,
   wornBy = id =>
@@ -5672,26 +5856,31 @@ const owned = ({ who, lv }) => askLevel(who) >= lv,
 function askStep(f, q, dig = 0) {
   if (G.test || G.lesson) return;
   for (const id of openAsks()) {
-    const a = ASKS[id];
-    if ((a.dig || 0) !== dig || (a.kind && a.kind !== f.type) || (a.ok && !(q && a.ok(f, q)))) continue;
-    const n = (save.asks[id] = (save.asks[id] || 0) + 1);
-    if (n < a.need) {
+    const a = ASKS[id],
+      { k, n, need } = askAt(id);
+    if ((a.dig || 0) !== dig || (a.kind && a.kind !== f.type) || (!dig && !q)) continue;
+    if (![a, ...askMore(id, k + 1)].every(t => !t.ok || t.ok(f, q))) continue;
+    save.asks[id] = (save.asks[id] || 0) + 1;
+    if (n + 1 < need) {
       /* a long count is told at every fifth */
-      if (a.need < 10 || n % 5 === 0)
-        fx('text', f.x, f.y - f.r - 10, { s: `${a.who}, ${n} of ${a.need}`, c: '#ffe08a', l: 1.1 });
+      if (need < 10 || (n + 1) % 5 === 0)
+        fx('text', f.x, f.y - f.r - 10, { s: `${a.who}, ${n + 1} of ${need}`, c: '#ffe08a', l: 1.1 });
       continue;
     }
     keep();
-    G.asks.push({ id, night: G.night });
-    fx('page', W / 2, 0, { l: 3, s: a.gift, sub: `thanks from ${a.who}` });
+    G.asks = [...G.asks.filter(t => t.id !== id), { id, night: G.night, level: k + 1 }];
+    fx('page', W / 2, 0, { l: 3, s: k ? `${a.gift}, level ${k + 1}` : a.gift, sub: `thanks from ${a.who}` });
     G.later.push({ t: 0.2, f: () => chime(3, 5, 8) });
   }
 }
 function spawn(k, x, y, o = {}) {
   const d = FOES[k],
     e0 = dread(G.night),
+    sized = l => (o.size === undefined ? 1 : lerp(...l, o.size)),
+    bulk = toughOf(k, G.night) * sized(TUNE.size.hp),
     h =
       hpAt(e0) *
+      bulk *
       (d.boss === 1
         ? (1 + 0.35 * Math.max(0, e0 / 4 - 1)) *
           (WI(8) ? 1 + RULE.boss() : 1) *
@@ -5705,9 +5894,11 @@ function spawn(k, x, y, o = {}) {
     x,
     y,
     x0: x,
-    r: d.r,
+    r: d.r * sized(TUNE.size.r),
+    bulk /* how much more health it has than its kind, and so how much more light */,
     v:
       d.v *
+      sized(TUNE.size.v) *
       (1 + TUNE.speed * (e0 - 1)) *
       (zen() ? TUNE.zen.speed : WI(5) ? 1 + RULE.fast() : 1) *
       (G.path === 'gale' ? 1.25 : 1) *
@@ -6006,6 +6197,7 @@ function hit(f, n, q, o = {}, echo) {
       f.raw = T + 0.5;
       m = TUNE.match;
     } else {
+      if (o.loosen && !f.boss && loosen(f)) return 0;
       if (f.nope <= 0) {
         f.nope = 1;
         tone(185, 0.035, 0.18, 'triangle');
@@ -6108,7 +6300,11 @@ function harm(f, n, q) {
   f.hit = 1;
   if (G.test?.nums && n >= 0.5)
     fx('num', f.x + (R() - 0.5) * 22, f.y - f.r - 4, { s: n < 10 ? n.toFixed(1) : Math.round(n), l: 0.7 });
-  if (!f.dead && (f.hp <= 0 || (pk.cull && !f.boss && f.type !== 'elder' && f.hp < f.mhp * pp('cull')))) fell(f, q);
+  if (!f.dead && (f.hp <= 0 || (pk.cull && !f.boss && f.type !== 'elder' && f.hp < f.mhp * pp('cull')))) {
+    fell(f, q);
+    if (n > f.mhp * TUNE.overkill && f.type !== 'mote' && f.type !== 'spore')
+      fx('boom', f.x, f.y - f.r - 14, { r: clamp(f.r * 0.8, 15, 26), l: 0.9 });
+  }
 }
 /* one layer of a seal comes away */
 function crack(f) {
@@ -6120,6 +6316,18 @@ function crack(f) {
   bits(f.x, f.y - f.r, 7, '#ffe9a8');
   strum(f.seal, 0.04, 0.05);
   gain(2 * f.seal.length);
+}
+/* shakes a layer off a seal, or one rune off the last layer. The last rune holds */
+function loosen(f) {
+  if (f.lock > 1) return (crack(f), true);
+  if (f.seal.length < 2) return false;
+  const k = f.seal[f.seal.length - 1];
+  f.seal = f.seal.slice(0, -1);
+  f.hit = 0.6;
+  fx('chip', f.x, f.y - f.r - 12, { vx: (R() - 0.5) * 160, vy: -140, l: 0.8, c: RUNES[k].c, g: k });
+  strum([k], 0.04, 0.05);
+  gain(2);
+  return true;
 }
 /* out of the ground, blinking */
 function unearth(f) {
@@ -6185,7 +6393,7 @@ function fell(f, q) {
     if (q.took === TUNE.feat.flock) earn('flock');
     if (d.air && /[GZ]/.test(q.k)) goalStep('air');
   }
-  gain(d.light * (1 + 0.15 * (dread(G.night) - 1)) * (f.boss || f.type === 'elder' ? 1 + pp('bigL') : 1));
+  gain(d.light * f.bulk * (1 + 0.15 * (dread(G.night) - 1)) * (f.boss || f.type === 'elder' ? 1 + pp('bigL') : 1));
   if (q && pk.many) {
     q.fell = (q.fell || 0) + 1;
     if (q.fell === 3) tune(pv('many'));
@@ -6377,7 +6585,7 @@ function beam(q, da, w, n, o = {}) {
 function zone(q, k, x, y, r, l, n, o = {}) {
   r *= reach();
   l *= 1 + TUNE.varied.effect * q.varied;
-  G.zones.push({ k, x, y, r, t: 0, l, n, q, o, tick: 0.05, zap: 0.3, ph: R() * 9 });
+  G.zones.push({ k, x, y, r, t: 0, l, n, q, o, tick: 0.05, zap: 0.3, ph: R() * 9, fed: 0 });
 }
 /* One wall of each spell. While it stands, casting that spell again moves it and does no more: its time, strength and wards stay as they were.
    Echoes are not casts, and raise it anew. Gives back whether a wall was raised */
@@ -6406,9 +6614,29 @@ function wall(q, k, y, l, n, o = {}, half = 1e3) {
     q,
     o,
     sky: k === 'light',
+    heard: new Set() /* the spells its stones have echoed */,
     tick: 0.1,
   });
   return true;
+}
+/* Menhir's stones give back a spell cast near them, at the foe nearest to them. Each spell once for as long as they stand, and never their own */
+function echoes(k, parts, x, y, p, w, push, id) {
+  const m = G.walls.find(
+    m => m.k === 'stone' && Math.abs(y - m.y) < TUNE.stones.hear && Math.abs(x - m.x) < m.half + TUNE.stones.hear / 2,
+  );
+  if (!m || m.heard.has(k) || parts.some(s => GUARDS.has(s))) return;
+  m.heard.add(k);
+  G.later.push({
+    t: TUNE.stones.after,
+    f: () => {
+      const f = G.walls.includes(m) && closest(m.x, m.y - 20, m.half + TUNE.stones.hear / 2);
+      if (!f) return;
+      m.sing = T + 0.7;
+      m.tone = RUNES[k[0]].c;
+      ring(m.x, m.y, 10, m.half, 0.5, m.tone, 'floor');
+      loose(k, parts, f.x, f.y, p * TUNE.stones.part, w * TUNE.stones.part, 1, push * TUNE.stones.part, id + 0.4);
+    },
+  });
 }
 function wave(q, k, n, o = {}, half = 1e3, far = 1e4) {
   half *= half < 1e3 ? reach() : 1;
@@ -6645,6 +6873,7 @@ function castAt(x, y) {
       if (f && !f.dead && f.seal.length && opens(k, f.seal, f.pure))
         hit(f, 3, { x, y, p, k, w, c: id, dig: digs(k), felt });
       loose(k, parts, x, y, p, w, 0, u, id, felt);
+      echoes(k, parts, x, y, p, w, u, id);
     },
   }); /* the foe you tap always gives up its seal to the right runes, whatever shape the spell takes */
   if ((has('echo') && R() < 0.2 * has('echo')) || (share === 1 && R() < pp('twice')))
@@ -6896,6 +7125,7 @@ function step(dt) {
           seal: e.seal ? sealOf(e.seal) : [],
           lock: e.lock || 1,
           pure: e.pure || 0,
+          size: e.size,
         });
         const { tip } = FOES[e.k];
         if (tip && once('foe' + e.k)) say(...tip, 3.4, 56);
@@ -6947,7 +7177,15 @@ function step(dt) {
       z.tick = 0.45;
       const o = { ...z.o };
       delete o.pull;
-      if (z.n) for (const f of [...G.foes]) if (inside(f)) hit(f, z.n * 0.62, z.q, o);
+      if (z.n)
+        for (const f of [...G.foes]) {
+          if (f.dead || !inside(f)) continue;
+          hit(f, z.n * 0.62, z.q, o);
+          if (z.k === 'rift' && f.dead && z.fed < TUNE.rift.most) {
+            z.fed += TUNE.rift.more;
+            z.l += TUNE.rift.more;
+          }
+        }
     }
     if (z.o.bolt) {
       z.zap -= dt;
@@ -7524,7 +7762,7 @@ function startNight() {
   const event = eventOf(),
     host = hostOf(),
     tell = () => (event ? say(EVENTS[event].name, eventText(event), 3.6) : say(HOSTS[host].name, hostText(host), 4.2));
-  G.host = host && suited(host).length ? host : '';
+  G.host = host && unmarked(host) ? host : '';
   if (G.fresh) {
     const r = RUNES[G.fresh];
     say(r.name, `Draw ${r.how}`, 3.6);
@@ -7624,7 +7862,7 @@ function sift(d) {
     asks: Object.fromEntries(
       Object.keys(ASKS)
         .filter(k => obj(d.asks)[k] > 0)
-        .map(k => [k, n(d.asks[k], 1, ASKS[k].need)]),
+        .map(k => [k, n(d.asks[k], 1, 1e5)]),
     ),
     looks: looksOf(obj(d.looks)),
     seen: Object.fromEntries(
@@ -7646,6 +7884,9 @@ function sift(d) {
           .map(([k, v]) => [k, n(v, 0, 9)]),
       ),
       kit: typeof b?.kit === 'string' && Object.hasOwn(NODE, b.kit) ? b.kit : null,
+      by: Object.fromEntries(
+        Object.entries(obj(b?.by)).filter(([k, v]) => Object.hasOwn(NODE, k) && typeof v === 'string'),
+      ),
     })),
   };
 }
@@ -9172,7 +9413,17 @@ const keepsakeArt = id =>
     KEEPSAKES[id](o);
     return o.map(([p, d]) => [p, new Path2D(d)]);
   })());
-const keepsakes = () => Object.keys(ASKS).filter(askMet);
+const keepsakes = () => Object.keys(ASKS).filter(askLevel);
+/* where each stands in the town m: to the left of its building, clear of the mark on its right, or by the square */
+const keepsakeSpots = m => {
+  const by = Object.entries(build().by);
+  return keepsakes().map(id => {
+    const at = by.find(q => q[1] === id && m[q[0]])?.[0];
+    if (!at) return { id, at: ASKS[id].at, home: 1 };
+    const { x, y, tier } = NODE[at];
+    return { id, at: [x - PLOT[tier] * 0.8 - 6, y + 8] };
+  });
+};
 
 /* a citizen: a hood, a cloak and something from the trade */
 const TRADE = [
@@ -9658,7 +9909,12 @@ const roadOf = (a, b) => TOWN.roads.find(r => (r.a === a && r.b === b) || (r.a =
    unless the streets already run around one, and then it waits inside as an empty lot.
    The wall is the edge of a soft field around those places, so it bends the way an old wall does */
 function wallLine(m, tall = 14) {
-  const src = [[0, 2, 66], ...keepsakes().map(id => [...ASKS[id].at, 34])],
+  const src = [
+      [0, 2, 66],
+      ...keepsakeSpots(m)
+        .filter(q => q.home)
+        .map(q => [...q.at, 34]),
+    ],
     keep = new Set(['']),
     built = idsOf(m).filter(id => NODE[id] && id !== 'twin'),
     from = {},
@@ -9926,7 +10182,7 @@ const girth = (id, m, got) => {
 const done1 = (m, a) => a === '' || !!m[a];
 /* everything that depends on the plan, worked out again only when it changes */
 function mapPlan(m = build().r) {
-  const key = JSON.stringify([m, keepsakes()]);
+  const key = JSON.stringify([m, keepsakeSpots(m)]);
   if (key === MAP.key) return;
   const old = MAP.key ? MAP.wall.pts : [],
     oldH = MAP.hw;
@@ -10113,9 +10369,8 @@ function mapPlan(m = build().r) {
       const sp = sprite('d' + d.i + d.k, decorArt(d.i, d.k), paints(BRANCH[d.i].c), 16, 26, 9);
       still.push({ x: d.x, y: d.y, f: (g, t, P) => stamp(g, sp, ...P(d.x, d.y), 1.05) });
     }
-  for (const id of keepsakes()) {
-    const { at, b } = ASKS[id],
-      sp = sprite('ask' + id, keepsakeArt(id), paints(BRANCH[b].c), 16, 32, 8);
+  for (const { id, at } of keepsakeSpots(m)) {
+    const sp = sprite('ask' + id, keepsakeArt(id), paints(BRANCH[ASKS[id].b].c), 16, 32, 8);
     still.push({ x: at[0], y: at[1], f: (g, t, P) => stamp(g, sp, ...P(...at), 1.15) });
   }
   MAP.still = still;
@@ -13385,6 +13640,7 @@ function wallDraw(w) {
       c.beginPath();
       c.ellipse(x - 5, w.y + 7, 8, 3.4, 0, 0, TAU);
       c.fill();
+      if (w.sing > T) glow(x, w.y - h * 0.5, 40, w.tone, (w.sing - T) * 0.9);
     } else if (w.k === 'light') glow(x, w.y - h * 0.4, 34, '#ffe9a8', 0.3);
   }
   c.globalAlpha = 1;
@@ -13519,6 +13775,25 @@ function ringDraw(e, o) {
   c.lineWidth = 14 * o;
   c.stroke();
 }
+/* a small explosion over a foe felled by far more than it took: jagged flat steps that pop up, hold and fade */
+function boomDraw(e, u) {
+  const r = e.r * (calm ? 1 : spring(u * 5));
+  c.globalAlpha = Math.min(1, (1 - u) * 3);
+  for (const [col, z] of [
+    ['#c9604a', 1],
+    ['#e08a5c', 0.76],
+    ['#efb98a', 0.5],
+  ]) {
+    c.fillStyle = col;
+    c.beginPath();
+    for (let i = 0; i < 18; i++) {
+      const a = (i * TAU) / 18 - Math.PI / 2,
+        d = r * z * (i % 2 ? 0.62 : i % 4 ? 0.86 : 1.08);
+      c.lineTo(e.x + Math.cos(a) * d, e.y + Math.sin(a) * d);
+    }
+    c.fill();
+  }
+}
 function fxDraw(e) {
   const u = e.t / e.l,
     o = 1 - u;
@@ -13578,6 +13853,7 @@ function fxDraw(e) {
       c.stroke();
     }
   }
+  if (e.k === 'boom') boomDraw(e, u);
   if (e.k === 'num') {
     c.globalAlpha = Math.min(1, o * 2.5);
     c.font = `600 16px ${FB}`;
@@ -13903,7 +14179,8 @@ function fieldDraw(dt) {
     }
     c.globalAlpha = 1;
   }
-  for (const e of G.fx) if (e.k !== 'page' && e.k !== 'mark') fxDraw(e);
+  for (const e of G.fx) if (!['page', 'mark', 'text'].includes(e.k)) fxDraw(e);
+  /* words go over the rest */ for (const e of G.fx) if (e.k === 'text') fxDraw(e);
   if (G.ward)
     for (let i = 0; i < G.ward; i++) {
       c.strokeStyle = RUNES.S.c;
@@ -16236,6 +16513,7 @@ const SHEETS = [
   'book',
   'feats',
   'asks',
+  'keep',
   'how',
   'drill',
   'opts',
@@ -16597,7 +16875,7 @@ function hearth() {
     event = eventOf(nx),
     host = hostOf(nx);
   $('#ahead').innerHTML =
-    `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p>${event ? `<p class="event"><b>${EVENTS[event].name}</b>${eventText(event)}.</p>` : ''}${host ? `<p class="event"><b>${HOSTS[host].name}</b>${hostText(host)}.${suited(host).length ? ' They wear no marks.' : ''}</p>` : ''}${waryNote(nx, see)}<div class="who">${(boss
+    `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p>${event ? `<p class="event"><b>${EVENTS[event].name}</b>${eventText(event)}.</p>` : ''}${host ? `<p class="event"><b>${HOSTS[host].name}</b>${hostText(host)}.${unmarked(host) ? ' They wear no marks.' : ''}</p>` : ''}${waryNote(nx, see)}<div class="who">${(boss
       ? [[bossAt(nx), 0], ...who]
       : who
     )
@@ -17158,7 +17436,7 @@ const askCount = () => `${keepsakes().length} of ${Object.keys(ASKS).length}`;
 /* requests met on this vigil, each with its keepsake, or nothing */
 const askNote = l =>
   l.length
-    ? `<h3>New by the town square</h3><div class="chips">${l.map(q => `<span><img src="${keepsakePic(q.id)}" alt="">${ASKS[q.id].gift}, from ${ASKS[q.id].who}</span>`).join('')}</div>${pieceNote(l)}`
+    ? `<h3>Thanks from the town</h3><div class="chips">${l.map(q => `<span><img src="${keepsakePic(q.id)}" alt="">${ASKS[q.id].gift}, ${q.level > 1 ? `level ${q.level}` : `from ${ASKS[q.id].who}`}</span>`).join('')}</div>${pieceNote(l)}`
     : '';
 const pieceNote = l => {
   const got = l.map(q => givenBy(q.id, q.level || 1)).filter(Boolean);
@@ -17176,33 +17454,67 @@ const askAhead = see =>
     .filter(id => !ASKS[id].kind || see.kinds[ASKS[id].kind])
     .sort((a, b) => !ASKS[a].kind - !ASKS[b].kind)
     .slice(0, 2)
-    .map(
-      id =>
-        `<p class="ask"><img src="${villagerPic(id)}" alt=""><span>${ASKS[id].who} asks: ${ASKS[id].text(ASKS[id].need)}, <i>${save.asks[id] || 0} of ${ASKS[id].need}</i></span></p>`,
-    )
+    .map(id => {
+      const { k, n, need } = askAt(id);
+      return `<p class="ask"><img src="${villagerPic(id)}" alt=""><span>${ASKS[id].who} asks: ${askText(id, k + 1)}, <i>${n} of ${need}</i></span></p>`;
+    })
     .join('');
 const gives = id => {
   const p = givenBy(id, askLevel(id) + 1);
   return p ? `<span>Gives something to wear: ${p.name}</span>` : '';
 };
+const aidText = (id, k = askLevel(id)) => AIDS[ASKS[id].aid].text(+(aidOf(id, k) * 100).toFixed(1));
 function openAskList() {
-  const l = openAsks(),
-    met = keepsakes();
-  $('#asT').textContent = l.length
-    ? 'Small favors for the people you guard. There is no hurry, and they count in every vigil.'
-    : 'Every request is met. The town is glad of you.';
+  const met = keepsakes();
+  $('#asT').textContent =
+    'Small favors for the people you guard. There is no hurry, and they count in every vigil. Each comes back asking a little more.';
   $('#asL').innerHTML =
-    l
+    openAsks()
       .map(id => {
         const a = ASKS[id],
-          n = save.asks[id] || 0;
-        return `<div class="g"><img src="${villagerPic(id)}" alt=""><div><b>${a.who}</b><span>\u201c${a.says}\u201d</span><em>${a.text(a.need)}</em><div class="bar"><i style="width:${(n / a.need) * 100}%"></i></div><span class="num">${n} of ${a.need}</span>${gives(id)}</div></div>`;
+          { k, n, need } = askAt(id);
+        return `<div class="g"><img src="${villagerPic(id)}" alt=""><div><b>${a.who}${k ? `, level ${k + 1}` : ''}</b><span>\u201c${a.says}\u201d</span><em>${askText(id, k + 1)}</em><div class="bar"><i style="width:${(n / need) * 100}%"></i></div><span class="num">${n} of ${need}</span>${gives(id)}</div></div>`;
       })
       .join('') +
     (met.length
-      ? `<h3>By the town square, ${askCount()}</h3><div class="chips">${met.map(id => `<span><img src="${keepsakePic(id)}" alt="">${ASKS[id].gift}, from ${ASKS[id].who}</span>`).join('')}</div>`
-      : '<h3>Each one met puts something new by the town square.</h3>');
+      ? `<h3>Keepsakes, ${askCount()}</h3><p class="tiny">In Town, choose a building and set one beside it to make it stronger. Each town has room for ${TUNE.aid.out} beside its buildings. A higher level helps more, up to level ${TUNE.aid.top}.</p>${met.map(id => `<div class="g"><img src="${keepsakePic(id)}" alt=""><div><b>${ASKS[id].gift}, level ${askLevel(id)}</b><span>${aidText(id)}.</span></div></div>`).join('')}`
+      : '<h3>Each one met leaves a keepsake that can make buildings stronger.</h3>');
 }
+/* the keepsakes that could stand beside the chosen building, and what each would do there */
+function openKeep() {
+  const b = build(),
+    here = b.by[star],
+    out = Object.keys(b.by).filter(q => b.r[q]),
+    at = id => out.find(q => b.by[q] === id),
+    full = !here && out.length >= TUNE.aid.out;
+  $('#kpH').textContent = `Beside the ${NODE[star].name}`;
+  $('#kpT').textContent =
+    `${out.length} of ${TUNE.aid.out} are set beside buildings in this town. ` +
+    (full ? 'Move one of them here, or take one back to the square first.' : 'Move them as often as you like.');
+  $('#kpL').innerHTML =
+    (here ? '<button class="pill tonal" data-k="">Take it back to the square</button>' : '') +
+    keepsakes()
+      .sort((p, q) => !at(p) - !at(q))
+      .map(id => {
+        const l = aided(id, star, b.r).map(q => NODE[q].name);
+        return `<button class="g" data-k="${id}" aria-pressed="${id === here}" ${full && !at(id) ? 'disabled' : ''}><img src="${keepsakePic(id)}" alt=""><span><b>${ASKS[id].gift}, level ${askLevel(id)}</b><span>${aidText(id)}.</span><em>${l.length ? `Here: ${l.join(', ')}` : 'Helps nothing here yet'}</em>${at(id) && id !== here ? `<span>Now beside the ${NODE[at(id)].name}</span>` : ''}</span></button>`;
+      })
+      .join('');
+}
+$('#kpL').onclick = e => {
+  const q = e.target.closest('[data-k]');
+  if (!q) return;
+  const { r, by } = build(),
+    id = q.dataset.k;
+  /* one place each, one to a building, and none kept for a building that is gone */
+  for (const at in by) if (at === star || by[at] === id || !r[at]) delete by[at];
+  if (id) by[star] = id;
+  saveTree();
+  wake();
+  chime(2, 5);
+  shut();
+  tree();
+};
 const FOE_LIST = [
   'wisp',
   'moth',
@@ -17327,7 +17639,7 @@ function openHow() {
     [
       s('<path d="M7 10h34v22H24l-9 8v-8H7z"/><path d="M15 18h18M15 25h11"/>'),
       'Answer requests',
-      'Three people in the town each have a small favor to ask, such as felling an owl with Frost. Take as many nights as you like. Each thanks you with a keepsake that stands by the square. Find them in Town, or when paused.',
+      'Three people in the town each have a small favor to ask, such as felling an owl with Frost. Take as many nights as you like. Each thanks you with a keepsake, then asks again for a little more, and the keepsake grows stronger. In Town, set one beside a building to help it and others like it. Find requests in Town, or when paused.',
     ],
     [
       s('<circle cx="24" cy="18" r="11"/><path d="M17 27l-4 15 11-5 11 5-4-15"/>'),
@@ -17347,12 +17659,12 @@ function openHow() {
     [
       s('<circle cx="11" cy="30" r="5"/><circle cx="33" cy="22" r="11"/><path d="M11 18c3-6 7-9 12-9"/>'),
       'Short or large',
-      `Quick foes, such as moths and hounds, slip most of a large spell, but one or two runes hit them ${TUNE.build.quick[0]} times as hard. Chill or freeze them and they slip nothing. Heavy foes, such as Husks and Gargoyles, shrug off half of a short spell and take ${pct(TUNE.build.heavy[1] - 1)} more from three runes or more. Against a crowd, large spells reach the most.`,
+      `Quick foes, such as moths and hounds, slip most of a large spell, but one or two runes hit them ${TUNE.build.quick[0]} times as hard. Chill or freeze them and they slip nothing. Heavy foes, such as Husks and Gargoyles, shrug off half of a short spell and take ${pct(TUNE.build.heavy[1] - 1)} more from three runes or more. Against a crowd, large spells reach the most. A sturdy foe larger than its kind has more health, goes slower and leaves more light.`,
     ],
     [
       s('<circle cx="15" cy="24" r="9"/><circle cx="33" cy="24" r="9"/><path d="M24 6v5M24 37v5"/>'),
       'Follow one rune with another',
-      `From winter ${TUNE.pair.from} on, a rune lingers on a foe for ${TUNE.pair.last} seconds and changes what the next spell does. Some pairs help and some cost you. The rune a spell holds most of is the one that counts, and an even mix makes no pairs at all. Your mage shows the two runes, joined when they helped and knocked apart when they did not. Each good pair does ${pct(TUNE.pair.suit - 1)} more to one kind of foe, and from winter ${TUNE.host.winter} on that kind sometimes gathers for a night. Pairs grow stronger every winter.`,
+      `From winter ${TUNE.pair.from} on, a rune lingers on a foe for ${TUNE.pair.last} seconds and changes what the next spell does. Some pairs help and some cost you. The rune a spell holds most of is the one that counts, and an even mix makes no pairs at all. Your mage shows the two runes, joined when they helped and knocked apart when they did not. Each good pair does ${pct(TUNE.pair.suit - 1)} more to one kind of foe, and from winter ${TUNE.host.bare} on, when that kind gathers for a night it wears no marks, and the right pair is what fells it. Pairs grow stronger every winter.`,
     ],
     [
       s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),
@@ -17839,6 +18151,13 @@ function tree() {
     next = rankCost(star, k + 1);
   let act = '',
     why = '';
+  const aid = k ? aids(b)[star] : 0,
+    by = k && b.by[star],
+    /* a keepsake can go beside anything built but the square */
+    spot =
+      k && star !== 'twin' && keepsakes().length
+        ? `<button id="bSpot" aria-label="${by ? `${ASKS[by].gift} stands here. Change it` : 'Set a keepsake here'}">${by ? `<img src="${keepsakePic(by)}" alt="">` : '<b>+</b>'}Keepsake</button>`
+        : '';
   if (k) {
     if (n.kit !== undefined && b.kit !== star) act = '<button class="pill" data-act="kit">Open this one</button>';
     else if (k < n.max)
@@ -17851,7 +18170,7 @@ function tree() {
   } else
     act = `<button class="pill" data-act="on" ${d.cost > p ? 'disabled' : ''}>${d.drop.length ? 'Replace landmark' : d.way.length > 1 ? `Build ${d.way.length} places` : 'Build'} for ${d.cost}</button>`;
   $('#tN').innerHTML =
-    `<strong>${n.name}</strong> <span class="kind">${kind}${n.max > 1 ? `, level ${k} of ${n.max}` : k ? ', built' : ''}${b.kit === star ? ', open' : ''}</span><p>${tell(n, k, true)}.${why}${n.tier === 4 && !k ? ' ' + (d.drop.length ? `It would replace ${NODE[d.drop[0]].name}.` : b.r.twin ? 'This town has room for two landmarks, from different districts.' : 'A town has room for one landmark.') : ''}</p>
+    `<strong>${n.name}</strong> <span class="kind">${kind}${n.max > 1 ? `, level ${k} of ${n.max}` : k ? ', built' : ''}${b.kit === star ? ', open' : ''}</span><div class="what"><p>${tell(n, k, true)}.${aid ? ` <i>${+(aid * 100).toFixed(1)}% stronger from keepsakes.</i>` : ''}${why}${n.tier === 4 && !k ? ' ' + (d.drop.length ? `It would replace ${NODE[d.drop[0]].name}.` : b.r.twin ? 'This town has room for two landmarks, from different districts.' : 'A town has room for one landmark.') : ''}</p>${spot}</div>
     <div class="row">${act}</div>`;
   lookT();
 }
@@ -17860,6 +18179,10 @@ const saveTree = () => {
   push();
 };
 $('#tN').onclick = $('#tP').onclick = e => {
+  if (e.target.closest('#bSpot')) {
+    openKeep();
+    return show('keep', 'tree');
+  }
   const a = e.target.closest('[data-act]');
   if (!a || a.disabled) return;
   const b = build(),

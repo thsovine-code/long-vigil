@@ -1,6 +1,34 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, and 43 to 49 on 30 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, and 43 to 50 on 30 December.
+
+## Next. Requests that come back, and keepsakes that help
+
+- Town requests now have levels, with no last one. Each level asks for more, and from the second also for better play, such as felling them before they are a third of the way to the wall, with three or more runes, or several with one spell. The second level adds one such condition, the third another, and from the fourth on both hold.
+- The three requests open are always those at the lowest level, so all twelve move up together.
+- A keepsake can now be moved beside any building you have built, to make buildings stronger. Four help only the building they stand by, by 20% to 40%. Four also help each building a street joins to it, by 8% to 16%. Four help every building of the same kind in that district, by 10% to 20%. They grow with each level of their request, up to the fifth.
+- Four can stand beside buildings at once in each of your three towns, and together they add at most 50% to one building. Landmarks, storehouses and buildings that count in whole things, such as wards, gain nothing. The daily has no town, so they do not count there.
+- Requests you have already met count as level 1, and their keepsakes wait by the square until you move them.
+
+Wins without keepsakes, with the best four at level 1, and at level 5, in 300 simulated vigils of each kind with Hazel: 78%, 88% and 86% in winter 1 and 85%, 88% and 91% in winter 3 for a middling player, 96%, 98% and 98% in winter 6 and 68%, 66% and 77% in winter 9 for a strong one. The margin is about 7 points. With no keepsake beside a building the nights are exactly as hard as before: 24 seeded simulated vigils came out the same. A middling simulated player who ignored the requests in winter 1 met every first level in 2 to 3 vigils, every second level in 6 to 9 and every third in 10 to 13.
+
+### Outfits
+
+- Each mage can be dressed from **Change outfit** on the mage screen, in six ways: robe, color, scarf, hat, light and a small friend. There are 36 pieces, and they change only the look.
+- Each villager gives three, for levels 1 to 3 of their request. Levels already met count. What a mage wears travels with a progress code.
+
+## 50. Fewer, tougher foes
+
+- About a fifth fewer foes come, and those that do have more health and leave more light, so slows, burns and holds have time to matter. Quick foes, and the ones that come in rows, have half again as much health. The sturdier ones have about twice as much, and fewer come side by side. The first three nights and winter 1 have less of all this. Bosses, elders and Delvers are as they were.
+- Sturdy foes now differ in size. A large one has up to twice the health of a small one, walks up to a fifth slower and leaves more light. Most are near the smallest.
+- Nights when one group gathers start in winter 2 in place of 5, and come about 2 to 3 times a vigil in place of 1. Walkers can gather too. No group comes twice before the rest have come. About two thirds of the night is the group. From winter 5 it wears no marks, as before.
+- Lean on one spell and a gathering that spell is good against shrinks to about half the night, with foes that slip the spell in its place.
+- Menhir stands for 20 seconds in place of 8. Each other spell cast near the stones echoes once at the foe nearest to them, at 40% strength. Walls and wards do not echo.
+- Quake shakes a layer off the seal of each walker it hits, or one rune off the last layer. It never takes the last rune.
+- Rift stays open 0.6 seconds longer for each foe it takes, up to 4.2.
+- A small explosion pops up over a foe whose last hit did more than twice its whole health. Motes and spores leave none, as almost any spell overwhelms them. It is only for show and changes no harm, light or health.
+
+Wins before and after, in 300 simulated vigils of each kind with Hazel: 62% to 66%, 55% to 68%, 53% to 64% and 28% to 33% in winters 1 to 4 for a middling player, 94% to 91% in winter 6 and 53% to 46% in winter 8 for a strong one, and 22% to 19% in winter 10 for a strong one with 90 settlers (200 and 150 vigils). The margin is about 8 points. A night brings about 2% to 5% more light. With one of the three spells as half of all casts in winter 5, in 150 vigils each and before foes differed in size: Menhir 5% to 17%, Quake 9% to 13%, Rift 15% to 17%.
 
 ## 49. Flatter ground, wider spells
 
