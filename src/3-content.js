@@ -1453,7 +1453,7 @@ const MORE = {
   long: { text: 'using three or more runes', ok: (f, q) => q.k.length > 2 },
   rare: { text: 'with spells cast no more than three times that night', ok: (f, q) => G.tonight[q.k] <= 3 },
   soon: { text: 'before they are a third of the way to the wall', ok: f => f.y < lerp(horizon(), G.y, 1 / 3) },
-  crowd: { text: 'counting only those after a spell’s first', ok: (f, q) => q.took > 0 },
+  crowd: { text: 'counting only those after the first that each spell fells', ok: (f, q) => q.took > 0 },
 };
 const ASKS = {
   root: {
@@ -1477,7 +1477,7 @@ const ASKS = {
     text: n => `Fell ${n} foes before they are halfway to the wall`,
     gift: 'Scarecrow',
     at: [-42, 33],
-    more: ['rare', 'soon'],
+    more: ['rare', 'crowd'],
     aid: 'kind',
     ok: f => f.y < (horizon() + G.y) / 2,
   },

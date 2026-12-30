@@ -2,6 +2,16 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, and 43 to 50 on 30 December.
 
+## Next. Requests that come back, and keepsakes that help
+
+- Town requests now have levels, with no last one. Each level asks for more, and from the second also for better play, such as felling them before they are a third of the way to the wall, with three or more runes, or several with one spell. The second level adds one such condition, the third another, and from the fourth on both hold.
+- The three requests open are always those at the lowest level, so all twelve move up together.
+- A keepsake can now be moved beside any building you have built, to make buildings stronger. Four help only the building they stand by, by 20% to 40%. Four also help each building a street joins to it, by 8% to 16%. Four help every building of the same kind in that district, by 10% to 20%. They grow with each level of their request, up to the fifth.
+- Four can stand beside buildings at once in each of your three towns, and together they add at most 50% to one building. Landmarks, storehouses and buildings that count in whole things, such as wards, gain nothing. The daily has no town, so they do not count there.
+- Requests you have already met count as level 1, and their keepsakes wait by the square until you move them.
+
+Wins without keepsakes, with the best four at level 1, and at level 5, in 300 simulated vigils of each kind with Hazel: 78%, 88% and 86% in winter 1 and 85%, 88% and 91% in winter 3 for a middling player, 96%, 98% and 98% in winter 6 and 68%, 66% and 77% in winter 9 for a strong one. The margin is about 7 points. With no keepsake beside a building the nights are exactly as hard as before: 24 seeded simulated vigils came out the same. A middling simulated player who ignored the requests in winter 1 met every first level in 2 to 3 vigils, every second level in 6 to 9 and every third in 10 to 13.
+
 ## 50. Fewer, tougher foes
 
 - About a fifth fewer foes come, and those that do have more health and leave more light, so slows, burns and holds have time to matter. Quick foes, and the ones that come in rows, have half again as much health. The sturdier ones have about twice as much, and fewer come side by side. The first three nights and winter 1 have less of all this. Bosses, elders and Delvers are as they were.

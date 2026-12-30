@@ -109,6 +109,12 @@ To try a player who leans on one spell, name it and how often they reach for it:
 node tools/simulate.js 40 ace:4:hazel:33:::EEE:0.5
 ```
 
+To give that player's town its best keepsakes, end with the level they have reached:
+
+```sh
+node tools/simulate.js 40 mid:3:hazel:40:::::3
+```
+
 To compare a round of endless with the same winter begun fresh:
 
 ```sh
