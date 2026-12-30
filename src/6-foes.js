@@ -1328,16 +1328,7 @@ function foeDraw(f, dt) {
   c.globalAlpha = a;
   const my = r * (RUNE_AT[t] || 0);
   if (f.weak && !f.seal.length && (!f.shut || f.lit || f.due)) {
-    const on = hand.includes(f.weak),
-      z = t === 'spore' ? 8.5 : f.boss === 1 ? 14 : 10.5;
-    stone(0, my, z, f.weak, on, a);
-    if (on) {
-      c.globalAlpha = a;
-      c.strokeStyle = '#fff6df';
-      c.lineWidth = 2;
-      disc(0, my, z + 2.5);
-      c.stroke();
-    }
+    crack(0, my, t === 'spore' ? 4.5 : f.boss === 1 ? 8.5 : 6, f.weak, hand.includes(f.weak), a, FOES[t].r <= 20);
   }
   if (f.shut && t !== 'lamp') {
     c.strokeStyle = p.foe;
