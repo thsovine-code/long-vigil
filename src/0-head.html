@@ -1655,16 +1655,16 @@ claude-share {
 #tS.named .nd:not(.got) .nm {
   fill: var(--dim);
 }
-#bAsks,
-#bLooks {
+#tR {
   position: absolute;
   left: 12px;
   top: 10px;
+  display: flex;
+  gap: 6px;
+}
+#tR button {
   background: var(--s2);
   box-shadow: 0 2px 8px #0004;
-}
-#bLooks {
-  top: 64px;
 }
 #tZ {
   position: absolute;
@@ -1743,7 +1743,7 @@ claude-share {
 </style>
 <div class="scrim" id="tree" hidden><section class="sheet" tabindex="-1" aria-labelledby="jH">
   <h2 id="jH">Your town</h2><div id="tP"></div><div class="builds" id="tB"></div>
-  <div id="tM"><canvas id="tC" aria-hidden="true"></canvas><svg id="tS" role="group" aria-label="Map of your town. Drag to move, pinch to zoom. Each piece of an outline is one level of a building."></svg><button class="text" id="bAsks"></button><button class="text" id="bLooks"></button><button class="round" id="tZ" aria-label="Show the whole town"></button></div>
+  <div id="tM"><canvas id="tC" aria-hidden="true"></canvas><svg id="tS" role="group" aria-label="Map of your town. Drag to move, pinch to zoom. Each piece of an outline is one level of a building."></svg><div id="tR"><button class="text" id="bAsks"></button><button class="text" id="bLooks">Outfits</button></div><button class="round" id="tZ" aria-label="Show the whole town"></button></div>
   <div id="tN" aria-live="polite"></div>
 </section></div>
 

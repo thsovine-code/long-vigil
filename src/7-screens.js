@@ -151,7 +151,6 @@ function shut() {
   for (const s of SHEETS) $('#' + s).hidden = s !== b;
   if (!b && phase === 'title') showTitle();
   if (b === 'keepers') openKeepers();
-  if (b === 'tree') tellLooks();
 }
 /* the button in the corner of a sheet, and Escape. The hearth has neither: a way has to be chosen there */
 function leave() {
@@ -1076,7 +1075,8 @@ const askAhead = see =>
       return `<p class="ask"><img src="${villagerPic(id)}" alt=""><span>${ASKS[id].who} asks: ${askText(id, k + 1)}, <i>${n} of ${need}</i></span></p>`;
     })
     .join('');
-const aidText = (id, k = askLevel(id)) => AIDS[ASKS[id].aid].text(+(aidOf(id, k) * 100).toFixed(1));
+/* those that strengthen speak in percent, the others in plain numbers */
+const aidText = id => aidBy(id).text(+(powerOfAid(id) * (aidBy(id).on ? 100 : 1)).toFixed(4));
 function openAskList() {
   const met = keepsakes();
   $('#asT').textContent =
@@ -1090,38 +1090,46 @@ function openAskList() {
       })
       .join('') +
     (met.length
-      ? `<h3>Keepsakes, ${askCount()}</h3><p class="tiny">In Town, choose a building and set one beside it to make it stronger. Each town has room for ${TUNE.aid.out} beside its buildings. A higher level helps more, up to level ${TUNE.aid.top}.</p>${met.map(id => `<div class="g"><img src="${keepsakePic(id)}" alt=""><div><b>${ASKS[id].gift}, level ${askLevel(id)}</b><span>${aidText(id)}.</span></div></div>`).join('')}`
-      : '<h3>Each one met leaves a keepsake that can make buildings stronger.</h3>');
+      ? `<h3>Keepsakes, ${askCount()}</h3><p class="tiny">In Town, choose a building and set one beside it. Each keepsake has a power of its own, and only suits some buildings. Each town has room for ${TUNE.aid.out} beside its buildings. A higher level helps more, up to level ${TUNE.aid.top}.</p>${met.map(id => `<div class="g"><img src="${keepsakePic(id)}" alt=""><div><b>${ASKS[id].gift}, level ${askLevel(id)}</b><span>${aidText(id)}.</span></div></div>`).join('')}`
+      : '<h3>Each one met leaves a keepsake with a power that helps your buildings.</h3>');
 }
 /* the keepsakes that could stand beside the chosen building, and what each would do there */
 function openKeep() {
   const b = build(),
     here = b.by[star],
+    back = purse(moved(b, star)),
+    fit = keepsakes().filter(id => fitsAt(id, star, b.r)),
+    rest = keepsakes().length - fit.length,
     out = Object.keys(b.by).filter(q => b.r[q]),
     at = id => out.find(q => b.by[q] === id),
     full = !here && out.length >= TUNE.aid.out;
   $('#kpH').textContent = `Beside the ${NODE[star].name}`;
   $('#kpT').textContent =
     `${out.length} of ${TUNE.aid.out} are set beside buildings in this town. ` +
-    (full ? 'Move one of them here, or take one back to the square first.' : 'Move them as often as you like.');
+    (full ? 'Move one of them here, or take one back to the square first.' : 'Move them as often as you like.') +
+    (rest ? ` ${rest} more ${rest > 1 ? 'do' : 'does'} not suit this building.` : '');
   $('#kpL').innerHTML =
-    (here ? '<button class="pill tonal" data-k="">Take it back to the square</button>' : '') +
-    keepsakes()
+    (here
+      ? `<button class="pill tonal" data-k="" ${back < 0 ? 'disabled' : ''}>${back < 0 ? `Taking it back needs ${folk(-back)} free` : 'Take it back to the square'}</button>`
+      : '') +
+    fit
       .sort((p, q) => !at(p) - !at(q))
       .map(id => {
-        const l = aided(id, star, b.r).map(q => NODE[q].name);
-        return `<button class="g" data-k="${id}" aria-pressed="${id === here}" ${full && !at(id) ? 'disabled' : ''}><img src="${keepsakePic(id)}" alt=""><span><b>${ASKS[id].gift}, level ${askLevel(id)}</b><span>${aidText(id)}.</span><em>${l.length ? `Here: ${l.join(', ')}` : 'Helps nothing here yet'}</em>${at(id) && id !== here ? `<span>Now beside the ${NODE[at(id)].name}</span>` : ''}</span></button>`;
+        const { here: say, on } = aidBy(id),
+          short = Math.max(0, -purse(moved(b, star, id))),
+          l = on
+            ? aided(id, star, b.r)
+                .map(q => NODE[q].name)
+                .join(', ')
+            : say(star, powerOfAid(id));
+        return `<button class="g" data-k="${id}" aria-pressed="${id === here}" ${short || (full && !at(id)) ? 'disabled' : ''}><img src="${keepsakePic(id)}" alt=""><span><b>${ASKS[id].gift}, level ${askLevel(id)}</b><span>${aidText(id)}.</span><em>Here: ${l}</em>${at(id) && id !== here ? `<span>Now beside the ${NODE[at(id)].name}</span>` : ''}${short ? `<span>Moving it needs ${folk(short)} free</span>` : ''}</span></button>`;
       })
       .join('');
 }
 $('#kpL').onclick = e => {
   const q = e.target.closest('[data-k]');
-  if (!q) return;
-  const { r, by } = build(),
-    id = q.dataset.k;
-  /* one place each, one to a building, and none kept for a building that is gone */
-  for (const at in by) if (at === star || by[at] === id || !r[at]) delete by[at];
-  if (id) by[star] = id;
+  if (!q || q.disabled) return;
+  save.builds[save.build] = moved(build(), star, q.dataset.k);
   saveTree();
   wake();
   chime(2, 5);
@@ -1455,7 +1463,6 @@ $('#lkL').onclick = e => {
   wear({ [slotNow]: b.dataset.p });
 };
 $('#bPlain').onclick = () => wear(Object.fromEntries(Object.keys(OUTFIT).map(s => [s, ''])));
-const tellLooks = () => ($('#bLooks').textContent = `Outfits, ${manyRibbons(ribbons())}`);
 const tellW = n => {
   $('#wT').innerHTML =
     `<b>${winterRule(n)[0]}</b>${winterRule(n)[1]}${n > topWinter() ? ` Opens when you win ${winterName(n - 1).toLowerCase()}, or in endless.` : n > 10 ? ` ${pct(0.9 + TUNE.dreadLight * (n - 10))} more light.` : n > 1 ? `${newFoes(n)}${newPairs(n)} Keeps every rule before it. ${(n - 1) * 10}% more light.` : ''}`;
@@ -1623,14 +1630,14 @@ const tell = (n, k, next) => {
     const v = n.vals[i++],
       a = v[Math.max(0, k - 1)],
       b = v[k];
-    return next && k > 0 && k < n.max && a !== b ? `<b>${a}</b><i>\u2192${b}</i>` : `<b>${a}</b>`;
+    return next && k > 0 && k < maxOf(n.id) && a !== b ? `<b>${a}</b><i>\u2192${b}</i>` : `<b>${a}</b>`;
   });
 };
 const buildRow = () =>
   save.builds
     .map(
       (b, i) =>
-        `<button data-b="${i}" class="${i === save.build ? 'sel' : ''}" aria-pressed="${i === save.build}">${buildName(b)}<span>${folk(priceOf(b.r))}</span></button>`,
+        `<button data-b="${i}" class="${i === save.build ? 'sel' : ''}" aria-pressed="${i === save.build}">${buildName(b)}<span>${folk(costOf(b))}</span></button>`,
     )
     .join('');
 /* the view: near by default, about a thumb's width for each node. far shows the whole tree without icons; closer still adds names */
@@ -1757,7 +1764,7 @@ function tree() {
   popped = '';
   mapPlan();
   const node = q =>
-    `<g class="nd ${b.r[q.id] ? 'got' : ''}" data-n="${q.id}" tabindex="0" role="button" aria-label="${q.name}, level ${b.r[q.id] || 0} of ${q.max}"><ellipse class="hit" cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" rx="26" ry="20"/>${q.id === 'twin' ? '' : `<text class="nm" x="${q.x.toFixed(1)}" y="${(q.y + (q.tier === 4 ? 36 : 30)).toFixed(1)}">${q.name}</text>`}</g>`;
+    `<g class="nd ${b.r[q.id] ? 'got' : ''}" data-n="${q.id}" tabindex="0" role="button" aria-label="${q.name}, level ${b.r[q.id] || 0} of ${maxOf(q.id, b)}"><ellipse class="hit" cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" rx="26" ry="20"/>${q.id === 'twin' ? '' : `<text class="nm" x="${q.x.toFixed(1)}" y="${(q.y + (q.tier === 4 ? 36 : 30)).toFixed(1)}">${q.name}</text>`}</g>`;
   const lab = BRANCH.map((q, i) => {
     const l = q.n.map(t => NODE[t[0]]),
       x = l.reduce((n, t) => n + t.x, 0) / 15,
@@ -1783,19 +1790,21 @@ function tree() {
           ? 'Storehouse'
           : `${BRANCH[n.b].name}, ${KIND[n.tier].toLowerCase()}`,
     lose = k ? idsOf(b.r).length - idsOf(less(b.r, star)).length - (k === 1 ? 1 : 0) : 0,
-    next = rankCost(star, k + 1);
+    next = costNext(star, b),
+    max = maxOf(star, b);
   let act = '',
     why = '';
   const aid = k ? aids(b)[star] : 0,
+    bell = k && bells(b)[star],
     by = k && b.by[star],
-    /* a keepsake can go beside anything built but the square */
+    /* shown where at least one of the keepsakes suits the building */
     spot =
-      k && star !== 'twin' && keepsakes().length
+      k && keepsakes().some(id => fitsAt(id, star, b.r))
         ? `<button id="bSpot" aria-label="${by ? `${ASKS[by].gift} stands here. Change it` : 'Set a keepsake here'}">${by ? `<img src="${keepsakePic(by)}" alt="">` : '<b>+</b>'}Keepsake</button>`
         : '';
   if (k) {
     if (n.kit !== undefined && b.kit !== star) act = '<button class="pill" data-act="kit">Open this one</button>';
-    else if (k < n.max)
+    else if (k < max)
       act = `<button class="pill" data-act="up" ${next > p ? 'disabled' : ''}>Raise for ${next}</button>`;
     else if (n.max > 1) act = '<button class="pill" disabled>Finished</button>';
     act += `<button class="pill tonal" data-act="off">${lose > 0 ? `Take down ${lose + 1}` : 'Take down'}</button>`;
@@ -1805,7 +1814,7 @@ function tree() {
   } else
     act = `<button class="pill" data-act="on" ${d.cost > p ? 'disabled' : ''}>${d.drop.length ? 'Replace landmark' : d.way.length > 1 ? `Build ${d.way.length} places` : 'Build'} for ${d.cost}</button>`;
   $('#tN').innerHTML =
-    `<strong>${n.name}</strong> <span class="kind">${kind}${n.max > 1 ? `, level ${k} of ${n.max}` : k ? ', built' : ''}${b.kit === star ? ', open' : ''}</span><div class="what"><p>${tell(n, k, true)}.${aid ? ` <i>${+(aid * 100).toFixed(1)}% stronger from keepsakes.</i>` : ''}${why}${n.tier === 4 && !k ? ' ' + (d.drop.length ? `It would replace ${NODE[d.drop[0]].name}.` : b.r.twin ? 'This town has room for two landmarks, from different districts.' : 'A town has room for one landmark.') : ''}</p>${spot}</div>
+    `<strong>${n.name}</strong> <span class="kind">${kind}${n.max > 1 ? `, level ${k} of ${max}` : k ? ', built' : ''}${b.kit === star ? ', open' : ''}</span><div class="what"><p>${tell(n, k, true)}.${aid ? ` <i>${+(aid * 100).toFixed(1)}% stronger from keepsakes.</i>` : ''}${bell ? ` <i>Keepsake: ${aidBy(b.by[star]).here(star, powerOfAid(b.by[star]))}.</i>` : ''}${why}${n.tier === 4 && !k ? ' ' + (d.drop.length ? `It would replace ${NODE[d.drop[0]].name}.` : b.r.twin ? 'This town has room for two landmarks, from different districts.' : 'A town has room for one landmark.') : ''}</p>${spot}</div>
     <div class="row">${act}</div>`;
   lookT();
 }
@@ -1834,12 +1843,13 @@ $('#tN').onclick = $('#tP').onclick = e => {
     chime(...(rim(star) ? [1, 3, 5, 8] : [2, 4, 6]));
   }
   if (k === 'up') {
-    if (b.r[star] >= NODE[star].max || rankCost(star, b.r[star] + 1) > purse()) return;
+    if (b.r[star] >= maxOf(star, b) || costNext(star, b) > purse()) return;
     b.r[star]++;
     popped = star;
     saveTree();
     wake();
-    chime(1 + b.r[star], 3 + b.r[star]);
+    const k = Math.min(5, b.r[star]);
+    chime(1 + k, 3 + k);
   }
   if (k === 'off') {
     b.r = less(b.r, star);
@@ -2004,7 +2014,6 @@ const openTree = from => {
   eyeT.y = NODE[star].y * 0.6;
   MAP.key = '';
   $('#bAsks').textContent = `Requests, ${askCount()}`;
-  tellLooks();
   tree();
 };
 const go = (id, fn, to) =>

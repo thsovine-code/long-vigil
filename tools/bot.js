@@ -13,7 +13,7 @@ window.BOT = o => {
   V.tidy();
   if (o.pts) V.save.builds[0] = { r: BUILD(o.pts, o.rims || [], o.like), kit: o.kit || null };
   V.save.asks = { ...o.asks };
-  if (o.keep) SETTLE(o.keep);
+  if (o.keep) SETTLE(o.keep, o.only);
   if (o.book === 0) V.save.book = {};
   V.begin();
   const G = () => V.G,
@@ -285,34 +285,44 @@ window.BUILD = (pts, rims, like) => {
   }
   return m;
 };
-/* every request met up to a level, and the few keepsakes a town has room for where they add the most */
-window.SETTLE = level => {
-  const V = window.V,
-    b = V.save.builds[0];
+/* every request met up to a level, and the few keepsakes a town has room for where they add the most. only: just these, by request.
+   Settlers that a cheaper level saves go to further levels */
+window.SETTLE = (level, only) => {
+  const V = window.V;
+  let b = V.save.builds[0];
   b.by = {};
   for (const id in V.ASKS) {
     let n = 0;
     for (let k = 1; k <= level; k++) n += V.askNeed(id, k);
     V.save.asks[id] = n;
   }
-  const worth = () => Object.entries(V.aids(b)).reduce((n, [id, a]) => n + a * V.rankCost(id, 1) * b.r[id], 0);
-  /* one at a time, the keepsake and place that add the most */
+  const worth = q =>
+    Object.entries(V.aids(q)).reduce((n, [id, a]) => n + a * V.rankCost(id, 1) * q.r[id], 0) +
+    Object.keys(q.by).filter(at => !['one', 'near', 'kind'].includes(V.ASKS[q.by[at]].aid)).length * 0.4;
   while (Object.keys(b.by).length < V.TUNE.aid.out) {
     let best = null,
-      most = worth();
-    for (const id in V.ASKS) {
+      most = worth(b);
+    for (const id of only || Object.keys(V.ASKS)) {
       if (Object.values(b.by).includes(id)) continue;
       for (const at in b.r) {
-        if (b.by[at] || at === 'twin') continue;
-        b.by[at] = id;
-        if (worth() > most) {
-          most = worth();
-          best = [at, id];
+        if (b.by[at] || !V.fitsAt(id, at, b.r)) continue;
+        const c = V.moved(b, at, id);
+        if (worth(c) > most) {
+          most = worth(c);
+          best = c;
         }
-        delete b.by[at];
       }
     }
     if (!best) break;
-    b.by[best[0]] = best[1];
+    b = best;
   }
+  for (let go = 1; go;) {
+    go = 0;
+    for (const id in b.r)
+      if (b.r[id] < V.maxOf(id, b) && V.costNext(id, b) <= V.purse(b)) {
+        b.r[id]++;
+        go = 1;
+      }
+  }
+  V.save.builds[0] = b;
 };

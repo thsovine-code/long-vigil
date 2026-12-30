@@ -708,7 +708,7 @@ const MARK = {
       }
   },
 };
-const stageOf = (id, lv) => (NODE[id] ? Math.max(1, Math.ceil((lv / NODE[id].max) * 3)) : 1),
+const stageOf = (id, lv) => (NODE[id] ? clamp(Math.ceil((lv / NODE[id].max) * 3), 1, 3) : 1),
   artS = {};
 function art(id, lv = 1) {
   const s = stageOf(id, lv),

@@ -1446,7 +1446,7 @@ const FEATS = {
    The first is as written here, the second adds the first condition in more, the third the other one, and from the fourth on both hold.
    who asks, and from which district (b, as in BRANCH). kind: only foes of this kind. dig: counts foes brought up, not felled.
    ok: whether felling f with the spell q counts. The first level leaves a keepsake, and each one after makes it stronger.
-   at: where the keepsake stands by the square, clear of plots and streets. aid: which buildings it helps once it is moved beside one, as in AIDS.
+   at: where the keepsake stands by the square, clear of plots and streets. aid: what it does once it is moved beside a building, as in AIDS.
    A save holds one count for each request over all its levels, so a need that is raised later would take back levels already met */
 const MORE = {
   whole: { text: 'while the wall is whole', ok: () => G.flame >= G.max - 0.5 },
@@ -1490,7 +1490,7 @@ const ASKS = {
     gift: 'Washing line',
     at: [-39, -21],
     more: ['soon', 'crowd'],
-    aid: 'kind',
+    aid: 'one',
     ok: (f, q) => q.s === 'EF',
   },
   moth: {
@@ -1503,7 +1503,7 @@ const ASKS = {
     gift: 'Candle tree',
     at: [12, -30],
     more: ['soon', 'crowd'],
-    aid: 'near',
+    aid: 'light',
     ok: (f, q) => q.k.includes('G'),
   },
   owl: {
@@ -1516,7 +1516,7 @@ const ASKS = {
     gift: 'Owl post',
     at: [-54, 15],
     more: ['soon', 'long'],
-    aid: 'one',
+    aid: 'raise',
     ok: (f, q) => q.k.includes('F'),
   },
   husk: {
@@ -1529,7 +1529,7 @@ const ASKS = {
     gift: 'Mended armor',
     at: [63, -18],
     more: ['long', 'soon'],
-    aid: 'one',
+    aid: 'mend',
     ok: (f, q) => Math.floor(f.lockBy) === Math.floor(q.c),
   },
   mole: {
@@ -1543,7 +1543,7 @@ const ASKS = {
     gift: 'Beehives',
     at: [24, 36],
     more: ['whole', 'soon'],
-    aid: 'kind',
+    aid: 'tune',
   },
   hound: {
     who: 'Wilf',
@@ -1568,7 +1568,7 @@ const ASKS = {
     gift: 'Soup pot',
     at: [-63, -27],
     more: ['soon', 'long'],
-    aid: 'near',
+    aid: 'thrift',
     ok: (f, q) => q.k.includes('M'),
   },
   hexer: {
@@ -1594,7 +1594,7 @@ const ASKS = {
     gift: 'Sundial',
     at: [-15, -30],
     more: ['soon', 'long'],
-    aid: 'one',
+    aid: 'raise',
     ok: (f, q) => q.k.includes('O'),
   },
   garg: {
@@ -1808,9 +1808,22 @@ const TUNE = {
   asks: { open: 3, more: 1 },
   /* ribbons, which buy outfits. goal: for a night's goal. ask: for a request at level 1, and how many more for each level after */
   ribbon: { goal: 1, ask: [3, 1] },
-  /* what a keepsake beside a building adds to the numbers of those it helps, at its first level and for each one after, up to level top.
-     out: how many can stand beside buildings at once in one town.      most: the most that all of them together add to one building */
-  aid: { out: 4, one: [0.2, 0.05], near: [0.08, 0.02], kind: [0.1, 0.025], top: 5, most: 0.5 },
+  /* keepsakes beside buildings: what each kind in AIDS gives at its first level, and for each one after up to level top.
+     out: how many can stand beside buildings at once in one town. most: the most that those which strengthen add to one building.
+     raise and thrift count whole levels and settlers. light, mend and tune are for each time the building does its work, times its share in BELLS */
+  aid: {
+    out: 4,
+    top: 5,
+    most: 0.5,
+    one: [0.2, 0.05],
+    near: [0.08, 0.02],
+    kind: [0.1, 0.025],
+    raise: [1, 0.25],
+    thrift: [1, 0.5],
+    light: [0.5, 0.125],
+    mend: [0.06, 0.015],
+    tune: [0.01, 0.0025],
+  },
   /* how many of the known runes one night's seals and marks draw on: few in the first winters, most from the winter named in from */
   nightRunes: { few: 3, most: 4, from: 4 },
 };

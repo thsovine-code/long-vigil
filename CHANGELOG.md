@@ -6,11 +6,15 @@ Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28
 
 - Town requests now have levels, with no last one. Each level asks for more, and from the second also for better play, such as felling them before they are a third of the way to the wall, with three or more runes, or several with one spell. The second level adds one such condition, the third another, and from the fourth on both hold.
 - The three requests open are always those at the lowest level, so all twelve move up together.
-- A keepsake can now be moved beside any building you have built, to make buildings stronger. Four help only the building they stand by, by 20% to 40%. Four also help each building a street joins to it, by 8% to 16%. Four help every building of the same kind in that district, by 10% to 20%. They grow with each level of their request, up to the fifth.
-- Four can stand beside buildings at once in each of your three towns, and together they add at most 50% to one building. Landmarks, storehouses and buildings that count in whole things, such as wards, gain nothing. The daily has no town, so they do not count there.
+- A keepsake can now be moved beside a building you have built, and each has a power of its own. A building only offers those that suit it.
+  - Washing line and Kind gargoyle make their building 20% to 40% stronger. Bonfire and Lotte's cat also reach each building a street joins to it, for 8% to 16%. Scarecrow and Two sheep reach every building of the same kind in the district, for 10% to 20%. Together they add at most 50% to one building.
+  - Owl post and Sundial let their building have one more level than it could, and two at level 5.
+  - Soup pot saves a settler on each level of a building whose levels cost 2 or more, up to 1, 2 and 3 settlers in all as it grows.
+  - Candle tree gives a little light each time its building does its work, such as for each clean rune beside the Inkmaker. Mended armor adds to what the wall mends at dawn in the same way, and Beehives build harmony. Rare work pays more each time.
+- They grow with each level of their request, up to the fifth. Four can stand beside buildings at once in each of your three towns. The daily has no town, so they do not count there.
 - Requests you have already met count as level 1, and their keepsakes wait by the square until you move them.
 
-Wins without keepsakes, with the best four at level 1, and at level 5, in 300 simulated vigils of each kind with Hazel: 78%, 88% and 86% in winter 1 and 85%, 88% and 91% in winter 3 for a middling player, 96%, 98% and 98% in winter 6 and 68%, 66% and 77% in winter 9 for a strong one. The margin is about 7 points. With no keepsake beside a building the nights are exactly as hard as before: 24 seeded simulated vigils came out the same. A middling simulated player who ignored the requests in winter 1 met every first level in 2 to 3 vigils, every second level in 6 to 9 and every third in 10 to 13.
+Wins with no keepsakes, with the four that strengthen a town most at level 1, and at level 5, in 300 simulated vigils of each kind with Hazel: 80%, 86% and 91% in winter 1 and 81%, 87% and 91% in winter 3 for a middling player, 98%, 99% and 99% in winter 6 and 62%, 73% and 77% in winter 9 for a strong one. The margin is about 7 points. The Candle tree alone at level 5 brought about 9% more light in winter 3 and 11% in winter 9. With no keepsake beside a building the nights are exactly as hard as before: 24 seeded simulated vigils came out the same. A middling simulated player who ignored the requests in winter 1 met every first level in 2 to 3 vigils, every second level in 6 to 9 and every third in 10 to 13.
 
 ### Outfits
 

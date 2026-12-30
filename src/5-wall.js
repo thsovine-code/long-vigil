@@ -110,7 +110,7 @@ const girth = (id, m, got) => {
   return (
     [1.08, 1.04, 1.03, 1, 0.94, 1, 1.04][q.tier] *
     (q.kit !== undefined ? 0.95 : 1) *
-    (0.84 + (0.2 * m[id]) / q.max) *
+    (0.84 + (0.2 * Math.min(m[id], q.max)) / q.max) *
     (1 + 0.0032 * got[q.b])
   );
 };
@@ -762,13 +762,14 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
     oval(n.x, n.y + 3, rx + 1.4, ry + 1.4, blend(ground, p.deep, 0.34));
     oval(n.x, n.y, rx, ry, k ? blend(ground, n.c, 0.3) : blend(ground, p.deep, 0.5));
     if (k) oval(n.x - 1.5, n.y - 1.5, rx * 0.72, ry * 0.7, blend(ground, n.c, 0.38));
-    for (let i = 0; i < n.max; i++) {
-      const a = -Math.PI / 2 + (i * TAU) / n.max,
-        gap = n.max > 1 ? 0.13 : 0;
+    const most = Math.max(n.max, k);
+    for (let i = 0; i < most; i++) {
+      const a = -Math.PI / 2 + (i * TAU) / most,
+        gap = most > 1 ? 0.13 : 0;
       g.strokeStyle = i < k ? n.c : way ? '#ffe08a' : nx ? blend(n.c, ground, 0.42) : blend(n.c, ground, 0.78);
       g.lineWidth = i < k ? 3.6 : 2.8;
       g.beginPath();
-      g.ellipse(n.x, n.y, rx, ry, 0, a + gap, a + TAU / n.max - gap);
+      g.ellipse(n.x, n.y, rx, ry, 0, a + gap, a + TAU / most - gap);
       g.stroke();
     }
     if (!k && !far) {

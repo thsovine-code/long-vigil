@@ -297,6 +297,14 @@ const tune = n => {
     G.harmony + n * (1 + 0.4 * has('harmony') + pp('h1')) * (pk.cresc ? 2 : 1),
   );
 };
+/* a building has done its work. A keepsake beside it may give something for that */
+const rung = id => {
+  if (!pb[id]) return;
+  const [p, n] = pb[id];
+  if (p === 'light') gain(n);
+  if (p === 'mend') G.stone += n;
+  if (p === 'tune') tune(n);
+};
 /* what the winter does to light */
 const winterMul = () => (zen() ? TUNE.zen.light : 1 + 0.1 * (G.winter - 1) + TUNE.dreadLight * G.past);
 /* how much less light a keeper brings for having kept the last vigils too. Never Hazel, who everyone starts with */
@@ -333,6 +341,7 @@ function fresh(cp, test, daily) {
   const by = cp ? cp.by || {} : idsOf(nodes).length ? { ...build().by } : {};
   pk = { ...nodes };
   pa = aids({ r: nodes, by });
+  pb = bells({ r: nodes, by });
   const who = test ? test.keeper : day ? day.keeper : save.keeper,
     k = KEEPERS[cp ? cp.keeper : who] || KEEPERS.hazel;
   G = Object.assign(
@@ -415,6 +424,7 @@ function fresh(cp, test, daily) {
     cast: 0,
     last: ['', ''],
     nightCasts: 0,
+    stone: 0 /* what a keepsake adds to the next dawn's mending */,
     slow: 1,
     mendT: 0,
     lesson: 0,
@@ -495,6 +505,7 @@ function retown() {
   G.by = { ...build().by };
   pk = { ...G.nodes };
   pa = aids();
+  pb = bells();
   G.town = idsOf(G.nodes).length ? G.nodes : build().r;
   G.max = maxFlame();
 }
@@ -1351,7 +1362,10 @@ function hit(f, n, q, o = {}, echo) {
   if (pair?.hold) f.stun = Math.max(f.stun, pair.hold * grown * big);
   if (o.lag) f.lag = Math.max(f.lag, o.lag * wear * lasting);
   if (o.daze) f.daze = Math.max(f.daze, o.daze * lasting);
-  if (pk.shock && q.k.includes('Z') && R() < pp('shock')) f.stun = Math.max(f.stun, big);
+  if (pk.shock && q.k.includes('Z') && R() < pp('shock')) {
+    f.stun = Math.max(f.stun, big);
+    rung('shock');
+  }
   if (!echo) for (const r of q.k) f.left[r] = T + TUNE.pair.last;
   /* an echo counts for the cast it came from */
   if (n > 0) G.struck.add(Math.floor(q.c));
@@ -1380,6 +1394,7 @@ function harm(f, n, q) {
   if (G.test?.nums && n >= 0.5)
     fx('num', f.x + (R() - 0.5) * 22, f.y - f.r - 4, { s: n < 10 ? n.toFixed(1) : Math.round(n), l: 0.7 });
   if (!f.dead && (f.hp <= 0 || (pk.cull && !f.boss && f.type !== 'elder' && f.hp < f.mhp * pp('cull')))) {
+    if (f.hp > 0) rung('cull');
     fell(f, q);
     if (n > f.mhp * TUNE.overkill && f.type !== 'mote' && f.type !== 'spore')
       fx('boom', f.x, f.y - f.r - 14, { r: clamp(f.r * 0.8, 15, 26), l: 0.9 });
@@ -1444,6 +1459,7 @@ function unseal(f, q) {
   });
   ring(f.x, f.y, f.r, f.r + 46, 0.5, '#fff6df');
   strum(l, 0.055, 0.09);
+  rung('sealL');
   gain(3 * l.length * (1 + pp('sealL')) * (pk.keyer ? pv('keyer') : 1));
   if (has('burst') || pk.burstS) {
     const b = has('burst') + pp('burstS'),
@@ -1475,8 +1491,13 @@ function fell(f, q) {
   gain(d.light * f.bulk * (1 + 0.15 * (dread(G.night) - 1)) * (f.boss || f.type === 'elder' ? 1 + pp('bigL') : 1));
   if (q && pk.many) {
     q.fell = (q.fell || 0) + 1;
-    if (q.fell === 3) tune(pv('many'));
+    if (q.fell === 3) {
+      tune(pv('many'));
+      rung('many');
+    }
   }
+  if (f.boss || f.type === 'elder') rung('bigL');
+  if (f.bare) rung('bare');
   fx('poof', f.x, f.y, { l: 0.5, f });
   bits(f.x, f.y, f.boss === 1 ? 46 : f.type === 'elder' ? 26 : 9, land.p.foe);
   ring(f.x, f.y, f.r * 0.6, f.r + 22, 0.4, land.p.foe);
@@ -1489,7 +1510,10 @@ function fell(f, q) {
       if (!g.dead && hyp(g.x - f.x, g.y - f.y) < 90) g.burn = Math.max(g.burn, f.burn * 0.5 * has('spread'));
   if (pk.pass && f.burn > 1) {
     const g = closest(f.x, f.y, 160, new Set([f]));
-    if (g) g.burn = Math.max(g.burn, f.burn * pp('pass'));
+    if (g) {
+      g.burn = Math.max(g.burn, f.burn * pp('pass'));
+      rung('pass');
+    }
   }
   if (WI(7) && !f.boss && f.type !== 'mote' && f.type !== 'spore' && R() < RULE.mote()) spawn('mote', f.x, f.y);
   if (f.type === 'elder') {
@@ -1814,6 +1838,7 @@ function addRune(k, q, from) {
   if (G.chain.length >= G.cap) G.chain.shift();
   if (clean) {
     G.cleanN++;
+    rung('clean');
     goalStep('clean');
   }
   G.chain.push({
@@ -1955,9 +1980,17 @@ function castAt(x, y) {
       echoes(k, parts, x, y, p, w, u, id);
     },
   }); /* the foe you tap always gives up its seal to the right runes, whatever shape the spell takes */
-  if ((has('echo') && R() < 0.2 * has('echo')) || (share === 1 && R() < pp('twice')))
+  if ((has('echo') && R() < 0.2 * has('echo')) || (share === 1 && R() < pp('twice'))) {
     G.later.push({ t: 0.55, f: () => loose(k, parts, x, y, p * 0.8, w, 1, u * 0.5, id + 0.5) });
+    rung('twice');
+  }
+  if (!G.nightCasts) rung('first');
+  if (G.door) rung('open');
+  if (!G.tonight?.[k]) rung('new');
+  if (G.row.length % 3 === 2 && !G.row.includes(k)) rung('third');
   if (R() < 0.33 * has('linger') + pp('stay') + (n > 2 ? pp('left') : 0)) {
+    rung('stay');
+    if (n > 2) rung('left');
     const s = G.chain[n - 1];
     G.chain = [{ ...s, t: 0.3, from: null }];
   } else G.chain = [];
@@ -1983,7 +2016,10 @@ function castAt(x, y) {
   /* a run of spells with no repeats */
   if (G.row.includes(k)) G.row = [];
   G.row.push(k);
-  if (G.row.length % 6 === 0) G.songs++;
+  if (G.row.length % 6 === 0) {
+    G.songs++;
+    rung('mendH');
+  }
   goalStep('row', G.row.length);
   goalStep('mixes', Object.keys(G.tonight).length);
   if (new Set(k).size > 2) goalStep('three');
@@ -2677,6 +2713,7 @@ function hurt(n, f) {
       G.ward--;
       if (pk.ember) G.emberT.push((G.emberT.length ? Math.max(...G.emberT) : 0) + pv('ember'));
     }
+    rung('wardB');
     if (pk.wardB) for (const f of G.foes) f.stun = Math.max(f.stun, pv('wardB') * (f.boss ? 0.4 : 1));
     ring(W / 2, G.y - 20, 30, 90, 0.5, RUNES.S.c);
     tone(330, 0.1, 0.7, 'triangle');
@@ -2762,6 +2799,7 @@ function endNight() {
   if (b) (growChain(), (G.grew = G.cap));
   /* the only time the wall mends */
   const low = G.flame;
+  rung('dawn');
   mend(
     TUNE.mend +
       (b ? 14 : 0) +
@@ -2769,8 +2807,10 @@ function endNight() {
       pv('dawn') +
       pv('warm') * G.cleanN +
       pv('mendH') * G.songs +
-      pp('coal') * (G.max - G.flame),
+      pp('coal') * (G.max - G.flame) +
+      G.stone,
   );
+  G.stone = 0;
   G.mended = Math.round(G.flame - low);
   say(b ? `${FOES[bossAt(G.night)].name} is gone` : 'The moon sets', b ? '' : `Night ${G.night} is kept`, 2);
   chime(2, 4, 6, 8);
