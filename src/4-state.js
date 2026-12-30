@@ -565,13 +565,18 @@ const lifted = k => {
 function hostOf(n = G.night) {
   if (G.test?.host) return HOSTS[G.test.host] && !bossNight(n) ? G.test.host : '';
   if (winterNow() < TUNE.host.winter || n < TUNE.host.from || bossNight(n) || G.test || eventOf(n)) return '';
-  return withSeed(G.seed ^ hashOf('host ' + n), () => (R() < TUNE.host.odds ? pick(Object.keys(HOSTS)) : ''));
+  if (withSeed(G.seed ^ hashOf('host ' + n), () => R()) >= TUNE.host.odds) return '';
+  /* one order for the whole vigil, so no group comes back until the rest have had a night */
+  const order = withSeed(G.seed ^ hashOf('hosts'), () => mix(Object.keys(HOSTS)));
+  return order[n % order.length];
 }
 /* the pairs you can make that suit a group. With none of them, a host wears marks as foes always do */
 const suited = g =>
   Object.entries(PAIRS).filter(
     ([k, p]) => p.on === g && p.from <= winterNow() && [...k].every(r => G.runes.includes(r)),
   );
+/* whether a group comes without marks, so that a pair is what fells it. Only once you know such a pair */
+const unmarked = g => winterNow() >= TUNE.host.bare && suited(g).length > 0;
 /* whether a kind of foe belongs to tonight's host, and so wears no marks */
 const hosted = t => !!G.host && isOf(t, G.host);
 /* The spells cast too much this winter, and how far each has gone, from 0 to 1. Casts only come during a night, so the look ahead stays true.
@@ -609,7 +614,8 @@ function layNight(n, way) {
     Math.max(TUNE.gap[2], TUNE.gap[0] - TUNE.gap[1] * e0) *
     (way === 'road' ? 0.66 : way === 'glade' ? 1.4 : 1) *
     (zen() ? TUNE.zen.gap : calmOf(TUNE.calm.gap, n)) *
-    (host ? TUNE.host.gap : 1);
+    (1 / (1 - TUNE.crowd.few * crowdOf(n))) *
+    (host && winterNow() >= TUNE.host.bare ? TUNE.host.gap : 1);
   const only = G.test?.foe,
     kinds =
       only && FOES[only]
@@ -622,19 +628,23 @@ function layNight(n, way) {
           );
   const over = overused(n),
     odds = new Map(kinds.map(([k, f]) => [k, f.w * (f.from === n && n > 1 ? 2.5 : 1) * lured(k, over)]));
-  if (host && !only) {
-    const sum = l => l.reduce((s, k) => s + odds.get(k), 0),
-      group = [...odds.keys()].filter(k => isOf(k, host)),
-      most = TUNE.host.share,
-      grow = (sum([...odds.keys()]) / sum(group) - 1) * (most / (1 - most));
-    if (grow > 1) for (const k of group) odds.set(k, odds.get(k) * grow);
-  }
+  /* a gathering keeps count as the night is laid out, so its group holds its share whatever comes in rows */
+  const group = host && !only ? kinds.filter(([k]) => isOf(k, host)) : [],
+    others = kinds.filter(q => !group.includes(q)),
+    far = Math.max(0, ...over.map(([k, q]) => (group.some(([t]) => slips(t, k) >= TUNE.wary.full) ? 0 : q))),
+    most = lerp(...TUNE.host.share, far);
   const roll = () => {
+    const l =
+      !group.length || !others.length
+        ? kinds
+        : ev.filter(e => isOf(e.k, host)).length <= most * ev.length
+          ? group
+          : others;
     let t = 0;
     const w = ([k]) => odds.get(k);
-    for (const k of kinds) t += w(k);
+    for (const k of l) t += w(k);
     t *= R();
-    for (const k of kinds) {
+    for (const k of l) {
       t -= w(k);
       if (t <= 0) return k[0];
     }
@@ -686,7 +696,11 @@ function layNight(n, way) {
     const mate = R(),
       who = R(),
       side = R();
-    if (!only && n > (WI(2) ? 2 : 3) && mate < clamp(0.1 + 0.035 * e0 + 0.045 * (G.winter - 1), 0, 0.65)) {
+    if (
+      !only &&
+      n > (WI(2) ? 2 : 3) &&
+      mate < clamp(0.1 + 0.035 * e0 + 0.045 * (G.winter - 1), 0, 0.65) * (host ? TUNE.host.mates : 1)
+    ) {
       const l = kinds.filter(([q]) => !!FOES[q].air !== !!FOES[k].air).map(q => q[0]),
         q = l[(who * l.length) | 0];
       if (q)
@@ -750,11 +764,12 @@ function onlyBoss(plan) {
 }
 /* what is told of a host: the pairs you know that suit it, by the runes to cast in turn */
 function hostText(g) {
-  const l = suited(g)
-    .sort((a, b) => b[1].from - a[1].from)
-    .slice(0, 2)
-    .map(([k]) => `${RUNES[k[0]].name} then ${RUNES[k[1]].name}`);
-  return `Mostly ${HOSTS[g].who}${l.length ? `. Cast ${l.join(', or ')}` : ''}`;
+  const tip = HOSTS[g].tip,
+    l = suited(g)
+      .sort((a, b) => b[1].from - a[1].from)
+      .slice(0, 2)
+      .map(([k]) => `${RUNES[k[0]].name} then ${RUNES[k[1]].name}`);
+  return `Mostly ${HOSTS[g].who}${tip ? `. ${tip}` : ''}${l.length ? `. Cast ${l.join(', or ')}` : ''}`;
 }
 /* what a night will bring, counted from its plan */
 function foresee(n, way) {
@@ -857,7 +872,8 @@ function spawn(k, x, y, o = {}) {
           (zen() ? 1 : calmOf(TUNE.calm.boss, G.night / 4))
         : zen()
           ? 1
-          : calmOf(TUNE.calm.hp, G.night));
+          : calmOf(TUNE.calm.hp, G.night)) *
+      (d.w ? toughOf(G.night) : 1);
   const f = {
     id: ++uid,
     type: k,
@@ -1165,6 +1181,7 @@ function hit(f, n, q, o = {}, echo) {
       f.raw = T + 0.5;
       m = TUNE.match;
     } else {
+      if (o.loosen && !f.boss && loosen(f)) return 0;
       if (f.nope <= 0) {
         f.nope = 1;
         tone(185, 0.035, 0.18, 'triangle');
@@ -1280,6 +1297,18 @@ function crack(f) {
   strum(f.seal, 0.04, 0.05);
   gain(2 * f.seal.length);
 }
+/* shakes a layer off a seal, or one rune off the last layer. The last rune holds */
+function loosen(f) {
+  if (f.lock > 1) return (crack(f), true);
+  if (f.seal.length < 2) return false;
+  const k = f.seal[f.seal.length - 1];
+  f.seal = f.seal.slice(0, -1);
+  f.hit = 0.6;
+  fx('chip', f.x, f.y - f.r - 12, { vx: (R() - 0.5) * 160, vy: -140, l: 0.8, c: RUNES[k].c, g: k });
+  strum([k], 0.04, 0.05);
+  gain(2);
+  return true;
+}
 /* out of the ground, blinking */
 function unearth(f) {
   f.deep = 0;
@@ -1344,7 +1373,12 @@ function fell(f, q) {
     if (q.took === TUNE.feat.flock) earn('flock');
     if (d.air && /[GZ]/.test(q.k)) goalStep('air');
   }
-  gain(d.light * (1 + 0.15 * (dread(G.night) - 1)) * (f.boss || f.type === 'elder' ? 1 + pp('bigL') : 1));
+  gain(
+    d.light *
+      (d.w ? toughOf(G.night) : 1) *
+      (1 + 0.15 * (dread(G.night) - 1)) *
+      (f.boss || f.type === 'elder' ? 1 + pp('bigL') : 1),
+  );
   if (q && pk.many) {
     q.fell = (q.fell || 0) + 1;
     if (q.fell === 3) tune(pv('many'));
@@ -1536,7 +1570,7 @@ function beam(q, da, w, n, o = {}) {
 function zone(q, k, x, y, r, l, n, o = {}) {
   r *= reach();
   l *= 1 + TUNE.varied.effect * q.varied;
-  G.zones.push({ k, x, y, r, t: 0, l, n, q, o, tick: 0.05, zap: 0.3, ph: R() * 9 });
+  G.zones.push({ k, x, y, r, t: 0, l, n, q, o, tick: 0.05, zap: 0.3, ph: R() * 9, fed: 0 });
 }
 /* One wall of each spell. While it stands, casting that spell again moves it and does no more: its time, strength and wards stay as they were.
    Echoes are not casts, and raise it anew. Gives back whether a wall was raised */
@@ -1565,9 +1599,29 @@ function wall(q, k, y, l, n, o = {}, half = 1e3) {
     q,
     o,
     sky: k === 'light',
+    heard: new Set() /* the spells its stones have echoed */,
     tick: 0.1,
   });
   return true;
+}
+/* Menhir's stones give back a spell cast near them, at the foe nearest to them. Each spell once for as long as they stand, and never their own */
+function echoes(k, parts, x, y, p, w, push, id) {
+  const m = G.walls.find(
+    m => m.k === 'stone' && Math.abs(y - m.y) < TUNE.stones.hear && Math.abs(x - m.x) < m.half + TUNE.stones.hear / 2,
+  );
+  if (!m || m.heard.has(k) || parts.some(s => GUARDS.has(s))) return;
+  m.heard.add(k);
+  G.later.push({
+    t: TUNE.stones.after,
+    f: () => {
+      const f = G.walls.includes(m) && closest(m.x, m.y - 20, m.half + TUNE.stones.hear / 2);
+      if (!f) return;
+      m.sing = T + 0.7;
+      m.tone = RUNES[k[0]].c;
+      ring(m.x, m.y, 10, m.half, 0.5, m.tone, 'floor');
+      loose(k, parts, f.x, f.y, p * TUNE.stones.part, w * TUNE.stones.part, 1, push * TUNE.stones.part, id + 0.4);
+    },
+  });
 }
 function wave(q, k, n, o = {}, half = 1e3, far = 1e4) {
   half *= half < 1e3 ? reach() : 1;
@@ -1804,6 +1858,7 @@ function castAt(x, y) {
       if (f && !f.dead && f.seal.length && opens(k, f.seal, f.pure))
         hit(f, 3, { x, y, p, k, w, c: id, dig: digs(k), felt });
       loose(k, parts, x, y, p, w, 0, u, id, felt);
+      echoes(k, parts, x, y, p, w, u, id);
     },
   }); /* the foe you tap always gives up its seal to the right runes, whatever shape the spell takes */
   if ((has('echo') && R() < 0.2 * has('echo')) || (share === 1 && R() < pp('twice')))
@@ -2106,7 +2161,15 @@ function step(dt) {
       z.tick = 0.45;
       const o = { ...z.o };
       delete o.pull;
-      if (z.n) for (const f of [...G.foes]) if (inside(f)) hit(f, z.n * 0.62, z.q, o);
+      if (z.n)
+        for (const f of [...G.foes]) {
+          if (f.dead || !inside(f)) continue;
+          hit(f, z.n * 0.62, z.q, o);
+          if (z.k === 'rift' && f.dead && z.fed < TUNE.rift.most) {
+            z.fed += TUNE.rift.more;
+            z.l += TUNE.rift.more;
+          }
+        }
     }
     if (z.o.bolt) {
       z.zap -= dt;
@@ -2683,7 +2746,7 @@ function startNight() {
   const event = eventOf(),
     host = hostOf(),
     tell = () => (event ? say(EVENTS[event].name, eventText(event), 3.6) : say(HOSTS[host].name, hostText(host), 4.2));
-  G.host = host && suited(host).length ? host : '';
+  G.host = host && unmarked(host) ? host : '';
   if (G.fresh) {
     const r = RUNES[G.fresh];
     say(r.name, `Draw ${r.how}`, 3.6);

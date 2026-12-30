@@ -481,7 +481,7 @@ function hearth() {
     event = eventOf(nx),
     host = hostOf(nx);
   $('#ahead').innerHTML =
-    `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p>${event ? `<p class="event"><b>${EVENTS[event].name}</b>${eventText(event)}.</p>` : ''}${host ? `<p class="event"><b>${HOSTS[host].name}</b>${hostText(host)}.${suited(host).length ? ' They wear no marks.' : ''}</p>` : ''}${waryNote(nx, see)}<div class="who">${(boss
+    `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p>${event ? `<p class="event"><b>${EVENTS[event].name}</b>${eventText(event)}.</p>` : ''}${host ? `<p class="event"><b>${HOSTS[host].name}</b>${hostText(host)}.${unmarked(host) ? ' They wear no marks.' : ''}</p>` : ''}${waryNote(nx, see)}<div class="who">${(boss
       ? [[bossAt(nx), 0], ...who]
       : who
     )
@@ -1222,7 +1222,7 @@ function openHow() {
     [
       s('<circle cx="15" cy="24" r="9"/><circle cx="33" cy="24" r="9"/><path d="M24 6v5M24 37v5"/>'),
       'Follow one rune with another',
-      `From winter ${TUNE.pair.from} on, a rune lingers on a foe for ${TUNE.pair.last} seconds and changes what the next spell does. Some pairs help and some cost you. The rune a spell holds most of is the one that counts, and an even mix makes no pairs at all. Your mage shows the two runes, joined when they helped and knocked apart when they did not. Each good pair does ${pct(TUNE.pair.suit - 1)} more to one kind of foe, and from winter ${TUNE.host.winter} on that kind sometimes gathers for a night. Pairs grow stronger every winter.`,
+      `From winter ${TUNE.pair.from} on, a rune lingers on a foe for ${TUNE.pair.last} seconds and changes what the next spell does. Some pairs help and some cost you. The rune a spell holds most of is the one that counts, and an even mix makes no pairs at all. Your mage shows the two runes, joined when they helped and knocked apart when they did not. Each good pair does ${pct(TUNE.pair.suit - 1)} more to one kind of foe, and from winter ${TUNE.host.bare} on, when that kind gathers for a night it wears no marks, and the right pair is what fells it. Pairs grow stronger every winter.`,
     ],
     [
       s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),

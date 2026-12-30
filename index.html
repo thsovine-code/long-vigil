@@ -2365,10 +2365,10 @@ const SPELLS = {
   ],
   SZ: [
     'Quake',
-    'Shakes the ground under foes that walk.',
+    'Shakes the ground under foes that walk, and shakes their seals loose.',
     q => {
       shake = 0.8;
-      blast(q, q.x, q.y, 108, 18, { stun: 0.9, land: 1 });
+      blast(q, q.x, q.y, 108, 18, { stun: 0.9, land: 1, loosen: 1 });
     },
   ],
   SM: [
@@ -2484,8 +2484,8 @@ const SPELLS = {
   ],
   FSS: [
     'Menhir',
-    'Standing stones. Nothing walks past them for 8 seconds.',
-    q => wall(q, 'stone', q.y, 8, 10, { chill: 0.4 }, 108),
+    'Standing stones. Nothing walks past them for 20 seconds, and each other spell you cast near them echoes once.',
+    q => wall(q, 'stone', q.y, 20, 10, { chill: 0.4 }, 108),
   ],
   FFF: [
     'Winter',
@@ -2535,7 +2535,7 @@ const SPELLS = {
   ],
   SZM: [
     'Rift',
-    'The ground opens under all that walk, and swallows the weak.',
+    'The ground opens under all that walk, and swallows the weak. Each foe it takes keeps it open longer.',
     q => zone(q, 'rift', q.x, q.y, 82, 3.5, 18, { pull: 120, cull: 0.35, land: 1 }),
   ],
   SOO: [
@@ -2711,6 +2711,8 @@ const SPELLS = {
 }
 /* spells whose point is to throw foes back, or carry them off */
 const THROWS = new Set(['G', 'GG', 'GM', 'GO', 'EEF', 'FFS', 'GGZ', 'GGG', 'EFGS', 'GGZZ', 'EFSGZ'].map(k => keyOf(k)));
+/* spells that raise a wall or a ward. Standing stones do not echo them, as that would put up a second one */
+const GUARDS = new Set(['SO', 'FS', 'FSS', 'SOO', 'OOSS'].map(k => keyOf(k)));
 /* spells that pull foes in. These, and any spell with Stone in it that is not in BENEATH, bring up what tunnels */
 const PULLS = new Set(['M', 'GM', 'MM', 'MMM', 'EGZ', 'GGZ', 'SZM'].map(k => keyOf(k)));
 /* walls that are not mainly stone. What tunnels goes beneath them */
@@ -3423,13 +3425,15 @@ const EVENTS = {
 const eventText = k =>
   `Spells with ${[...EVENTS[k].runes].map(r => RUNES[r].name).join(' or ')} are ${Math.round(TUNE.event.lift * 100)}% stronger`;
 
-/* ---------- hosts: nights when most foes are of one group. It wears no marks, and a pair that suits it strikes like one ---------- */
+/* ---------- hosts: nights when most foes are of one group. In later winters it wears no marks, and a pair that suits it strikes like one ----------
+   tip: what to know of a group that no pair, or more than a pair, suits */
 const HOSTS = {
   beast: { name: 'The pack', who: 'beasts' },
   wood: { name: 'The walking wood', who: 'foes of wood' },
   armor: { name: 'The iron march', who: 'foes in armor' },
   spirit: { name: 'The restless', who: 'spirits' },
-  air: { name: 'Dark wings', who: 'foes that fly' },
+  air: { name: 'Dark wings', who: 'foes that fly', tip: 'Quake, pools and stone walls miss them all' },
+  land: { name: 'The long march', who: 'foes that walk', tip: 'Quake, pools and walls reach them all' },
   quick: { name: 'The swift', who: 'quick foes' },
   heavy: { name: 'The heavy tread', who: 'heavy foes' },
 };
@@ -3877,6 +3881,10 @@ const TUNE = {
   ground: { wide: 1.2, tall: 0.8 },
   gap: [3.9, 0.2, 2],
   gather: 0.24,
+  /* fewer foes, each tougher, so what a spell leaves on them has time to matter. few: the part of the waves that stays away.
+     tough: how much more health the usual foes have, and how much more light they leave. ease: how much of both a vigil's first nights have, from the first.
+     first: how much of it winter 1 has */
+  crowd: { few: 0.25, tough: 0.5, ease: [0, 0.4, 0.7], first: 0.5 },
   mend: 12,
   /* a vigil opens gently and closes in. By night, from the first: how much further apart waves come, and how much of their strength foes have.
      Nights past the end of a list are untouched, so endless is too. boss is the same for the bosses of night 4 and night 8 */
@@ -3908,6 +3916,10 @@ const TUNE = {
   door: { stop: 0.25, lip: 0.3 },
   blown: 70 /* how far aside a hit blows a Thistledown */,
   wallEnd: 1.5 /* a conjured wall fades for this many seconds. Until then, casting its spell again only moves it */,
+  /* the standing stones of Menhir. hear: how near a spell has to land for them to echo it. part: how strong the echo is. after: seconds until it comes */
+  stones: { hear: 130, part: 0.4, after: 0.6 },
+  /* each foe a Rift takes keeps it open this many seconds more, and this many at most */
+  rift: { more: 0.6, most: 4.2 },
   rest: 8 /* each repeat costs a spell this much, down to 40%. Any other cast gives one step back, and so do this many seconds */,
   /* spells that throw foes back share one wear: a second in a row throws half as far, a third not at all. Any other spell gives one step back,
      and so does a rest of this many seconds. Each foe can also only be thrown this far in all before it digs in */
@@ -3952,8 +3964,9 @@ const TUNE = {
   /* night events. from: the first night one can come. odds: the chance of one on any night after that. lift: how much stronger its runes are */
   event: { from: 2, odds: 0.16, lift: 0.3 },
   /* nights when one group of foes gathers, see HOSTS. winter, from: the first winter and night. odds: the chance of one on a night with no event.
-     share: how much of the night is that group. hide: the harm it shrugs off, and strike: how much more a pair that suits it does. gap: how much further apart its waves come */
-  host: { winter: 5, from: 3, odds: 0.35, share: 0.65, hide: 0.45, strike: 3, gap: 1.25 },
+     share: how much of the night is that group, and how much of it once a spell the group does not slip is cast far too much, which makes room for foes that do.
+     mates: how much rarer foes that come along with a wave are. bare: the first winter in which the group wears no marks. hide: the harm it shrugs off, and strike: how much more a pair that suits it does. gap: how much further apart its waves come then */
+  host: { winter: 2, from: 3, odds: 0.7, share: [0.72, 0.5], mates: 0.4, bare: 5, hide: 0.45, strike: 3, gap: 1.25 },
   /* what the feats ask for. from: the first night that counts for those an early night would give away */
   feat: { from: 7, flock: 8, keys: 2, runes: 12, pairs: 8, few: 3 },
   asks: 3 /* how many requests are open at once */,
@@ -4123,6 +4136,9 @@ const PAIRS = {
   },
 };
 const calmOf = (l, n) => l[n - 1] || 1;
+/* how far a night has fewer and tougher foes, from 0 to 1 */
+const crowdOf = n => (zen() ? 0 : (TUNE.crowd.ease[n - 1] ?? 1) * (WI(2) ? 1 : TUNE.crowd.first)),
+  toughOf = n => 1 + TUNE.crowd.tough * crowdOf(n);
 const roundOf = n => Math.floor((n - 1) / 8);
 /* how hard a night is, in nights of an ordinary vigil */
 const dread = n => {
@@ -5224,13 +5240,18 @@ const lifted = k => {
 function hostOf(n = G.night) {
   if (G.test?.host) return HOSTS[G.test.host] && !bossNight(n) ? G.test.host : '';
   if (winterNow() < TUNE.host.winter || n < TUNE.host.from || bossNight(n) || G.test || eventOf(n)) return '';
-  return withSeed(G.seed ^ hashOf('host ' + n), () => (R() < TUNE.host.odds ? pick(Object.keys(HOSTS)) : ''));
+  if (withSeed(G.seed ^ hashOf('host ' + n), () => R()) >= TUNE.host.odds) return '';
+  /* one order for the whole vigil, so no group comes back until the rest have had a night */
+  const order = withSeed(G.seed ^ hashOf('hosts'), () => mix(Object.keys(HOSTS)));
+  return order[n % order.length];
 }
 /* the pairs you can make that suit a group. With none of them, a host wears marks as foes always do */
 const suited = g =>
   Object.entries(PAIRS).filter(
     ([k, p]) => p.on === g && p.from <= winterNow() && [...k].every(r => G.runes.includes(r)),
   );
+/* whether a group comes without marks, so that a pair is what fells it. Only once you know such a pair */
+const unmarked = g => winterNow() >= TUNE.host.bare && suited(g).length > 0;
 /* whether a kind of foe belongs to tonight's host, and so wears no marks */
 const hosted = t => !!G.host && isOf(t, G.host);
 /* The spells cast too much this winter, and how far each has gone, from 0 to 1. Casts only come during a night, so the look ahead stays true.
@@ -5268,7 +5289,8 @@ function layNight(n, way) {
     Math.max(TUNE.gap[2], TUNE.gap[0] - TUNE.gap[1] * e0) *
     (way === 'road' ? 0.66 : way === 'glade' ? 1.4 : 1) *
     (zen() ? TUNE.zen.gap : calmOf(TUNE.calm.gap, n)) *
-    (host ? TUNE.host.gap : 1);
+    (1 / (1 - TUNE.crowd.few * crowdOf(n))) *
+    (host && winterNow() >= TUNE.host.bare ? TUNE.host.gap : 1);
   const only = G.test?.foe,
     kinds =
       only && FOES[only]
@@ -5281,19 +5303,23 @@ function layNight(n, way) {
           );
   const over = overused(n),
     odds = new Map(kinds.map(([k, f]) => [k, f.w * (f.from === n && n > 1 ? 2.5 : 1) * lured(k, over)]));
-  if (host && !only) {
-    const sum = l => l.reduce((s, k) => s + odds.get(k), 0),
-      group = [...odds.keys()].filter(k => isOf(k, host)),
-      most = TUNE.host.share,
-      grow = (sum([...odds.keys()]) / sum(group) - 1) * (most / (1 - most));
-    if (grow > 1) for (const k of group) odds.set(k, odds.get(k) * grow);
-  }
+  /* a gathering keeps count as the night is laid out, so its group holds its share whatever comes in rows */
+  const group = host && !only ? kinds.filter(([k]) => isOf(k, host)) : [],
+    others = kinds.filter(q => !group.includes(q)),
+    far = Math.max(0, ...over.map(([k, q]) => (group.some(([t]) => slips(t, k) >= TUNE.wary.full) ? 0 : q))),
+    most = lerp(...TUNE.host.share, far);
   const roll = () => {
+    const l =
+      !group.length || !others.length
+        ? kinds
+        : ev.filter(e => isOf(e.k, host)).length <= most * ev.length
+          ? group
+          : others;
     let t = 0;
     const w = ([k]) => odds.get(k);
-    for (const k of kinds) t += w(k);
+    for (const k of l) t += w(k);
     t *= R();
-    for (const k of kinds) {
+    for (const k of l) {
       t -= w(k);
       if (t <= 0) return k[0];
     }
@@ -5345,7 +5371,11 @@ function layNight(n, way) {
     const mate = R(),
       who = R(),
       side = R();
-    if (!only && n > (WI(2) ? 2 : 3) && mate < clamp(0.1 + 0.035 * e0 + 0.045 * (G.winter - 1), 0, 0.65)) {
+    if (
+      !only &&
+      n > (WI(2) ? 2 : 3) &&
+      mate < clamp(0.1 + 0.035 * e0 + 0.045 * (G.winter - 1), 0, 0.65) * (host ? TUNE.host.mates : 1)
+    ) {
       const l = kinds.filter(([q]) => !!FOES[q].air !== !!FOES[k].air).map(q => q[0]),
         q = l[(who * l.length) | 0];
       if (q)
@@ -5409,11 +5439,12 @@ function onlyBoss(plan) {
 }
 /* what is told of a host: the pairs you know that suit it, by the runes to cast in turn */
 function hostText(g) {
-  const l = suited(g)
-    .sort((a, b) => b[1].from - a[1].from)
-    .slice(0, 2)
-    .map(([k]) => `${RUNES[k[0]].name} then ${RUNES[k[1]].name}`);
-  return `Mostly ${HOSTS[g].who}${l.length ? `. Cast ${l.join(', or ')}` : ''}`;
+  const tip = HOSTS[g].tip,
+    l = suited(g)
+      .sort((a, b) => b[1].from - a[1].from)
+      .slice(0, 2)
+      .map(([k]) => `${RUNES[k[0]].name} then ${RUNES[k[1]].name}`);
+  return `Mostly ${HOSTS[g].who}${tip ? `. ${tip}` : ''}${l.length ? `. Cast ${l.join(', or ')}` : ''}`;
 }
 /* what a night will bring, counted from its plan */
 function foresee(n, way) {
@@ -5516,7 +5547,8 @@ function spawn(k, x, y, o = {}) {
           (zen() ? 1 : calmOf(TUNE.calm.boss, G.night / 4))
         : zen()
           ? 1
-          : calmOf(TUNE.calm.hp, G.night));
+          : calmOf(TUNE.calm.hp, G.night)) *
+      (d.w ? toughOf(G.night) : 1);
   const f = {
     id: ++uid,
     type: k,
@@ -5824,6 +5856,7 @@ function hit(f, n, q, o = {}, echo) {
       f.raw = T + 0.5;
       m = TUNE.match;
     } else {
+      if (o.loosen && !f.boss && loosen(f)) return 0;
       if (f.nope <= 0) {
         f.nope = 1;
         tone(185, 0.035, 0.18, 'triangle');
@@ -5939,6 +5972,18 @@ function crack(f) {
   strum(f.seal, 0.04, 0.05);
   gain(2 * f.seal.length);
 }
+/* shakes a layer off a seal, or one rune off the last layer. The last rune holds */
+function loosen(f) {
+  if (f.lock > 1) return (crack(f), true);
+  if (f.seal.length < 2) return false;
+  const k = f.seal[f.seal.length - 1];
+  f.seal = f.seal.slice(0, -1);
+  f.hit = 0.6;
+  fx('chip', f.x, f.y - f.r - 12, { vx: (R() - 0.5) * 160, vy: -140, l: 0.8, c: RUNES[k].c, g: k });
+  strum([k], 0.04, 0.05);
+  gain(2);
+  return true;
+}
 /* out of the ground, blinking */
 function unearth(f) {
   f.deep = 0;
@@ -6003,7 +6048,12 @@ function fell(f, q) {
     if (q.took === TUNE.feat.flock) earn('flock');
     if (d.air && /[GZ]/.test(q.k)) goalStep('air');
   }
-  gain(d.light * (1 + 0.15 * (dread(G.night) - 1)) * (f.boss || f.type === 'elder' ? 1 + pp('bigL') : 1));
+  gain(
+    d.light *
+      (d.w ? toughOf(G.night) : 1) *
+      (1 + 0.15 * (dread(G.night) - 1)) *
+      (f.boss || f.type === 'elder' ? 1 + pp('bigL') : 1),
+  );
   if (q && pk.many) {
     q.fell = (q.fell || 0) + 1;
     if (q.fell === 3) tune(pv('many'));
@@ -6195,7 +6245,7 @@ function beam(q, da, w, n, o = {}) {
 function zone(q, k, x, y, r, l, n, o = {}) {
   r *= reach();
   l *= 1 + TUNE.varied.effect * q.varied;
-  G.zones.push({ k, x, y, r, t: 0, l, n, q, o, tick: 0.05, zap: 0.3, ph: R() * 9 });
+  G.zones.push({ k, x, y, r, t: 0, l, n, q, o, tick: 0.05, zap: 0.3, ph: R() * 9, fed: 0 });
 }
 /* One wall of each spell. While it stands, casting that spell again moves it and does no more: its time, strength and wards stay as they were.
    Echoes are not casts, and raise it anew. Gives back whether a wall was raised */
@@ -6224,9 +6274,29 @@ function wall(q, k, y, l, n, o = {}, half = 1e3) {
     q,
     o,
     sky: k === 'light',
+    heard: new Set() /* the spells its stones have echoed */,
     tick: 0.1,
   });
   return true;
+}
+/* Menhir's stones give back a spell cast near them, at the foe nearest to them. Each spell once for as long as they stand, and never their own */
+function echoes(k, parts, x, y, p, w, push, id) {
+  const m = G.walls.find(
+    m => m.k === 'stone' && Math.abs(y - m.y) < TUNE.stones.hear && Math.abs(x - m.x) < m.half + TUNE.stones.hear / 2,
+  );
+  if (!m || m.heard.has(k) || parts.some(s => GUARDS.has(s))) return;
+  m.heard.add(k);
+  G.later.push({
+    t: TUNE.stones.after,
+    f: () => {
+      const f = G.walls.includes(m) && closest(m.x, m.y - 20, m.half + TUNE.stones.hear / 2);
+      if (!f) return;
+      m.sing = T + 0.7;
+      m.tone = RUNES[k[0]].c;
+      ring(m.x, m.y, 10, m.half, 0.5, m.tone, 'floor');
+      loose(k, parts, f.x, f.y, p * TUNE.stones.part, w * TUNE.stones.part, 1, push * TUNE.stones.part, id + 0.4);
+    },
+  });
 }
 function wave(q, k, n, o = {}, half = 1e3, far = 1e4) {
   half *= half < 1e3 ? reach() : 1;
@@ -6463,6 +6533,7 @@ function castAt(x, y) {
       if (f && !f.dead && f.seal.length && opens(k, f.seal, f.pure))
         hit(f, 3, { x, y, p, k, w, c: id, dig: digs(k), felt });
       loose(k, parts, x, y, p, w, 0, u, id, felt);
+      echoes(k, parts, x, y, p, w, u, id);
     },
   }); /* the foe you tap always gives up its seal to the right runes, whatever shape the spell takes */
   if ((has('echo') && R() < 0.2 * has('echo')) || (share === 1 && R() < pp('twice')))
@@ -6765,7 +6836,15 @@ function step(dt) {
       z.tick = 0.45;
       const o = { ...z.o };
       delete o.pull;
-      if (z.n) for (const f of [...G.foes]) if (inside(f)) hit(f, z.n * 0.62, z.q, o);
+      if (z.n)
+        for (const f of [...G.foes]) {
+          if (f.dead || !inside(f)) continue;
+          hit(f, z.n * 0.62, z.q, o);
+          if (z.k === 'rift' && f.dead && z.fed < TUNE.rift.most) {
+            z.fed += TUNE.rift.more;
+            z.l += TUNE.rift.more;
+          }
+        }
     }
     if (z.o.bolt) {
       z.zap -= dt;
@@ -7342,7 +7421,7 @@ function startNight() {
   const event = eventOf(),
     host = hostOf(),
     tell = () => (event ? say(EVENTS[event].name, eventText(event), 3.6) : say(HOSTS[host].name, hostText(host), 4.2));
-  G.host = host && suited(host).length ? host : '';
+  G.host = host && unmarked(host) ? host : '';
   if (G.fresh) {
     const r = RUNES[G.fresh];
     say(r.name, `Draw ${r.how}`, 3.6);
@@ -12767,6 +12846,7 @@ function wallDraw(w) {
       c.beginPath();
       c.ellipse(x - 5, w.y + 7, 8, 3.4, 0, 0, TAU);
       c.fill();
+      if (w.sing > T) glow(x, w.y - h * 0.5, 40, w.tone, (w.sing - T) * 0.9);
     } else if (w.k === 'light') glow(x, w.y - h * 0.4, 34, '#ffe9a8', 0.3);
   }
   c.globalAlpha = 1;
@@ -15976,7 +16056,7 @@ function hearth() {
     event = eventOf(nx),
     host = hostOf(nx);
   $('#ahead').innerHTML =
-    `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p>${event ? `<p class="event"><b>${EVENTS[event].name}</b>${eventText(event)}.</p>` : ''}${host ? `<p class="event"><b>${HOSTS[host].name}</b>${hostText(host)}.${suited(host).length ? ' They wear no marks.' : ''}</p>` : ''}${waryNote(nx, see)}<div class="who">${(boss
+    `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p>${event ? `<p class="event"><b>${EVENTS[event].name}</b>${eventText(event)}.</p>` : ''}${host ? `<p class="event"><b>${HOSTS[host].name}</b>${hostText(host)}.${unmarked(host) ? ' They wear no marks.' : ''}</p>` : ''}${waryNote(nx, see)}<div class="who">${(boss
       ? [[bossAt(nx), 0], ...who]
       : who
     )
@@ -16717,7 +16797,7 @@ function openHow() {
     [
       s('<circle cx="15" cy="24" r="9"/><circle cx="33" cy="24" r="9"/><path d="M24 6v5M24 37v5"/>'),
       'Follow one rune with another',
-      `From winter ${TUNE.pair.from} on, a rune lingers on a foe for ${TUNE.pair.last} seconds and changes what the next spell does. Some pairs help and some cost you. The rune a spell holds most of is the one that counts, and an even mix makes no pairs at all. Your mage shows the two runes, joined when they helped and knocked apart when they did not. Each good pair does ${pct(TUNE.pair.suit - 1)} more to one kind of foe, and from winter ${TUNE.host.winter} on that kind sometimes gathers for a night. Pairs grow stronger every winter.`,
+      `From winter ${TUNE.pair.from} on, a rune lingers on a foe for ${TUNE.pair.last} seconds and changes what the next spell does. Some pairs help and some cost you. The rune a spell holds most of is the one that counts, and an even mix makes no pairs at all. Your mage shows the two runes, joined when they helped and knocked apart when they did not. Each good pair does ${pct(TUNE.pair.suit - 1)} more to one kind of foe, and from winter ${TUNE.host.bare} on, when that kind gathers for a night it wears no marks, and the right pair is what fells it. Pairs grow stronger every winter.`,
     ],
     [
       s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),

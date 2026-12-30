@@ -1387,6 +1387,7 @@ function wallDraw(w) {
       c.beginPath();
       c.ellipse(x - 5, w.y + 7, 8, 3.4, 0, 0, TAU);
       c.fill();
+      if (w.sing > T) glow(x, w.y - h * 0.5, 40, w.tone, (w.sing - T) * 0.9);
     } else if (w.k === 'light') glow(x, w.y - h * 0.4, 34, '#ffe9a8', 0.3);
   }
   c.globalAlpha = 1;

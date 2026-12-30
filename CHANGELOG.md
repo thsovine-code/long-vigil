@@ -2,6 +2,17 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, and 43 to 49 on 30 December.
 
+## Next. Fewer, tougher foes
+
+- About a fifth fewer foes come, each with half again as much health and leaving more light, so slows, burns and holds have time to matter. The first three nights and winter 1 have less of it. Bosses, elders and Delvers are as they were.
+- Nights when one group gathers start in winter 2 in place of 5, and come about 2 to 3 times a vigil in place of 1. Walkers can gather too. No group comes twice before the rest have come. About two thirds of the night is the group. From winter 5 it wears no marks, as before.
+- Lean on one spell and a gathering that spell is good against shrinks to about half the night, with foes that slip the spell in its place.
+- Menhir stands for 20 seconds in place of 8. Each other spell cast near the stones echoes once at the foe nearest to them, at 40% strength. Walls and wards do not echo.
+- Quake shakes a layer off the seal of each walker it hits, or one rune off the last layer. It never takes the last rune.
+- Rift stays open 0.6 seconds longer for each foe it takes, up to 4.2.
+
+Wins before and after, in 300 simulated vigils of each kind with Hazel: 62% to 65%, 55% to 62%, 53% to 64% and 28% to 32% in winters 1 to 4 for a middling player, 94% to 91% in winter 6 and 53% to 50% in winter 8 for a strong one, and 22% to 22% in winter 10 for a strong one with 90 settlers (200 vigils). The margin is about 8 points. A night brings about the same light. With one of the three spells as half of all casts in winter 5, in 150 vigils each: Menhir 5% to 17%, Quake 9% to 13%, Rift 15% to 17%.
+
 ## 49. Flatter ground, wider spells
 
 - What lies on the ground is seen at a steeper slant. Bursts, pools, whirls and Corona's ring reach 20% farther to each side, and 20% less straight up and down the field.

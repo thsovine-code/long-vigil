@@ -19,7 +19,8 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - Change spells from cast to cast and they hit a little harder, reach farther and last longer.
 - Lean on one spell too much and the foes it barely hurts come more often, until the winter ends. A spell with Sun in it draws the Sunless, which it cannot touch at all.
 - Watch for rare night events, such as a blizzard or a full moon, that make two runes stronger.
-- From winter 5, watch for nights when one kind of foe gathers. The right pair of runes, cast one after the other, fells it far faster than anything else.
+- From winter 2, watch for nights when one group gathers, such as walkers, flyers or foes in armor. The evening before tells you which. From winter 5 the group wears no marks, and the right pair of runes, cast one after the other, fells it far faster than anything else.
+- Foes are fewer but sturdy, so slowing, burning or holding them pays.
 - Cast a wall again while it stands and it moves. Delvers tunnel beneath walls of ice and light, but not stone.
 - Break seals with a spell that holds every rune on them.
 - Each night, seals and the marks on foes keep to a few of the runes you know, and the next night to others.
