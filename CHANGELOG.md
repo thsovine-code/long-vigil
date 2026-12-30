@@ -1,8 +1,8 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, and 34 to 42 on 29 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, and 43 on 30 December.
 
-## Next. Three new foes
+## 43. Three new foes
 
 - **Thistledown**, from winter 2, night 3. A flyer of wood. A hit that does not fell it blows it aside, once for each spell. Fell it in one, slow or freeze it so that it cannot drift, or draw it in with Moon.
 - **Doorkeeper**, from winter 3, night 4. A spirit that walks behind a stolen door, which stops three quarters of any spell that lands in front of it. Tap its head, or behind it, to get past. Cold and other effects still work through the door.
