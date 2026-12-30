@@ -1,8 +1,8 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, and 43 to 50 on 30 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, and 43 to 51 on 30 December.
 
-## Next. Requests that come back, and keepsakes that help
+## 51. Requests that come back, keepsakes with powers, and outfits
 
 - Town requests now have levels, with no last one. Each level asks for more, and from the second also for better play, such as felling them before they are a third of the way to the wall, with three or more runes, or several with one spell. The second level adds one such condition, the third another, and from the fourth on both hold.
 - The three requests open are always those at the lowest level, so all twelve move up together.
