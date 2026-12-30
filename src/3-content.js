@@ -356,7 +356,7 @@ const SPELLS = {
     'A storm over all of it.',
     q => {
       gust(q, 0.6, 900, 24, { kb: 150 });
-      zone(q, 'cloud', W / 2, H * 0.4, W, 7, 9, { bolt: 34 });
+      zone(q, 'cloud', W / 2, H * 0.4, W / TUNE.ground.tall, 7, 9, { bolt: 34 });
     },
   ],
   OOSS: [
@@ -1581,6 +1581,9 @@ const TUNE = {
   /* the same keeper vigil after vigil: how much less light each one in a row brings, and the most it can cost */
   again: { step: 0.05, top: 0.15 },
   speed: 0.022,
+  /* The ground is seen from above at a slant. A spell with a reach of 1 lies this far to each side on it, and this far up and down.
+     What is drawn and what is hit both go by it, so a foe on the drawn edge is a foe at the edge of the spell */
+  ground: { wide: 1.2, tall: 0.8 },
   gap: [3.9, 0.2, 2],
   gather: 0.24,
   mend: 12,

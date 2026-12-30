@@ -1165,7 +1165,7 @@ function spiral(x, y, r, col, sp, n = 3, w = 4) {
       const u = j / 14,
         a = T * sp + (i * TAU) / n + u * 3.4,
         d = r * (0.14 + 0.86 * u);
-      c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.72);
+      c.lineTo(...onGround(x, y, a, d));
     }
     c.stroke();
   }
@@ -1204,7 +1204,7 @@ function zoneDraw(z) {
       for (let i = 0; i <= 16; i++) {
         const a = (i * TAU) / 16,
           d = r * q * (1 + 0.1 * Math.sin(i * 2.7 + z.ph + T * 1.3));
-        c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.62);
+        c.lineTo(...onGround(x, y, a, d));
       }
       c.fill();
     }
@@ -1219,7 +1219,7 @@ function zoneDraw(z) {
   if ((z.k === 'snow' || z.k === 'ash') && r) {
     c.globalAlpha = u * 0.2;
     c.fillStyle = z.k === 'ash' ? RUNES.E.c : RUNES.F.c;
-    laid(y, () => {
+    laid(x, y, () => {
       disc(x, y, r);
       c.fill();
       c.globalAlpha = u * 0.16;
@@ -1233,8 +1233,8 @@ function zoneDraw(z) {
     for (let i = 0; i < 18; i++) {
       const a = i * 2.4 + z.ph + T * (z.k === 'ash' ? 0.3 : 0.9),
         d = r * 0.94 * Math.sqrt((i + 0.5) / 18),
-        X = x + Math.cos(a) * d,
-        Y = y + FOOT + Math.sin(a) * d * SLANT + Math.sin(T * 2 + i) * 5;
+        [X, y0] = onGround(x, y, a, d),
+        Y = y0 + Math.sin(T * 2 + i) * 5;
       z.k === 'ash' ? (disc(X, Y, 1.8 + (i % 3)), c.fill()) : flake(X, Y, 3 + (i % 3) * 1.5);
     }
   } else if (z.k === 'snow' || z.k === 'ash') {
@@ -1269,7 +1269,7 @@ function zoneDraw(z) {
     c.globalAlpha = u * 0.12;
     c.fillStyle = RUNES.Z.c;
     c.beginPath();
-    c.ellipse(x, y + R1 * 0.1, R1, R1 * 0.6, 0, 0, TAU);
+    laid(x, y, () => c.arc(x, y, R1, 0, TAU));
     c.fill();
   }
   if (z.k === 'whirl') {
@@ -1281,7 +1281,7 @@ function zoneDraw(z) {
       const a = T * -6 + i * 2.4,
         q = r * (0.35 + 0.6 * ((i * 0.37 + T * 0.3) % 1));
       c.beginPath();
-      c.ellipse(x + Math.cos(a) * q, y + Math.sin(a) * q * 0.72, 3.6, 1.7, a + 1.4, 0, TAU);
+      c.ellipse(...onGround(x, y, a, q), 3.6, 1.7, a + 1.4, 0, TAU);
       c.fill();
     }
   }
@@ -1294,7 +1294,7 @@ function zoneDraw(z) {
     c.fillStyle = DARK;
     c.globalAlpha = u * 0.75;
     c.beginPath();
-    c.ellipse(x, y, r * 0.62, r * 0.45, 0, 0, TAU);
+    laid(x, y, () => c.arc(x, y, r * 0.6, 0, TAU));
     c.fill();
     c.globalAlpha = u;
     glow(x, y, r * 1.3, z.k === 'rift' ? RUNES.S.c : RUNES.M.c, 0.35);
@@ -1395,7 +1395,7 @@ function waveDraw(w) {
   if (w.k === 'corona') {
     /* a ring of flames, hollow, so whatever it has passed is clear again */
     const r = w.r || 1;
-    laid(w.y, () =>
+    laid(w.x, w.y, () =>
       MATTER.E.tones.forEach((col, i) => {
         c.fillStyle = col;
         c.beginPath();
@@ -1530,7 +1530,7 @@ function fxDraw(e) {
   if (e.k === 'burst') burstOver(e);
   if (e.k === 'wide') wideDraw(e);
   if (e.k === 'ring') ringDraw(e, o);
-  if (e.k === 'floor') laid(e.y, () => ringDraw(e, o));
+  if (e.k === 'floor') laid(e.x, e.y, () => ringDraw(e, o));
   if (e.k === 'disc') {
     const q = e.r * (1 - o ** 4);
     /* the flash, its round of light, and petals thrown to its true edge */
@@ -1656,7 +1656,7 @@ function fxDraw(e) {
       const v = clamp(u * 1.3 - (i % 3) * 0.12, 0, 1),
         a = (i * TAU) / 12 + v * v * 2.2,
         d = e.r * (1 - v * v);
-      piece('M', e.x + Math.cos(a) * d, e.y + FOOT + Math.sin(a) * d * SLANT, a + 1.9, 8 * (1 - v * 0.7));
+      piece('M', ...onGround(e.x, e.y, a, d), a + 1.9, 8 * (1 - v * 0.7));
     }
     c.fill();
   }
@@ -1666,7 +1666,7 @@ function fxDraw(e) {
   }
   if (e.k === 'bolt') {
     boltDraw(e, [e.x + 26, -5, e.x, e.y], 5, o);
-    laid(e.y, () => strikeDraw(e.x, e.y, 30, u, '#ffe88f'));
+    laid(e.x, e.y, () => strikeDraw(e.x, e.y, 26, u, '#ffe88f'));
   }
   if (e.k === 'pillar') {
     /* it drops, stands, and closes to a line */
@@ -1687,7 +1687,7 @@ function fxDraw(e) {
       c.quadraticCurveTo(e.x, y + w * z * 0.7, e.x - w * z, y);
       c.fill();
     }
-    if (y === e.y) laid(y, () => strikeDraw(e.x, y, e.w * 1.6, u, e.c));
+    if (y === e.y) laid(e.x, y, () => strikeDraw(e.x, y, e.w * 1.4, u, e.c));
     c.globalAlpha = Math.min(1, o * 2);
     c.fillStyle = '#ffffff';
     c.beginPath();
@@ -1845,7 +1845,7 @@ function fieldDraw(dt) {
     }
     c.globalAlpha = 1;
   }
-  for (const e of G.fx) if (e.k === 'mark') laid(e.y, () => markDraw(e));
+  for (const e of G.fx) if (e.k === 'mark') laid(e.x, e.y, () => markDraw(e));
   for (const z of G.zones) if (z.k !== 'cloud') zoneDraw(z);
   for (const e of G.fx) if (e.k === 'burst') burstUnder(e);
   for (const d of G.falls) {

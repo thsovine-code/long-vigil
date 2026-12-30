@@ -15,15 +15,19 @@ const speck = n => {
   const v = Math.sin(n * 127.1) * 43758.5453;
   return v - Math.floor(v);
 };
-/* The ground is seen from a little above, so what lies on it is SLANT times as tall as it is wide, and FOOT below where the spell is aimed, at the feet of the foes.
-   Only the drawing leans: a spell still reaches as far up and down the field as across it, so keep the slant slight or foes are hit well clear of what shows */
-const SLANT = 0.78,
-  FOOT = 6;
-/* draws what fn does round the height y as if painted on the ground */
-function laid(y, fn) {
+/* what lies on the ground is drawn this far below where the spell is aimed, at the feet of the foes */
+const FOOT = 6;
+/* where a point d from the middle x, y at the angle a lies on the ground, seen at its slant */
+const onGround = (x, y, a, d) => [
+  x + Math.cos(a) * d * TUNE.ground.wide,
+  y + FOOT + Math.sin(a) * d * TUNE.ground.tall,
+];
+/* draws what fn does round x, y as if painted on the ground */
+function laid(x, y, fn) {
+  const { wide, tall } = TUNE.ground;
   c.save();
-  c.translate(0, y * (1 - SLANT) + FOOT);
-  c.scale(1, SLANT);
+  c.translate(x * (1 - wide), y * (1 - tall) + FOOT);
+  c.scale(wide, tall);
   fn();
   c.restore();
 }
@@ -228,15 +232,14 @@ function risingDraw(e, near) {
         /* closer together toward the middle, too */
         const f = ((i + 0.3) / n) ** 0.62 * 0.96,
           a = i * 2.4 + seed,
-          x = e.x + Math.cos(a) * f * e.r,
-          y = e.y + Math.sin(a) * f * e.r * SLANT;
+          [x, y] = onGround(e.x, e.y, a, f * e.r);
         if (e.s === 'EEFF' ? x < e.x !== (k === 'E') : i % ks.length !== j) continue;
         if (Math.sin(a) * f > 0.3 !== near) continue;
         const size = (aim(f, 1) / aim(0, 1)) * (0.92 + 0.16 * speck(i + seed)),
           up = outward((u - f * 0.22) * 2.6) * (1 - gone),
           h = (18 + e.r * 0.36) * size * up,
           w = (4.5 + e.r * 0.06) * size * Math.min(1, 0.35 + up) * (k === 'O' ? 0.7 : 1);
-        if (h > 1) upright(k, x, y + FOOT, h, w, face, Math.cos(a) * f * 7 + (k === 'E' ? sway(9, i) * 3 : 0));
+        if (h > 1) upright(k, x, y, h, w, face, Math.cos(a) * f * 7 + (k === 'E' ? sway(9, i) * 3 : 0));
       }
       c.fill();
     }
@@ -244,7 +247,7 @@ function risingDraw(e, near) {
   c.globalAlpha = 1;
 }
 function burstUnder(e) {
-  laid(e.y, () => bloomDraw(e));
+  laid(e.x, e.y, () => bloomDraw(e));
   risingDraw(e, false);
 }
 const burstOver = e => risingDraw(e, true);
@@ -282,7 +285,7 @@ function wideDraw(e) {
   c.globalAlpha = o * 0.3;
   c.strokeStyle = MATTER[e.g].tones[0];
   c.lineWidth = 26 * o + 2;
-  laid(e.y, () => {
+  laid(e.x, e.y, () => {
     disc(e.x, e.y, d);
     c.stroke();
   });
@@ -292,7 +295,7 @@ function wideDraw(e) {
   for (let i = 0; i < n; i++) {
     const a = (i * TAU) / n + u * 0.5,
       q = d * (0.9 + 0.14 * speck(i));
-    piece(e.g, e.x + Math.cos(a) * q, e.y + FOOT + Math.sin(a) * q * SLANT, a, 8 + 7 * speck(i + 4));
+    piece(e.g, ...onGround(e.x, e.y, a, q), a, 8 + 7 * speck(i + 4));
   }
   c.fill();
 }

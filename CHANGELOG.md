@@ -1,6 +1,13 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, and 43 to 48 on 30 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, and 43 to 49 on 30 December.
+
+## 49. Flatter ground, wider spells
+
+- What lies on the ground is seen at a steeper slant. Bursts, pools, whirls and Corona's ring reach 20% farther to each side, and 20% less straight up and down the field.
+- A spell now hits what its shape on the ground covers, so the edge you see is the real one. Before, spells hit in a full circle, and the widest could catch a foe standing clear of the drawn edge.
+
+Wins before and after, in 240 simulated vigils of each kind with Hazel: 81% to 81% in winter 1 and 58% to 59% in winter 3 for a middling player, 90% to 86% in winter 6 and 15% to 11% in winter 9 for a strong one. The margin is about 9 points, so none of these is likely more than chance.
 
 ## 48. Sorrel comes last, and is kinder
 
