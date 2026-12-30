@@ -2,6 +2,14 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, and 43 to 46 on 30 December.
 
+## Not released yet. Sorrel comes last, and is kinder
+
+- Sorrel accepts much rougher runes. Of 64 practice strokes a real player drew, read as the right rune, 95% now join the chain, up from 75%. As so few are lost, spells hit 20% harder in place of 80%.
+- Sorrel now comes last, at winter 7. Bram comes at winter 3 in place of 5, and Yarrow at 5 in place of 7. The picker shows the mages in that order.
+- Anyone who had already won winter 3 keeps Sorrel, on this device and through a progress code. Who the daily vigil picks has not changed.
+
+Wins with Sorrel before and after, in 80 simulated vigils of each kind, for a player who draws a rune Sorrel accepts 89% of the time now and 70% before: 52% to 73% in winter 3 for a middling one, 33% to 65% in winter 8 for a strong one. The margin is about 10 points. In winter 8 the same strong player won 71% with Bram, 56% with Rook, 38% with Hazel and 28% with Yarrow.
+
 ## 46. Pairs for certain foes
 
 - Each of the 17 good pairs now suits one kind of foe and does 75% more to it: Burst, Drift and Flash frost to beasts, Fanned and Kindled to wood, Overcharge, Brittle and Conducting to armor, Clear sky and Glint to spirits, Thunderhead, Afterglow and Shimmer to flyers, Dust storm and Static to quick foes, Falling and Sinkhole to heavy ones. The guide says which.

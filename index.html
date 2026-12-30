@@ -3493,7 +3493,7 @@ const winterRule = w => {
 };
 
 /* ---------- keepers: each knows different runes at the start ----------
-   need: the winter to win first. secret: found by some other way, and kept out of sight and out of the daily until then.
+   The daily picks by the order they are written in here, so add new ones at the end. need: the winter to win first. secret: found by some other way, and kept out of sight and out of the daily until then.
    quirk: a rule of casting that is theirs alone. tip says it as their vigil begins. power: how much harder their spells hit for it.
      fade: seconds until a rune in the chain burns out. strict: only clean runes join, and how much of the usual cleanness is enough. find: the first rune is found, not drawn.
      rest: runes are tapped, never drawn, and after each one the whole row rests this many seconds
@@ -3525,20 +3525,20 @@ const KEEPERS = {
   },
   sorrel: {
     name: 'Sorrel',
-    need: 3,
+    need: 7,
     runes: 'MFO',
     start: ['harmony'],
-    strict: 0.9,
-    power: 1.8,
+    strict: 0.75,
+    power: 1.2,
     tip: 'Only clean runes join the chain',
-    text: 'Knows Moon, Frost and Sun. Only clean runes join the chain, though rougher ones count as clean than for the others, and spells hit 80% harder. Harmony builds 40% faster.',
+    text: 'Knows Moon, Frost and Sun. Only clean runes join the chain, though much rougher ones count as clean than for the others, and spells hit 20% harder. Harmony builds 40% faster.',
     a: '#dcc6f5',
     b: '#ab90cf',
     trim: '#8fd8f7',
   },
   bram: {
     name: 'Bram',
-    need: 5,
+    need: 3,
     runes: 'SO',
     flame: 140,
     find: 1,
@@ -3550,7 +3550,7 @@ const KEEPERS = {
   },
   yarrow: {
     name: 'Yarrow',
-    need: 7,
+    need: 5,
     runes: 'EFSGZMO',
     cap: 2,
     rest: 0.3,
@@ -4698,6 +4698,9 @@ try {
   Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}'));
 } catch {}
 save.opt = { ...OPT, ...(save.opt || {}) };
+/* the hints seen in a save. Sorrel once came at winter 3 and now comes last, so a save from before that keeps them. order: this has been looked at */
+const seenOf = ({ seen, beat }) => (seen?.order ? seen : { ...seen, ...(beat >= 3 && { sorrel: 1 }), order: 1 });
+save.seen = seenOf(save);
 const soft = () => calm || save.opt.soft;
 const keep = () => {
   try {
@@ -4720,8 +4723,12 @@ const once = k => {
 const knows = k => !!((G?.test && !G.test.solo) || save.book[k]);
 /* a secret keeper is found once, and kept with the hints already seen, so it travels with their progress */
 const hidden = id => !!KEEPERS[id].secret && !save.seen[id],
-  locked = id => hidden(id) || KEEPERS[id].need > save.beat,
-  keepersKnown = () => Object.entries(KEEPERS).filter(([id]) => !hidden(id));
+  locked = id => hidden(id) || (KEEPERS[id].need > save.beat && !save.seen[id]),
+  /* in the order they come, a secret one last */
+  keepersKnown = () =>
+    Object.entries(KEEPERS)
+      .filter(([id]) => !hidden(id))
+      .sort(([, a], [, b]) => (a.secret || 0) - (b.secret || 0) || a.need - b.need);
 /* the bosses this player has met. Kept with the hints already seen, so it travels with their progress */
 const met = k => !!save.seen['met' + k];
 /* saves from before this was written down, going only by what is sure: through winter 3 the stag comes on night 4,
@@ -4804,7 +4811,7 @@ function tidy() {
     save.feats = furthest(FEATS, save.feats, d.feats);
     save.asks = furthest(ASKS, save.asks, d.asks);
     save.beat = Math.max(save.beat || 0, +d.beat || 0);
-    save.seen = { ...(d.seen || {}), ...save.seen };
+    save.seen = { ...seenOf(d), ...save.seen };
     save.daily = { ...(save.daily || {}), ...(d.daily || {}) };
     if (!save.nick && typeof d.nick === 'string') save.nick = d.nick.slice(0, 16);
     save.total = Math.max(save.total || 0, +d.total || 0);
@@ -7434,7 +7441,7 @@ function sift(d) {
     seen: Object.fromEntries(
       Object.keys(obj(d.seen))
         .filter(k => /^\w{1,12}$/.test(k))
-        .slice(0, 40)
+        .slice(0, 200)
         .map(k => [k, 1]),
     ),
     daily: Object.fromEntries(
@@ -7470,7 +7477,7 @@ function bringIn(d) {
   save.feats = furthest(FEATS, save.feats, d.feats);
   save.asks = furthest(ASKS, save.asks, d.asks);
   save.beat = Math.max(save.beat || 0, d.beat);
-  save.seen = { ...d.seen, ...save.seen };
+  save.seen = { ...seenOf(d), ...save.seen };
   save.daily = { ...d.daily, ...save.daily };
   if (!save.nick) save.nick = d.nick;
   for (const k in d.book) save.book[k] = Math.max(save.book[k] || 0, d.book[k]);
@@ -16102,7 +16109,7 @@ function victory(kept) {
     on = G.late && G.at !== 'hearth' ? G.night : G.night + 1,
     mid = G.late && on % 8 !== 1;
   const open = G.opened && save.beat < TOP,
-    friend = G.opened && Object.values(KEEPERS).find(k => k.need === save.beat),
+    friend = G.opened && Object.entries(KEEPERS).find(([id, k]) => k.need === save.beat && !save.seen[id])?.[1],
     n = purse();
   $('#wH').textContent = `${winterName(w)} is won`;
   $('#wD').innerHTML = `${fmt(G.light)}<small>light</small>`;

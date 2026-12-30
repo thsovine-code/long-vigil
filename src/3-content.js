@@ -1202,7 +1202,7 @@ const winterRule = w => {
 };
 
 /* ---------- keepers: each knows different runes at the start ----------
-   need: the winter to win first. secret: found by some other way, and kept out of sight and out of the daily until then.
+   The daily picks by the order they are written in here, so add new ones at the end. need: the winter to win first. secret: found by some other way, and kept out of sight and out of the daily until then.
    quirk: a rule of casting that is theirs alone. tip says it as their vigil begins. power: how much harder their spells hit for it.
      fade: seconds until a rune in the chain burns out. strict: only clean runes join, and how much of the usual cleanness is enough. find: the first rune is found, not drawn.
      rest: runes are tapped, never drawn, and after each one the whole row rests this many seconds
@@ -1234,20 +1234,20 @@ const KEEPERS = {
   },
   sorrel: {
     name: 'Sorrel',
-    need: 3,
+    need: 7,
     runes: 'MFO',
     start: ['harmony'],
-    strict: 0.9,
-    power: 1.8,
+    strict: 0.75,
+    power: 1.2,
     tip: 'Only clean runes join the chain',
-    text: 'Knows Moon, Frost and Sun. Only clean runes join the chain, though rougher ones count as clean than for the others, and spells hit 80% harder. Harmony builds 40% faster.',
+    text: 'Knows Moon, Frost and Sun. Only clean runes join the chain, though much rougher ones count as clean than for the others, and spells hit 20% harder. Harmony builds 40% faster.',
     a: '#dcc6f5',
     b: '#ab90cf',
     trim: '#8fd8f7',
   },
   bram: {
     name: 'Bram',
-    need: 5,
+    need: 3,
     runes: 'SO',
     flame: 140,
     find: 1,
@@ -1259,7 +1259,7 @@ const KEEPERS = {
   },
   yarrow: {
     name: 'Yarrow',
-    need: 7,
+    need: 5,
     runes: 'EFSGZMO',
     cap: 2,
     rest: 0.3,

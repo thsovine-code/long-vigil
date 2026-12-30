@@ -622,7 +622,7 @@ function victory(kept) {
     on = G.late && G.at !== 'hearth' ? G.night : G.night + 1,
     mid = G.late && on % 8 !== 1;
   const open = G.opened && save.beat < TOP,
-    friend = G.opened && Object.values(KEEPERS).find(k => k.need === save.beat),
+    friend = G.opened && Object.entries(KEEPERS).find(([id, k]) => k.need === save.beat && !save.seen[id])?.[1],
     n = purse();
   $('#wH').textContent = `${winterName(w)} is won`;
   $('#wD').innerHTML = `${fmt(G.light)}<small>light</small>`;

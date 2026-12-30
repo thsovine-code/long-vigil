@@ -42,6 +42,9 @@ try {
   Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}'));
 } catch {}
 save.opt = { ...OPT, ...(save.opt || {}) };
+/* the hints seen in a save. Sorrel once came at winter 3 and now comes last, so a save from before that keeps them. order: this has been looked at */
+const seenOf = ({ seen, beat }) => (seen?.order ? seen : { ...seen, ...(beat >= 3 && { sorrel: 1 }), order: 1 });
+save.seen = seenOf(save);
 const soft = () => calm || save.opt.soft;
 const keep = () => {
   try {
@@ -64,8 +67,12 @@ const once = k => {
 const knows = k => !!((G?.test && !G.test.solo) || save.book[k]);
 /* a secret keeper is found once, and kept with the hints already seen, so it travels with their progress */
 const hidden = id => !!KEEPERS[id].secret && !save.seen[id],
-  locked = id => hidden(id) || KEEPERS[id].need > save.beat,
-  keepersKnown = () => Object.entries(KEEPERS).filter(([id]) => !hidden(id));
+  locked = id => hidden(id) || (KEEPERS[id].need > save.beat && !save.seen[id]),
+  /* in the order they come, a secret one last */
+  keepersKnown = () =>
+    Object.entries(KEEPERS)
+      .filter(([id]) => !hidden(id))
+      .sort(([, a], [, b]) => (a.secret || 0) - (b.secret || 0) || a.need - b.need);
 /* the bosses this player has met. Kept with the hints already seen, so it travels with their progress */
 const met = k => !!save.seen['met' + k];
 /* saves from before this was written down, going only by what is sure: through winter 3 the stag comes on night 4,
@@ -148,7 +155,7 @@ function tidy() {
     save.feats = furthest(FEATS, save.feats, d.feats);
     save.asks = furthest(ASKS, save.asks, d.asks);
     save.beat = Math.max(save.beat || 0, +d.beat || 0);
-    save.seen = { ...(d.seen || {}), ...save.seen };
+    save.seen = { ...seenOf(d), ...save.seen };
     save.daily = { ...(save.daily || {}), ...(d.daily || {}) };
     if (!save.nick && typeof d.nick === 'string') save.nick = d.nick.slice(0, 16);
     save.total = Math.max(save.total || 0, +d.total || 0);

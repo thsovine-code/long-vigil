@@ -79,7 +79,7 @@ function sift(d) {
     seen: Object.fromEntries(
       Object.keys(obj(d.seen))
         .filter(k => /^\w{1,12}$/.test(k))
-        .slice(0, 40)
+        .slice(0, 200)
         .map(k => [k, 1]),
     ),
     daily: Object.fromEntries(
@@ -115,7 +115,7 @@ function bringIn(d) {
   save.feats = furthest(FEATS, save.feats, d.feats);
   save.asks = furthest(ASKS, save.asks, d.asks);
   save.beat = Math.max(save.beat || 0, d.beat);
-  save.seen = { ...d.seen, ...save.seen };
+  save.seen = { ...seenOf(d), ...save.seen };
   save.daily = { ...d.daily, ...save.daily };
   if (!save.nick) save.nick = d.nick;
   for (const k in d.book) save.book[k] = Math.max(save.book[k] || 0, d.book[k]);
