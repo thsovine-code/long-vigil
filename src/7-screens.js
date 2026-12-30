@@ -685,7 +685,7 @@ function whyRow(k, blows) {
       seal: `Its seal held. ${k === 'weaver' && a.lock > 1 ? `Open it with one joined stroke, or ${a.lock} spells, each` : a.lock > 1 ? `Open it with ${a.lock} spells, each` : 'Open it with one spell'} holding ${all}:`,
       mark: a.runes.length ? 'Hurt most by:' : FOES[k].text || FOES[k].hint + '.',
     }[a.how];
-  return `<div class="g"><img src="${foePic(k)}" alt=""><div><b>${FOES[k].name}</b><span>Struck the wall ${['once', 'twice'][n - 1] || n + ' times'}, for ${Math.round(harmOf(blows))}. ${k === 'wraith' ? FOES[k].text + ' ' : ''}${text}</span><span class="bite">${a.runes.map(q => `<i class="up">${glyphSvg(q)}${RUNES[q].name}</i>`).join('')}</span></div></div>`;
+  return `<div class="g"><img src="${foePic(k)}" alt=""><div><b>${FOES[k].name}</b><span>Struck the wall ${['once', 'twice'][n - 1] || n + ' times'}, for ${Math.round(harmOf(blows))}. ${k === 'wraith' || FOES[k].tip ? FOES[k].text + ' ' : ''}${text}</span><span class="bite">${a.runes.map(q => `<i class="up">${glyphSvg(q)}${RUNES[q].name}</i>`).join('')}</span></div></div>`;
 }
 /* tonight's worst foes, up to three */
 function whyRows() {
@@ -1078,12 +1078,15 @@ const FOE_LIST = [
   'owl',
   'wraith',
   'garg',
+  'thistle',
   'mote',
   'root',
   'husk',
   'puff',
   'hexer',
   'hound',
+  'door',
+  'toad',
   'mole',
   'elder',
   'moonless',
@@ -1119,6 +1122,11 @@ const newPairs = w => {
     .map(p => p.name);
   if (w === TUNE.moon.from) l.unshift('a deeper Dusk');
   return l.length ? ` New rune pairs: ${l.join(', ')}.` : '';
+};
+/* the foes a winter brings, bosses aside */
+const newFoes = w => {
+  const l = Object.values(FOES).filter(f => f.w && f.winter === w);
+  return l.length ? ` New foe: ${l.map(f => f.name).join(', ')}.` : '';
 };
 function openHow() {
   const s = (p, w) =>
@@ -1314,7 +1322,7 @@ function openKeepers() {
 }
 const tellW = n => {
   $('#wT').innerHTML =
-    `<b>${winterRule(n)[0]}</b>${winterRule(n)[1]}${n > topWinter() ? ` Opens when you win ${winterName(n - 1).toLowerCase()}, or in endless.` : n > 10 ? ` ${pct(0.9 + TUNE.dreadLight * (n - 10))} more light.` : n > 1 ? `${newPairs(n)} Keeps every rule before it. ${(n - 1) * 10}% more light.` : ''}`;
+    `<b>${winterRule(n)[0]}</b>${winterRule(n)[1]}${n > topWinter() ? ` Opens when you win ${winterName(n - 1).toLowerCase()}, or in endless.` : n > 10 ? ` ${pct(0.9 + TUNE.dreadLight * (n - 10))} more light.` : n > 1 ? `${newFoes(n)}${newPairs(n)} Keeps every rule before it. ${(n - 1) * 10}% more light.` : ''}`;
 };
 $('#kL').onclick = e => {
   const b = e.target.closest('[data-k]');

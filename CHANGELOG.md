@@ -2,6 +2,16 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, and 34 to 42 on 29 December.
 
+## Next. Three new foes
+
+- **Thistledown**, from winter 2, night 3. A flyer of wood. A hit that does not fell it blows it aside, once for each spell. Fell it in one, slow or freeze it so that it cannot drift, or draw it in with Moon.
+- **Doorkeeper**, from winter 3, night 4. A spirit that walks behind a stolen door, which stops three quarters of any spell that lands in front of it. Tap its head, or behind it, to get past. Cold and other effects still work through the door.
+- **Drum toad**, from winter 4, night 5. A beast that walks behind two Rootlings. Foes inside its ring move 40% faster, bosses aside. Fell it first, or freeze it to stop the drum.
+- Each says what it does the first time it comes, and again in the recap if it breaks the wall. The winter picker names the foes a winter brings, and the guide lists them all.
+- They come in place of some of the older foes. The daily vigil has them too, on days set in winters 2 to 4.
+
+Wins before and after, in 240 simulated vigils of each kind. A middling player: 68% to 69% in winter 2, 53% to 56% in winter 3, 16% to 28% in winter 4. A strong one: 95% to 92% in winter 5, 90% to 94% in winter 6, 39% to 33% in winter 8. The margin is about 8 points, so only winter 4 is likely more than chance. Winter 1 is the same to the last blow, in 12 seeded vigils. The simulated player aims over the door but does not go for the toad first.
+
 ## 42. Swipe to choose
 
 - On the title screen, swipe left or right to change your mage, and up or down for a harder or calmer winter. It works on the big mage and on the button with their name.
