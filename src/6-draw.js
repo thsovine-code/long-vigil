@@ -1526,9 +1526,9 @@ function boomDraw(e, u) {
   const r = e.r * (calm ? 1 : spring(u * 5));
   c.globalAlpha = Math.min(1, (1 - u) * 3);
   for (const [col, z] of [
-    ['#c23a2b', 1],
-    ['#ff9a3d', 0.76],
-    ['#ffe08a', 0.5],
+    ['#c9604a', 1],
+    ['#e08a5c', 0.76],
+    ['#efb98a', 0.5],
   ]) {
     c.fillStyle = col;
     c.beginPath();
