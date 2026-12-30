@@ -345,7 +345,8 @@ const rankCost = (id, k) => {
     [...t.matchAll(/\{([^}]+)\}/g)].map(q =>
       q[1].includes('/')
         ? q[1].split('/').map(Number)
-        : Array.from({ length: m }, (_, i) => Math.round(+q[1] * (i + 1) * 100) / 100),
+        : /* two more than it has, for a keepsake that allows further levels */
+          Array.from({ length: m > 1 ? m + 2 : m }, (_, i) => Math.round(+q[1] * (i + 1) * 100) / 100),
     );
   BRANCH.forEach((b, i) =>
     b.n.forEach(([id, name, max, text, d], k) => {
@@ -429,34 +430,108 @@ const rankCost = (id, k) => {
 }
 /* the numbers of a node at its rank in this vigil; 0 when it is not learned */
 let pk = {},
-  pa = {}; /* and what keepsakes add to it */
-const pv = (id, i = 0) => (pk[id] ? NODE[id].vals[i][Math.min(pk[id], NODE[id].max) - 1] * (1 + (pa[id] || 0)) : 0),
+  pa = {} /* what keepsakes add to it */,
+  pb = {}; /* and what they give when a building does its work: its kind and how much */
+const pv = (id, i = 0) =>
+    pk[id] ? NODE[id].vals[i][Math.min(pk[id], NODE[id].vals[i].length) - 1] * (1 + (pa[id] || 0)) : 0,
   pp = (id, i = 0) => pv(id, i) / 100;
-/* ---------- keepsakes beside buildings. A plan keeps them in by, as {building: request}. One that stands by the square helps nothing ---------- */
+/* ---------- keepsakes beside buildings. A plan keeps them in by, as {building: request}. One that stands by the square does nothing ---------- */
+/* buildings whose work can be seen to happen: when, and how much each time is worth, as rare work is worth more */
+const BELLS = {
+  clean: ['each clean rune', 2],
+  first: ['the first spell of a night', 60],
+  open: ['a spell cast after you break a seal', 15],
+  stay: ['each rune that stays', 20],
+  twice: ['each spell that casts twice', 50],
+  pass: ['each burn passed on', 15],
+  shock: ['each stun from Storm', 15],
+  new: ['each spell new to the night', 5],
+  third: ['every third different spell', 14],
+  left: ['each rune left behind', 40],
+  sealL: ['each broken seal', 10],
+  many: ['a spell that fells three', 30],
+  mendH: ['six different spells in a row', 45],
+  bigL: ['each elder or boss that falls', 60],
+  dawn: ['each dawn', 60],
+  wardB: ['each ward that breaks', 80],
+  bare: ['each foe that falls with its seal broken', 10],
+  cull: ['each foe cut down at once', 15],
+};
+const joined = (at, id) => at === id || NODE[at].to.includes(id),
+  gives = (what, give) => ({
+    text: () => `${what} each time the building it stands by does its work`,
+    fits: id => BELLS[id],
+    here: (id, n) => `${give(+(n * BELLS[id][1]).toFixed(2))} for ${BELLS[id][0]}`,
+  });
+/* text: what it does. on: the buildings it makes stronger. fits: whether it can stand beside a building at all. here: what it would do there */
 const AIDS = {
-  one: { text: n => `Makes the building it stands by ${n}% stronger`, ok: (n, t) => n === t },
+  one: { text: n => `Makes the building it stands by ${n}% stronger`, on: (at, id) => at === id },
   near: {
     text: n => `Makes the building it stands by, and each that a street joins to it, ${n}% stronger`,
-    ok: (n, t) => n === t || n.to.includes(t.id),
+    on: joined,
   },
   kind: {
     text: n => `Makes every building of the same kind in its district ${n}% stronger`,
-    ok: (n, t) => n.kit === undefined && n.b === t.b && n.tier === t.tier,
+    on: (at, id) => NODE[at].b === NODE[id].b && NODE[at].tier === NODE[id].tier,
   },
+  raise: {
+    text: n => `The building it stands by can have ${n > 1 ? n + ' more levels' : 'one more level'}`,
+    fits: id => aidable(id) || id === 'bolt' || id === 'roll',
+    here: (id, n) => `up to level ${NODE[id].max + n}`,
+  },
+  thrift: {
+    text: n => `Each level of the building it stands by costs 1 settler less, up to ${n} in all`,
+    fits: id => id !== 'twin' && NODE[id].kit === undefined && rankCost(id, 1) > 1,
+    here: (id, n) => `saves up to ${Math.min(n, NODE[id].max)}`,
+  },
+  light: gives('Gives a little light', n => `${n} light, times harmony,`),
+  mend: gives('Adds to what the wall mends at dawn', n => `the wall mends ${n} more at dawn`),
+  tune: gives('Builds harmony', n => `${n} harmony`),
 };
-/* landmarks and storehouses gain nothing, and neither do buildings that count in whole things, such as wards */
+/* landmarks and storehouses grow no stronger, and neither do buildings that count in whole things, such as wards */
 const WHOLE = ['wards', 'bolt', 'roll', 'known', 'fourth'],
   aidable = id => NODE[id].b >= 0 && NODE[id].kit === undefined && !rim(id) && !WHOLE.includes(id),
-  aidOf = (ask, k = askLevel(ask)) => {
-    const [a, b] = TUNE.aid[ASKS[ask].aid];
-    return k ? a + b * (Math.min(k, TUNE.aid.top) - 1) : 0;
+  powerOfAid = (ask, k = askLevel(ask)) => {
+    const p = ASKS[ask].aid,
+      [a, b] = TUNE.aid[p],
+      n = k ? a + b * (Math.min(k, TUNE.aid.top) - 1) : 0;
+    return p === 'raise' || p === 'thrift' ? Math.floor(n) : n;
   },
-  aided = (ask, at, m) => idsOf(m).filter(id => NODE[id] && aidable(id) && AIDS[ASKS[ask].aid].ok(NODE[at], NODE[id]));
+  aidBy = ask => AIDS[ASKS[ask].aid],
+  aided = (ask, at, m) =>
+    aidBy(ask).on ? idsOf(m).filter(id => NODE[id] && aidable(id) && aidBy(ask).on(at, id)) : [],
+  fitsAt = (ask, at, m) => (aidBy(ask).on ? aidable(at) && aided(ask, at, m).length > 0 : !!aidBy(ask).fits(at));
+/* the power p of the keepsake beside a building, or 0 */
+const beside = (p, id, { r, by } = build()) => (r[id] && by?.[id] && ASKS[by[id]].aid === p ? powerOfAid(by[id]) : 0);
 function aids({ r, by } = build()) {
   const out = {};
   for (const at in by)
-    if (r[at]) for (const id of aided(by[at], at, r)) out[id] = Math.min(TUNE.aid.most, (out[id] || 0) + aidOf(by[at]));
+    if (r[at])
+      for (const id of aided(by[at], at, r)) out[id] = Math.min(TUNE.aid.most, (out[id] || 0) + powerOfAid(by[at]));
   return out;
+}
+const bells = ({ r, by } = build()) =>
+  Object.fromEntries(
+    idsOf(by)
+      .filter(id => r[id] && BELLS[id] && ['light', 'mend', 'tune'].includes(ASKS[by[id]].aid))
+      .map(id => [id, [ASKS[by[id]].aid, powerOfAid(by[id]) * BELLS[id][1]]]),
+  );
+/* how many levels a building can have in a plan, and what its next one costs there */
+const maxOf = (id, b = build()) => NODE[id].max + beside('raise', id, b),
+  costNext = (id, b = build()) => {
+    const k = (b.r[id] || 0) + 1;
+    return rankCost(id, k) - (k <= beside('thrift', id, b) ? 1 : 0);
+  },
+  /* the settlers a plan takes, less those a keepsake saves */
+  costOf = b => priceOf(b.r) - idsOf(b.by).reduce((n, id) => n + Math.min(b.r[id] || 0, beside('thrift', id, b)), 0);
+/* a plan with one keepsake moved beside a building, or the one there taken back. One place each, one to a building, and none for a building that is gone.
+   Levels that only a keepsake allowed go with it */
+function moved(b, at, ask) {
+  const by = Object.fromEntries(Object.entries(b.by).filter(([q, id]) => q !== at && id !== ask && b.r[q]));
+  if (ask) by[at] = ask;
+  const c = { ...b, by };
+  c.r = Object.fromEntries(idsOf(b.r).map(id => [id, Math.min(b.r[id], maxOf(id, { r: b.r, by }))]));
+  return c;
 }
 const rim = id => NODE[id].tier === 4,
   root = id => NODE[id].tier === 0;
@@ -476,7 +551,7 @@ const build = () => save.builds[save.build] || save.builds[0],
   },
   idsOf = m => Object.keys(m || {}),
   priceOf = m => idsOf(m).reduce((n, id) => n + (NODE[id] ? costAt(id, m[id]) : 0), 0);
-const purse = (b = build()) => points(save.total || 0) - priceOf(b.r),
+const purse = (b = build()) => points(save.total || 0) - costOf(b),
   twinOpen = () => points(save.total || 0) >= TWIN.at;
 /* keep only what still hangs together from the center */
 const rooted = m => {
@@ -534,25 +609,27 @@ const cleanBuilds = l =>
   [0, 1, 2].map(i => {
     const b = Array.isArray(l) ? l[i] : null,
       have = points(save.total || 0);
-    let m = {};
-    if (b?.r) for (const [id, k] of Object.entries(b.r)) if (NODE[id] && k > 0) m[id] = Math.min(NODE[id].max, k | 0);
-    m = rooted(m);
-    for (let g = 0; priceOf(m) > have && g < 400; g++) {
-      const l = idsOf(m),
-        q = [...l].reverse().find(id => m[id] > 1) || l[l.length - 1];
-      m[q] > 1 ? m[q]-- : delete m[q];
-      m = rooted(m);
-    }
     /* a keepsake stands in one place. Its place is kept while the building is gone */
     const by = {};
     for (const [at, id] of Object.entries(b?.by || {}))
       if (
         idsOf(by).length < TUNE.aid.out &&
         NODE[at] &&
-        at !== 'twin' &&
         Object.hasOwn(ASKS, id) &&
-        !Object.values(by).includes(id)
+        !Object.values(by).includes(id) &&
+        (aidBy(id).on ? aidable(at) : aidBy(id).fits(at))
       )
         by[at] = id;
+    let m = {};
+    if (b?.r)
+      for (const [id, k] of Object.entries(b.r))
+        if (NODE[id] && k > 0) m[id] = Math.min(maxOf(id, { r: b.r, by }), k | 0);
+    m = rooted(m);
+    for (let g = 0; costOf({ r: m, by }) > have && g < 400; g++) {
+      const l = idsOf(m),
+        q = [...l].reverse().find(id => m[id] > 1) || l[l.length - 1];
+      m[q] > 1 ? m[q]-- : delete m[q];
+      m = rooted(m);
+    }
     return { r: m, kit: m[b?.kit] ? b.kit : null, by };
   });
