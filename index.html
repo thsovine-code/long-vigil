@@ -3781,7 +3781,7 @@ const FEATS = {
    A save holds one count for each request over all its levels, so a need that is raised later would take back levels already met */
 const MORE = {
   whole: { text: 'while the wall is whole', ok: () => G.flame >= G.max - 0.5 },
-  long: { text: 'with three or more runes', ok: (f, q) => q.k.length > 2 },
+  long: { text: 'using three or more runes', ok: (f, q) => q.k.length > 2 },
   rare: { text: 'with spells cast no more than three times that night', ok: (f, q) => G.tonight[q.k] <= 3 },
   soon: { text: 'before they are a third of the way to the wall', ok: f => f.y < lerp(horizon(), G.y, 1 / 3) },
   crowd: { text: 'counting only those after a spell’s first', ok: (f, q) => q.took > 0 },
