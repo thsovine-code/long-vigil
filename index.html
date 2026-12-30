@@ -12559,14 +12559,14 @@ const CRACK = {
     [4.0, 2.1],
     [4.2, 1.42],
   ],
-  /* the splits round a slight foe's rune: angle, and how far out each starts and ends */
-  hairs: [
-    [-2.5, 0.8, 2.0],
-    [-0.95, 0.75, 1.75],
-    [-0.2, 0.8, 2.15],
-    [0.85, 0.8, 1.9],
-    [2.2, 0.8, 1.8],
-    [3.05, 0.8, 2.1],
+  /* the splits round a slight foe's rune: angle, and how far out each runs. All start under the rune, so they meet it whatever its shape */
+  splits: [
+    [-2.5, 2.0],
+    [-0.95, 1.75],
+    [-0.2, 2.15],
+    [0.85, 1.9],
+    [2.2, 1.8],
+    [3.05, 2.1],
   ],
   pit: '#2b2034',
   lit: '#fff6df',
@@ -12575,27 +12575,27 @@ function crack(x, y, r, k, on, a, slight) {
   const z = Math.ceil((r * S) / 3) * 3,
     q = kept(`crack${k}${on ? 1 : 0}${slight ? 1 : 0} ${z}`, z * 6, z * 6, () => {
       const col = RUNES[k].c,
-        pts = RUNES[k].pts,
         edge = on ? CRACK.lit : '#ffffff';
       c.scale(z, z);
       c.translate(3, 3);
       if (slight) {
-        /* hairline splits run out from the rune, thin enough to see the body between them */
+        /* splits run out from the rune, thin enough to see the body between them */
         c.beginPath();
-        for (const [g, from, to] of CRACK.hairs) {
+        const from = 0.5;
+        for (const [g, to] of CRACK.splits) {
           const at = (a, l) => c.lineTo(Math.cos(a) * l, Math.sin(a) * l),
             bend = g + 0.16,
-            mid = lerp(from, to, 0.55);
-          c.moveTo(Math.cos(g - 0.2) * from, Math.sin(g - 0.2) * from);
-          at(bend - 0.07, mid);
+            mid = lerp(from, to, 0.6);
+          c.moveTo(Math.cos(g - 0.5) * from, Math.sin(g - 0.5) * from);
+          at(bend - 0.16, mid);
           at(g - 0.02, to);
-          at(bend + 0.07, mid);
-          at(g + 0.2, from);
+          at(bend + 0.16, mid);
+          at(g + 0.5, from);
         }
         c.fillStyle = CRACK.pit;
         c.fill();
-        if (on) glyph(0, 0, 1, k, CRACK.lit, 1.3);
-        glyph(0, 0, 1, k, CRACK.pit, on ? 0.94 : 0.86);
+        if (on) glyph(0, 0, 1, k, CRACK.lit, 1.36);
+        glyph(0, 0, 1, k, CRACK.pit, on ? 1 : 0.96);
         glyph(0, 0, 1, k, col, on ? 0.6 : 0.42);
         return;
       }
