@@ -3949,8 +3949,8 @@ const TUNE = {
   /* night events. from: the first night one can come. odds: the chance of one on any night after that. lift: how much stronger its runes are */
   event: { from: 2, odds: 0.16, lift: 0.3 },
   /* nights when one group of foes gathers, see HOSTS. winter, from: the first winter and night. odds: the chance of one on a night with no event.
-     share: how much of the night is that group */
-  host: { winter: 5, from: 3, odds: 0.35, share: 0.65 },
+     share: how much of the night is that group. hide: the harm it shrugs off, and strike: how much more a pair that suits it does. gap: how much further apart its waves come */
+  host: { winter: 5, from: 3, odds: 0.35, share: 0.65, hide: 0.45, strike: 3, gap: 1.25 },
   /* what the feats ask for. from: the first night that counts for those an early night would give away */
   feat: { from: 7, flock: 8, keys: 2, runes: 12, pairs: 8, few: 3 },
   asks: 3 /* how many requests are open at once */,
@@ -3990,7 +3990,8 @@ const PAIRS = {
     on: 'wood',
     feed: 3,
     carry: 1,
-    text: 'Wind feeds the fire and carries it to the foes near.',
+    near: 10,
+    text: 'Wind feeds the fire, which flares up and spreads to the foes near.',
   },
   ZO: {
     from: 3,
@@ -4039,7 +4040,14 @@ const PAIRS = {
     text: 'Light drives the dark off. Moon does less, and holds half as long.',
   },
   GO: { from: 5, name: 'Clear sky', on: 'spirit', harm: 0.5, text: 'Wind clears the haze, so light strikes harder.' },
-  OE: { from: 5, name: 'Kindled', on: 'wood', kindle: 1, text: 'Fire burns longer on a foe warmed by Sun.' },
+  OE: {
+    from: 5,
+    name: 'Kindled',
+    on: 'wood',
+    kindle: 1,
+    near: 10,
+    text: 'Fire flares on a foe warmed by Sun, licks at those near, and burns longer.',
+  },
   SM: {
     from: 6,
     name: 'Sinkhole',
@@ -5234,6 +5242,7 @@ function layNight(n, way) {
   const ev = [],
     e0 = dread(n),
     boss = bossNight(n),
+    host = hostOf(n),
     len = boss ? 9 : 26 + Math.min(n, 9) * 2.2,
     rm = seedR(G.seed + n * 104729),
     mark = k => {
@@ -5248,7 +5257,8 @@ function layNight(n, way) {
   const gap =
     Math.max(TUNE.gap[2], TUNE.gap[0] - TUNE.gap[1] * e0) *
     (way === 'road' ? 0.66 : way === 'glade' ? 1.4 : 1) *
-    (zen() ? TUNE.zen.gap : calmOf(TUNE.calm.gap, n));
+    (zen() ? TUNE.zen.gap : calmOf(TUNE.calm.gap, n)) *
+    (host ? TUNE.host.gap : 1);
   const only = G.test?.foe,
     kinds =
       only && FOES[only]
@@ -5260,7 +5270,6 @@ function layNight(n, way) {
               (!only || (only === 'air') === !!f.air),
           );
   const over = overused(n),
-    host = hostOf(n),
     odds = new Map(kinds.map(([k, f]) => [k, f.w * (f.from === n && n > 1 ? 2.5 : 1) * lured(k, over)]));
   if (host && !only) {
     const sum = l => l.reduce((s, k) => s + odds.get(k), 0),
@@ -5841,7 +5850,7 @@ function hit(f, n, q, o = {}, echo) {
     grown = pair && pairOn(id, f),
     kindle = 1 + (pair?.kindle || 0) * (grown || 0),
     grip = 1 - (pair?.weak || 0);
-  if (hosted(f.type) && (o.pair || pair?.on) === G.host && !(T < f.raw)) m *= TUNE.match;
+  if (hosted(f.type) && !(T < f.raw)) m *= (o.pair || pair?.on) === G.host ? TUNE.host.strike : 1 - TUNE.host.hide;
   if (pair?.harm) m *= 1 + pair.harm * grown * ([...q.k].filter(r => r === id[1]).length / q.k.length);
   if (f.hush > 0) {
     m *= f.dark + pp('dusk');

@@ -1658,8 +1658,8 @@ const TUNE = {
   /* night events. from: the first night one can come. odds: the chance of one on any night after that. lift: how much stronger its runes are */
   event: { from: 2, odds: 0.16, lift: 0.3 },
   /* nights when one group of foes gathers, see HOSTS. winter, from: the first winter and night. odds: the chance of one on a night with no event.
-     share: how much of the night is that group */
-  host: { winter: 5, from: 3, odds: 0.35, share: 0.65 },
+     share: how much of the night is that group. hide: the harm it shrugs off, and strike: how much more a pair that suits it does. gap: how much further apart its waves come */
+  host: { winter: 5, from: 3, odds: 0.35, share: 0.65, hide: 0.45, strike: 3, gap: 1.25 },
   /* what the feats ask for. from: the first night that counts for those an early night would give away */
   feat: { from: 7, flock: 8, keys: 2, runes: 12, pairs: 8, few: 3 },
   asks: 3 /* how many requests are open at once */,
@@ -1699,7 +1699,8 @@ const PAIRS = {
     on: 'wood',
     feed: 3,
     carry: 1,
-    text: 'Wind feeds the fire and carries it to the foes near.',
+    near: 10,
+    text: 'Wind feeds the fire, which flares up and spreads to the foes near.',
   },
   ZO: {
     from: 3,
@@ -1748,7 +1749,14 @@ const PAIRS = {
     text: 'Light drives the dark off. Moon does less, and holds half as long.',
   },
   GO: { from: 5, name: 'Clear sky', on: 'spirit', harm: 0.5, text: 'Wind clears the haze, so light strikes harder.' },
-  OE: { from: 5, name: 'Kindled', on: 'wood', kindle: 1, text: 'Fire burns longer on a foe warmed by Sun.' },
+  OE: {
+    from: 5,
+    name: 'Kindled',
+    on: 'wood',
+    kindle: 1,
+    near: 10,
+    text: 'Fire flares on a foe warmed by Sun, licks at those near, and burns longer.',
+  },
   SM: {
     from: 6,
     name: 'Sinkhole',

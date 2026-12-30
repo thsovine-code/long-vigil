@@ -586,6 +586,7 @@ function layNight(n, way) {
   const ev = [],
     e0 = dread(n),
     boss = bossNight(n),
+    host = hostOf(n),
     len = boss ? 9 : 26 + Math.min(n, 9) * 2.2,
     rm = seedR(G.seed + n * 104729),
     mark = k => {
@@ -600,7 +601,8 @@ function layNight(n, way) {
   const gap =
     Math.max(TUNE.gap[2], TUNE.gap[0] - TUNE.gap[1] * e0) *
     (way === 'road' ? 0.66 : way === 'glade' ? 1.4 : 1) *
-    (zen() ? TUNE.zen.gap : calmOf(TUNE.calm.gap, n));
+    (zen() ? TUNE.zen.gap : calmOf(TUNE.calm.gap, n)) *
+    (host ? TUNE.host.gap : 1);
   const only = G.test?.foe,
     kinds =
       only && FOES[only]
@@ -612,7 +614,6 @@ function layNight(n, way) {
               (!only || (only === 'air') === !!f.air),
           );
   const over = overused(n),
-    host = hostOf(n),
     odds = new Map(kinds.map(([k, f]) => [k, f.w * (f.from === n && n > 1 ? 2.5 : 1) * lured(k, over)]));
   if (host && !only) {
     const sum = l => l.reduce((s, k) => s + odds.get(k), 0),
@@ -1193,7 +1194,7 @@ function hit(f, n, q, o = {}, echo) {
     grown = pair && pairOn(id, f),
     kindle = 1 + (pair?.kindle || 0) * (grown || 0),
     grip = 1 - (pair?.weak || 0);
-  if (hosted(f.type) && (o.pair || pair?.on) === G.host && !(T < f.raw)) m *= TUNE.match;
+  if (hosted(f.type) && !(T < f.raw)) m *= (o.pair || pair?.on) === G.host ? TUNE.host.strike : 1 - TUNE.host.hide;
   if (pair?.harm) m *= 1 + pair.harm * grown * ([...q.k].filter(r => r === id[1]).length / q.k.length);
   if (f.hush > 0) {
     m *= f.dark + pp('dusk');
