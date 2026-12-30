@@ -265,7 +265,7 @@ const countWatch = (q, nights) => {
 const lightMul = () =>
   winterMul() *
   (1 - G.stale) *
-  ({ glade: 0.6, ruins: 2.2, gale: 2 }[G.path] || 1) *
+  ({ glade: 0.6, ruins: 2.5, gale: 2 }[G.path] || 1) *
   (1 + pp('far')) *
   (G.path === 'glade' ? 1 : 1 + pp('wayL'));
 /* a daily is the same for everyone: who keeps watch, the winter, one gift, and everything each night brings */

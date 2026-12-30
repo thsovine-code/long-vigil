@@ -4,9 +4,9 @@ Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28
 
 ## 47. Ruins worth the trouble
 
-- The Sealed ruins pay 120% more light, up from 60%. The nights there are exactly as hard as before.
+- The Sealed ruins pay 150% more light, up from 60%. The nights there are exactly as hard as before.
 
-The ruins cost the wall more than the Windy pass does, and paid less. Light from one night in the Windy pass and in the ruins, in about 250 simulated vigils of each kind: 7,007 and 8,633 on night 6 of winter 3 and 7,870 and 8,488 on night 6 of winter 4 for a middling player, 18,025 and 21,193 on night 7 of winter 8 for a strong one, and 2,331 and 3,071 on night 5 of winter 1 for a beginner.
+The ruins cost the wall more than the Windy pass does, and paid less. Light from one night in the Windy pass and in the ruins, in about 250 simulated vigils of each kind: 6,799 and 9,536 on night 6 of winter 3 and 7,676 and 9,683 on night 6 of winter 4 for a middling player, 17,946 and 24,470 on night 7 of winter 8 for a strong one, and 2,471 and 3,393 on night 5 of winter 1 for a beginner.
 
 ## 46. Pairs for certain foes
 
