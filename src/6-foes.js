@@ -1195,7 +1195,8 @@ function foeDraw(f, dt) {
   c.globalAlpha = a;
   /* a flyer's shadow falls well below it; a walker stands on its own */
   const air = f.air && !f.boss;
-  c.fillStyle = air ? '#00000024' : '#00000038';
+  /* on ice, its shadow is a pale sheet */
+  c.fillStyle = air ? '#00000024' : f.slick > T ? '#bfeaff70' : '#00000038';
   c.beginPath();
   air
     ? c.ellipse(5, r * 1.25 + 15, r * 0.7, r * 0.19, 0, 0, TAU)

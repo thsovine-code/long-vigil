@@ -39,7 +39,11 @@ const SPELLS = {
   EM: ['Witchfire', 'Six flames that find their own way.', q => darts(q, 6, 9, { burn: 3 })],
   EO: ['Sunfire', 'A beam that burns and dazzles.', q => beam(q, 0, 17, 21, { burn: 9, daze: 6 })],
   FF: ['Freeze', 'Stops what is near it cold.', q => blast(q, q.x, q.y, 62, 15, { stun: 2, chill: 1 })],
-  FS: ['Glacier', 'A stretch of ice holds back foes that walk.', q => wall(q, 'ice', q.y, 5, 6, { chill: 0.5 }, 84)],
+  FS: [
+    'Glacier',
+    'A stretch of ice holds back foes that walk, and leaves them easy to throw or pull. It ends in a burst of shards that reach flyers too.',
+    q => wall(q, 'ice', q.y, 5, 6, { chill: 0.5, slick: TUNE.ice.slick }, 84),
+  ],
   FG: ['Blizzard', 'A flurry that slows and stings.', q => zone(q, 'snow', q.x, q.y, 92, 5, 5, { chill: 0.4 })],
   FZ: [
     'Shatter',
@@ -301,9 +305,9 @@ const SPELLS = {
   ],
   MMM: [
     'Abyss',
-    'A deep dark that drags foes in and grinds them.',
+    'A deep dark that drags foes in from far around and grinds them.',
     q => {
-      zone(q, 'well', q.x, q.y, 86, 3.5, 17, { pull: 150, hush: 2 });
+      zone(q, 'well', q.x, q.y, 86, 3.5, 17, { pull: 150, far: 1.4, hush: 2 });
       stain(q);
     },
   ],
@@ -1768,6 +1772,9 @@ const TUNE = {
   wallEnd: 1.5 /* a conjured wall fades for this many seconds. Until then, casting its spell again only moves it */,
   /* the standing stones of Menhir. hear: how near a spell has to land for them to echo it. part: how strong the echo is. after: seconds until it comes */
   stones: { hear: 130, part: 0.4, after: 0.6 },
+  /* what Glacier leaves. shards and harm: how many fly from it as it ends, and what each does. slick: seconds a foe that walks slides easily after it was hit.
+     slide: how much farther it is thrown or pulled then, for the same give. Air alone can move it too */
+  ice: { shards: 16, harm: 14, slick: 5, slide: 1.7 },
   /* each foe a Rift takes keeps it open this many seconds more, and this many at most */
   rift: { more: 0.6, most: 4.2 },
   rest: 8 /* each repeat costs a spell this much, down to 40%. Any other cast gives one step back, and so do this many seconds */,

@@ -2505,7 +2505,11 @@ const SPELLS = {
   EM: ['Witchfire', 'Six flames that find their own way.', q => darts(q, 6, 9, { burn: 3 })],
   EO: ['Sunfire', 'A beam that burns and dazzles.', q => beam(q, 0, 17, 21, { burn: 9, daze: 6 })],
   FF: ['Freeze', 'Stops what is near it cold.', q => blast(q, q.x, q.y, 62, 15, { stun: 2, chill: 1 })],
-  FS: ['Glacier', 'A stretch of ice holds back foes that walk.', q => wall(q, 'ice', q.y, 5, 6, { chill: 0.5 }, 84)],
+  FS: [
+    'Glacier',
+    'A stretch of ice holds back foes that walk, and leaves them easy to throw or pull. It ends in a burst of shards that reach flyers too.',
+    q => wall(q, 'ice', q.y, 5, 6, { chill: 0.5, slick: TUNE.ice.slick }, 84),
+  ],
   FG: ['Blizzard', 'A flurry that slows and stings.', q => zone(q, 'snow', q.x, q.y, 92, 5, 5, { chill: 0.4 })],
   FZ: [
     'Shatter',
@@ -2767,9 +2771,9 @@ const SPELLS = {
   ],
   MMM: [
     'Abyss',
-    'A deep dark that drags foes in and grinds them.',
+    'A deep dark that drags foes in from far around and grinds them.',
     q => {
-      zone(q, 'well', q.x, q.y, 86, 3.5, 17, { pull: 150, hush: 2 });
+      zone(q, 'well', q.x, q.y, 86, 3.5, 17, { pull: 150, far: 1.4, hush: 2 });
       stain(q);
     },
   ],
@@ -4234,6 +4238,9 @@ const TUNE = {
   wallEnd: 1.5 /* a conjured wall fades for this many seconds. Until then, casting its spell again only moves it */,
   /* the standing stones of Menhir. hear: how near a spell has to land for them to echo it. part: how strong the echo is. after: seconds until it comes */
   stones: { hear: 130, part: 0.4, after: 0.6 },
+  /* what Glacier leaves. shards and harm: how many fly from it as it ends, and what each does. slick: seconds a foe that walks slides easily after it was hit.
+     slide: how much farther it is thrown or pulled then, for the same give. Air alone can move it too */
+  ice: { shards: 16, harm: 14, slick: 5, slide: 1.7 },
   /* each foe a Rift takes keeps it open this many seconds more, and this many at most */
   rift: { more: 0.6, most: 4.2 },
   rest: 8 /* each repeat costs a spell this much, down to 40%. Any other cast gives one step back, and so do this many seconds */,
@@ -6207,6 +6214,7 @@ function spawn(k, x, y, o = {}) {
     left: {} /* the runes that linger on it, and until when */,
     dark: 0 /* how much harm it takes while hushed */,
     hex: 0,
+    slick: 0 /* until when it slides on ice */,
     kb: 0,
     nope: 0,
     fade: 0,
@@ -6575,6 +6583,7 @@ function hit(f, n, q, o = {}, echo) {
   }
   if (pair?.hold) f.stun = Math.max(f.stun, pair.hold * grown * big);
   if (o.lag) f.lag = Math.max(f.lag, o.lag * wear * lasting);
+  if (o.slick && !f.air) f.slick = T + o.slick;
   if (o.daze) f.daze = Math.max(f.daze, o.daze * lasting);
   if (pk.shock && q.k.includes('Z') && R() < pp('shock')) {
     f.stun = Math.max(f.stun, big);
@@ -6590,12 +6599,15 @@ function hit(f, n, q, o = {}, echo) {
   return n;
 }
 /* Throwing a foe back. Air alone cannot move a foe that walks. Every foe has only so much give, and then it digs in */
+/* how much farther a foe goes when thrown or pulled: more while it slides on ice */
+const slideOf = f => (f.slick > T ? TUNE.ice.slide : 1);
 function shove(f, n, q) {
-  if (!f.air && /^G+$/.test(q.k)) return;
-  const want = n * (f.air ? 1.3 : 0.75) * (q.push ?? 1) - f.kb,
-    go = Math.min(Math.max(0, want), f.give);
+  if (!f.air && f.slick < T && /^G+$/.test(q.k)) return;
+  const ease = slideOf(f),
+    want = n * (f.air ? 1.3 : 0.75) * ease * (q.push ?? 1) - f.kb,
+    go = Math.min(Math.max(0, want), f.give * ease);
   if (go <= 0) return;
-  f.give -= go;
+  f.give -= go / ease;
   f.kb += go;
 }
 /* how much push is left in a spell that throws, from 1 down to 0 */
@@ -6844,7 +6856,7 @@ function pull(x, y, r, d) {
   close(x, y, r, f => {
     if (f.boss || f.deep || f.type === 'moonless') return;
     const e = hyp(f.x - x, f.y - y) || 1,
-      s = Math.min(d, e * 0.8) * (f.type === 'elder' ? 0.3 : 1);
+      s = Math.min(d * slideOf(f), e * 0.8) * (f.type === 'elder' ? 0.3 : 1);
     f.slideX = ((x - f.x) / e) * s;
     f.slideY = ((y - f.y) / e) * s;
   });
@@ -6995,12 +7007,12 @@ function darts(q, num, n, o = {}) {
   }
 }
 /* no foe takes more than four, however close it stands */
-function shards(q, num, n, o = {}, l = 0.7) {
+function shards(q, num, n, o = {}, l = 0.7, wide = 0) {
   const took = new Map();
   for (let i = 0; i < num; i++) {
     const a = (i * TAU) / num + 0.1;
     G.darts.push({
-      x: q.x,
+      x: q.x + Math.cos(a) * wide,
       y: q.y,
       vx: Math.cos(a) * 330,
       vy: Math.sin(a) * 330,
@@ -7481,9 +7493,9 @@ function step(dt) {
   for (const z of G.zones) {
     z.t += dt;
     if (z.o.vy) z.y += z.o.vy * dt * (z.q.push ?? 1);
-    const inside = f =>
+    const inside = (f, far = 1) =>
       z.r
-        ? farFrom(f, z.x, z.y) < z.r + f.r * 0.6
+        ? farFrom(f, z.x, z.y) < z.r * far + f.r * 0.6
         : Math.abs(f.y - z.y) < (z.o.h || 80) + f.r && Math.abs(f.x - z.x) < (z.o.half || 1e3) + f.r;
     if (z.o.pull)
       for (const f of G.foes)
@@ -7493,7 +7505,7 @@ function step(dt) {
           !(z.o.land && f.air) &&
           !(f.type === 'moonless' && z.q.k.includes('M')) &&
           !barred(f.type, z.q.k) &&
-          inside(f)
+          inside(f, z.o.far)
         ) {
           const e = hyp(f.x - z.x, f.y - z.y) || 1,
             s = Math.min(
@@ -7503,6 +7515,7 @@ function step(dt) {
                 (f.seal.length ? 0.5 : 1) *
                 (G.clock > G.len + 18 ? 0.25 : 1) *
                 (f.type === 'elder' ? 0.25 : 1) *
+                slideOf(f) *
                 dt,
               e,
             );
@@ -7563,6 +7576,16 @@ function step(dt) {
           hit(f, w.n, w.q, w.o);
     }
   }
+  for (const w of G.walls)
+    if (w.k === 'ice' && w.t >= w.l)
+      shards(
+        { ...w.q, x: w.x, y: w.y - 14 },
+        TUNE.ice.shards,
+        TUNE.ice.harm,
+        { slick: TUNE.ice.slick },
+        0.7,
+        w.half * 0.8,
+      );
   G.walls = G.walls.filter(w => w.t < w.l);
   moveFx(dt);
   for (const f of [...G.foes]) if (!f.dead) moveFoe(f, dt);
@@ -14719,6 +14742,12 @@ function zoneDraw(z) {
     c.fill();
     c.globalAlpha = u;
     glow(x, y, r * 1.3, z.k === 'rift' ? RUNES.S.c : RUNES.M.c, 0.35);
+    if (z.o.far) {
+      /* how far it pulls from, fainter than where it grinds */
+      c.globalAlpha = u * 0.4;
+      spiral(x, y, r * z.o.far, RUNES.M.c, 5, 4, 2);
+      c.globalAlpha = u;
+    }
     spiral(x, y, r, z.k === 'rift' ? RUNES.S.c : RUNES.M.c, 5, 3, 3);
     if (z.k === 'rift') {
       c.fillStyle = '#0b0510';
@@ -17155,7 +17184,8 @@ function foeDraw(f, dt) {
   c.globalAlpha = a;
   /* a flyer's shadow falls well below it; a walker stands on its own */
   const air = f.air && !f.boss;
-  c.fillStyle = air ? '#00000024' : '#00000038';
+  /* on ice, its shadow is a pale sheet */
+  c.fillStyle = air ? '#00000024' : f.slick > T ? '#bfeaff70' : '#00000038';
   c.beginPath();
   air
     ? c.ellipse(5, r * 1.25 + 15, r * 0.7, r * 0.19, 0, 0, TAU)

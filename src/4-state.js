@@ -1020,6 +1020,7 @@ function spawn(k, x, y, o = {}) {
     left: {} /* the runes that linger on it, and until when */,
     dark: 0 /* how much harm it takes while hushed */,
     hex: 0,
+    slick: 0 /* until when it slides on ice */,
     kb: 0,
     nope: 0,
     fade: 0,
@@ -1388,6 +1389,7 @@ function hit(f, n, q, o = {}, echo) {
   }
   if (pair?.hold) f.stun = Math.max(f.stun, pair.hold * grown * big);
   if (o.lag) f.lag = Math.max(f.lag, o.lag * wear * lasting);
+  if (o.slick && !f.air) f.slick = T + o.slick;
   if (o.daze) f.daze = Math.max(f.daze, o.daze * lasting);
   if (pk.shock && q.k.includes('Z') && R() < pp('shock')) {
     f.stun = Math.max(f.stun, big);
@@ -1403,12 +1405,15 @@ function hit(f, n, q, o = {}, echo) {
   return n;
 }
 /* Throwing a foe back. Air alone cannot move a foe that walks. Every foe has only so much give, and then it digs in */
+/* how much farther a foe goes when thrown or pulled: more while it slides on ice */
+const slideOf = f => (f.slick > T ? TUNE.ice.slide : 1);
 function shove(f, n, q) {
-  if (!f.air && /^G+$/.test(q.k)) return;
-  const want = n * (f.air ? 1.3 : 0.75) * (q.push ?? 1) - f.kb,
-    go = Math.min(Math.max(0, want), f.give);
+  if (!f.air && f.slick < T && /^G+$/.test(q.k)) return;
+  const ease = slideOf(f),
+    want = n * (f.air ? 1.3 : 0.75) * ease * (q.push ?? 1) - f.kb,
+    go = Math.min(Math.max(0, want), f.give * ease);
   if (go <= 0) return;
-  f.give -= go;
+  f.give -= go / ease;
   f.kb += go;
 }
 /* how much push is left in a spell that throws, from 1 down to 0 */
@@ -1657,7 +1662,7 @@ function pull(x, y, r, d) {
   close(x, y, r, f => {
     if (f.boss || f.deep || f.type === 'moonless') return;
     const e = hyp(f.x - x, f.y - y) || 1,
-      s = Math.min(d, e * 0.8) * (f.type === 'elder' ? 0.3 : 1);
+      s = Math.min(d * slideOf(f), e * 0.8) * (f.type === 'elder' ? 0.3 : 1);
     f.slideX = ((x - f.x) / e) * s;
     f.slideY = ((y - f.y) / e) * s;
   });
@@ -1808,12 +1813,12 @@ function darts(q, num, n, o = {}) {
   }
 }
 /* no foe takes more than four, however close it stands */
-function shards(q, num, n, o = {}, l = 0.7) {
+function shards(q, num, n, o = {}, l = 0.7, wide = 0) {
   const took = new Map();
   for (let i = 0; i < num; i++) {
     const a = (i * TAU) / num + 0.1;
     G.darts.push({
-      x: q.x,
+      x: q.x + Math.cos(a) * wide,
       y: q.y,
       vx: Math.cos(a) * 330,
       vy: Math.sin(a) * 330,
@@ -2294,9 +2299,9 @@ function step(dt) {
   for (const z of G.zones) {
     z.t += dt;
     if (z.o.vy) z.y += z.o.vy * dt * (z.q.push ?? 1);
-    const inside = f =>
+    const inside = (f, far = 1) =>
       z.r
-        ? farFrom(f, z.x, z.y) < z.r + f.r * 0.6
+        ? farFrom(f, z.x, z.y) < z.r * far + f.r * 0.6
         : Math.abs(f.y - z.y) < (z.o.h || 80) + f.r && Math.abs(f.x - z.x) < (z.o.half || 1e3) + f.r;
     if (z.o.pull)
       for (const f of G.foes)
@@ -2306,7 +2311,7 @@ function step(dt) {
           !(z.o.land && f.air) &&
           !(f.type === 'moonless' && z.q.k.includes('M')) &&
           !barred(f.type, z.q.k) &&
-          inside(f)
+          inside(f, z.o.far)
         ) {
           const e = hyp(f.x - z.x, f.y - z.y) || 1,
             s = Math.min(
@@ -2316,6 +2321,7 @@ function step(dt) {
                 (f.seal.length ? 0.5 : 1) *
                 (G.clock > G.len + 18 ? 0.25 : 1) *
                 (f.type === 'elder' ? 0.25 : 1) *
+                slideOf(f) *
                 dt,
               e,
             );
@@ -2376,6 +2382,16 @@ function step(dt) {
           hit(f, w.n, w.q, w.o);
     }
   }
+  for (const w of G.walls)
+    if (w.k === 'ice' && w.t >= w.l)
+      shards(
+        { ...w.q, x: w.x, y: w.y - 14 },
+        TUNE.ice.shards,
+        TUNE.ice.harm,
+        { slick: TUNE.ice.slick },
+        0.7,
+        w.half * 0.8,
+      );
   G.walls = G.walls.filter(w => w.t < w.l);
   moveFx(dt);
   for (const f of [...G.foes]) if (!f.dead) moveFoe(f, dt);

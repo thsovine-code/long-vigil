@@ -2,6 +2,14 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, and 53 to 56 on 31 December.
 
+## Next. Slippery ice and a wider Abyss
+
+- Glacier bursts into 16 shards when it ends, which reach flyers too. Recasting it still moves it, so you choose where it bursts.
+- Foes that walk slide for 5 seconds after Glacier or its shards hit them, and a pale sheet under them shows it. Throws and pulls carry them up to 70% farther, and wind alone can move them too, which it otherwise cannot. Sealed foes do not slide.
+- Abyss drags foes in from 40% farther out, shown by a fainter swirl. Where it grinds is the same size, and so is the stain that wakes the Moonless.
+
+Wins before and after with a mix of spells, in 300 simulated vigils of each kind with Hazel knowing every rune: 75% to 78% in winter 1 and 74% to 76% in winter 3 for a middling player, 95% to 98% in winter 6 and 56% to 58% in winter 8 for a strong one. The margin is up to about 8 points. With the spell as half of all casts in winter 5: Glacier 10% to 13%, Abyss 11% to 18%, in 240 and 300 vigils. In winter 8 neither spell wins that way, before or after.
+
 ## 56. Outfits that move
 
 - Scarves stream in the wind with two ends, robes and capes swing, and soft hats lean and hop a little as a spell leaves.
