@@ -1,8 +1,8 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, and 53 and 54 on 31 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, and 53 to 55 on 31 December.
 
-## Next. Outfits that fit
+## 55. Outfits that fit
 
 - Hats sit on the head now. The straw hat, Perrin's good hat, the Puffcap, and the new cap and helm take the place of the hood, which lies folded behind the neck. Ears and crowns come with a round hood in place of the pointed one, so they grow out of it or go round it.
 - The Starry robe has sleeves to match.
