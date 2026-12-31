@@ -2,6 +2,14 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, and 53 and 54 on 31 December.
 
+## Next. Outfits that fit
+
+- Hats sit on the head now. The straw hat, Perrin's good hat, the Puffcap, and the new cap and helm take the place of the hood, which lies folded behind the neck. Ears and crowns come with a round hood in place of the pointed one, so they grow out of it or go round it.
+- The Starry robe has sleeves to match.
+- 18 new pieces, at the same prices: Leaf cloak, Buttoned coat and Rune stole; Winter plum, Midnight and Cocoa; Poppy red, Rosy pink and Inky blue scarves; Knitted cap, Hare ears, Frog hood and Old helm; Blossom pink and Snow white lights; Hedgehog, Duckling and Snail. That makes 54, for 855 ribbons in all.
+- Looking at a piece you do not own brings the mage and its price back into view on small phones.
+- Everything already bought stays bought.
+
 ## 54. Cross streets
 
 - Six cross streets now join neighboring districts and run on to the storehouse between them, so there are more ways through the town. Each has a new building where the ways meet, with three levels at 2 settlers each:

@@ -905,9 +905,7 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0, look 
   c.ellipse(6, 15, 30, 7, 0, 0, TAU);
   c.fill();
   c.rotate(lean);
-  const shade = blend(k.b, DARK, 0.17),
-    lit = blend(k.a, '#ffffff', 0.55),
-    z = Math.ceil((s * S) / 0.25) * 0.25,
+  const z = Math.ceil((s * S) / 0.25) * 0.25,
     cloth = (name, fn, up = 0) =>
       c.drawImage(
         kept(`keeper ${name} ${k.a} ${k.b} ${k.trim} ${z}`, 80 * z, 100 * z, () => {
@@ -951,12 +949,15 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0, look 
   c.fill();
   glow(17.5, -64 - lift, 17 + cast * 12, k.lamp?.[0] || '#ffb45e', 0.55 * (0.4 + 0.6 * flame));
   flameArt(17.5, -59 - lift, 5.6 * (0.55 + 0.45 * flame) * (1 + cast * 0.7), ...(k.lamp || []));
+  /* the robe has the keeper's colors unless its cut has its own */
+  const [robeA, robeB] = CLOTH[look.cut] || [k.a, k.b],
+    shade = blend(robeB, DARK, 0.17);
   cloth('cloak ' + (look.cut || ''), () => {
-    fold(k.a, 0, -42, -15, -28, -23, 14, -10, 18, 0, 15, 0, -10, 0, -42);
-    fold(k.b, 0, -42, 16, -28, 24, 14, 11, 18, 0, 15, 0, -10, 0, -42);
+    fold(robeA, 0, -42, -15, -28, -23, 14, -10, 18, 0, 15, 0, -10, 0, -42);
+    fold(robeB, 0, -42, 16, -28, 24, 14, 11, 18, 0, 15, 0, -10, 0, -42);
     /* light down one side, and folds that widen toward the hem */
-    fold(lit, -2, -40, -15, -28, -23, 14, -20, 15.5, -17.5, 16, -12, -24, -2, -40);
-    fold(blend(k.a, k.b, 0.6), -7, -20, -13, 0, -13.5, 16, -11, 16.6, -9, 16.8, -9, 0, -7, -20);
+    fold(blend(robeA, '#ffffff', 0.55), -2, -40, -15, -28, -23, 14, -20, 15.5, -17.5, 16, -12, -24, -2, -40);
+    fold(blend(robeA, robeB, 0.6), -7, -20, -13, 0, -13.5, 16, -11, 16.6, -9, 16.8, -9, 0, -7, -20);
     fold(shade, 8, -24, 17, -4, 24, 14, 20, 16, 14, 16.8, 13, -4, 8, -24);
     /* hem, with a small stitch of runes above it */
     c.strokeStyle = k.trim;
@@ -980,7 +981,7 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0, look 
   c.save();
   c.translate(0, -lift * 0.7);
   fold(shade, 1, -19, 14, -21, 20, -13, 16, -7, 3, -8, 1, -12, 1, -19);
-  fold(blend(k.a, k.b, 0.45), 2, -21, 14, -23, 20, -15, 16, -11, 3, -12, 2, -15, 2, -21);
+  fold(blend(robeA, robeB, 0.45), 2, -21, 14, -23, 20, -15, 16, -11, 3, -12, 2, -15, 2, -21);
   c.fillStyle = '#ffe3c4';
   disc(17.2, -14, 2.7);
   c.fill();
@@ -995,45 +996,14 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0, look 
   c.bezierCurveTo(-15, -24 + w * 0.5, -19, -17 + w, -27 - cast * 5, -20 + v - cast * 5);
   c.stroke();
   c.translate(0, b);
-  cloth('hood', () => {
-    /* scarf */
-    run(-11, -25, 0, -15, 11, -25);
-    c.strokeStyle = blend(k.trim, DARK, 0.18);
-    c.lineWidth = 6.4;
-    c.stroke();
-    run(-11, -26.5, 0, -16.5, 11, -26.5);
-    c.strokeStyle = k.trim;
-    c.lineWidth = 4.6;
-    c.stroke();
-    fold(k.a, 2, -62, -18, -52, -13, -29, -6, -23, 0, -25, 0, -42, 2, -62);
-    fold(k.b, 2, -62, 14, -50, 13, -29, 6, -23, 0, -25, 0, -42, 2, -62);
-    fold(lit, 2, -62, -18, -52, -13, -29, -11, -26, -9.5, -26, -13, -48, 2, -62);
-    fold(shade, 2, -62, 14, -50, 13, -29, 11, -26, 9, -25, 11, -46, 2, -62);
-    c.fillStyle = blend(k.trim, k.a, 0.25);
-    c.beginPath();
-    c.ellipse(0, -36, 9.8, 10.8, 0, 0, TAU);
-    c.fill();
-    c.fillStyle = DARK;
-    c.beginPath();
-    c.ellipse(0, -36, 8.4, 9.4, 0, 0, TAU);
-    c.fill();
-    c.fillStyle = '#ff9d8a';
-    c.globalAlpha = 0.4;
-    for (const d of [-1, 1]) {
-      c.beginPath();
-      c.ellipse(d * 5.2, -32.6, 1.7, 1, 0, 0, TAU);
-      c.fill();
-    }
-  });
-  if (look.hat)
-    cloth(
-      'hat ' + look.hat,
-      () => {
-        c.translate(0, HAT_UP);
-        HATS[look.hat](k, fold);
-      },
-      HAT_UP,
-    );
+  cloth(
+    'head ' + (look.hat || ''),
+    () => {
+      c.translate(0, HAT_UP);
+      headArt(k, HATS[look.hat] || {}, run, fold);
+    },
+    HAT_UP,
+  );
   /* eyes: wide as a spell is let go, now and then a blink */
   c.fillStyle = '#fff0b4';
   const shut = Math.sin(T * 1.9) > 0.988 ? 0.15 : 1 + cast * 0.25;

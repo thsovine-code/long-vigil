@@ -1627,6 +1627,9 @@ const OUTFIT = {
       patch: { name: 'Patchwork robe' },
       plate: { name: 'Plated mantle' },
       stars: { name: 'Starry robe' },
+      leaves: { name: 'Leaf cloak' },
+      coat: { name: 'Buttoned coat' },
+      runes: { name: 'Rune stole' },
     },
   },
   dye: {
@@ -1642,6 +1645,9 @@ const OUTFIT = {
       leaf: { name: 'Leaf green', c: ['#86c46a', '#558c4c'] },
       broth: { name: 'Deep teal', c: ['#4fb0a8', '#2f7c80'] },
       slate: { name: 'Gargoyle slate', c: ['#7d7a90', '#55526a'] },
+      plum: { name: 'Winter plum', c: ['#a56bb5', '#734686'] },
+      night: { name: 'Midnight', c: ['#5a62a0', '#3a3f70'] },
+      cocoa: { name: 'Cocoa', c: ['#b58865', '#835b42'] },
     },
   },
   trim: {
@@ -1655,6 +1661,9 @@ const OUTFIT = {
       sky: { name: 'Washday blue', c: '#6cc0f0' },
       wax: { name: 'Candle gold', c: '#ffd25e' },
       fleece: { name: 'Fleece white', c: '#fff6e6' },
+      poppy: { name: 'Poppy red', c: '#f2574f' },
+      rosy: { name: 'Rosy pink', c: '#ff9fc4' },
+      ink: { name: 'Inky blue', c: '#4f5390' },
     },
   },
   hat: {
@@ -1669,6 +1678,10 @@ const OUTFIT = {
       ears: { name: 'Cat ears' },
       root: { name: 'Root crown' },
       candle: { name: 'Candle crown' },
+      knit: { name: 'Knitted cap' },
+      hare: { name: 'Hare ears' },
+      frog: { name: 'Frog hood' },
+      helm: { name: 'Old helm' },
     },
   },
   lamp: {
@@ -1680,6 +1693,8 @@ const OUTFIT = {
       hearth: { name: 'Hearth red', c: ['#ff5f4d', '#ffc38a'] },
       dial: { name: 'Clear day blue', c: ['#6fc4ff', '#eafaff'] },
       moon: { name: 'Moonlight violet', c: ['#b48cff', '#f3e6ff'] },
+      bloom: { name: 'Blossom pink', c: ['#ff8fc0', '#ffeaf4'] },
+      snow: { name: 'Snow white', c: ['#cfe9f5', '#ffffff'] },
     },
   },
   pal: {
@@ -1692,6 +1707,9 @@ const OUTFIT = {
       lamb: { name: 'Lamb' },
       cat: { name: 'Lotte\u2019s kitten' },
       garg: { name: 'Pocket gargoyle' },
+      hog: { name: 'Hedgehog' },
+      duck: { name: 'Duckling' },
+      snail: { name: 'Snail' },
     },
   },
 };

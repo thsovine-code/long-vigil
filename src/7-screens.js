@@ -1459,7 +1459,12 @@ $('#lkL').onclick = e => {
   const b = e.target.closest('[data-p]');
   if (!b) return;
   const p = PIECES.find(q => q.slot === slotNow && q.id === b.dataset.p);
-  if (p && !save.bought[p.id]) return openLooks(p);
+  if (p && !save.bought[p.id]) {
+    openLooks(p);
+    /* on a small phone the list runs on below the mage and the price, so both come back into view */
+    $('#looks .sheet').scrollTo({ top: 0, behavior: soft() ? 'auto' : 'smooth' });
+    return;
+  }
   wear({ [slotNow]: b.dataset.p });
 };
 $('#bPlain').onclick = () => wear(Object.fromEntries(Object.keys(OUTFIT).map(s => [s, ''])));

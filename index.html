@@ -4093,6 +4093,9 @@ const OUTFIT = {
       patch: { name: 'Patchwork robe' },
       plate: { name: 'Plated mantle' },
       stars: { name: 'Starry robe' },
+      leaves: { name: 'Leaf cloak' },
+      coat: { name: 'Buttoned coat' },
+      runes: { name: 'Rune stole' },
     },
   },
   dye: {
@@ -4108,6 +4111,9 @@ const OUTFIT = {
       leaf: { name: 'Leaf green', c: ['#86c46a', '#558c4c'] },
       broth: { name: 'Deep teal', c: ['#4fb0a8', '#2f7c80'] },
       slate: { name: 'Gargoyle slate', c: ['#7d7a90', '#55526a'] },
+      plum: { name: 'Winter plum', c: ['#a56bb5', '#734686'] },
+      night: { name: 'Midnight', c: ['#5a62a0', '#3a3f70'] },
+      cocoa: { name: 'Cocoa', c: ['#b58865', '#835b42'] },
     },
   },
   trim: {
@@ -4121,6 +4127,9 @@ const OUTFIT = {
       sky: { name: 'Washday blue', c: '#6cc0f0' },
       wax: { name: 'Candle gold', c: '#ffd25e' },
       fleece: { name: 'Fleece white', c: '#fff6e6' },
+      poppy: { name: 'Poppy red', c: '#f2574f' },
+      rosy: { name: 'Rosy pink', c: '#ff9fc4' },
+      ink: { name: 'Inky blue', c: '#4f5390' },
     },
   },
   hat: {
@@ -4135,6 +4144,10 @@ const OUTFIT = {
       ears: { name: 'Cat ears' },
       root: { name: 'Root crown' },
       candle: { name: 'Candle crown' },
+      knit: { name: 'Knitted cap' },
+      hare: { name: 'Hare ears' },
+      frog: { name: 'Frog hood' },
+      helm: { name: 'Old helm' },
     },
   },
   lamp: {
@@ -4146,6 +4159,8 @@ const OUTFIT = {
       hearth: { name: 'Hearth red', c: ['#ff5f4d', '#ffc38a'] },
       dial: { name: 'Clear day blue', c: ['#6fc4ff', '#eafaff'] },
       moon: { name: 'Moonlight violet', c: ['#b48cff', '#f3e6ff'] },
+      bloom: { name: 'Blossom pink', c: ['#ff8fc0', '#ffeaf4'] },
+      snow: { name: 'Snow white', c: ['#cfe9f5', '#ffffff'] },
     },
   },
   pal: {
@@ -4158,6 +4173,9 @@ const OUTFIT = {
       lamb: { name: 'Lamb' },
       cat: { name: 'Lotte\u2019s kitten' },
       garg: { name: 'Pocket gargoyle' },
+      hog: { name: 'Hedgehog' },
+      duck: { name: 'Duckling' },
+      snail: { name: 'Snail' },
     },
   },
 };
@@ -12166,7 +12184,7 @@ function fallDraw(x, y, r, u, fire) {
 /* ---------- outfits: the pieces of OUTFIT that are more than a color ----------
    All are drawn in the keeper's own space: the face is at 0,-36, the hem at 14, and the lantern at 17,-64, which no piece may cover.
    k: the keeper's colors as worn. fold fills a run of curves */
-const HAT_UP = 22; /* how much taller the picture of a hat is than that of a hood */
+const HAT_UP = 22; /* how much higher the picture of a head reaches than that of a robe */
 /* a keeper's colors, with what they wear in place of their own */
 const dressed = (id, look) => {
   const k = KEEPERS[id] || KEEPERS.hazel,
@@ -12195,6 +12213,8 @@ const WOOL = '#fbf0dc',
     fn();
     c.restore();
   };
+/* robes with cloth of their own, in place of the keeper's: light side, dark side */
+const CLOTH = { stars: ['#453b80', '#2f2860'], leaves: ['#6fae5a', '#47803f'] };
 /* robes, drawn over the plain one */
 const CUTS = {
   wool() {
@@ -12307,10 +12327,6 @@ const CUTS = {
   },
   stars() {
     onCloak(() => {
-      c.fillStyle = '#453b80';
-      c.fillRect(-26, -44, 26, 64);
-      c.fillStyle = '#2f2860';
-      c.fillRect(0, -44, 26, 64);
       c.fillStyle = '#fff0b4';
       c.beginPath();
       for (const [x, y, r] of [
@@ -12327,105 +12343,452 @@ const CUTS = {
       c.fill();
     });
   },
+  leaves() {
+    /* rows of leaves from the hem up, each over the tips of the one above */
+    onCloak(() => {
+      for (let r = 0; r < 6; r++)
+        for (let i = -4; i <= 4; i++) {
+          const x = (i + (r % 2) / 2) * 7,
+            y = -25 + r * 7.5,
+            [a, b] =
+              (i * 3 + r * 5) % 11 === 1
+                ? ['#e8a04a', '#b9672f']
+                : r % 2
+                  ? ['#7dbb62', '#4d8844']
+                  : ['#93cc74', '#5a9850'];
+          c.fillStyle = x < 0 ? a : b;
+          c.beginPath();
+          c.moveTo(x, y - 5);
+          c.quadraticCurveTo(x - 6, y + 1, x, y + 9);
+          c.quadraticCurveTo(x + 6, y + 1, x, y - 5);
+          c.fill();
+          c.strokeStyle = blend(x < 0 ? a : b, DARK, 0.22);
+          c.lineWidth = 0.9;
+          c.beginPath();
+          c.moveTo(x, y - 3);
+          c.lineTo(x, y + 6);
+          c.stroke();
+        }
+    });
+  },
+  coat(k, fold) {
+    onCloak(() => {
+      c.strokeStyle = blend(k.b, DARK, 0.4);
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.moveTo(1, -20);
+      c.lineTo(1, 18);
+      c.moveTo(-15, 1);
+      c.lineTo(-8, 2.5);
+      c.moveTo(9.5, 2.5);
+      c.lineTo(17, 1);
+      c.stroke();
+      c.fillStyle = blend(k.b, DARK, 0.4);
+      c.fillRect(-26, -7, 52, 3.6);
+    });
+    /* lapels, then two rows of buttons and a buckle */
+    fold(k.trim, 0, -24, -9, -24, -13, -19, -8, -14, -1, -10, 0, -16, 0, -24);
+    fold(blend(k.trim, DARK, 0.18), 1, -24, 7, -24, 11, -20, 8, -14, 3, -10, 1, -16, 1, -24);
+    for (const x of [-4, 6]) for (const y of [0, 5.5, 11]) blot('#ffd25e', x, y, 1.6);
+    c.fillStyle = '#ffd25e';
+    c.beginPath();
+    c.roundRect(-2.5, -8, 7, 5.6, 1.2);
+    c.fill();
+    c.fillStyle = '#a9762f';
+    c.fillRect(-0.8, -6.3, 3.6, 2.2);
+  },
+  runes(k) {
+    for (const [d, l] of [
+      [-1, 'EFS'],
+      [1, 'GZM'],
+    ]) {
+      const col = d < 0 ? '#54406e' : '#402f58';
+      c.strokeStyle = k.trim;
+      c.lineWidth = 9.6;
+      c.lineCap = 'butt';
+      for (const [w, q] of [
+        [9.6, k.trim],
+        [7.2, col],
+      ]) {
+        c.strokeStyle = q;
+        c.lineWidth = w;
+        c.beginPath();
+        c.moveTo(d * 5.5, -25);
+        c.quadraticCurveTo(d * 7, -10, d * 9, w > 8 ? 12.5 : 11);
+        c.stroke();
+      }
+      [...l].forEach((r, i) => glyph(d * (6.5 + i * 1.1), -9.5 + i * 7.8, 2.3, r, RUNES[r].c, 1.3));
+    }
+  },
 };
-/* a brim seen a little from above, dark beneath */
-const brim = (col, y, rx) => {
-  blot(blend(col, DARK, 0.35), 0, y + 1.4, rx, 4.6);
-  blot(col, 0, y, rx, 4.2);
+/* the head, with whatever is on it. A hat may have:
+   hood: 'round' for one with no peak, so that ears and crowns sit on the head, or 'down' when the hat takes its place
+   c: colors of its own for the hood. back and front: what is drawn behind the head, and over it */
+function headArt(k, { hood = 'peak', c: own, back, front }, run, fold) {
+  const [a, b] = own || [k.a, k.b],
+    down = hood === 'down',
+    lit = blend(a, '#ffffff', 0.55),
+    shade = blend(b, DARK, 0.17),
+    scarf = () => {
+      for (const [y, col, w] of [
+        [-25, blend(k.trim, DARK, 0.18), 6.4],
+        [-26.5, k.trim, 4.6],
+      ]) {
+        run(-11, y, 0, y + 10, 11, y);
+        c.strokeStyle = col;
+        c.lineWidth = w;
+        c.stroke();
+      }
+    };
+  if (down) {
+    /* the hood lies folded behind the neck */
+    fold(b, 0, -36, 17, -37, 17.5, -27, 15, -19, 0, -20, 0, -28, 0, -36);
+    fold(a, 0, -36, -18, -37, -18.5, -27, -15, -19, 0, -20, 0, -28, 0, -36);
+    fold(lit, -9, -34.5, -17.5, -35, -18.5, -27, -15.5, -21, -12, -21, -16, -28, -9, -34.5);
+    back?.(k, fold);
+    blot('#4a3350', 0, -36.5, 11.6, 12.2);
+    blot(DARK, 0.6, -36, 10.4, 11.3);
+  } else {
+    scarf();
+    back?.(k, fold);
+    if (hood === 'round') {
+      fold(a, 0, -57, -12.5, -57, -14.5, -43, -15.5, -34, -13, -29, -6, -23, 0, -25, 0, -42, 0, -57);
+      fold(b, 0, -57, 11.5, -57, 13.5, -43, 14.5, -34, 13, -29, 6, -23, 0, -25, 0, -42, 0, -57);
+      fold(lit, -3, -56.7, -12.5, -56, -14.5, -43, -15.5, -34, -13, -29, -11, -26, -9.5, -26, -14, -47, -3, -56.7);
+      fold(shade, 4, -56.3, 11.5, -55, 13.5, -43, 14.5, -34, 13, -29, 11, -26, 9, -25, 12.5, -46, 4, -56.3);
+    } else {
+      fold(a, 2, -62, -18, -52, -13, -29, -6, -23, 0, -25, 0, -42, 2, -62);
+      fold(b, 2, -62, 14, -50, 13, -29, 6, -23, 0, -25, 0, -42, 2, -62);
+      fold(lit, 2, -62, -18, -52, -13, -29, -11, -26, -9.5, -26, -13, -48, 2, -62);
+      fold(shade, 2, -62, 14, -50, 13, -29, 11, -26, 9, -25, 11, -46, 2, -62);
+    }
+    blot(blend(k.trim, a, 0.25), 0, -36, 9.8, 10.8);
+    blot(DARK, 0, -36, 8.4, 9.4);
+  }
+  c.globalAlpha = 0.4;
+  for (const d of [-1, 1]) blot('#ff9d8a', d * 5.2, -32.6, 1.7, 1);
+  c.globalAlpha = 1;
+  if (down) scarf();
+  front?.(k, fold);
+}
+/* a brim seen a little from above, dark beneath, low enough to shade the brow */
+const brim = (col, rx) => {
+  blot(blend(col, DARK, 0.45), 0, -45.6, rx, 5);
+  blot(col, 0, -47.2, rx, 4.7);
+};
+/* a band round a head or a crown: from one side to the other, w tall, bowing toward us */
+const band = (fold, col, y, w, l = -14.3, r = 13.3) => {
+  const m = (l + r) / 2;
+  fold(col, l, y - w, m, y - w + 6, r, y - w, r + 0.3, y - w / 2, r, y, m, y + 6, l, y, l - 0.3, y - w / 2, l, y - w);
+};
+const candleArt = (x, y, h) => {
+  c.fillStyle = '#fff6e6';
+  c.beginPath();
+  c.roundRect(x - 2.2, y - h, 4.4, h, 1.4);
+  c.fill();
+  c.fillStyle = '#e6d3b8';
+  c.fillRect(x + 0.7, y - h + 1, 1.5, h - 1);
+  blot('#ff9670', x, y - h - 3.2, 1.9, 3.4);
+  blot('#fff0b4', x, y - h - 2.5, 1, 2);
+};
+const flowerArt = (x, y, r, col) => {
+  for (let i = 0; i < 5; i++) {
+    const g = (i * TAU) / 5 - 1.57;
+    blot(col, x + Math.cos(g) * r, y + Math.sin(g) * r, r * 0.8);
+  }
+  blot(col === '#ffd25e' ? '#b9672f' : '#ffd25e', x, y, r * 0.62);
 };
 const HATS = {
-  straw(k, fold) {
-    brim('#eac878', -48.5, 18);
-    fold('#eac878', -10.5, -49, -11, -66, 1, -66, 12, -66, 10.5, -49, 0, -45.5, -10.5, -49);
-    fold('#cda356', 3, -65.8, 12, -65, 10.5, -49, 8, -47.5, 5, -47, 7, -58, 3, -65.8);
-    fold(k.trim, -10.7, -53, 0, -49, 10.7, -53, 10.8, -51, 10.5, -49, 0, -45.5, -10.5, -49, -10.8, -51, -10.7, -53);
-  },
-  point(k, fold) {
-    const col = blend(k.b, DARK, 0.42);
-    brim(col, -48.5, 18.5);
-    fold(col, -11, -49, -9, -66, -5, -73, -10, -81, -18, -80, -9, -89, 1, -78, 8, -66, 11, -49, 0, -45.5, -11, -49);
-    fold(blend(col, DARK, 0.25), 1, -78, 8, -66, 11, -49, 8, -47.5, 5, -47, 5, -64, 1, -78);
-    fold(k.trim, -11, -53.5, 0, -49.5, 10.6, -53.5, 11, -51, 11, -49, 0, -45.5, -11, -49, -11.2, -51, -11, -53.5);
-  },
-  flower() {
-    c.strokeStyle = '#5f8f4c';
-    c.lineWidth = 3;
-    c.beginPath();
-    c.moveTo(-14.5, -47);
-    c.quadraticCurveTo(0, -55, 12.5, -47);
-    c.stroke();
-    for (const [x, y, col] of [
-      [-13.5, -47, '#ff9d8a'],
-      [-7.5, -50.5, '#fff6e6'],
-      [-0.8, -52, '#f58fb5'],
-      [6, -50.5, '#ffd25e'],
-      [11.8, -47, '#b79af0'],
-    ]) {
-      for (let i = 0; i < 5; i++)
-        blot(col, x + Math.cos((i * TAU) / 5 - 1.57) * 2.4, y + Math.sin((i * TAU) / 5 - 1.57) * 2.4, 1.9);
-      blot(col === '#ffd25e' ? '#b9672f' : '#ffd25e', x, y, 1.5);
-    }
-  },
-  puff(k, fold) {
-    fold('#b8463f', -20, -48, -21, -70, -2, -70, 12, -70, 13, -48, 0, -43, -20, -48);
-    fold('#d9614f', -20, -48, -21, -70, -2, -70, 6, -69, 8, -60, 4, -48, -8, -46, -15, -46, -20, -48);
-    for (const [x, y, r] of [
-      [-10, -55, 3.4],
-      [-1, -63, 3],
-      [2.5, -52.5, 2.3],
-      [7.5, -58, 2.2],
-    ])
-      blot('#fff0dc', x, y, r, r * 0.85);
-  },
-  ears(k, fold) {
-    for (const d of [-1, 1]) {
-      const x = d < 0 ? -9 : 8.5;
-      fold(d < 0 ? k.a : k.b, x - 6, -50, x - 4, -58, x + d * 3, -67, x + 5, -60, x + 6, -51, x, -54, x - 6, -50);
-      fold('#ff9d8a', x - 2.6, -54, x - 1.5, -59, x + d * 2, -62.5, x + 2.6, -58, x + 3, -54.5, x, -56, x - 2.6, -54);
-    }
-  },
-  root() {
-    for (const [col, w, dx] of [
-      ['#5f4130', 3.6, 0],
-      ['#8f6749', 1.3, -0.8],
-    ]) {
-      c.strokeStyle = col;
-      c.lineWidth = w;
+  straw: {
+    hood: 'down',
+    front(k, fold) {
+      brim('#eac878', 20.5);
+      c.strokeStyle = '#cda356';
+      c.lineWidth = 0.9;
       c.beginPath();
-      for (const l of [
-        [-8, -54, -12, -64, -20, -72],
-        [-13, -64, -19, -63, -23, -65],
-        [-14.5, -67, -12, -73, -13, -78],
-        [6, -55, 8, -63, 7, -76],
-        [7.6, -65, 3, -69, 1, -74],
-      ]) {
-        c.moveTo(l[0] + dx, l[1]);
-        c.quadraticCurveTo(l[2] + dx, l[3], l[4] + dx, l[5]);
+      c.ellipse(0, -47.2, 16, 3.3, 0, 0, TAU);
+      c.stroke();
+      fold('#eac878', -12, -48, -13, -64, -1, -64, 11, -64, 11.5, -48, 0, -43.5, -12, -48);
+      fold('#cda356', 2, -63.9, 11, -63.5, 11.5, -48, 9, -46.5, 6, -46, 8, -57, 2, -63.9);
+      band(fold, k.trim, -48, 4, -12.2, 11.6);
+    },
+  },
+  point: {
+    hood: 'down',
+    front(k, fold) {
+      const col = blend(k.b, DARK, 0.42);
+      brim(col, 21);
+      fold(
+        col,
+        -12.5,
+        -48,
+        -11,
+        -64,
+        -7,
+        -71,
+        -11,
+        -80,
+        -20,
+        -77,
+        -11,
+        -90,
+        0,
+        -78,
+        9,
+        -65,
+        12,
+        -48,
+        0,
+        -43.5,
+        -12.5,
+        -48,
+      );
+      fold(blend(col, DARK, 0.25), 0, -78, 9, -65, 12, -48, 9, -46.5, 6, -46, 6, -63, 0, -78);
+      /* where the cloth creases */
+      fold(blend(col, DARK, 0.25), -9.5, -66, -3, -66, 1, -70, -3, -68, -9, -68.5, -9.5, -67, -9.5, -66);
+      band(fold, k.trim, -48, 4.4, -12.6, 12);
+      c.strokeStyle = '#ffd25e';
+      c.lineWidth = 1.3;
+      c.strokeRect(-3, -48.7, 5, 4.4);
+    },
+  },
+  flower: {
+    hood: 'round',
+    front() {
+      c.strokeStyle = '#5f8f4c';
+      c.lineWidth = 2.6;
+      c.beginPath();
+      c.moveTo(-14.2, -50);
+      c.quadraticCurveTo(-0.5, -44, 13, -50);
+      c.stroke();
+      for (const [x, y, t] of [
+        [-11, -51.5, -0.6],
+        [-4.5, -50, 0.5],
+        [3.5, -50, -0.5],
+        [10, -51.5, 0.6],
+      ])
+        blot('#86c46a', x, y, 2.6, 1.5, t);
+      for (const [x, y, r, col] of [
+        [-13.5, -49.7, 2.1, '#ff9d8a'],
+        [12.4, -49.7, 2, '#b79af0'],
+        [-7.7, -48, 2.4, '#fff6e6'],
+        [6.8, -48, 2.4, '#ffd25e'],
+        [-0.5, -47.5, 2.8, '#f58fb5'],
+      ])
+        flowerArt(x, y, r, col);
+    },
+  },
+  puff: {
+    hood: 'down',
+    front(k, fold) {
+      blot('#e9cfae', -1, -45.5, 17.5, 4.8);
+      c.strokeStyle = '#c9a582';
+      c.lineWidth = 0.9;
+      c.beginPath();
+      for (let i = -4; i <= 4; i++) {
+        c.moveTo(i * 2.2 - 1, -45);
+        c.lineTo(i * 3.9 - 1, -41.2 - i * i * 0.1);
       }
       c.stroke();
-    }
-    for (const [x, y, t] of [
-      [-23, -66, -0.6],
-      [-14, -79, 0.4],
-      [1, -75, -0.5],
-      [7, -77, 0.5],
-    ])
-      blot('#86c46a', x, y, 3.2, 1.9, t);
+      fold('#b8463f', -20, -46.5, -21.5, -67, -4, -67.5, 8, -67.5, 11.5, -57, 17, -53, 17, -46.5, -1, -43, -20, -46.5);
+      fold('#d9614f', -20, -46.5, -21.5, -67, -4, -67.5, 4, -67, 6, -57, 8, -50, 4, -45, -8, -44, -20, -46.5);
+      for (const [x, y, r] of [
+        [-12, -54, 3.5],
+        [-3, -62, 3],
+        [-1.5, -50.5, 2.5],
+        [8.5, -55, 2.2],
+        [12, -49.5, 1.6],
+      ])
+        blot('#fff0dc', x, y, r, r * 0.85);
+    },
   },
-  candle(k, fold) {
-    fold('#d69a3a', -13.5, -53, 0, -48, 11.5, -53, 12, -50, 11.5, -47.5, 0, -43, -13.5, -47.5, -14, -50, -13.5, -53);
-    for (const [x, y, h] of [
-      [-10, -50.5, 9],
-      [-1, -48.5, 13],
-      [8, -50.5, 9],
-    ]) {
-      c.fillStyle = '#fff6e6';
+  ears: {
+    hood: 'round',
+    /* the roots of the ears are tucked behind the hood */
+    back(k, fold) {
+      for (const [col, d] of [
+        [k.a, -1],
+        [k.b, 1],
+      ]) {
+        fold(col, d * 13.8, -46, d * 13.5, -58, d * 11, -66.5, d * 5, -63, d * 1, -55, d * 7, -46, d * 13.8, -46);
+        fold(
+          '#ff9d8a',
+          d * 11.6,
+          -50,
+          d * 11.6,
+          -57,
+          d * 10.2,
+          -62.5,
+          d * 6.5,
+          -60,
+          d * 4.2,
+          -55,
+          d * 8,
+          -48,
+          d * 11.6,
+          -50,
+        );
+      }
+    },
+  },
+  root: {
+    hood: 'round',
+    back() {
+      for (const [col, w, dx] of [
+        ['#5f4130', 3.8, 0],
+        ['#8f6749', 1.3, -0.9],
+      ]) {
+        c.strokeStyle = col;
+        c.lineWidth = w;
+        c.beginPath();
+        for (const l of [
+          [-9, -48, -12, -62, -20, -71],
+          [-12.5, -61, -19, -60, -23, -63],
+          [-15, -65, -12.5, -71, -13.5, -77],
+          [6.5, -48, 9, -61, 6.5, -75],
+          [8, -62, 3, -66, 0.5, -72],
+        ]) {
+          c.moveTo(l[0] + dx, l[1]);
+          c.quadraticCurveTo(l[2] + dx, l[3], l[4] + dx, l[5]);
+        }
+        c.stroke();
+      }
+      for (const [x, y, t] of [
+        [-23, -64, -0.6],
+        [-20.5, -72, -0.3],
+        [-13.5, -78, 0.4],
+        [0.5, -73, -0.5],
+        [6.5, -76, 0.5],
+      ])
+        blot('#86c46a', x, y, 3.2, 1.9, t);
+    },
+    front(k, fold) {
+      band(fold, '#5f4130', -48.5, 3.2);
+      c.strokeStyle = '#8f6749';
+      c.lineWidth = 1.2;
       c.beginPath();
-      c.roundRect(x - 2.2, y - h, 4.4, h, 1.4);
+      c.moveTo(-14, -50.5);
+      c.bezierCurveTo(-8, -45, 4, -49.5, 13, -50.5);
+      c.stroke();
+      blot('#86c46a', -8, -48.2, 3, 1.7, 0.5);
+      blot('#86c46a', 7.5, -48.4, 3, 1.7, -0.5);
+    },
+  },
+  candle: {
+    hood: 'round',
+    back() {
+      candleArt(-6.2, -53, 8);
+      candleArt(4.6, -53, 8);
+    },
+    front(k, fold) {
+      for (const [x, y, h] of [
+        [-12, -49.5, 8],
+        [9.3, -49.5, 7],
+        [-0.5, -47.5, 11],
+      ])
+        candleArt(x, y, h);
+      band(fold, '#e0a63f', -47.8, 3.6);
+      for (const x of [-9, -0.5, 8]) blot('#fff0b4', x, -46.7 - Math.abs(x + 0.5) * 0.16, 1.1);
+    },
+  },
+  knit: {
+    hood: 'down',
+    front(k, fold) {
+      const low = blend(k.trim, DARK, 0.2);
+      blot('#fff6e6', -2, -63, 4.6);
+      blot('#e6d3b8', -0.5, -61.8, 3);
+      fold(k.trim, -12.5, -46, -14, -61, -1, -61, 0, -52, -1, -43, -7, -43, -12.5, -46);
+      fold(low, -1, -61, 12, -61, 11.5, -46, 6, -43, -1, -43, -2, -52, -1, -61);
+      c.strokeStyle = '#fff6e6';
+      c.lineWidth = 1.5;
+      c.setLineDash([2.2, 2]);
+      c.beginPath();
+      c.moveTo(-12, -53);
+      c.quadraticCurveTo(-0.5, -48.5, 11, -53);
+      c.stroke();
+      c.setLineDash([]);
+      band(fold, blend(k.trim, '#ffffff', 0.35), -44.5, 5, -13, 12.4);
+      c.strokeStyle = low;
+      c.lineWidth = 0.9;
+      c.beginPath();
+      for (let i = -4; i <= 4; i++) {
+        const y = -46.4 - i * i * 0.17;
+        c.moveTo(i * 2.9 - 0.3, y);
+        c.lineTo(i * 2.9 - 0.3, y + 4.3);
+      }
+      c.stroke();
+    },
+  },
+  hare: {
+    hood: 'round',
+    back(k, fold) {
+      for (const [col, x, tip] of [
+        [k.a, -9, -15],
+        [k.b, 4.5, 5],
+      ]) {
+        fold(col, x - 4.5, -50, tip - 5, -68, tip, -82, tip + 7, -70, x + 4.5, -50, x, -46, x - 4.5, -50);
+        fold('#ff9d8a', x - 2, -52, tip - 1.5, -68, tip + 0.3, -76.5, tip + 3.6, -68, x + 2, -52, x, -50, x - 2, -52);
+      }
+    },
+  },
+  frog: {
+    hood: 'round',
+    c: ['#93cc74', '#5f9f55'],
+    back() {
+      for (const [col, x] of [
+        ['#93cc74', -8],
+        ['#5f9f55', 7],
+      ])
+        blot(col, x, -56, 5.2);
+    },
+    front() {
+      for (const x of [-8, 7]) {
+        blot('#fff6df', x, -57, 3.5);
+        blot(DARK, x + 0.3, -56.7, 1.9);
+        blot('#fff6df', x - 0.5, -57.7, 0.7);
+      }
+    },
+  },
+  helm: {
+    hood: 'down',
+    back(k, fold) {
+      /* the plume */
+      fold(k.trim, 1, -55, -2, -72, -17, -70, -27, -67, -25, -55, -21, -62, -12, -58, -5, -56, 1, -55);
+      fold(
+        blend(k.trim, DARK, 0.2),
+        1,
+        -55,
+        -4,
+        -65,
+        -16,
+        -65,
+        -23,
+        -64,
+        -25,
+        -55,
+        -21,
+        -62,
+        -12,
+        -58,
+        -5,
+        -56,
+        1,
+        -55,
+      );
+    },
+    front(k, fold) {
+      fold('#c3ccda', 0, -59, -14, -59, -14, -42, -14.5, -31, -10, -25, -5, -24, 0, -24, 0, -42, 0, -59);
+      fold('#8f9bb1', 0, -59, 13, -59, 13.5, -42, 14, -31, 10, -25, 5, -24, 0, -24, 0, -42, 0, -59);
+      fold('#e6ebf2', -5, -57.6, -13.5, -56, -13.5, -42, -13, -48, -5, -57.6);
+      c.fillStyle = DARK;
+      c.beginPath();
+      c.roundRect(-8.8, -41.5, 17.6, 10.5, 4);
+      c.roundRect(-1.6, -34, 3.2, 9, 1.2);
       c.fill();
-      blot('#ff9670', x, y - h - 3.4, 2, 3.6);
-      blot('#fff0b4', x, y - h - 2.6, 1.1, 2.1);
-    }
+      band(fold, '#66718a', -44, 2.6, -13.8, 13.3);
+      for (const x of [-10.5, 10]) blot('#ffd25e', x, -29, 1.2);
+      fold('#66718a', -1.5, -60, 0, -61.5, 1.5, -60, 1.8, -50, 1.5, -42, 0, -40.5, -1.5, -42, -1.8, -50, -1.5, -60);
+    },
   },
 };
 /* a face of two bright eyes, for the small friends */
@@ -12583,6 +12946,120 @@ const PALS = {
     c.fillStyle = '#fff6df';
     c.fillRect(-29.2, y - 10.2, 1.2, 1.8);
     c.fillRect(-26, y - 10.2, 1.2, 1.8);
+  },
+  hog(bob, fold) {
+    const y = 14 - bob,
+      n = sway(1.3) * 0.5;
+    for (const [col, r] of [
+      ['#5f4130', 8.6],
+      ['#8f6749', 6.6],
+    ]) {
+      /* spines fan out from the back */
+      c.fillStyle = col;
+      c.beginPath();
+      for (let i = 0; i <= 16; i++) {
+        const g = Math.PI * (1 + i / 16),
+          q = i % 2 ? r : r * 0.78;
+        c.lineTo(-25 + Math.cos(g) * q * 1.05, y - 1 + Math.sin(g) * q);
+      }
+      c.fill();
+    }
+    fold('#ffe3c4', -29, y - 7, -34, y - 6, -37 + n, y - 1.5, -35, y + 0.8, -26, y + 0.5, -26, y - 5, -29, y - 7);
+    blot('#e6bf98', -28, y - 6.2, 1.7);
+    blot(DARK, -37 + n, y - 1.7, 1.2);
+    blot(DARK, -32.5, y - 3.6, 0.9, Math.sin(T * 1.7 + 2) > 0.985 ? 0.2 : 1);
+    for (const x of [-31, -21]) blot('#e6bf98', x, y + 0.8, 1.8, 1);
+  },
+  duck(bob, fold) {
+    const y = 14 - bob,
+      n = sway(1.8) * 0.7;
+    for (const x of [-28, -24]) blot('#ff9d4a', x, y + 0.8, 2.2, 1);
+    fold(
+      '#ffd25e',
+      -32,
+      y - 6,
+      -32,
+      y + 1,
+      -25,
+      y + 0.5,
+      -18,
+      y,
+      -17.5,
+      y - 9,
+      -21,
+      y - 6,
+      -26,
+      y - 8,
+      -30,
+      y - 9,
+      -32,
+      y - 6,
+    );
+    fold('#e6a93f', -27, y - 5.5, -22, y - 7, -19.5, y - 5, -22, y - 1, -26, y - 2, -28, y - 3.5, -27, y - 5.5);
+    blot('#ffd25e', -29.5, y - 11 + n, 5);
+    fold(
+      '#ff9d4a',
+      -33.5,
+      y - 11.5 + n,
+      -38.5,
+      y - 11 + n,
+      -38,
+      y - 9.5 + n,
+      -36,
+      y - 8.5 + n,
+      -33.5,
+      y - 9 + n,
+      -33,
+      y - 10 + n,
+      -33.5,
+      y - 11.5 + n,
+    );
+    blot(DARK, -31.5, y - 12.3 + n, 0.95, Math.sin(T * 1.7 + 2) > 0.985 ? 0.2 : 1.05);
+  },
+  snail(bob, fold) {
+    const y = 15 - bob,
+      n = sway(0.9) * 0.8;
+    c.strokeStyle = '#e6bf98';
+    c.lineWidth = 1.2;
+    c.beginPath();
+    for (const x of [-35.5, -32.5]) {
+      c.moveTo(-33.5, y - 7);
+      c.lineTo(x - 0.6 + n, y - 13);
+    }
+    c.stroke();
+    for (const x of [-35.5, -32.5]) blot(DARK, x - 0.6 + n, y - 13.3, 1.1);
+    fold(
+      '#ffe3c4',
+      -36.5,
+      y - 7,
+      -34,
+      y - 10,
+      -31.5,
+      y - 6,
+      -30,
+      y - 3,
+      -18,
+      y - 2,
+      -15,
+      y,
+      -17,
+      y + 0.5,
+      -37,
+      y + 1.5,
+      -36.5,
+      y - 7,
+    );
+    blot('#a8567a', -24, y - 7.5, 7);
+    blot('#d987a8', -24.8, y - 8, 5.6);
+    c.strokeStyle = '#a8567a';
+    c.lineWidth = 1.5;
+    c.beginPath();
+    for (let i = 0; i <= 22; i++) {
+      const g = i * 0.48,
+        r = 0.3 + i * 0.21;
+      c.lineTo(-24.6 + Math.cos(g) * r, y - 7.8 + Math.sin(g) * r);
+    }
+    c.stroke();
   },
 };
 /* ---------- drawing: paper shapes, light from the upper left, a flat shadow under each ---------- */
@@ -13492,9 +13969,7 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0, look 
   c.ellipse(6, 15, 30, 7, 0, 0, TAU);
   c.fill();
   c.rotate(lean);
-  const shade = blend(k.b, DARK, 0.17),
-    lit = blend(k.a, '#ffffff', 0.55),
-    z = Math.ceil((s * S) / 0.25) * 0.25,
+  const z = Math.ceil((s * S) / 0.25) * 0.25,
     cloth = (name, fn, up = 0) =>
       c.drawImage(
         kept(`keeper ${name} ${k.a} ${k.b} ${k.trim} ${z}`, 80 * z, 100 * z, () => {
@@ -13538,12 +14013,15 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0, look 
   c.fill();
   glow(17.5, -64 - lift, 17 + cast * 12, k.lamp?.[0] || '#ffb45e', 0.55 * (0.4 + 0.6 * flame));
   flameArt(17.5, -59 - lift, 5.6 * (0.55 + 0.45 * flame) * (1 + cast * 0.7), ...(k.lamp || []));
+  /* the robe has the keeper's colors unless its cut has its own */
+  const [robeA, robeB] = CLOTH[look.cut] || [k.a, k.b],
+    shade = blend(robeB, DARK, 0.17);
   cloth('cloak ' + (look.cut || ''), () => {
-    fold(k.a, 0, -42, -15, -28, -23, 14, -10, 18, 0, 15, 0, -10, 0, -42);
-    fold(k.b, 0, -42, 16, -28, 24, 14, 11, 18, 0, 15, 0, -10, 0, -42);
+    fold(robeA, 0, -42, -15, -28, -23, 14, -10, 18, 0, 15, 0, -10, 0, -42);
+    fold(robeB, 0, -42, 16, -28, 24, 14, 11, 18, 0, 15, 0, -10, 0, -42);
     /* light down one side, and folds that widen toward the hem */
-    fold(lit, -2, -40, -15, -28, -23, 14, -20, 15.5, -17.5, 16, -12, -24, -2, -40);
-    fold(blend(k.a, k.b, 0.6), -7, -20, -13, 0, -13.5, 16, -11, 16.6, -9, 16.8, -9, 0, -7, -20);
+    fold(blend(robeA, '#ffffff', 0.55), -2, -40, -15, -28, -23, 14, -20, 15.5, -17.5, 16, -12, -24, -2, -40);
+    fold(blend(robeA, robeB, 0.6), -7, -20, -13, 0, -13.5, 16, -11, 16.6, -9, 16.8, -9, 0, -7, -20);
     fold(shade, 8, -24, 17, -4, 24, 14, 20, 16, 14, 16.8, 13, -4, 8, -24);
     /* hem, with a small stitch of runes above it */
     c.strokeStyle = k.trim;
@@ -13567,7 +14045,7 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0, look 
   c.save();
   c.translate(0, -lift * 0.7);
   fold(shade, 1, -19, 14, -21, 20, -13, 16, -7, 3, -8, 1, -12, 1, -19);
-  fold(blend(k.a, k.b, 0.45), 2, -21, 14, -23, 20, -15, 16, -11, 3, -12, 2, -15, 2, -21);
+  fold(blend(robeA, robeB, 0.45), 2, -21, 14, -23, 20, -15, 16, -11, 3, -12, 2, -15, 2, -21);
   c.fillStyle = '#ffe3c4';
   disc(17.2, -14, 2.7);
   c.fill();
@@ -13582,45 +14060,14 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0, look 
   c.bezierCurveTo(-15, -24 + w * 0.5, -19, -17 + w, -27 - cast * 5, -20 + v - cast * 5);
   c.stroke();
   c.translate(0, b);
-  cloth('hood', () => {
-    /* scarf */
-    run(-11, -25, 0, -15, 11, -25);
-    c.strokeStyle = blend(k.trim, DARK, 0.18);
-    c.lineWidth = 6.4;
-    c.stroke();
-    run(-11, -26.5, 0, -16.5, 11, -26.5);
-    c.strokeStyle = k.trim;
-    c.lineWidth = 4.6;
-    c.stroke();
-    fold(k.a, 2, -62, -18, -52, -13, -29, -6, -23, 0, -25, 0, -42, 2, -62);
-    fold(k.b, 2, -62, 14, -50, 13, -29, 6, -23, 0, -25, 0, -42, 2, -62);
-    fold(lit, 2, -62, -18, -52, -13, -29, -11, -26, -9.5, -26, -13, -48, 2, -62);
-    fold(shade, 2, -62, 14, -50, 13, -29, 11, -26, 9, -25, 11, -46, 2, -62);
-    c.fillStyle = blend(k.trim, k.a, 0.25);
-    c.beginPath();
-    c.ellipse(0, -36, 9.8, 10.8, 0, 0, TAU);
-    c.fill();
-    c.fillStyle = DARK;
-    c.beginPath();
-    c.ellipse(0, -36, 8.4, 9.4, 0, 0, TAU);
-    c.fill();
-    c.fillStyle = '#ff9d8a';
-    c.globalAlpha = 0.4;
-    for (const d of [-1, 1]) {
-      c.beginPath();
-      c.ellipse(d * 5.2, -32.6, 1.7, 1, 0, 0, TAU);
-      c.fill();
-    }
-  });
-  if (look.hat)
-    cloth(
-      'hat ' + look.hat,
-      () => {
-        c.translate(0, HAT_UP);
-        HATS[look.hat](k, fold);
-      },
-      HAT_UP,
-    );
+  cloth(
+    'head ' + (look.hat || ''),
+    () => {
+      c.translate(0, HAT_UP);
+      headArt(k, HATS[look.hat] || {}, run, fold);
+    },
+    HAT_UP,
+  );
   /* eyes: wide as a spell is let go, now and then a blink */
   c.fillStyle = '#fff0b4';
   const shut = Math.sin(T * 1.9) > 0.988 ? 0.15 : 1 + cast * 0.25;
@@ -18286,7 +18733,12 @@ $('#lkL').onclick = e => {
   const b = e.target.closest('[data-p]');
   if (!b) return;
   const p = PIECES.find(q => q.slot === slotNow && q.id === b.dataset.p);
-  if (p && !save.bought[p.id]) return openLooks(p);
+  if (p && !save.bought[p.id]) {
+    openLooks(p);
+    /* on a small phone the list runs on below the mage and the price, so both come back into view */
+    $('#looks .sheet').scrollTo({ top: 0, behavior: soft() ? 'auto' : 'smooth' });
+    return;
+  }
   wear({ [slotNow]: b.dataset.p });
 };
 $('#bPlain').onclick = () => wear(Object.fromEntries(Object.keys(OUTFIT).map(s => [s, ''])));
