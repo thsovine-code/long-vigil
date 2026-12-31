@@ -1211,7 +1211,7 @@ function shelfDraw() {
   l.forEach((k, i) => {
     const [x, y, w] = shelfAt(i),
       full = G.chain.length >= G.cap,
-      next = G.chain.length && !full ? keyOf([...hand, k]) : '',
+      next = G.chain.length && !full ? spellKey([...G.chain.map(r => r.k), k]) : '',
       ps = next ? resolve(next) : [],
       own = ps.length === 1;
     if (EVENTS[land.event]?.runes.includes(k)) {
@@ -1490,6 +1490,94 @@ function wallDraw(w) {
     } else if (w.k === 'light') glow(x, w.y - h * 0.4, 34, '#ffe9a8', 0.3);
   }
   c.globalAlpha = 1;
+}
+/* a stone that watches, with the rune it throws. The ring at its foot is the time it has left */
+function watchDraw(s) {
+  const up = spring(Math.min(1, s.t * 2.5)),
+    o = Math.min(1, s.l - s.t),
+    h = 46 * up,
+    { x, y } = s,
+    lit = s.lit > T,
+    [face, side] = [blend(land.p.mid, land.p.foe, 0.55), blend(land.p.mid, land.p.foe, 0.3)];
+  c.globalAlpha = o * 0.8;
+  laid(x, y, () => timeRing(x, y, 19, 1 - s.t / s.l, RUNES[s.r].c));
+  c.globalAlpha = o;
+  for (const [a, col] of [
+    [0, face],
+    [1, side],
+  ]) {
+    c.fillStyle = col;
+    c.beginPath();
+    c.moveTo(x - 13 + a * 16, y + 4);
+    c.lineTo(x - 10 + a * 12, y - h * 0.86);
+    c.lineTo(x + 1 + a * 3, y - h);
+    c.lineTo(x + 10, y - h * 0.8);
+    c.lineTo(x + 13, y + 4);
+    c.fill();
+  }
+  glow(x, y - h * 0.5, lit ? 34 : 20, RUNES[s.r].c, lit ? 0.9 : 0.4);
+  glyph(x, y - h * 0.5, 6.5 * up, s.r, lit ? '#fff6df' : RUNES[s.r].c, 2.8);
+  c.globalAlpha = 1;
+}
+/* one mouth of a Moongate, a dark round with light turning at its rim */
+function mouthDraw(x, y, r, col, a) {
+  c.globalAlpha = a * 0.8;
+  c.fillStyle = DARK;
+  laid(x, y, () => {
+    disc(x, y, r);
+    c.fill();
+  });
+  c.globalAlpha = a;
+  spiral(x, y, r, col, 3, 3, 3);
+  c.strokeStyle = col;
+  c.lineWidth = 3;
+  laid(x, y, () => {
+    disc(x, y, r);
+    c.stroke();
+  });
+  c.globalAlpha = 1;
+}
+function gateDraw(g) {
+  const { mouth, far, last } = TUNE.gate;
+  if (g.to) {
+    const a = Math.min(1, (last - g.t) * 2);
+    mouthDraw(g.x, g.y, mouth, RUNES.M.c, a);
+    mouthDraw(g.to.x, g.to.y, mouth * 0.8 * spring(Math.min(1, g.t * 2.5)), RUNES.Z.c, a);
+    /* a dot for each foe it can still take */
+    c.fillStyle = INK;
+    for (let i = 0; i < g.n; i++) {
+      disc(g.x + (i - (g.n - 1) / 2) * 9, g.y + mouth + 6, 2.6);
+      c.fill();
+    }
+    return;
+  }
+  /* waiting for the second tap: how far it can lead */
+  mouthDraw(g.x, g.y, mouth, RUNES.M.c, 1);
+  c.strokeStyle = RUNES.Z.c;
+  c.globalAlpha = 0.5 + 0.25 * Math.sin(T * 8);
+  c.lineWidth = 2.5;
+  c.setLineDash([9, 9]);
+  c.lineDashOffset = -T * 30;
+  disc(g.x, g.y, far);
+  c.stroke();
+  c.setLineDash([]);
+  c.globalAlpha = 1;
+}
+/* the rune a tap would throw, beside the keeper: a dot for each throw left, and a ring for the time */
+function inHandDraw() {
+  const h = G.inHand;
+  if (!h) return;
+  const x = W / 2 + 50,
+    y = G.y - 30 + Math.sin(T * 3) * 2,
+    col = RUNES[h.r].c;
+  glow(x, y, 32, col, 0.6);
+  stone(x, y, 13, h.r, true);
+  timeRing(x, y, 18, 1 - h.t / h.l, col);
+  c.fillStyle = INK;
+  for (let i = 0; i < h.n; i++) {
+    disc(x + (i - (h.n - 1) / 2) * 7, y + 25, 2.3);
+    c.fill();
+  }
 }
 function waveDraw(w) {
   if (w.k === 'corona') {
@@ -1967,6 +2055,7 @@ function fieldDraw(dt) {
   }
   for (const e of G.fx) if (e.k === 'mark') laid(e.x, e.y, () => markDraw(e));
   for (const z of G.zones) if (z.k !== 'cloud') zoneDraw(z);
+  for (const g of G.gates) gateDraw(g);
   for (const e of G.fx) if (e.k === 'burst') burstUnder(e);
   for (const d of G.falls) {
     const u = d.t / d.d;
@@ -1980,6 +2069,7 @@ function fieldDraw(dt) {
   const items = [
     ...G.foes.map(f => [f.y + (f.air ? 2000 : 0), () => foeDraw(f, dt)]),
     ...G.walls.map(w => [w.y, () => wallDraw(w)]),
+    ...G.stones.map(s => [s.y, () => watchDraw(s)]),
   ].sort((a, b) => a[0] - b[0]);
   /* flyers go over everything on the ground */ for (const i of items) i[1]();
   for (const w of G.waves) waveDraw(w);
@@ -2068,8 +2158,7 @@ function fieldDraw(dt) {
     s.list.forEach((k, i) => {
       const n = s.list.length,
         a = (i - (n - 1) / 2) * 0.44,
-        x0 = W / 2 + Math.sin(a) * 92,
-        y0 = G.y - 18 - Math.cos(a) * 92,
+        [x0, y0] = s.from || [W / 2 + Math.sin(a) * 92, G.y - 18 - Math.cos(a) * 92],
         x = lerp(x0, s.x, u),
         y = lerp(y0, s.y, u);
       const bx = lerp(x0, s.x, u * 0.5),
@@ -2091,6 +2180,7 @@ function fieldDraw(dt) {
   }
   if (phase === 'play' || phase === 'pause') {
     chainDraw(dt);
+    inHandDraw();
     shelfDraw();
   }
   penDraw();

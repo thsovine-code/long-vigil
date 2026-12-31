@@ -989,13 +989,16 @@ function openBook() {
   $('#bkT').textContent =
     `${n} of ${tot} spells found.${mine ? ' Gold rings mark ones you could cast on this vigil.' : ' Cast a spell once to write it here.'}`;
   $('#bkP i').style.width = (n / tot) * 100 + '%';
-  $('#bkL').innerHTML = [1, 2, 3, 4, 5]
+  $('#bkL').innerHTML = [1, 2, 3, 4, 5, 'In order']
     .map(z => {
-      const all = SPELL_KEYS.filter(k => k.length === z),
+      const all = SPELL_KEYS.filter(k => (ORDERED[k] ? z === 'In order' : k.length === z)),
         have = all.filter(k => save.book[k]),
         lost = all.filter(k => !save.book[k]);
       return (
-        `<h3>${['', 'One rune', 'Two runes', 'Three runes', 'Four runes', 'Five runes'][z]}, ${have.length} of ${all.length}</h3>` +
+        `<h3>${['', 'One rune', 'Two runes', 'Three runes', 'Four runes', 'Five runes'][z] || z}, ${have.length} of ${all.length}</h3>` +
+        (ORDERED[all[0]]
+          ? '<p class="tiny">Draw these runes from left to right. In any other order they cast something else.</p>'
+          : '') +
         have
           .map(
             k =>
@@ -1005,7 +1008,7 @@ function openBook() {
         (lost.length
           ? `<div class="lost">${lost
               .map(k => {
-                const h = (k.charCodeAt(0) + k.charCodeAt(k.length - 1) * 3) % k.length;
+                const h = ORDERED[k] ? 0 : (k.charCodeAt(0) + k.charCodeAt(k.length - 1) * 3) % k.length;
                 return `<div class="gl${inHand(k) ? ' near' : ''}">${[...k].map((x, i) => `<i>${z > 1 && i === h ? glyphSvg(x) : '?'}</i>`).join('')}</div>`;
               })
               .join('')}</div>`
@@ -1215,7 +1218,14 @@ function openHow() {
     [
       s('<circle cx="24" cy="24" r="5" fill="#ffe08a" stroke="none"/><circle cx="24" cy="24" r="16"/>'),
       'Tap to cast',
-      'The whole chain goes at once, where you tap. Order never matters. More runes make much bigger spells. Any mix works, and many mixes have a spell of their own. A tap with no rune is only a spark. It does a little harm to the one foe under your finger, whatever its mark, and opens no seals. Let it gather for a moment between taps, since a hurried one does next to nothing.',
+      'The whole chain goes at once, where you tap. Order seldom matters. More runes make much bigger spells. Any mix works, and many mixes have a spell of their own. A tap with no rune is only a spark. It does a little harm to the one foe under your finger, whatever its mark, and opens no seals. Let it gather for a moment between taps, since a hurried one does next to nothing.',
+    ],
+    [
+      s(
+        '<path d="M14 40l3-24 7-6 7 6 3 24z"/><path d="M20 30l4-8 4 8" stroke="#ff9670"/><path d="M39 10l4 4M42 22h5M5 10l4 4"/>',
+      ),
+      'Draw some in order',
+      `A few spells of three or four runes need them drawn in one order, and the same runes in another order cast something else. A rune on both sides of Moon, such as Ember, Moon, Ember, stays in your hand: the next ${TUNE.hold.shots} taps with no rune drawn throw it. A rune on both sides of Stone raises a stone that throws it at what comes near, so mind where it stands. Gale, Stone, Moon makes flyers walk, and Moon, Stone, Gale makes walkers fly, for ${TUNE.flip.last} seconds. A Moongate, Moon, Storm, Storm, Moon, takes a second tap to say where it leads, and carries ${TUNE.gate.most} foes. Bosses and elders are too heavy to be moved so. The name above your keeper shows what the chain will cast.`,
     ],
     [
       s('<circle cx="24" cy="24" r="17"/><path d="M16 31l8-14 8 14" stroke="#ff9670"/>'),

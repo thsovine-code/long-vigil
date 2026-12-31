@@ -57,14 +57,21 @@ window.BOT = o => {
           ) &&
           !(g.path === 'fog' && f.y < V.H * 0.42),
       );
+    const ordered = o.spam && V.ORDERED?.[o.spam];
     if (!foes.length) {
+      if (ordered) return null; /* a rune in hand early would spoil the order */
       // idle: preload
       if (g.chain.length < Math.min(2, g.cap) && R() < 0.5) return { add: g.runes[(R() * g.runes.length) | 0] };
       return null;
     }
     if (o.spam === 'tap')
       return { t: foes.filter(f => !f.seal.length && !f.shut).sort((a, b) => b.y - a.y)[0], tap: 1 };
-    if (o.spam && R() < (o.lean || 1) && [...o.spam].every(c => g.runes.includes(c))) {
+    if (
+      o.spam &&
+      !(g.inHand && !g.chain.length) &&
+      R() < (o.lean || 1) &&
+      [...o.spam].every(c => g.runes.includes(c))
+    ) {
       let b = foes[0],
         bn = -1;
       for (const f of foes) {
@@ -75,6 +82,11 @@ window.BOT = o => {
         }
       }
       return { t: b, need: [...o.spam].slice(0, g.cap), spam: 1 };
+    }
+    /* a rune in hand goes at the nearest foe it can touch before another is drawn */
+    if (g.inHand && !g.chain.length) {
+      const l = foes.filter(f => !f.shut && (!f.seal.length || !V.lacks(g.inHand.r, f.seal))).sort((a, b) => b.y - a.y);
+      if (l.length) return { t: l[0], hand: 1 };
     }
     const boss = foes.find(f => f.boss),
       t =
@@ -196,6 +208,9 @@ window.BOT = o => {
     }
     drawing = Math.max(0, drawing - dt);
     busy -= dt;
+    /* a gate leads as far up the field as it can. The beat is what the second tap takes */
+    const gate = V.gateWaiting();
+    if (gate && gate.t > o.pause - V.TUNE.gate.wait) V.leadGate(gate, gate.x, 0);
     if (busy <= 0) {
       if (
         !plan ||
@@ -206,6 +221,10 @@ window.BOT = o => {
       if (!plan) busy = 0.3;
       else if (plan.add) {
         put(plan.add, 0.7 + R() * 0.3, who.strict ? { cx: 0, cy: 0, s: 1, p: [], g: [] } : null);
+        plan = null;
+      } else if (plan.hand) {
+        V.throwAt(plan.t.x + (R() - 0.5) * 24, plan.t.y + (R() - 0.5) * 24);
+        busy = Math.max(V.TUNE.hold.gap, 0.5 * o.pause * (0.7 + R() * 0.6));
         plan = null;
       } else if (plan.tap) {
         if (plan.t) V.sparkAt(plan.t.x, plan.t.y);
@@ -220,7 +239,10 @@ window.BOT = o => {
           if (i < 0) miss.push(c);
           else h.splice(i, 1);
         }
-        if (plan.only && h.length && plan.t.pure) {
+        if (plan.spam && V.ORDERED[o.spam] && !o.spam.startsWith(g.chain.map(r => r.k).join(''))) {
+          busy = 0.22;
+          V.dropRune();
+        } else if (plan.only && h.length && plan.t.pure) {
           busy = 0.22;
           V.dropRune();
         } else if ((miss.length && g.chain.length < g.cap) || (miss.length && plan.t.seal.length && !plan.spam)) {

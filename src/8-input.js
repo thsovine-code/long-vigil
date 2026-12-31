@@ -44,8 +44,10 @@ function tapAt([x, y]) {
     dropRune();
     return;
   }
+  const g = gateWaiting();
+  if (g) return leadGate(g, x, y);
   takeQueued();
-  if (!castAt(x, y) && !G.lesson) {
+  if (!castAt(x, y) && !throwAt(x, y) && !G.lesson) {
     sparkAt(x, y);
     if (G.chain.length) {
       if (once('found')) say('Draw a rune first', 'The found rune needs one of your own', 1.8);
@@ -260,7 +262,7 @@ function tick(dt) {
     /* time softens while a rune is being drawn, for a second or so */
     const more = has('slow') + (keeper().slow || 0),
       lim = (1100 + 450 * more) * (1 + pp('quick')),
-      on = pen && !keeper().rest && pen.far > 14 && performance.now() - pen.t < lim;
+      on = gateWaiting() || (pen && !keeper().rest && pen.far > 14 && performance.now() - pen.t < lim);
     G.slow = lerp(
       G.slow,
       on ? Math.max(0.15, (0.45 - 0.1 * more) * (1 - pp('quick') - (G.harmony >= 3 ? pp('lull') : 0))) : 1,

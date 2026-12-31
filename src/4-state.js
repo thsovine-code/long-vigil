@@ -254,7 +254,7 @@ function fit() {
   S *= d;
   if (G) {
     G.y = homeY();
-    for (const l of [G.foes, G.zones, G.falls, G.walls])
+    for (const l of [G.foes, G.zones, G.falls, G.walls, G.stones, G.gates, G.gates.map(g => g.to).filter(Boolean)])
       for (const f of l) {
         if (f.x !== undefined) f.x *= W / ow;
         f.y *= H / oh;
@@ -412,6 +412,9 @@ function fresh(cp, test, daily) {
     zones: [],
     falls: [],
     walls: [],
+    stones: [],
+    gates: [],
+    inHand: null,
     waves: [],
     darts: [],
     shots: [],
@@ -634,7 +637,7 @@ const suited = g =>
 /* whether a group comes without marks, so that a pair is what fells it. Only once you know such a pair */
 const unmarked = g => winterNow() >= TUNE.host.bare && suited(g).length > 0;
 /* whether a kind of foe belongs to tonight's host, and so wears no marks */
-const hosted = t => !!G.host && isOf(t, G.host);
+const hosted = (t, air) => !!G.host && isOf(t, G.host, air);
 /* The spells cast too much this winter, and how far each has gone, from 0 to 1. Casts only come during a night, so the look ahead stays true.
    Never in winter 0, nor in the daily, where everyone meets the same foes */
 function overused(n) {
@@ -1021,6 +1024,7 @@ function spawn(k, x, y, o = {}) {
     dark: 0 /* how much harm it takes while hushed */,
     hex: 0,
     slick: 0 /* until when it slides on ice */,
+    flip: 0 /* until when it is dragged down or lifted up */,
     kb: 0,
     nope: 0,
     fade: 0,
@@ -1213,7 +1217,7 @@ const pairing = (w = winterNow()) => {
   return w < from ? 0 : Math.min(top, grow[0] + grow[1] * (w - from));
 };
 /* the same against one kind of foe, since a pair does more to the group it suits */
-const pairOn = (id, f) => pairing() * (isOf(f.type, PAIRS[id].on) ? TUNE.pair.suit : 1);
+const pairOn = (id, f) => pairing() * (isOf(f.type, PAIRS[id].on, f.air) ? TUNE.pair.suit : 1);
 /* whether a rune still lingers on a foe from an earlier cast */
 const lingers = (f, r) =>
   f.left[r] > T &&
@@ -1252,7 +1256,7 @@ function react(f, id, q) {
   if (p.near || p.carry || p.daze) G.later.push({ t: TUNE.pair.gap, f: () => spread(f, id, q, fire) });
   feel(id, p.bad, q);
   if (!p.bad) rung('mate');
-  if (isOf(f.type, p.on)) fx('spark', f.x, f.y, { r: f.r, l: 0.35 });
+  if (isOf(f.type, p.on, f.air)) fx('spark', f.x, f.y, { r: f.r, l: 0.35 });
   return p.near ? nearHarm(id, f) : 0;
 }
 const nearHarm = (id, f) => PAIRS[id].near * pairOn(id, f) * (id === 'FE' ? 1 + pp('react') : 1);
@@ -1325,7 +1329,7 @@ function hit(f, n, q, o = {}, echo) {
     }
   } else if (T < f.raw) m = TUNE.match;
   else m = markMul(f.weak, q.k);
-  const body = bodyMul(f.type, q.k) * nicheOf(q.s, f.type) * fitOf(f, q.k),
+  const body = bodyMul(f.type, q.k, f.air) * nicheOf(q.s, f.type, f.air) * fitOf(f, q.k),
     free = f.type === 'moonless' && q.k.includes('M'),
     wear = q.w ?? 1;
   m *= body;
@@ -1352,7 +1356,8 @@ function hit(f, n, q, o = {}, echo) {
     grown = pair && pairOn(id, f),
     kindle = 1 + (pair?.kindle || 0) * (grown || 0),
     grip = 1 - (pair?.weak || 0);
-  if (hosted(f.type) && !(T < f.raw)) m *= (o.pair || pair?.on) === G.host ? TUNE.host.strike : 1 - TUNE.host.hide;
+  if (hosted(f.type, f.air) && !(T < f.raw))
+    m *= (o.pair || pair?.on) === G.host ? TUNE.host.strike : 1 - TUNE.host.hide;
   if (pair?.harm) m *= 1 + pair.harm * grown * ([...q.k].filter(r => r === id[1]).length / q.k.length);
   if (f.hush > 0) {
     m *= f.dark + pp('dusk');
@@ -1390,6 +1395,7 @@ function hit(f, n, q, o = {}, echo) {
   if (pair?.hold) f.stun = Math.max(f.stun, pair.hold * grown * big);
   if (o.lag) f.lag = Math.max(f.lag, o.lag * wear * lasting);
   if (o.slick && !f.air) f.slick = T + o.slick;
+  if (o.flip) flip(f, o.flip === 'air' ? 1 : 0, q);
   if (o.daze) f.daze = Math.max(f.daze, o.daze * lasting);
   if (pk.shock && q.k.includes('Z') && R() < pp('shock')) {
     f.stun = Math.max(f.stun, big);
@@ -1642,8 +1648,7 @@ function spread(from, id, q, fire) {
 }
 /* wind from the lantern toward the spot you tap. half is half its angle */
 function gust(q, half, len, n, o = {}) {
-  const x0 = W / 2,
-    y0 = G.y - 26,
+  const [x0, y0] = q.from || [W / 2, G.y - 26],
     a = Math.atan2(q.y - y0, q.x - x0);
   len *= reach();
   fx('cone', x0, y0, { a, half, len, l: 0.75, c: tintOf(q) });
@@ -1675,7 +1680,7 @@ function arc(q, x, y, n, jumps, reach, o = {}) {
   jumps += pv('bolt');
   reach *= carry();
   const seen = new Set(),
-    p = [W / 2 + 17, G.y - 50];
+    p = q.from ? [...q.from] : [W / 2 + 17, G.y - 50];
   let f = closest(x, y, 70, null, q);
   if (!f) {
     fx('zap', 0, 0, { p: [...p, x, y], l: 0.3, c: RUNES.Z.c });
@@ -1704,8 +1709,7 @@ function smite(q, x, y, n, f, thin) {
   }
 }
 function beam(q, da, w, n, o = {}) {
-  const x0 = W / 2 + 17,
-    y0 = G.y - 52,
+  const [x0, y0] = q.from || [W / 2 + 17, G.y - 52],
     a = Math.atan2(q.y - y0, q.x - x0) + da,
     ux = Math.cos(a),
     uy = Math.sin(a);
@@ -1834,6 +1838,169 @@ function shards(q, num, n, o = {}, l = 0.7, wide = 0) {
   }
 }
 
+/* ---------- spells that wait: a rune held in hand, stones that watch, a gate, and foes dragged down or lifted ---------- */
+/* one spell of a single rune out of the larger spell q, a part as strong */
+const single = (q, r, x, y, part, o = {}) =>
+  SPELLS[r][2]({ ...q, x, y, k: r, s: r, p: q.p * part, dig: digs(r), felt: new Map(), ...o });
+/* the rune r stays in hand after the spell. An echo of it adds a few more */
+function hold(q, r) {
+  const { shots, last, more } = TUNE.hold;
+  single(q, r, q.x, q.y, 1);
+  if (q.again && G.inHand) G.inHand.n += more;
+  else G.inHand = { r, n: shots, l: last, t: 0, gap: 0, q };
+  if (once('hold')) say('A rune in your hand', 'Tap with no rune drawn to throw it', 3.4, 56);
+}
+/* a tap with a rune in hand. Gives back whether it was one. A tap that comes too soon throws nothing, and costs nothing */
+function throwAt(x, y) {
+  const h = G.inHand;
+  if (!h) return false;
+  if (h.gap > 0) return true;
+  h.gap = TUNE.hold.gap;
+  h.n--;
+  const [tx, ty] = landing(x, y, h.r),
+    c = h.q.c + 0.01 * (h.n + 1); /* each throw can open a seal of its own */
+  G.shots.push({
+    t: 0,
+    l: 0.17,
+    x: tx,
+    y: ty,
+    k: h.r,
+    list: [h.r],
+    go: () => single(h.q, h.r, tx, ty, TUNE.hold.part, { c }),
+  });
+  strum([h.r], 0, 0.08);
+  G.cast = 1;
+  if (h.n < 1) G.inHand = null;
+  return true;
+}
+/* what stands in for the pairs a cast has made: stones make none, good or bad, but leave their runes on a foe for the keeper's own spells */
+const PAIRLESS = { get: () => null };
+/* a stone for each rune in runes, round the tap. Cast again, the spell raises new ones in their place, and an echo only lets them stand longer */
+function watch(q, runes) {
+  const { last, apart, every, more } = TUNE.watch,
+    old = G.stones.filter(s => s.q.s === q.s);
+  if (q.again && old.length) {
+    for (const s of old) s.l += more;
+    return;
+  }
+  G.stones = G.stones.filter(s => !old.includes(s));
+  const n = runes.length;
+  [...runes].forEach((r, i) => {
+    const a = -Math.PI / 2 + (i * TAU) / n,
+      d = n > 1 ? apart : 0,
+      x = clamp(q.x + Math.cos(a) * d, 20, W - 20),
+      y = clamp(q.y + Math.sin(a) * d * TUNE.ground.tall, horizon() + 20, G.y - 80);
+    G.stones.push({
+      part: TUNE.watch.part[n > 1 ? 1 : 0],
+      x,
+      y,
+      r,
+      q,
+      t: 0,
+      l: last * (1 + TUNE.varied.effect * q.varied),
+      gun: 0.5 + (i * every) / n,
+    });
+    blast(q, x, y, 30, 14);
+  });
+  G.stones = G.stones.slice(-TUNE.watch.most);
+  thud(50);
+}
+function moveStone(s, dt) {
+  s.t += dt;
+  s.gun -= dt;
+  if (s.gun > 0) return;
+  const f = closest(s.x, s.y, TUNE.watch.reach * reach(), new Set(G.foes.filter(f => !struckBy(f, s.r))));
+  if (!f) return;
+  s.gun = TUNE.watch.every;
+  s.lit = T + 0.3;
+  const x = f.x,
+    y = backOf(f),
+    from = [s.x, s.y - 40];
+  G.shots.push({
+    t: 0,
+    l: 0.17,
+    x,
+    y,
+    k: s.r,
+    list: [s.r],
+    from,
+    go: () => single(s.q, s.r, x, y, s.part, { from, felt: PAIRLESS }),
+  });
+}
+/* whether a lone rune would do anything to a foe: it is in the open, and unsealed or sealed with that rune alone */
+const struckBy = (f, r) => bared(f) && !barred(f.type, r) && (!f.seal.length || opens(r, f.seal, f.pure));
+/* a gate waits for a second tap to say where it leads */
+function gate(q) {
+  const { wait, most, more } = TUNE.gate,
+    old = G.gates[0];
+  if (q.again) {
+    if (old) old.n += more;
+    return;
+  }
+  G.gates = [{ x: q.x, y: q.y, to: null, t: -wait, n: most, q, on: new Set() }];
+  bell(110, 0.06, 1.2);
+  if (once('gate')) say('Where does it lead?', 'Tap a second place', 3, 56);
+}
+const gateWaiting = () => G.gates.find(g => !g.to);
+/* where it leads: toward the tap, but only so far */
+function leadGate(g, x, y) {
+  const d = hyp(x - g.x, y - g.y) || 1,
+    s = Math.min(1, TUNE.gate.far / d);
+  g.to = {
+    x: clamp(g.x + (x - g.x) * s, 24, W - 24),
+    y: clamp(g.y + (y - g.y) * s, horizon() + 16, G.y - 90),
+  };
+  g.t = 0;
+  ring(g.to.x, g.to.y, 8, TUNE.gate.mouth, 0.4, RUNES.M.c, 'floor');
+  bell(147, 0.06, 1.2);
+}
+function moveGate(g, dt) {
+  g.t += dt;
+  if (!g.to) {
+    if (g.t >= 0) leadGate(g, g.x, g.y - TUNE.gate.alone);
+    return;
+  }
+  for (const f of [...G.foes]) {
+    if (g.n < 1) return;
+    if (
+      f.dead ||
+      f.boss ||
+      f.deep ||
+      f.type === 'elder' ||
+      f.born < 1 ||
+      barred(f.type, g.q.k) ||
+      f.type === 'moonless'
+    )
+      continue;
+    if (g.on.has(f) || farFrom(f, g.x, g.y) > TUNE.gate.mouth) continue;
+    g.on.add(f);
+    g.n--;
+    ring(f.x, f.y, f.r, 4, 0.3, RUNES.M.c);
+    Object.assign(f, { x: g.to.x, x0: g.to.x, y: g.to.y, kb: 0, slideX: 0, slideY: 0 });
+    ring(f.x, f.y, 4, f.r + 14, 0.35, RUNES.Z.c);
+    tone(330, 0.03, 0.25, 'triangle');
+    hit(f, TUNE.gate.harm, g.q, { stun: 0.4 });
+  }
+}
+/* makes a foe fly or walk for a while. Bosses and elders are too heavy to lift */
+function flip(f, air, q) {
+  if (f.boss || f.type === 'elder' || f.deep) return;
+  const own = FOES[f.type].air || 0;
+  if (air === own) return;
+  f.air = air;
+  f.flip = T + TUNE.flip.last * (1 + TUNE.varied.effect * (q.varied || 0)) * (q.w ?? 1);
+  f.flipQ = q;
+}
+/* back to how it was. One that was lifted falls */
+function unflip(f) {
+  f.flip = 0;
+  f.air = FOES[f.type].air || 0;
+  if (f.air) return;
+  ring(f.x, f.y + f.r, 6, f.r + 20, 0.4, '#c9a06b', 'floor');
+  thud(30);
+  hit(f, TUNE.flip.fall, f.flipQ, { stun: 0.6 });
+}
+
 /* from winter 5 an Abyss leaves a dark stain. Where three overlap, something wakes that the moon cannot touch */
 function stain(q) {
   if (!WI(5) || q.again) return;
@@ -1924,7 +2091,7 @@ function quirk(dt) {
 const ownRunes = () => G.chain.filter(r => !r.found);
 /* the joined strokes whose two runes are both still in the chain */
 const jointsOf = l => l.filter((r, i) => r.pair && l.findIndex(q => q.pair === r.pair) < i).map(r => r.pair.k);
-const chainKey = () => keyOf(G.chain.map(r => r.k));
+const chainKey = () => spellKey(G.chain.map(r => r.k));
 /* how much of itself a spell has left: casting it again and again wears it out, casting others brings it back */
 const wearOf = k =>
   1 - TUNE.wear * Math.min(4, G.worn[k] || 0) * (1 - pp('fade')) * (pk.voice && new Set(k).size === 1 ? 0.5 : 1);
@@ -1937,6 +2104,7 @@ function powerOf(k, clean = 0) {
   let r = 0;
   for (const c of k) r += (G.lv[c] || 0) * TUNE.rune * (1 + pp('raise'));
   p *= 1 + r;
+  if (ORDERED[k]) p *= TUNE.ordered;
   if (lifted(k)) p *= 1 + TUNE.event.lift;
   p *= 1 + TUNE.varied.power * varietyOf(k);
   p *= 1 + (TUNE.clean * (1 + has('chisel')) + pp('clean')) * clean;
@@ -1976,19 +2144,21 @@ function powerOf(k, clean = 0) {
   if (pk.ember) p *= 1 + pp('ember', 1);
   return p;
 }
+/* where a cast of k meant for a spot lands: on the foe there, if one is near */
+function landing(x, y, k) {
+  const f = closest(x, y, 40, null, { dig: digs(k) });
+  if (f) {
+    x = f.x;
+    y = doored(f, y) ? f.y : backOf(f);
+  }
+  return [clamp(x, 12, W - 12), clamp(y, horizon() - 10, G.y - 50), f];
+}
 /* self: no finger aimed it, as when a full chain casts itself */
 function castAt(x, y, self) {
   const own = ownRunes();
   if (!own.length || phase !== 'play') return false;
-  const f = closest(x, y, 40, null, { dig: digs(chainKey()) });
-  if (f) {
-    if (!self && hyp(f.x - x, f.y - y) < f.r) f.aimed = G.casts + 1;
-    x = f.x;
-    y = doored(f, y) ? f.y : backOf(f);
-  }
-  x = clamp(x, 12, W - 12);
-  y = clamp(y, horizon() - 10, G.y - 50);
   const k = chainKey(),
+    [tx, ty, f] = landing(x, y, k),
     n = k.length,
     share = own.filter(r => r.clean).length / own.length,
     w = wearOf(k),
@@ -1998,6 +2168,9 @@ function castAt(x, y, self) {
     list = G.chain.map(r => r.k),
     id = G.casts + 1,
     felt = new Map(); /* the foes this cast has made a pair on, and which */
+  if (f && !self && hyp(f.x - x, f.y - y) < f.r) f.aimed = id;
+  x = tx;
+  y = ty;
   G.varied = varietyOf(k);
   G.joint.set(id, jointsOf(G.chain));
   G.shots.push({
@@ -2393,6 +2566,14 @@ function step(dt) {
         w.half * 0.8,
       );
   G.walls = G.walls.filter(w => w.t < w.l);
+  for (const s of G.stones) moveStone(s, dt);
+  G.stones = G.stones.filter(s => s.t < s.l);
+  for (const g of G.gates) moveGate(g, dt);
+  G.gates = G.gates.filter(g => g.n > 0 && g.t < TUNE.gate.last);
+  if (G.inHand) {
+    G.inHand.gap -= dt;
+    if ((G.inHand.t += dt) > G.inHand.l) G.inHand = null;
+  }
   moveFx(dt);
   for (const f of [...G.foes]) if (!f.dead) moveFoe(f, dt);
   G.foes = G.foes.filter(f => !f.dead);
@@ -2508,6 +2689,10 @@ function moveFoe(f, dt) {
   f.daze = Math.max(0, f.daze - dt);
   f.lag = Math.max(0, f.lag - dt);
   if (f.stun > 0) f.stun -= dt;
+  if (f.flip && f.flip < T) {
+    unflip(f);
+    if (f.dead) return;
+  }
   if (f.shift && f.age % 4 < dt) f.weak = markFor(f.type);
   if (f.slideX || f.slideY) {
     const k = Math.min(1, dt * 9);
@@ -2532,6 +2717,7 @@ function moveFoe(f, dt) {
     (G.still > 0 && f.type !== 'moonless' ? 0.35 : 1) *
     (f.lag > 0 && f.type !== 'moonless' ? 0.35 : 1) *
     (f.stun > 0 ? 0 : 1) *
+    (f.flip ? (f.air ? TUNE.flip.air : TUNE.flip.land) : 1) *
     (f.y > H * 0.6 ? 1 - pp('near') : 1);
   if (f.deep) v = f.v * 1.15; /* nothing on the surface slows it */
   if (f.hold) {
@@ -2573,7 +2759,7 @@ function moveFoe(f, dt) {
     }
   }
   if (t === 'hound' && v) v *= Math.sin(f.age * 2.2 + f.ph) > 0.15 ? 2.7 : 0.12;
-  if (t === 'owl' && f.y > H * 0.46) v *= 2.5;
+  if (t === 'owl' && !f.flip && f.y > H * 0.46) v *= 2.5;
   if (t === 'wraith') f.fade = clamp(0.5 + Math.sin(f.age * 1.5 + f.ph) * 1.1, 0, 1);
   if (t === 'hexer' && f.y > H * 0.42 && !f.hold && !late) {
     v = 0;
@@ -2588,8 +2774,9 @@ function moveFoe(f, dt) {
   }
   if (!held) f.y += v * dt;
   /* sway, and lean in toward the flame near the end */
-  const amp =
-      t === 'owl'
+  const amp = f.flip
+      ? 5
+      : t === 'owl'
         ? f.y > H * 0.46
           ? 0
           : W * 0.27
@@ -2846,6 +3033,9 @@ function endNight() {
   G.end = 0;
   G.zones = [];
   G.walls = [];
+  G.stones = [];
+  G.gates = [];
+  G.inHand = null;
   G.chain = [];
   const b = bossNight(G.night);
   if (b) (growChain(), (G.grew = G.cap));
@@ -2877,6 +3067,9 @@ function startNight() {
     zones: [],
     falls: [],
     walls: [],
+    stones: [] /* those that watch, and throw a rune at what comes near */,
+    gates: [],
+    inHand: null /* the rune a tap throws, and how many are left */,
     waves: [],
     darts: [],
     shots: [],

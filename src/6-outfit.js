@@ -284,7 +284,7 @@ const driftingLeaf = (col, x, y, u) => {
   c.globalAlpha = 1;
 };
 /* a strip of cloth on the wind: from x, y it runs len to the left, w wide, and ph puts it out of step with others */
-function streamer(col, x, y, len, w, wave, ph, lift = 0) {
+function ribbonTail(col, x, y, len, w, wave, ph, lift = 0) {
   const n = 9,
     t = calm ? 0 : T * 3.2,
     at = i => {
@@ -308,8 +308,8 @@ function streamer(col, x, y, len, w, wave, ph, lift = 0) {
 }
 /* the two ends of the scarf stream out flat as a spell leaves */
 function scarfTail(k, b, cast) {
-  streamer(blend(k.trim, DARK, 0.3), -5, -22 + b, 20 + cast * 8, 4.6, 3.6, 1.3, cast * 5);
-  streamer(blend(k.trim, DARK, 0.14), -5, -23.5 + b, 27 + cast * 6, 5.2, 4.4, 0, cast * 9);
+  ribbonTail(blend(k.trim, DARK, 0.3), -5, -22 + b, 20 + cast * 8, 4.6, 3.6, 1.3, cast * 5);
+  ribbonTail(blend(k.trim, DARK, 0.14), -5, -23.5 + b, 27 + cast * 6, 5.2, 4.4, 0, cast * 9);
 }
 /* the head, with whatever is on it. A hat may have:
    hood: 'round' for one with no peak, so that ears and crowns sit on the head, or 'down' when the hat takes its place
@@ -409,7 +409,7 @@ const HATS = {
       band(fold, k.trim, -48, 4, -12.2, 11.6);
     },
     over(k) {
-      streamer(blend(k.trim, DARK, 0.18), -10, -46.5, 13, 3, 2.6, 2);
+      ribbonTail(blend(k.trim, DARK, 0.18), -10, -46.5, 13, 3, 2.6, 2);
     },
   },
   point: {

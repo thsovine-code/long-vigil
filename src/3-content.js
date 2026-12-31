@@ -1,5 +1,5 @@
 /* ---------- spells: tune the game here ----------
-   Order never matters: Ember + Frost is Frost + Ember. Any chain without a page of its own casts the spells inside it.
+   Order does not matter here: Ember + Frost is Frost + Ember. The spells in ORDERED are the exception. Any chain without a page of its own casts the spells inside it.
    Each spell gets q = {x, y, p, k}: where, how strong, and every rune in the chain. land:1 means it only touches foes that walk.
    Up to three runes, every spell has a place: a spot, a cone, a lane or a stretch of wall. Only the great spells of four and five take the whole field.
    Bursts and stones are strongest at the middle. half = how far a lane or a wall runs to each side */
@@ -422,8 +422,65 @@ const SPELLS = {
     }
   }
 }
+/* ---------- spells whose runes have to be drawn in this order ----------
+   They take the whole chain, and the same runes in any other order cast what they do in SPELLS. A rune drawn on both sides of Moon is held in hand,
+   and on both sides of Stone it stands and strikes by itself. Gale, Stone, Moon brings the air to the ground, and the other way round lifts the ground into the air.
+   None of these keys may be in the order keyOf sorts by, since that is how the spells in SPELLS are written */
+const THROWN = [
+  ['E', 'Ember', 'Spark'],
+  ['F', 'Frost', 'Rime'],
+  ['S', 'Stone', 'Boulder'],
+  ['G', 'Gale', 'Gust'],
+  ['Z', 'Storm', 'Bolt'],
+  ['O', 'Sun', 'Ray'],
+];
+const ORDERED = {
+  GSM: [
+    'Millstone',
+    'Drags flyers down. For a while they walk, so walls, pools and quakes reach them.',
+    q => blast(q, q.x, q.y, 80, 34, { flip: 'land' }),
+  ],
+  MSG: [
+    'Updraft',
+    'Lifts foes that walk. For a while they drift slowly and count as flyers, then they fall hard.',
+    q => blast(q, q.x, q.y, 80, 30, { flip: 'air' }),
+  ],
+  SEFZ: [
+    'Three Watchers',
+    'Three stones rise. One throws Sparks, one Rimes and one Bolts, each at the nearest foe in its reach.',
+    q => watch(q, 'EFZ'),
+  ],
+  MZZM: [
+    'Moongate',
+    'A small gate opens. Tap again to choose where it leads. It carries off the first few foes to step in.',
+    q => gate(q),
+  ],
+};
+for (const [r, rune, spell] of THROWN) {
+  ORDERED[r + 'M' + r] = [
+    `${rune} hand`,
+    `Casts ${spell}, and leaves ${rune} in your hand. Your next taps with no rune drawn cast ${spell} again.`,
+    q => hold(q, r),
+  ];
+  /* three Stones are always a Mountain */
+  if (r !== 'S')
+    ORDERED[r + 'S' + r] = [
+      `${rune} stone`,
+      `A stone rises and throws ${spell}s at the nearest foe in its reach.`,
+      q => watch(q, r),
+    ];
+}
+const SHARED_KEYS = Object.keys(SPELLS).sort((a, b) => a.length - b.length);
+Object.assign(SPELLS, ORDERED);
+/* the spell a chain makes, from its runes as they were drawn */
+const spellKey = l => {
+  const k = [...l].join('');
+  return ORDERED[k] ? k : keyOf(k);
+};
 /* spells whose point is to throw foes back, or carry them off */
-const THROWS = new Set(['G', 'GG', 'GM', 'GO', 'EEF', 'FFS', 'GGZ', 'GGG', 'EFGS', 'GGZZ', 'EFSGZ'].map(k => keyOf(k)));
+const THROWS = new Set(
+  ['G', 'GG', 'GM', 'GO', 'EEF', 'FFS', 'GGZ', 'GGG', 'EFGS', 'GGZZ', 'EFSGZ', 'GMG'].map(k => spellKey(k)),
+);
 /* spells that raise a wall or a ward. Standing stones do not echo them, as that would put up a second one */
 const GUARDS = new Set(['SO', 'FS', 'FSS', 'SOO', 'OOSS'].map(k => keyOf(k)));
 /* spells that pull foes in. These, and any spell with Stone in it that is not in BENEATH, bring up what tunnels */
@@ -439,15 +496,17 @@ const SPELL_KEYS = Object.keys(SPELLS).sort((a, b) => a.length - b.length);
 /* foes that come in rows, and with the quick ones, those too slight to vary in size */
 const ROWS = new Set(['wisp', 'moth', 'root']);
 const isSlight = t => ROWS.has(t) || FOES[t].build === 'quick';
-const isOf = (t, g) => !!g && (g === FOES[t].body || g === FOES[t].build || g === (FOES[t].air ? 'air' : 'land'));
+/* air: whether it flies at the moment, for a foe dragged down or lifted up */
+const isOf = (t, g, air = FOES[t].air) =>
+  !!g && (g === FOES[t].body || g === FOES[t].build || g === (air ? 'air' : 'land'));
 /* what each spell is best and worst against: air, land, or what a foe is made of. A spell marked worst against air may not reach it at all.
-   Daybreak has no line, since it ends the night for whatever it touches */
+   Daybreak has no line, since it ends the night for whatever it touches, and nor do spells whose harm comes from others or hardly matters */
 const NICHE = {};
 for (const [[up, down], l] of [
-  [['air', 'land'], 'G Z EZ GG GZ GO EGO FGZ FMO SOO GGZ GGG GGZZ OOSS'],
+  [['air', 'land'], 'G Z EZ GG GZ GO EGO FGZ FMO SOO GGZ GGG GGZZ OOSS GSM'],
   [['air', 'armor'], 'FG GM EGZ'],
   [['air', 'wood'], 'ZZZ'],
-  [['land', 'air'], 'S ES FS SS SZ SO EEF ESS FFS FSS SSS SZM EESS'],
+  [['land', 'air'], 'S ES FS SS SZ SO EEF ESS FFS FSS SSS SZM EESS MSG'],
   [['land', 'spirit'], 'EES'],
   [['wood', 'armor'], 'E EE EO EEE EOO'],
   [['wood', 'air'], 'EG'],
@@ -461,11 +520,13 @@ for (const [[up, down], l] of [
   [['spirit', 'armor'], 'O FO OO OOO EEOO'],
   [['spirit', 'wood'], 'FM'],
 ])
-  for (const k of l.split(' ')) NICHE[keyOf(k)] = { up, down };
+  for (const k of l.split(' ')) NICHE[spellKey(k)] = { up, down };
+/* a spell that throws one rune suits what that rune's own spell does */
+for (const [r] of THROWN) NICHE[r + 'M' + r] = NICHE[r + 'S' + r] = NICHE[r];
 /* how much of its harm a spell does to a kind of foe, on top of what its runes do */
-const nicheOf = (s, t) => {
+const nicheOf = (s, t, air) => {
   const n = NICHE[s];
-  return n ? (isOf(t, n.up) ? TUNE.niche.up : 1) * (isOf(t, n.down) ? TUNE.niche.down : 1) : 1;
+  return n ? (isOf(t, n.up, air) ? TUNE.niche.up : 1) * (isOf(t, n.down, air) ? TUNE.niche.down : 1) : 1;
 };
 /* how much of its harm a chain does to a kind of foe for being short or large */
 const buildOf = (k, t) => (FOES[t].build ? TUNE.build[FOES[t].build][k.length > TUNE.build.short ? 1 : 0] : 1);
@@ -485,7 +546,7 @@ function resolve(k) {
   if (SPELLS[k]) return [k];
   if (splits[k]) return splits[k];
   for (let n = k.length - 1; n > 0; n--)
-    for (const s of SPELL_KEYS)
+    for (const s of SHARED_KEYS)
       if (s.length === n) {
         const rest = holds(k, s);
         if (rest !== null) return (splits[k] = [s, ...resolve(rest)]);
@@ -826,18 +887,18 @@ const BODIES = {
   soil: { name: 'Soil', up: 'S', down: 'Z' },
   shade: { name: 'Shade', up: 'M', none: 'O' },
 };
-const runeOn = (t, r) => {
+const runeOn = (t, r, air = FOES[t].air) => {
   const d = FOES[t],
     b = BODIES[d.body] || {};
   if (b.none === r) return 0;
   const up = TUNE.bite * (1 + pp('kind')),
     dn = 1 - TUNE.dull * (1 - pp('thru'));
-  return (b.up === r ? up : b.down === r ? dn : 1) * (d.air ? (r === 'G' || r === 'Z' ? up : r === 'S' ? dn : 1) : 1);
+  return (b.up === r ? up : b.down === r ? dn : 1) * (air ? (r === 'G' || r === 'Z' ? up : r === 'S' ? dn : 1) : 1);
 };
 /* a spell counts as the average of its runes, so a mix softens both the good and the bad */
-const bodyMul = (t, k) => {
+const bodyMul = (t, k, air) => {
   let s = 0;
-  for (const r of k) s += runeOn(t, r);
+  for (const r of k) s += runeOn(t, r, air);
   return s / k.length;
 };
 /* whether a kind of foe is untouched by any spell that holds a certain rune */
@@ -1352,7 +1413,7 @@ const GOALS = {
 /* spells of two or three runes that mix, least cast first. A daily goes by this vigil alone, so it stays the same for everyone */
 const goalSpells = () => {
   const cast = G.daily ? G.used : save.book;
-  return SPELL_KEYS.filter(
+  return SHARED_KEYS.filter(
     k =>
       k.length > 1 && k.length <= Math.min(3, G.cap) && new Set(k).size > 1 && [...k].every(r => G.runes.includes(r)),
   ).sort((a, b) => (cast[a] || 0) - (cast[b] || 0));
@@ -1777,6 +1838,18 @@ const TUNE = {
   ice: { shards: 16, harm: 14, slick: 5, slide: 1.7 },
   /* each foe a Rift takes keeps it open this many seconds more, and this many at most */
   rift: { more: 0.6, most: 4.2 },
+  ordered: 1.25 /* how much stronger a spell is for having to be drawn in order */,
+  /* spells that hold a rune in hand. shots: how many taps it lasts, and seconds. part: how strong each is. gap: seconds between two.
+     more: how many an echo of the spell adds */
+  hold: { shots: 6, last: 14, part: 1, gap: 0.25, more: 2 },
+  /* watching stones. last: how long they stand. every: seconds between two throws. reach: how far they see. part: how strong a throw is, from a stone alone and from one of three.
+     apart: how far from the tap each of three stands. most: how many can stand at once. more: seconds an echo of the spell adds */
+  watch: { last: 12, every: 1.1, reach: 150, part: [1.1, 0.65], apart: 56, most: 5, more: 3 },
+  /* Moongate. wait: seconds to choose where it leads, before it opens up the field by itself. mouth: its size. far: how far it can lead, and lead alone.
+     most: how many foes it carries. last: how long it stays open. more: how many an echo of the spell adds */
+  gate: { wait: 3, mouth: 38, far: 240, alone: 160, most: 8, last: 8, harm: 36, more: 2 },
+  /* foes dragged down or lifted up. last: for how long. fall: the harm when a lifted one drops. pace: how fast each goes meanwhile */
+  flip: { last: 9, fall: 24, land: 0.75, air: 0.6 },
   rest: 8 /* each repeat costs a spell this much, down to 40%. Any other cast gives one step back, and so do this many seconds */,
   /* spells that throw foes back share one wear: a second in a row throws half as far, a third not at all. Any other spell gives one step back,
      and so does a rest of this many seconds. Each foe can also only be thrown this far in all before it digs in */

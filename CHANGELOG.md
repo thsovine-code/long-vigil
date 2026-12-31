@@ -2,6 +2,21 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, and 53 to 57 on 31 December.
 
+## Next. Spells drawn in order
+
+- 15 new spells of three and four runes need their runes drawn in one order. The same runes in any other order cast what they did before. They are 25% stronger for the trouble.
+  - **Hands**, a rune on both sides of Moon, such as Ember, Moon, Ember: casts that rune's own spell and leaves the rune in your hand. For 14 seconds, the next 6 taps with no rune drawn cast it again. There is one for every rune but Moon.
+  - **Stones**, a rune on both sides of Stone: a stone stands for 12 seconds and throws that rune at the nearest foe in its reach. There is one for every rune but Stone and Moon. Stones make no rune pairs themselves, but what they leave on a foe counts for your next spell. Five can stand at once.
+  - **Three Watchers**, Stone, Ember, Frost, Storm: three such stones at once.
+  - **Millstone**, Gale, Stone, Moon: flyers near the spot walk for 9 seconds, so walls, pools and quakes reach them.
+  - **Updraft**, Moon, Stone, Gale: foes that walk float for 9 seconds. They are slower, count as flyers, and fall hard at the end.
+  - **Moongate**, Moon, Storm, Storm, Moon: tap a second time to choose where it leads. It carries up to 8 foes there. Time slows while you choose, and after 3 seconds it opens by itself.
+- Bosses and elders cannot be carried, dragged down or lifted. Sealed foes can go through a gate, but only a spell that opens the seal drags them down or lifts them.
+- The name above your mage and the words under the runes show when an order will make something else. The grimoire lists these spells under their own heading.
+- The curls of wind in Gale spells are back. They had been drawn wrong since version 56.
+
+Wins before and after with a mix of spells, in 300 to 600 simulated vigils of each kind with Hazel knowing every rune: 92% to 95% in winter 1 and 84% to 85% in winter 3 for a middling player, 96% to 96% in winter 5 and 40% to 38% in winter 8 for a strong one. The margin is up to about 6 points. The simulated player does not draw in order unless told to, so this shows that ordinary play has not moved. With one of the new three-rune spells as half of all casts in winter 5, a strong player wins between 13% and 40%, against 43% with Inferno. The simulated player does not plan where a gate, a stone or a dragged-down flyer would help most, so their real worth is likely higher in skilled hands.
+
 ## 57. Slippery ice and a wider Abyss
 
 - Glacier bursts into 16 shards when it ends, which reach flyers too. Recasting it still moves it, so you choose where it bursts.

@@ -1202,6 +1202,18 @@ function foeDraw(f, dt) {
     ? c.ellipse(5, r * 1.25 + 15, r * 0.7, r * 0.19, 0, 0, TAU)
     : c.ellipse(3, r * 1.12, r * 0.98, r * 0.27, 0, 0, TAU);
   c.fill();
+  /* lifted: rings of wind under it. Dragged down: a weight of broken stone */
+  if (f.flip) {
+    c.strokeStyle = RUNES.G.c;
+    c.fillStyle = RUNES.S.c;
+    c.lineWidth = 2.5;
+    for (let i = 0; i < 3; i++) {
+      c.beginPath();
+      if (air) c.ellipse(0, r * 1.2 + i * 7, r * (0.75 - i * 0.18), 4, 0, T * 6 + i, T * 6 + i + 4);
+      else piece('S', (i - 1) * r * 0.75, r * 1.12 + (i % 2) * 3, i * 2, 6);
+      air ? c.stroke() : c.fill();
+    }
+  }
   const held = f.stun > 0,
     step = Math.abs(Math.sin(f.age * 5 + f.ph)),
     bob = held ? 0 : f.air ? Math.sin(f.age * 2.6 + f.ph) * 4 : -step * 3;

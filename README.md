@@ -24,6 +24,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - Foes are fewer but sturdy, so slowing, burning or holding them pays. The larger one is than the rest of its kind, the more health it has and the slower it goes.
 - Cast a wall again while it stands and it moves. Delvers tunnel beneath walls of ice and light, but not stone. Foes that walk slide on Glacier's ice for a while, so wind and pulls carry them farther.
 - About half of the waves wear no marks, fewer on night 2 and none on night 1. They have less health but no rune does double harm, so choose by what suits their kind.
+- A few spells of three or four runes need them drawn in one order, and do more than strike. They leave a rune in your hand for taps to throw, raise stones that throw one by themselves, open a gate between two places you tap, make flyers walk, or make walkers fly.
 - Break seals with a spell that holds every rune on them.
 - Each night, seals and the marks on foes keep to a few of the runes you know, and the next night to others.
 - The light you keep draws settlers, who build the town. Every building helps later vigils. Six cross streets join neighboring districts, and their buildings suit ways of playing, such as tapping often or making rune pairs.
