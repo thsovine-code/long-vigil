@@ -231,7 +231,7 @@ addEventListener('keydown', e => {
   }
   if (k === ' ') {
     const f = [...G.foes].filter(f => !f.dead).sort((a, b) => b.y - a.y)[0];
-    if (f) castAt(f.x, f.y);
+    if (f) castAt(f.x, f.y, 1);
     e.preventDefault();
   }
 });

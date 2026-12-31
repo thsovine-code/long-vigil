@@ -1250,6 +1250,7 @@ function react(f, id, q) {
   if (id === 'MO') f.hush = 0;
   if (p.near || p.carry || p.daze) G.later.push({ t: TUNE.pair.gap, f: () => spread(f, id, q, fire) });
   feel(id, p.bad, q);
+  if (!p.bad) rung('mate');
   if (isOf(f.type, p.on)) fx('spark', f.x, f.y, { r: f.r, l: 0.35 });
   return p.near ? nearHarm(id, f) : 0;
 }
@@ -1262,6 +1263,18 @@ function feel(id, bad, q) {
   /* a pair's name shows only the first time it is met, and stays a little longer to be read */
   const name = PAIRS[id] && once('pair' + id) ? PAIRS[id].name : '';
   G.mood = { id, bad, c, name, t: 0, l: name ? 2.2 : 1.2 };
+}
+/* what the cross streets add to a spell's harm to one foe */
+function crossed(f, q, pair) {
+  const c = Math.floor(q.c);
+  if (f.touch < 0 && c >= -f.touch) f.touch = c; /* one cast since the tap, not one still going on from before */
+  return (
+    (f.aimed === c ? 1 + pp('aim') : 1) *
+    (!f.weak && !f.seal.length && !f.bare && !f.boss ? 1 + pp('plain') : 1) *
+    (pair && !pair.bad ? 1 + pp('mate') : 1) *
+    (buildOf(q.k, f.type) > 1 ? 1 + pp('fits') : 1) *
+    (f.touch === c ? 1 + pp('touch') : 1)
+  );
 }
 function hit(f, n, q, o = {}, echo) {
   if (f.dead || f.born < 0.2 || (o.land && f.air)) return 0;
@@ -1349,6 +1362,7 @@ function hit(f, n, q, o = {}, echo) {
   m *=
     (f.air ? 1 + pp('air') : 1 + pp('land')) *
     (f.bare ? 1 + pp('bare') : 1) *
+    crossed(f, q, pair) *
     (f.boss || f.type === 'elder' ? 1 + pp('w1') : 1);
   const icy = f.chill > 0.15 || f.stun > 0;
   if (icy) m *= 1 + pp('cold');
@@ -1957,11 +1971,13 @@ function powerOf(k, clean = 0) {
   if (pk.ember) p *= 1 + pp('ember', 1);
   return p;
 }
-function castAt(x, y) {
+/* self: no finger aimed it, as when a full chain casts itself */
+function castAt(x, y, self) {
   const own = ownRunes();
   if (!own.length || phase !== 'play') return false;
   const f = closest(x, y, 40, null, { dig: digs(chainKey()) });
   if (f) {
+    if (!self && hyp(f.x - x, f.y - y) < f.r) f.aimed = G.casts + 1;
     x = f.x;
     y = doored(f, y) ? f.y : backOf(f);
   }
@@ -2068,12 +2084,15 @@ function castAt(x, y) {
   if (G.lesson) lessonCast(k);
   return true;
 }
+/* seconds until a tap has gathered, and how much harder than usual it hits */
+const sparkGather = () => TUNE.spark.gather / (1 + pp('taps', 1)),
+  sparkMight = () => (keeper().spark || 1) * (1 + pp('taps'));
 /* a tap with no rune: a little harm to the one foe under the finger. It has no rune in it, so marks, builds and pairs mean nothing to it,
    and it opens no seals. A spark that comes before the last has gathered again is far weaker */
 function sparkAt(x, y) {
-  const { harm: n, reach, gather } = TUNE.spark,
-    full = clamp((T - G.sparkT) / gather, 0, 1) ** 2,
-    might = keeper().spark || 1,
+  const { harm: n, reach } = TUNE.spark,
+    full = clamp((T - G.sparkT) / sparkGather(), 0, 1) ** 2,
+    might = sparkMight(),
     f = closest(x, y, reach);
   G.sparkT = T;
   ring(x, y, 4, 10 + 10 * full * might, 0.35, INK);
@@ -2083,8 +2102,12 @@ function sparkAt(x, y) {
     return;
   }
   fx('spark', x, y, { r: 5 * full * might, l: 0.3 });
+  if (pk.touch && full === 1) f.touch = -G.casts - 1; /* below 0 while it waits for a spell cast from now on */
   harm(f, n * might * full * hpAt(dread(G.night)));
-  if (f.dead) G.sparked++;
+  if (f.dead) {
+    G.sparked++;
+    rung('taps');
+  }
 }
 function loose(k, parts, x, y, p, w = 1, again = 0, push = 1, c = G.casts, felt = new Map()) {
   for (const s of parts) {
@@ -2237,7 +2260,7 @@ function step(dt) {
     const f = G.foes
       .filter(f => !f.dead && f.born > 0.4 && (!f.deep || digs(chainKey())) && !(f.type === 'wraith' && f.fade > 0.5))
       .sort((a, b) => b.y - a.y)[0];
-    if (f) castAt(f.x, backOf(f));
+    if (f) castAt(f.x, backOf(f), 1);
   }
   if (!G.lesson) {
     G.clock += dt;

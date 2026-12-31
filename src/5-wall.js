@@ -108,7 +108,7 @@ const flat0 = (x, y) => [x, y];
 const girth = (id, m, got) => {
   const q = NODE[id];
   return (
-    [1.08, 1.04, 1.03, 1, 0.94, 1, 1.04][q.tier] *
+    [1.08, 1.04, 1.03, 1, 0.94, 1, 1.04, 1.04][q.tier] *
     (q.kit !== undefined ? 0.95 : 1) *
     (0.84 + (0.2 * Math.min(m[id], q.max)) / q.max) *
     (1 + 0.0032 * got[q.b])
@@ -856,8 +856,8 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
     for (const id of idsOf(m)) {
       const n = NODE[id];
       if (id === 'twin' || !vis(n.x, n.y)) continue;
-      const x = n.x + [22, 17, 18, 20, 30, 0, 18][n.tier],
-        y = n.y + [9, 8, 8, 9, 14, 0, 9][n.tier];
+      const x = n.x + [22, 17, 18, 20, 30, 0, 18, 18][n.tier],
+        y = n.y + [9, 8, 8, 9, 14, 0, 9, 8][n.tier];
       g.fillStyle = p.deep;
       g.strokeStyle = n.c;
       g.lineWidth = 1.4;
@@ -878,7 +878,7 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
 /* what stands in the town, grandest first. An empty plan still has a few huts to protect */
 const HUTS = ['hut a', 'hut b', 'hut c'];
 const townOf = m => {
-  const w = id => [3, 1, 1.5, 1.7, 6, 0, 4][NODE[id].tier] + m[id] / NODE[id].max;
+  const w = id => [3, 1, 1.5, 1.7, 6, 0, 4, 1.7][NODE[id].tier] + m[id] / NODE[id].max;
   const l = idsOf(m)
     .filter(id => NODE[id] && id !== 'twin')
     .sort((a, b) => w(b) - w(a));

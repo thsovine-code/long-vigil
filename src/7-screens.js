@@ -1275,7 +1275,7 @@ function openHow() {
     [
       s('<path d="M8 38V24l10-9 10 9v14zM28 38V28l7-6 7 6v10zM16 38v-7h4v7"/>'),
       'Build the town',
-      'The light you keep draws settlers. They build, and every building helps each vigil after. Any keeper but Hazel brings a little less light for each vigil in a row. The town wall moves out to take each one in. In a vigil that wall is what you hold: it crumbles as foes reach it, and stands taller as you strengthen it.',
+      'The light you keep draws settlers. They build, and every building helps each vigil after. Any keeper but Hazel brings a little less light for each vigil in a row. A cross street joins each two neighboring districts, with a building where the ways meet. The town wall moves out to take each one in. In a vigil that wall is what you hold: it crumbles as foes reach it, and stands taller as you strengthen it.',
     ],
     [
       s('<path d="M24 8v32M12 40h24M10 14h28"/><path d="M10 14 4 28h12zM38 14l-6 14h12z"/>'),
@@ -1788,7 +1788,9 @@ function tree() {
         ? 'Town center'
         : n.kit !== undefined
           ? 'Storehouse'
-          : `${BRANCH[n.b].name}, ${KIND[n.tier].toLowerCase()}`,
+          : n.street
+            ? `${n.street}, cross street`
+            : `${BRANCH[n.b].name}, ${KIND[n.tier].toLowerCase()}`,
     lose = k ? idsOf(b.r).length - idsOf(less(b.r, star)).length - (k === 1 ? 1 : 0) : 0,
     next = costNext(star, b),
     max = maxOf(star, b);

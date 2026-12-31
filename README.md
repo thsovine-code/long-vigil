@@ -26,7 +26,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - About half of the waves wear no marks, fewer on night 2 and none on night 1. They have less health but no rune does double harm, so choose by what suits their kind.
 - Break seals with a spell that holds every rune on them.
 - Each night, seals and the marks on foes keep to a few of the runes you know, and the next night to others.
-- The light you keep draws settlers, who build the town. Every building helps later vigils.
+- The light you keep draws settlers, who build the town. Every building helps later vigils. Six cross streets join neighboring districts, and their buildings suit ways of playing, such as tapping often or making rune pairs.
 - When the wall falls, see which foes broke it and the runes that would have answered them.
 - Fell the boss of night 8 to win the winter, then go on into endless or begin the next one.
 - Answer requests from the townsfolk. Each one met leaves a keepsake, then comes back a little harder. Set up to four keepsakes beside the buildings they suit: some make them stronger, others allow a further level, save settlers, or give light, mending or harmony.

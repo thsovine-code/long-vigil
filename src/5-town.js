@@ -329,7 +329,7 @@ function spire(o, st, x, y, r, h) {
     cone(o, x, y, h, r * 1.3, r * 2.2);
   }
 }
-/* by tier: hall, house, shop, workshop, landmark, square, tower; s is the stage, 1 to 3 */
+/* by tier: hall, house, shop, workshop, landmark, square, tower, cross street; s is the stage, 1 to 3 */
 const PLACE = {
   0(o, s, st) {
     if (s > 1) house(o, st, -13, -3, 11, 12, 8, { open: 0 });
@@ -372,6 +372,18 @@ const PLACE = {
     spire(o, st, 0, 0, 5.6, [17, 25, 33][s - 1]);
     if (s > 1) house(o, st, 8, 6, 9, 8, 6);
     if (s > 2) flag(o, 0, 0, 33 + (st === 4 ? 3 : st === 0 || st === 2 || st === 3 ? 12 : 11));
+  },
+  /* a gatehouse over the crossing, with a house of each of the two districts beside it */
+  7(o, s, st) {
+    if (s > 1) house(o, st, -13, -1, 9, 10, 8, { open: 0 });
+    block(o, 0, 0, 0, 14, 9, 13, null);
+    archL(o, 0, 4.5, 0, 7, 9);
+    onR(o, 7, 0, 6, 2.6, 4);
+    hipped(o, 0, 0, 13, 14, 9, 7);
+    if (s > 2) {
+      house(o, (st + 1) % 6, 13, 3, 9, 9, 7, { open: 0 });
+      flag(o, 0, 0, 20);
+    }
   },
   kit(o) {
     block(o, 0, 0, 0, 20, 14, 8, null, 'k', 'q');
@@ -1323,7 +1335,7 @@ const tallness = (max, m) => clamp((max + gateRanks(m) * 1.1 - 55) / 215, 0, 1);
    Each district leans and bends a little differently, and plots that crowd each other are eased apart.
    Then every place gets a spot beside its plot where the street passes, and each street finds its own way between those spots,
    around the plots and never through one. A way already worn is cheaper to follow, so streets run together and branch */
-const PLOT = [27, 22, 22, 24, 35, 0, 23],
+const PLOT = [27, 22, 22, 24, 35, 0, 23, 22],
   STEPS = 24;
 const TOWN = (() => {
   const r = seedR(4177),
@@ -1336,12 +1348,11 @@ const TOWN = (() => {
       q = hyp(n.x, n.y),
       mid = -90 + n.b * 60,
       off = ((a0 - mid + 540) % 360) - 180,
-      far = q / 407;
+      far = q / 407,
+      between = n.kit !== undefined || n.tier === 7;
     const a =
-        ((mid + lean[n.b] * (n.kit !== undefined ? 0.4 : 1) + off * (1 + (r() - 0.5) * 0.14) + 17 * far ** 1.3) *
-          Math.PI) /
-        180,
-      d = (q * (n.kit !== undefined ? 1 : size[n.b]) + (r() - 0.5) * (n.tier ? 20 : 6)) * 1.13;
+        ((mid + lean[n.b] * (between ? 0.4 : 1) + off * (1 + (r() - 0.5) * 0.14) + 17 * far ** 1.3) * Math.PI) / 180,
+      d = (q * (between ? 1 : size[n.b]) + (r() - 0.5) * (n.tier ? 20 : 6)) * 1.13;
     n.x = Math.cos(a) * d * 1.03;
     n.y = Math.sin(a) * d * 0.88;
   }
@@ -1509,8 +1520,10 @@ const TOWN = (() => {
         want.push([NODE[q], NODE[t], MAIN.includes([Math.min(k, j), Math.max(k, j)].join()) ? 1 : 0, i]);
       }
     });
-    const k = 'k' + i;
-    for (const t of NODE[k].to) want.push([NODE[k], NODE[t], 1, NODE[t].b]);
+    const k = 'k' + i,
+      x = CROSS[i][0];
+    for (const t of NODE[k].to) if (t !== x) want.push([NODE[k], NODE[t], 1, NODE[t].b]);
+    for (const t of NODE[x].to) want.push([NODE[x], NODE[t], 1, NODE[t].b]);
   });
   for (const [a, b, main, i] of want.sort((p, q) => q[2] - p[2])) {
     const l = way(a.door, b.door);

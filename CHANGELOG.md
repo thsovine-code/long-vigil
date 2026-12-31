@@ -1,6 +1,20 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, and 53 on 31 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, and 53 and 54 on 31 December.
+
+## 54. Cross streets
+
+- Six cross streets now join neighboring districts and run on to the storehouse between them, so there are more ways through the town. Each has a new building where the ways meet, with three levels at 2 settlers each:
+  - **Surveyor**, on Plumb Lane: a spell you tap right on a foe hits that foe 9% harder for each level. A chain that casts itself does not count.
+  - **Slate works**, on Slate Lane: foes that came with no mark and no seal take 14% more damage for each level. Bosses do not count.
+  - **Matchmaker**, on Couplet Lane: a spell that makes a good rune pair on a foe hits it 15% harder for each level.
+  - **Tailor**, on Thimble Lane: short spells hit quick foes, and large spells hit heavy foes, 14% harder for each level.
+  - **Flint works**, on Flint Lane: a tap with no rune hits 40% harder and gathers 12% faster for each level.
+  - **Sign painter**, on Easel Lane: a foe you tap with no rune takes 22% more from the next spell for each level. A turning ring shows which foes are ready.
+- Keepsakes can stand beside them.
+- Towns already built keep everything. Some plots have moved a little to make room.
+
+Wins before and after for a town with the same settlers, with Hazel, 300 vigils each: 90% and 87% in winter 1 and 87% and 88% in winter 3 for a middling simulated player, 97% and 96% in winter 6 and 99% and 99% in winter 8 for a strong one. The margin is up to about 5 points. For 6 more settlers in a town of 54, a strong player in winter 8 goes from 32% to between 35% and 49% with one of these, and to between 47% and 51% with older buildings. The simulated player does not choose spells to suit a building, so the real worth of these is likely higher in skilled hands. Flint works does most for a mage whose taps are already strong. Tapping alone still ends by night 3, and mostly casting Inferno in winter 5 wins 2% to 4% with them, against 6% with an older building.
 
 ## 53. More foes without marks
 

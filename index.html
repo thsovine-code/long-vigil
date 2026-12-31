@@ -1861,7 +1861,7 @@ claude-share {
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 53;
+const EDITION = 54;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -4500,6 +4500,11 @@ const tg = k => GIFTS[k].d,
     peak: 'M12 3l10 18h-5L12 11 7 21H2z',
     four: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM15.200 13h2.600v2.700h2.700v2.600h-2.700V21h-2.600v-2.700h-2.700v-2.600h2.700z',
     wake: 'M4 6l8 5 8-5v4l-8 5-8-5zM4 13l8 5 8-5v3l-8 5-8-5z',
+    aim: 'M11 2h2v4.100A6 6 0 0 1 17.900 11H22v2h-4.100A6 6 0 0 1 13 17.900V22h-2v-4.100A6 6 0 0 1 6.100 13H2v-2h4.100A6 6 0 0 1 11 6.100zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+    two: 'M7 5l4.500 7L7 19l-4.500-7zM17 5l4.500 7-4.500 7-4.500-7z',
+    sizes: 'M3 4h11v16H3zM16.500 13H21v7h-4.500z',
+    hand: 'M10 3.500a2 2 0 0 1 4 0V10l5 1.500v4L17 22h-7l-5-7 1.500-1.500L10 15z',
+    sign: 'M3 4h15l4 4.500-4 4.500h-5v8h-2v-8H3z',
     fan: 'M10.500 21h3V8h-3zM3 6l2.700-1.200L10 14l-2.700 1.200zM18.300 4.800 21 6l-4.300 9.200L14 14z',
   };
 /* {a} grows by a each rank; {a/b/c} gives each rank its own value */
@@ -4788,8 +4793,39 @@ const KITS = [
     },
   ],
 ];
+/* a cross street runs between two neighboring districts and on to their storehouse, with one building where the ways meet.
+   In the order of the districts, each between one and the next: id, name, street, levels, text, icon */
+const CROSS = [
+  ['aim', 'Surveyor', 'Plumb Lane', 3, 'A spell you tap right on a foe hits that foe {9}% harder', ti.aim],
+  ['plain', 'Slate works', 'Slate Lane', 3, 'Foes that came with no mark and no seal take {14}% more damage', ti.ring],
+  [
+    'mate',
+    'Matchmaker',
+    'Couplet Lane',
+    3,
+    'A spell that makes a good rune pair on a foe hits it {15}% harder. Pairs begin in winter 2',
+    ti.two,
+  ],
+  [
+    'fits',
+    'Tailor',
+    'Thimble Lane',
+    3,
+    'Short spells hit quick foes {14}% harder, and large spells hit heavy foes {14}% harder',
+    ti.sizes,
+  ],
+  ['taps', 'Flint works', 'Flint Lane', 3, 'A tap with no rune hits {40}% harder and gathers {12}% faster', ti.hand],
+  [
+    'touch',
+    'Sign painter',
+    'Easel Lane',
+    3,
+    'A foe you tap with no rune takes {22}% more from the next spell',
+    ti.sign,
+  ],
+];
 const NODE = {},
-  TIERS = [1, 1, 2, 2, 6, 18, 3],
+  TIERS = [1, 1, 2, 2, 6, 18, 3, 2],
   TWIN = { at: 120 };
 const rankCost = (id, k) => {
   const n = NODE[id];
@@ -4861,6 +4897,23 @@ const rankCost = (id, k) => {
         ...put(-60 + i * 60, 232),
       }),
   );
+  CROSS.forEach(
+    ([id, name, street, max, text, d], i) =>
+      (NODE[id] = {
+        id,
+        name,
+        street,
+        max,
+        text,
+        vals: nums(text, max),
+        d,
+        b: i,
+        tier: 7,
+        c: '#dfe59a',
+        to: [],
+        ...put(-60 + i * 60, 168),
+      }),
+  );
   BRANCH.forEach((b, i) => {
     const n = b.n.map(q => q[0]);
     for (const [p, q] of [
@@ -4890,6 +4943,7 @@ const rankCost = (id, k) => {
       join(n[p], n[q]);
     join(n[9], 'k' + i);
     join('k' + i, BRANCH[(i + 1) % 6].n[6][0]);
+    for (const t of [n[5], BRANCH[(i + 1) % 6].n[3][0], 'k' + i]) join(CROSS[i][0], t);
   });
   NODE.twin = {
     id: 'twin',
@@ -4934,6 +4988,8 @@ const BELLS = {
   wardB: ['each ward that breaks', 80],
   bare: ['each foe that falls with its seal broken', 10],
   cull: ['each foe cut down at once', 15],
+  mate: ['each good rune pair', 5],
+  taps: ['each foe a tap fells', 5],
 };
 const joined = (at, id) => at === id || NODE[at].to.includes(id),
   gives = (what, give) => ({
@@ -6363,6 +6419,7 @@ function react(f, id, q) {
   if (id === 'MO') f.hush = 0;
   if (p.near || p.carry || p.daze) G.later.push({ t: TUNE.pair.gap, f: () => spread(f, id, q, fire) });
   feel(id, p.bad, q);
+  if (!p.bad) rung('mate');
   if (isOf(f.type, p.on)) fx('spark', f.x, f.y, { r: f.r, l: 0.35 });
   return p.near ? nearHarm(id, f) : 0;
 }
@@ -6375,6 +6432,18 @@ function feel(id, bad, q) {
   /* a pair's name shows only the first time it is met, and stays a little longer to be read */
   const name = PAIRS[id] && once('pair' + id) ? PAIRS[id].name : '';
   G.mood = { id, bad, c, name, t: 0, l: name ? 2.2 : 1.2 };
+}
+/* what the cross streets add to a spell's harm to one foe */
+function crossed(f, q, pair) {
+  const c = Math.floor(q.c);
+  if (f.touch < 0 && c >= -f.touch) f.touch = c; /* one cast since the tap, not one still going on from before */
+  return (
+    (f.aimed === c ? 1 + pp('aim') : 1) *
+    (!f.weak && !f.seal.length && !f.bare && !f.boss ? 1 + pp('plain') : 1) *
+    (pair && !pair.bad ? 1 + pp('mate') : 1) *
+    (buildOf(q.k, f.type) > 1 ? 1 + pp('fits') : 1) *
+    (f.touch === c ? 1 + pp('touch') : 1)
+  );
 }
 function hit(f, n, q, o = {}, echo) {
   if (f.dead || f.born < 0.2 || (o.land && f.air)) return 0;
@@ -6462,6 +6531,7 @@ function hit(f, n, q, o = {}, echo) {
   m *=
     (f.air ? 1 + pp('air') : 1 + pp('land')) *
     (f.bare ? 1 + pp('bare') : 1) *
+    crossed(f, q, pair) *
     (f.boss || f.type === 'elder' ? 1 + pp('w1') : 1);
   const icy = f.chill > 0.15 || f.stun > 0;
   if (icy) m *= 1 + pp('cold');
@@ -7070,11 +7140,13 @@ function powerOf(k, clean = 0) {
   if (pk.ember) p *= 1 + pp('ember', 1);
   return p;
 }
-function castAt(x, y) {
+/* self: no finger aimed it, as when a full chain casts itself */
+function castAt(x, y, self) {
   const own = ownRunes();
   if (!own.length || phase !== 'play') return false;
   const f = closest(x, y, 40, null, { dig: digs(chainKey()) });
   if (f) {
+    if (!self && hyp(f.x - x, f.y - y) < f.r) f.aimed = G.casts + 1;
     x = f.x;
     y = doored(f, y) ? f.y : backOf(f);
   }
@@ -7181,12 +7253,15 @@ function castAt(x, y) {
   if (G.lesson) lessonCast(k);
   return true;
 }
+/* seconds until a tap has gathered, and how much harder than usual it hits */
+const sparkGather = () => TUNE.spark.gather / (1 + pp('taps', 1)),
+  sparkMight = () => (keeper().spark || 1) * (1 + pp('taps'));
 /* a tap with no rune: a little harm to the one foe under the finger. It has no rune in it, so marks, builds and pairs mean nothing to it,
    and it opens no seals. A spark that comes before the last has gathered again is far weaker */
 function sparkAt(x, y) {
-  const { harm: n, reach, gather } = TUNE.spark,
-    full = clamp((T - G.sparkT) / gather, 0, 1) ** 2,
-    might = keeper().spark || 1,
+  const { harm: n, reach } = TUNE.spark,
+    full = clamp((T - G.sparkT) / sparkGather(), 0, 1) ** 2,
+    might = sparkMight(),
     f = closest(x, y, reach);
   G.sparkT = T;
   ring(x, y, 4, 10 + 10 * full * might, 0.35, INK);
@@ -7196,8 +7271,12 @@ function sparkAt(x, y) {
     return;
   }
   fx('spark', x, y, { r: 5 * full * might, l: 0.3 });
+  if (pk.touch && full === 1) f.touch = -G.casts - 1; /* below 0 while it waits for a spell cast from now on */
   harm(f, n * might * full * hpAt(dread(G.night)));
-  if (f.dead) G.sparked++;
+  if (f.dead) {
+    G.sparked++;
+    rung('taps');
+  }
 }
 function loose(k, parts, x, y, p, w = 1, again = 0, push = 1, c = G.casts, felt = new Map()) {
   for (const s of parts) {
@@ -7350,7 +7429,7 @@ function step(dt) {
     const f = G.foes
       .filter(f => !f.dead && f.born > 0.4 && (!f.deep || digs(chainKey())) && !(f.type === 'wraith' && f.fade > 0.5))
       .sort((a, b) => b.y - a.y)[0];
-    if (f) castAt(f.x, backOf(f));
+    if (f) castAt(f.x, backOf(f), 1);
   }
   if (!G.lesson) {
     G.clock += dt;
@@ -8816,7 +8895,7 @@ function spire(o, st, x, y, r, h) {
     cone(o, x, y, h, r * 1.3, r * 2.2);
   }
 }
-/* by tier: hall, house, shop, workshop, landmark, square, tower; s is the stage, 1 to 3 */
+/* by tier: hall, house, shop, workshop, landmark, square, tower, cross street; s is the stage, 1 to 3 */
 const PLACE = {
   0(o, s, st) {
     if (s > 1) house(o, st, -13, -3, 11, 12, 8, { open: 0 });
@@ -8859,6 +8938,18 @@ const PLACE = {
     spire(o, st, 0, 0, 5.6, [17, 25, 33][s - 1]);
     if (s > 1) house(o, st, 8, 6, 9, 8, 6);
     if (s > 2) flag(o, 0, 0, 33 + (st === 4 ? 3 : st === 0 || st === 2 || st === 3 ? 12 : 11));
+  },
+  /* a gatehouse over the crossing, with a house of each of the two districts beside it */
+  7(o, s, st) {
+    if (s > 1) house(o, st, -13, -1, 9, 10, 8, { open: 0 });
+    block(o, 0, 0, 0, 14, 9, 13, null);
+    archL(o, 0, 4.5, 0, 7, 9);
+    onR(o, 7, 0, 6, 2.6, 4);
+    hipped(o, 0, 0, 13, 14, 9, 7);
+    if (s > 2) {
+      house(o, (st + 1) % 6, 13, 3, 9, 9, 7, { open: 0 });
+      flag(o, 0, 0, 20);
+    }
   },
   kit(o) {
     block(o, 0, 0, 0, 20, 14, 8, null, 'k', 'q');
@@ -9810,7 +9901,7 @@ const tallness = (max, m) => clamp((max + gateRanks(m) * 1.1 - 55) / 215, 0, 1);
    Each district leans and bends a little differently, and plots that crowd each other are eased apart.
    Then every place gets a spot beside its plot where the street passes, and each street finds its own way between those spots,
    around the plots and never through one. A way already worn is cheaper to follow, so streets run together and branch */
-const PLOT = [27, 22, 22, 24, 35, 0, 23],
+const PLOT = [27, 22, 22, 24, 35, 0, 23, 22],
   STEPS = 24;
 const TOWN = (() => {
   const r = seedR(4177),
@@ -9823,12 +9914,11 @@ const TOWN = (() => {
       q = hyp(n.x, n.y),
       mid = -90 + n.b * 60,
       off = ((a0 - mid + 540) % 360) - 180,
-      far = q / 407;
+      far = q / 407,
+      between = n.kit !== undefined || n.tier === 7;
     const a =
-        ((mid + lean[n.b] * (n.kit !== undefined ? 0.4 : 1) + off * (1 + (r() - 0.5) * 0.14) + 17 * far ** 1.3) *
-          Math.PI) /
-        180,
-      d = (q * (n.kit !== undefined ? 1 : size[n.b]) + (r() - 0.5) * (n.tier ? 20 : 6)) * 1.13;
+        ((mid + lean[n.b] * (between ? 0.4 : 1) + off * (1 + (r() - 0.5) * 0.14) + 17 * far ** 1.3) * Math.PI) / 180,
+      d = (q * (between ? 1 : size[n.b]) + (r() - 0.5) * (n.tier ? 20 : 6)) * 1.13;
     n.x = Math.cos(a) * d * 1.03;
     n.y = Math.sin(a) * d * 0.88;
   }
@@ -9996,8 +10086,10 @@ const TOWN = (() => {
         want.push([NODE[q], NODE[t], MAIN.includes([Math.min(k, j), Math.max(k, j)].join()) ? 1 : 0, i]);
       }
     });
-    const k = 'k' + i;
-    for (const t of NODE[k].to) want.push([NODE[k], NODE[t], 1, NODE[t].b]);
+    const k = 'k' + i,
+      x = CROSS[i][0];
+    for (const t of NODE[k].to) if (t !== x) want.push([NODE[k], NODE[t], 1, NODE[t].b]);
+    for (const t of NODE[x].to) want.push([NODE[x], NODE[t], 1, NODE[t].b]);
   });
   for (const [a, b, main, i] of want.sort((p, q) => q[2] - p[2])) {
     const l = way(a.door, b.door);
@@ -10425,7 +10517,7 @@ const flat0 = (x, y) => [x, y];
 const girth = (id, m, got) => {
   const q = NODE[id];
   return (
-    [1.08, 1.04, 1.03, 1, 0.94, 1, 1.04][q.tier] *
+    [1.08, 1.04, 1.03, 1, 0.94, 1, 1.04, 1.04][q.tier] *
     (q.kit !== undefined ? 0.95 : 1) *
     (0.84 + (0.2 * Math.min(m[id], q.max)) / q.max) *
     (1 + 0.0032 * got[q.b])
@@ -11173,8 +11265,8 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
     for (const id of idsOf(m)) {
       const n = NODE[id];
       if (id === 'twin' || !vis(n.x, n.y)) continue;
-      const x = n.x + [22, 17, 18, 20, 30, 0, 18][n.tier],
-        y = n.y + [9, 8, 8, 9, 14, 0, 9][n.tier];
+      const x = n.x + [22, 17, 18, 20, 30, 0, 18, 18][n.tier],
+        y = n.y + [9, 8, 8, 9, 14, 0, 9, 8][n.tier];
       g.fillStyle = p.deep;
       g.strokeStyle = n.c;
       g.lineWidth = 1.4;
@@ -11195,7 +11287,7 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
 /* what stands in the town, grandest first. An empty plan still has a few huts to protect */
 const HUTS = ['hut a', 'hut b', 'hut c'];
 const townOf = m => {
-  const w = id => [3, 1, 1.5, 1.7, 6, 0, 4][NODE[id].tier] + m[id] / NODE[id].max;
+  const w = id => [3, 1, 1.5, 1.7, 6, 0, 4, 1.7][NODE[id].tier] + m[id] / NODE[id].max;
   const l = idsOf(m)
     .filter(id => NODE[id] && id !== 'twin')
     .sort((a, b) => w(b) - w(a));
@@ -16446,6 +16538,18 @@ function foeDraw(f, dt) {
       c.stroke();
     }
   }
+  /* tapped, so the next spell hits harder */
+  if (f.touch < 0) {
+    c.strokeStyle = NODE.touch.c;
+    c.lineWidth = 2.5;
+    c.beginPath();
+    for (let i = 0; i < 3; i++) {
+      const g = (i * TAU) / 3 - T * 1.5;
+      c.moveTo(Math.cos(g) * (r + 7), Math.sin(g) * (r + 7));
+      c.arc(0, 0, r + 7, g, g + 1.2);
+    }
+    c.stroke();
+  }
   /* a speck for each rune that lingers unseen. Fire, cold, dark and light show on the foe already */
   if (pairing()) {
     let i = 0;
@@ -17998,7 +18102,7 @@ function openHow() {
     [
       s('<path d="M8 38V24l10-9 10 9v14zM28 38V28l7-6 7 6v10zM16 38v-7h4v7"/>'),
       'Build the town',
-      'The light you keep draws settlers. They build, and every building helps each vigil after. Any keeper but Hazel brings a little less light for each vigil in a row. The town wall moves out to take each one in. In a vigil that wall is what you hold: it crumbles as foes reach it, and stands taller as you strengthen it.',
+      'The light you keep draws settlers. They build, and every building helps each vigil after. Any keeper but Hazel brings a little less light for each vigil in a row. A cross street joins each two neighboring districts, with a building where the ways meet. The town wall moves out to take each one in. In a vigil that wall is what you hold: it crumbles as foes reach it, and stands taller as you strengthen it.',
     ],
     [
       s('<path d="M24 8v32M12 40h24M10 14h28"/><path d="M10 14 4 28h12zM38 14l-6 14h12z"/>'),
@@ -18511,7 +18615,9 @@ function tree() {
         ? 'Town center'
         : n.kit !== undefined
           ? 'Storehouse'
-          : `${BRANCH[n.b].name}, ${KIND[n.tier].toLowerCase()}`,
+          : n.street
+            ? `${n.street}, cross street`
+            : `${BRANCH[n.b].name}, ${KIND[n.tier].toLowerCase()}`,
     lose = k ? idsOf(b.r).length - idsOf(less(b.r, star)).length - (k === 1 ? 1 : 0) : 0,
     next = costNext(star, b),
     max = maxOf(star, b);
@@ -19492,7 +19598,7 @@ addEventListener('keydown', e => {
   }
   if (k === ' ') {
     const f = [...G.foes].filter(f => !f.dead).sort((a, b) => b.y - a.y)[0];
-    if (f) castAt(f.x, f.y);
+    if (f) castAt(f.x, f.y, 1);
     e.preventDefault();
   }
 });

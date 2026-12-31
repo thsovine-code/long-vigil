@@ -81,12 +81,13 @@ window.BOT = o => {
         foes
           .filter(f => f.type !== 'mote' || f.y > V.H * 0.55)
           .sort((a, b) => b.y + b.v * 2.5 + (b.type === 'elder' ? 40 : 0) - (a.y + a.v * 2.5))[0] || foes[0];
-    /* the nearest threat gets a spark in place of a spell when a whole one will finish it, if no rune is waiting */
+    /* the nearest threat gets a spark in place of a spell when a whole one will finish it, if no rune is waiting.
+       With a Sign painter in town, every spell is worth a spark first */
     if (
       !V.ownRunes().length &&
       !t.seal.length &&
-      V.T - g.sparkT >= V.TUNE.spark.gather &&
-      t.hp <= V.TUNE.spark.harm * (who.spark || 1) * V.hpAt(V.dread(g.night))
+      V.T - g.sparkT >= V.sparkGather() &&
+      ((V.pk.touch && !(t.touch < 0)) || t.hp <= V.TUNE.spark.harm * V.sparkMight() * V.hpAt(V.dread(g.night)))
     )
       return { t, tap: 1 };
     if (t.deep)
@@ -209,7 +210,7 @@ window.BOT = o => {
       } else if (plan.tap) {
         if (plan.t) V.sparkAt(plan.t.x, plan.t.y);
         /* nothing but sparks: one each time it has gathered */
-        busy = o.spam === 'tap' ? V.TUNE.spark.gather : 0.5 * o.pause * (0.7 + R() * 0.6);
+        busy = o.spam === 'tap' ? V.sparkGather() : 0.5 * o.pause * (0.7 + R() * 0.6);
         plan = null;
       } else {
         const h = V.ownRunes().length ? [...V.chainKey()] : [],

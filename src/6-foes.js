@@ -1312,6 +1312,18 @@ function foeDraw(f, dt) {
       c.stroke();
     }
   }
+  /* tapped, so the next spell hits harder */
+  if (f.touch < 0) {
+    c.strokeStyle = NODE.touch.c;
+    c.lineWidth = 2.5;
+    c.beginPath();
+    for (let i = 0; i < 3; i++) {
+      const g = (i * TAU) / 3 - T * 1.5;
+      c.moveTo(Math.cos(g) * (r + 7), Math.sin(g) * (r + 7));
+      c.arc(0, 0, r + 7, g, g + 1.2);
+    }
+    c.stroke();
+  }
   /* a speck for each rune that lingers unseen. Fire, cold, dark and light show on the foe already */
   if (pairing()) {
     let i = 0;

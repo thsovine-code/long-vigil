@@ -22,6 +22,11 @@ const tg = k => GIFTS[k].d,
     peak: 'M12 3l10 18h-5L12 11 7 21H2z',
     four: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM15.200 13h2.600v2.700h2.700v2.600h-2.700V21h-2.600v-2.700h-2.700v-2.600h2.700z',
     wake: 'M4 6l8 5 8-5v4l-8 5-8-5zM4 13l8 5 8-5v3l-8 5-8-5z',
+    aim: 'M11 2h2v4.100A6 6 0 0 1 17.900 11H22v2h-4.100A6 6 0 0 1 13 17.900V22h-2v-4.100A6 6 0 0 1 6.100 13H2v-2h4.100A6 6 0 0 1 11 6.100zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+    two: 'M7 5l4.500 7L7 19l-4.500-7zM17 5l4.500 7-4.500 7-4.500-7z',
+    sizes: 'M3 4h11v16H3zM16.500 13H21v7h-4.500z',
+    hand: 'M10 3.500a2 2 0 0 1 4 0V10l5 1.500v4L17 22h-7l-5-7 1.500-1.500L10 15z',
+    sign: 'M3 4h15l4 4.500-4 4.500h-5v8h-2v-8H3z',
     fan: 'M10.500 21h3V8h-3zM3 6l2.700-1.200L10 14l-2.700 1.200zM18.300 4.800 21 6l-4.300 9.200L14 14z',
   };
 /* {a} grows by a each rank; {a/b/c} gives each rank its own value */
@@ -310,8 +315,39 @@ const KITS = [
     },
   ],
 ];
+/* a cross street runs between two neighboring districts and on to their storehouse, with one building where the ways meet.
+   In the order of the districts, each between one and the next: id, name, street, levels, text, icon */
+const CROSS = [
+  ['aim', 'Surveyor', 'Plumb Lane', 3, 'A spell you tap right on a foe hits that foe {9}% harder', ti.aim],
+  ['plain', 'Slate works', 'Slate Lane', 3, 'Foes that came with no mark and no seal take {14}% more damage', ti.ring],
+  [
+    'mate',
+    'Matchmaker',
+    'Couplet Lane',
+    3,
+    'A spell that makes a good rune pair on a foe hits it {15}% harder. Pairs begin in winter 2',
+    ti.two,
+  ],
+  [
+    'fits',
+    'Tailor',
+    'Thimble Lane',
+    3,
+    'Short spells hit quick foes {14}% harder, and large spells hit heavy foes {14}% harder',
+    ti.sizes,
+  ],
+  ['taps', 'Flint works', 'Flint Lane', 3, 'A tap with no rune hits {40}% harder and gathers {12}% faster', ti.hand],
+  [
+    'touch',
+    'Sign painter',
+    'Easel Lane',
+    3,
+    'A foe you tap with no rune takes {22}% more from the next spell',
+    ti.sign,
+  ],
+];
 const NODE = {},
-  TIERS = [1, 1, 2, 2, 6, 18, 3],
+  TIERS = [1, 1, 2, 2, 6, 18, 3, 2],
   TWIN = { at: 120 };
 const rankCost = (id, k) => {
   const n = NODE[id];
@@ -383,6 +419,23 @@ const rankCost = (id, k) => {
         ...put(-60 + i * 60, 232),
       }),
   );
+  CROSS.forEach(
+    ([id, name, street, max, text, d], i) =>
+      (NODE[id] = {
+        id,
+        name,
+        street,
+        max,
+        text,
+        vals: nums(text, max),
+        d,
+        b: i,
+        tier: 7,
+        c: '#dfe59a',
+        to: [],
+        ...put(-60 + i * 60, 168),
+      }),
+  );
   BRANCH.forEach((b, i) => {
     const n = b.n.map(q => q[0]);
     for (const [p, q] of [
@@ -412,6 +465,7 @@ const rankCost = (id, k) => {
       join(n[p], n[q]);
     join(n[9], 'k' + i);
     join('k' + i, BRANCH[(i + 1) % 6].n[6][0]);
+    for (const t of [n[5], BRANCH[(i + 1) % 6].n[3][0], 'k' + i]) join(CROSS[i][0], t);
   });
   NODE.twin = {
     id: 'twin',
@@ -456,6 +510,8 @@ const BELLS = {
   wardB: ['each ward that breaks', 80],
   bare: ['each foe that falls with its seal broken', 10],
   cull: ['each foe cut down at once', 15],
+  mate: ['each good rune pair', 5],
+  taps: ['each foe a tap fells', 5],
 };
 const joined = (at, id) => at === id || NODE[at].to.includes(id),
   gives = (what, give) => ({
