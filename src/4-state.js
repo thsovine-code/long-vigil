@@ -28,7 +28,7 @@ let save = {
   asks: {} /* how far along each request is */,
   met: 0 /* how many nightly goals have been met */,
   relics: {} /* the level of each relic a boss has left, by boss */,
-  slots: [] /* the relics worn */,
+  relic: '' /* the one vigils begin with */,
   bought: {} /* the pieces of outfits that are owned */,
   looks: {} /* what each keeper wears, by slot, and when that was last changed (t) */,
   drill: {} /* the last few practice strokes of each rune, out of 100 */,
@@ -104,7 +104,7 @@ const record = () => ({
   asks: save.asks,
   met: save.met,
   relics: save.relics,
-  slots: save.slots,
+  relic: save.relic,
   bought: save.bought,
   looks: save.looks,
   beat: save.beat,
@@ -124,13 +124,8 @@ const push = () => {
   keep();
   cloud?.set(record()).catch(() => {});
 };
-/* the relics worn in two saves together: the first's, unless it wears none. A code can come from anyone, so only what is known gets through */
-const slotsOf = (a, b) => {
-  const known = l => [...new Set(Array.isArray(l) ? l : [])].filter(k => Object.hasOwn(RELICS, k));
-  return (known(a).length ? known(a) : known(b)).slice(0, TUNE.relic.slots);
-};
-/* the relics worn, each with its level */
-const worn = () => Object.fromEntries(save.slots.filter(k => save.relics[k]).map(k => [k, save.relics[k]]));
+/* the relic a save begins its vigils with. A code can come from anyone, so only what is known gets through */
+const relicOf = k => (typeof k === 'string' && Object.hasOwn(RELICS, k) ? k : '');
 const lastRuns = l =>
   [...new Map(l.filter(q => q && q.id).map(q => [q.id, q])).values()].sort((a, b) => a.at - b.at).slice(-30);
 /* the feats or requests of two saves together, each as far along as either has it */
@@ -176,7 +171,7 @@ function tidy() {
   save.builds = cleanBuilds(save.builds);
   save.build = clamp(save.build | 0, 0, 2);
   save.winter = Number.isFinite(save.winter) ? clamp(save.winter | 0, 0, topWinter()) : 1;
-  save.slots = slotsOf(save.slots);
+  save.relic = relicOf(save.relic);
   recallBosses();
   if (!KEEPERS[save.keeper] || locked(save.keeper)) save.keeper = 'hazel';
 }
@@ -200,7 +195,7 @@ function tidy() {
     save.asks = furthest(ASKS, save.asks, d.asks);
     save.met = Math.max(save.met, +d.met || 0);
     save.relics = furthest(RELICS, save.relics, d.relics);
-    save.slots = slotsOf(save.slots, d.slots);
+    save.relic = relicOf(save.relic) || relicOf(d.relic);
     save.bought = { ...save.bought, ...boughtOf(d.bought) };
     save.looks = looksOf(save.looks, d.looks);
     save.beat = Math.max(save.beat || 0, +d.beat || 0);
@@ -228,7 +223,7 @@ function tidy() {
           asks: d.asks,
           met: d.met,
           relics: d.relics,
-          slots: d.slots,
+          relic: d.relic,
           bought: d.bought,
           looks: d.looks,
           beat: d.beat,
@@ -409,7 +404,8 @@ function fresh(cp, test, daily) {
       nodes,
       by,
       town: null,
-      relics: cp || plain ? {} : worn(),
+      relics: {} /* the relics worn, and their levels */,
+      hoard: {} /* the same for every relic in hand this vigil: the one it began with, and those won since */,
       trophy: null /* the relic the last boss left, and its level */,
       worn: {},
       habit: {} /* how many runes went into each spell this winter */,
@@ -474,6 +470,10 @@ function fresh(cp, test, daily) {
   G.town = idsOf(G.nodes).length ? G.nodes : build().r;
   if (day && !cp) G.gifts[day.gift] = (G.gifts[day.gift] || 0) + 1;
   if (!G.bosses) G.bosses = fair('bosses', () => ['stag', ...mix(['bell', 'wyrm', 'mask'])]);
+  if (!cp && !plain && save.relics[save.relic]) {
+    G.hoard = { [save.relic]: save.relics[save.relic] };
+    G.relics = { ...G.hoard };
+  }
   if (!cp) {
     G.rolls += pv('roll');
     G.harmony = 1 + pv('start');
@@ -519,11 +519,6 @@ function deepen() {
   G.habit = {};
   if (G.winter < 10) G.winter++;
   else G.past++;
-}
-/* relics can be changed between vigils, and in one only just after a boss */
-function refit() {
-  if (G.daily || G.test || !bossNight(G.night)) return;
-  G.relics = worn();
 }
 /* what you build at a victory comes along, apart from the buildings that only help at the start of a vigil */
 function retown() {
@@ -583,6 +578,7 @@ const CP = [
   'nodes',
   'by',
   'relics',
+  'hoard',
   'trophy',
   'worn',
   'habit',
@@ -1605,17 +1601,22 @@ function fell(f, q) {
   }
   if (f.boss === 1 && !G.foes.some(g => g.boss === 1 && !g.dead)) bossDown(f);
 }
-/* a boss leaves its relic, stronger the later the night. It goes into an empty slot by itself. Not in winter 0, where any night can be reached, nor in the daily, which is played without them */
+/* a boss leaves its relic, stronger the later the night. It goes into an empty slot by itself, and vigils after can begin with it.
+   Not in winter 0, where any night can be reached, nor in the daily, which is played without them */
 function leaveRelic(k) {
   G.trophy = null;
   if (G.test || G.daily || zen()) return;
   const lv = Math.min(TUNE.relic.top, Math.floor(G.night / TUNE.relic.every));
-  if (lv <= (save.relics[k] || 0)) return;
-  G.trophy = { k, lv };
-  save.relics[k] = lv;
-  if (!save.slots.includes(k) && save.slots.length < TUNE.relic.slots) save.slots.push(k);
-  refit();
-  push();
+  if (lv > (G.hoard[k] || 0)) {
+    G.trophy = { k, lv };
+    G.hoard[k] = lv;
+    if (G.relics[k] || Object.keys(G.relics).length < TUNE.relic.slots) G.relics[k] = lv;
+  }
+  if (lv > (save.relics[k] || 0)) {
+    save.relics[k] = lv;
+    save.relic ||= k;
+    push();
+  }
 }
 function bossDown(f) {
   leaveRelic(f.type);

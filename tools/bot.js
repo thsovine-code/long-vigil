@@ -14,8 +14,8 @@ window.BOT = o => {
   if (o.pts) V.save.builds[0] = { r: BUILD(o.pts, o.rims || [], o.like), kit: o.kit || null };
   V.save.asks = { ...o.asks };
   if (o.keep) SETTLE(o.keep, o.only);
-  V.save.slots = [...(o.relics || [])];
-  V.save.relics = Object.fromEntries(V.save.slots.map(k => [k, o.relicLv || 1]));
+  V.save.relic = o.relic || '';
+  V.save.relics = o.relic ? { [o.relic]: o.relicLv || 1 } : {};
   if (o.book === 0) V.save.book = {};
   V.begin();
   const G = () => V.G,

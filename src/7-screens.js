@@ -449,7 +449,6 @@ function openHearth(kept) {
   G.next = kept?.next || 'moor';
   if (G.goal?.night !== G.night + 1) G.goal = makeGoal(G.night + 1, bossNight(G.night + 1) ? ['moor'] : ways);
   G.offers = { offers, ways, picks };
-  refit();
   checkpoint('hearth');
   hearth();
   show('hearth');
@@ -1105,24 +1104,31 @@ function openAskList() {
 }
 /* ---------- relics ---------- */
 const relicText = (k, lv) => RELICS[k].text(TUNE.relic[k].by[lv - 1]);
-/* after a boss: the relic it left, and the only time in a vigil that others can be put on */
+/* after a boss: the relic it left, and the only time in a vigil that those in hand can be changed */
 const relicNote = () => {
-  if (!bossNight(G.night) || G.daily || G.test || !Object.keys(save.relics).length) return '';
   const t = G.trophy;
-  return `<div class="note">${t ? `<b>${RELICS[t.k].name}, level ${t.lv}</b>${relicText(t.k, t.lv)} ${save.slots.includes(t.k) ? 'You wear it now.' : 'Your slots are full.'}` : '<b>Relics</b>You can change what you wear before the next night.'}<button class="text" data-relics>Choose relics</button></div>`;
+  if (!bossNight(G.night) || !Object.keys(G.hoard).length) return '';
+  return `<div class="note">${t ? `<b>${RELICS[t.k].name}, level ${t.lv}</b>${relicText(t.k, t.lv)} ${G.relics[t.k] ? 'You wear it now.' : 'Your slots are full.'}` : '<b>Relics</b>You can change what you wear before the next night.'}<button class="text" data-relics>Choose relics</button></div>`;
 };
+/* whether relics are being chosen in a vigil, from those in hand, or for the next one, from all ever won */
+const midVigil = () => phase === 'hearth' || phase === 'won';
 function openRelics() {
   const { slots, top, every } = TUNE.relic,
-    full = save.slots.length >= slots;
-  $('#rlT').textContent =
-    `You wear ${save.slots.length} of ${slots}. ${full ? 'Take one off to make room for another.' : 'Tap one to wear it.'} Once a vigil begins you can only change them after a boss. The daily is played without relics, and neither it nor winter 0 brings any.`;
+    mid = midVigil(),
+    have = mid ? G.hoard : save.relics,
+    on = k => (mid ? !!G.relics[k] : save.relic === k),
+    n = Object.keys(G?.relics || {}).length,
+    full = mid && n >= slots;
+  $('#rlT').textContent = mid
+    ? `You wear ${n} of ${slots}. ${full ? 'Take one off to make room for another.' : 'Tap one to wear it.'} You can change them again after the next boss.`
+    : `Choose one to begin with. Bosses you fell in a vigil leave the others, and you can wear ${slots} at once. The daily is played without relics, and neither it nor winter 0 brings any.`;
   $('#rlL').innerHTML = Object.entries(RELICS)
+    .filter(([k]) => !mid || have[k])
     .map(([k, r]) => {
-      const lv = save.relics[k] || 0,
-        on = save.slots.includes(k),
-        next = lv && lv < top ? `Stronger from night ${(lv + 1) * every}` : '';
+      const lv = have[k],
+        next = !mid && lv < top ? `Stronger from night ${(lv + 1) * every}` : '';
       return lv
-        ? `<button class="g" data-k="${k}" aria-pressed="${on}" ${full && !on ? 'disabled' : ''}>${icon(r.d)}<span><b>${r.name}, level ${lv}</b><span>${relicText(k, lv)}</span><em>${[on ? 'Worn' : '', next].filter(Boolean).join('. ')}</em></span></button>`
+        ? `<button class="g" data-k="${k}" aria-pressed="${on(k)}" ${full && !on(k) ? 'disabled' : ''}>${icon(r.d)}<span><b>${r.name}, level ${lv}</b><span>${relicText(k, lv)}</span><em>${[on(k) ? (mid ? 'Worn' : 'You begin with this') : '', next].filter(Boolean).join('. ')}</em></span></button>`
         : `<div class="g"><img src="${foePic(k)}" alt=""><div><b>${met(k) ? FOES[k].name : 'Not met yet'}</b><span>Fell ${met(k) ? 'it' : 'this boss'} to win its relic${FOES[k].winter ? `. It comes from winter ${FOES[k].winter}` : ''}.</span></div></div>`;
     })
     .join('');
@@ -1130,11 +1136,13 @@ function openRelics() {
 $('#rlL').onclick = e => {
   const k = e.target.closest('[data-k]')?.dataset.k;
   if (!k) return;
-  save.slots = save.slots.includes(k) ? save.slots.filter(q => q !== k) : [...save.slots, k];
-  push();
-  if (phase === 'hearth' || phase === 'won') {
-    refit();
+  if (midVigil()) {
+    if (G.relics[k]) delete G.relics[k];
+    else G.relics[k] = G.hoard[k];
     checkpoint(phase);
+  } else {
+    save.relic = save.relic === k ? '' : k;
+    push();
   }
   tone(SCALE[4], 0.07, 0.7, 'triangle');
   openRelics();
@@ -1145,12 +1153,14 @@ for (const id of ['#heF', '#wF'])
     openRelics();
     show('relics', open());
   };
-/* the slots on the sheet where a mage is chosen */
-const slotRow = () =>
-  Array.from({ length: TUNE.relic.slots }, (_, i) => {
-    const k = save.slots[i];
-    return k ? `<span>${icon(RELICS[k].d)}${RELICS[k].name}</span>` : '<span class="off">Empty</span>';
-  }).join('');
+/* the slots on the sheet where a mage is chosen: the relic to begin with, and those still to be won */
+const slotRow = () => {
+  const k = save.relic;
+  return (
+    (k ? `<span>${icon(RELICS[k].d)}${RELICS[k].name}</span>` : '<span class="off">Choose one</span>') +
+    '<span class="off">From a boss</span>'.repeat(TUNE.relic.slots - 1)
+  );
+};
 /* the keepsakes that could stand beside the chosen building, and what each would do there */
 function openKeep() {
   const b = build(),
@@ -1323,7 +1333,7 @@ function openHow() {
     [
       s('<path d="M24 6 38 20 24 42 10 20z"/><path d="M10 20h28M18 20l6 22 6-22"/>'),
       'Wear relics',
-      `Every boss you fell leaves a relic with an effect of its own, and a stronger one the later the night: level 1 on night 4, up to level ${TUNE.relic.top} on night ${TUNE.relic.top * TUNE.relic.every} of endless. You keep them all, but wear only ${TUNE.relic.slots}. Choose them where you choose your mage, or right after a boss.`,
+      `Every boss you fell leaves a relic with an effect of its own, and a stronger one the later the night: level 1 on night 4, up to level ${TUNE.relic.top} on night ${TUNE.relic.top * TUNE.relic.every} of endless. A vigil begins with one relic of all you have ever won, chosen where you choose your mage. The others you win again on the way, and you can wear ${TUNE.relic.slots} at once. Right after a boss you can change them.`,
     ],
     [
       s('<path d="M24 20 9 11v20l15-8 15 8V11z"/><path d="M22 25l-7 17M26 25l7 17"/>'),

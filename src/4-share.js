@@ -9,7 +9,7 @@ const parcel = () => ({
   asks: save.asks,
   met: save.met,
   relics: save.relics,
-  slots: save.slots,
+  relic: save.relic,
   bought: save.bought,
   looks: save.looks,
   beat: save.beat | 0,
@@ -87,7 +87,7 @@ function sift(d) {
         .filter(k => obj(d.relics)[k] > 0)
         .map(k => [k, n(d.relics[k], 1, TUNE.relic.top)]),
     ),
-    slots: slotsOf(d.slots),
+    relic: relicOf(d.relic),
     bought: boughtOf(obj(d.bought)),
     looks: looksOf(obj(d.looks)),
     seen: Object.fromEntries(
@@ -133,7 +133,7 @@ function bringIn(d) {
   save.asks = furthest(ASKS, save.asks, d.asks);
   save.met = Math.max(save.met, d.met);
   save.relics = furthest(RELICS, save.relics, d.relics);
-  save.slots = slotsOf(save.slots, d.slots);
+  save.relic = relicOf(save.relic) || relicOf(d.relic);
   save.bought = { ...save.bought, ...d.bought };
   save.looks = looksOf(save.looks, d.looks);
   save.beat = Math.max(save.beat || 0, d.beat);

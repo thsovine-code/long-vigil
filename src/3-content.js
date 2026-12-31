@@ -1359,7 +1359,7 @@ const goalSpells = () => {
 };
 
 /* ---------- relics: what each boss leaves behind, by boss ----------
-   Kept for good, each at the highest level it was won at. A few can be worn at once, and each rewards one way of playing well.
+   Every one won is kept at its highest level, and a vigil begins with one of them. The others worn are won from bosses on the way. Each rewards one way of playing well.
    text: what it does, given its strength at a level. Numbers are in TUNE.relic */
 const RELICS = {
   stag: {
@@ -1371,7 +1371,7 @@ const RELICS = {
   bell: {
     name: 'Cracked bell',
     text: n =>
-      `A spell that fills your chain tolls, and every foe above ground stands still for ${n} seconds. Then it rests for ${TUNE.relic.bell.rest} seconds.`,
+      `A spell that fills your chain tolls, and every foe above ground stands still for ${n} second${n === 1 ? '' : 's'}. Then it rests for ${TUNE.relic.bell.rest} seconds.`,
     d: 'M10.500 2h3v2c3 1 4.500 4 4.500 8v4l2 2.500h-7l1.500-4-3-2 1.500-4-3.500 5 3 2-1.500 3H4L6 16v-4c0-4 1.500-7 4.500-8zM9.500 20h5a2.500 2.500 0 0 1-5 0z',
   },
   wyrm: {
@@ -1872,7 +1872,7 @@ const TUNE = {
      share: how much of the night is that group, and how much of it once a spell the group does not slip is cast far too much, which makes room for foes that do.
      mates: how much rarer foes that come along with a wave are. bare: the first winter in which the group wears no marks. hide: the harm it shrugs off, and strike: how much more a pair that suits it does. gap: how much further apart its waves come then */
   host: { winter: 2, from: 3, odds: 0.7, share: [0.72, 0.5], mates: 0.4, bare: 5, hide: 0.45, strike: 3, gap: 1.25 },
-  /* relics, see RELICS. slots: how many can be worn. every: a boss leaves one a level higher for each time this many nights have passed, up to level top.
+  /* relics, see RELICS. slots: how many can be worn in a vigil, which begins with one at most. every: a boss leaves one a level higher for each time this many nights have passed, up to level top.
      by: what each relic gives at each level. row: spells in a row with no repeat that bring the stag, half: how far it reaches to each side, kb: how far it throws.
      rest: seconds until the bell can toll again. far: how far a bite carries. after: seconds until the reflection comes.
      wait: seconds between two marked foes, and last: how long the mark stays */

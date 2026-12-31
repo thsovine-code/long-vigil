@@ -1,21 +1,21 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, and 53 to 57 on 31 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, and 53 to 58 on 31 December.
 
-## Unreleased. Boss relics
+## 58. Boss relics
 
-- Each of the six bosses leaves a relic with an effect of its own. You keep every one, but wear only three:
+- Each of the six bosses leaves a relic with an effect of its own. You can wear three at once:
   - **Hollow antler**, from the Hollow Stag: cast 5 different spells in a row and a pale stag charges up the field where the last one landed, carrying its runes.
   - **Cracked bell**, from the Drowned Bell: a spell that fills your chain makes every foe above ground stand still for a moment, once in 12 seconds.
   - **Moon-Eater’s fang**: harm a fallen foe had no use for bites the nearest one with no seal.
   - **Split mask**, from the Two Faces: a spell of two different runes lands again, weaker, on the other side of the field, as in a mirror.
   - **Stolen lantern**, from the Lantern Thief: its light settles on one foe at a time, and the next spell to strike that foe hits it harder.
   - **Loose thread**, from the Knot Weaver: foes struck by a spell with two runes drawn in one stroke are tied together, and each feels part of the harm done to the others.
-- The later the night, the stronger the relic: level 1 on night 4, one more for every four nights, up to level 5 on night 20 of endless. Only a stronger one replaces what you have.
-- A new relic goes into an empty slot at once. Choose what to wear where you choose your mage, or right after a boss.
+- The later the night, the stronger the relic: level 1 on night 4, one more for every four nights, up to level 5 on night 20 of endless. A relic won in an earlier vigil is kept at its highest level.
+- A vigil begins with one relic at most, chosen where you choose your mage from all you have ever won. The others come from the bosses you fell on the way. Each goes into an empty slot at once, and right after a boss you can change which three you wear.
 - The daily is played without relics, and neither it nor winter 0 brings any. Relics travel with your progress code.
 
-Wins before, then with no relics at the start, then with three at level 2, with Hazel in 300 simulated vigils each: 90%, 92% and 93% to 95% in winter 1 and 88%, 93% and 94% in winter 3 for a middling player, 93%, 91% and 96% to 98% in winter 5 and 70%, 68% and 79% to 80% in winter 8 for a strong one. Three at level 5 bring winter 8 to 84% or 85%, and one alone at level 5 to between 73% and 80%. The margin is up to about 7 points. Leaning on one spell still loses with three at level 5: 4% to 8% with Inferno in winter 4, and 2% to 5% with Magma in winter 3.
+Wins before, and when beginning with the Hollow antler at level 2, with Hazel in 300 simulated vigils each: 90% and 92% in winter 1 and 88% and 91% in winter 3 for a middling player, 93% and 96% in winter 5 and 70% and 80% in winter 8 for a strong one. Beginning with none, winter 8 stays at 68%. With a relic at level 5 it is 81% with the antler, 77% with the mask and 74% with the thread. The margin is up to about 7 points. Leaning on one spell still loses with a level 5 relic that suits it: 4% to 8% with Inferno in winter 4, and 2% to 1% with Magma in winter 3.
 
 ## 57. Slippery ice and a wider Abyss
 
