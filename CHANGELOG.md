@@ -1,6 +1,15 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, and 43 to 52 on 30 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, and 53 on 31 December.
+
+## 53. More foes without marks
+
+- About a third of the waves now wear no marks, from night 3 of every winter, and half as many on night 2. A wave has marks or it does not, so you can tell at a glance.
+- Counted by foe, 27% to 31% now have neither a mark nor a seal. Before, that was none in winters 1 to 4 and 11% from winter 5, all on nights when one group gathers. Those nights are as they were.
+- A foe without a mark has 30% less health than usual, since no rune does double harm to it. Its light is the same. What it is made of, pairs, and the size of a spell decide what works.
+- Who comes and when has not changed, and neither have the other marks, seals or bosses.
+
+Wins before and after, with Hazel: 90% and 86% in winter 1 and 87% and 89% in winter 3 for a middling simulated player, 91% and 90% in winter 5 and 60% and 57% in winter 8 for a strong one, in 700 vigils each. The margin is about 4 to 5 points. Leaning on one spell gains nothing clear: 23% and 26% with Thunder in winter 3, 2% and 4% with Inferno in winter 4, in 500 each.
 
 ## 52. Marks that crack the shell
 

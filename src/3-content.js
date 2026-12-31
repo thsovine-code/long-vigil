@@ -1798,6 +1798,9 @@ const TUNE = {
   round: { from: 4.8, step: 0.6, more: 1.4 },
   /* night events. from: the first night one can come. odds: the chance of one on any night after that. lift: how much stronger its runes are */
   event: { from: 2, odds: 0.16, lift: 0.3 },
+  /* waves that wear no marks, on any night. odds: how much of the waves. ease: how much of that a vigil's first nights have, from the first.
+     hp: how much of the usual health they have, since no rune hurts them twice as much */
+  plain: { odds: 0.35, ease: [0, 0.5], hp: 0.7 },
   /* nights when one group of foes gathers, see HOSTS. winter, from: the first winter and night. odds: the chance of one on a night with no event.
      share: how much of the night is that group, and how much of it once a spell the group does not slip is cast far too much, which makes room for foes that do.
      mates: how much rarer foes that come along with a wave are. bare: the first winter in which the group wears no marks. hide: the harm it shrugs off, and strike: how much more a pair that suits it does. gap: how much further apart its waves come then */

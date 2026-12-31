@@ -650,6 +650,8 @@ function overused(n) {
 /* how much likelier a kind of foe is, for slipping past the spells cast too much */
 const lured = (t, over) =>
   1 + TUNE.wary.pull * over.reduce((s, [k, far]) => s + far * Math.min(1, slips(t, k) / TUNE.wary.full), 0);
+/* how often a wave comes without marks */
+const plainOdds = n => TUNE.plain.odds * (TUNE.plain.ease[n - 1] ?? 1);
 function layNight(n, way) {
   const ev = [],
     e0 = dread(n),
@@ -658,6 +660,7 @@ function layNight(n, way) {
     len = boss ? 9 : 26 + Math.min(n, 9) * 2.2,
     rm = seedR(G.seed + n * 104729),
     rs = seedR(G.seed + n * 15485863),
+    rp = seedR(G.seed + n * 32452843),
     mark = k => {
       const was = R;
       R = rm;
@@ -666,6 +669,10 @@ function layNight(n, way) {
       } finally {
         R = was;
       }
+    },
+    /* a wave comes with marks or without, all of it alike. This empties the marks of those without */
+    plain = l => {
+      if (rp() < plainOdds(n)) for (const e of l) e.weak = '';
     };
   const gap =
     Math.max(TUNE.gap[2], TUNE.gap[0] - TUNE.gap[1] * e0) *
@@ -711,6 +718,7 @@ function layNight(n, way) {
   let t = 0.8,
     i = 0;
   while (t < len) {
+    const from = ev.length;
     let k = roll();
     if (!only) {
       if (i === 0 && n < 3) k = 'wisp';
@@ -750,6 +758,7 @@ function layNight(n, way) {
       for (let j = 0; j < some; j++)
         ev.push({ t: t - 0.4, k: q, u: clamp(0.5 + (j - (some - 1) / 2) * 0.24, 0.1, 0.9), weak: a, seal: 0 });
     }
+    plain(ev.slice(from));
     /* others come along: walkers with flyers, flyers with walkers, so no one spell answers it all */
     const mate = R(),
       who = R(),
@@ -759,7 +768,8 @@ function layNight(n, way) {
       n > (WI(2) ? 2 : 3) &&
       mate < clamp(0.1 + 0.035 * e0 + 0.045 * (G.winter - 1), 0, 0.65) * (host ? TUNE.host.mates : 1)
     ) {
-      const l = kinds.filter(([q]) => !!FOES[q].air !== !!FOES[k].air).map(q => q[0]),
+      const mates = ev.length,
+        l = kinds.filter(([q]) => !!FOES[q].air !== !!FOES[k].air).map(q => q[0]),
         q = l[(who * l.length) | 0];
       if (q)
         for (let j = 0; j < (n > 5 ? 2 : 1); j++)
@@ -772,6 +782,7 @@ function layNight(n, way) {
             lock: 1,
             pure: 0,
           });
+      plain(ev.slice(mates));
     }
     t += gap * (0.8 + R() * 0.4) * (1 + 0.08 * (num - 2));
     i++;
@@ -797,6 +808,7 @@ function layNight(n, way) {
         weak: mark('mole'),
         seal: 0,
       });
+    plain(ev.filter(e => e.k === 'mole'));
   }
   /* a spell with Sun in it, cast too much, draws foes it cannot touch, spread over the night */
   const glare = Math.max(0, ...over.map(([k, far]) => (barred('sunless', k) ? far : 0))),
@@ -971,6 +983,7 @@ function spawn(k, x, y, o = {}) {
     h =
       hpAt(e0) *
       bulk *
+      (o.weak === '' ? TUNE.plain.hp : 1) *
       (d.boss === 1
         ? (1 + 0.35 * Math.max(0, e0 / 4 - 1)) *
           (WI(8) ? 1 + RULE.boss() : 1) *
@@ -995,7 +1008,7 @@ function spawn(k, x, y, o = {}) {
       (0.94 + R() * 0.12),
     hp: d.hp * h,
     mhp: d.hp * h,
-    weak: null,
+    weak: null /* its mark. Empty for a plain foe, which wears none */,
     seal: [],
     age: 0,
     ph: R() * TAU,
@@ -1028,7 +1041,7 @@ function spawn(k, x, y, o = {}) {
   };
   if (k === 'spore' || k === 'mote') f.hp = f.mhp = d.hp * Math.min(h, 3);
   if (hosted(k)) f.weak = null;
-  else if (!f.seal.length && !f.weak && !f.boss && k !== 'mote') f.weak = markFor(k);
+  else if (!f.seal.length && f.weak === null && !f.boss && k !== 'mote') f.weak = markFor(k);
   if (WI(6) && !f.boss && f.weak && R() < RULE.shift() && !f.deep) f.shift = 1;
   G.foes.push(f);
   return f;

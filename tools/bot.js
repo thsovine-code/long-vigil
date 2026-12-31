@@ -37,6 +37,8 @@ window.BOT = o => {
   let f0 = 0,
     cnt = {};
   window.Z = 0;
+  /* against a foe with no mark: the rune in hand that its kind minds most */
+  const bites = f => G().runes.reduce((a, b) => (V.bodyMul(f.type, b) > V.bodyMul(f.type, a) ? b : a));
   const think = () => {
     const g = G(),
       foes = g.foes.filter(
@@ -90,7 +92,7 @@ window.BOT = o => {
     if (t.deep)
       return { t, need: g.runes.includes('S') ? ['S'] : g.runes.includes('M') ? ['M'] : ['G', 'G', 'Z'], only: 1 };
     if (t.pure && t.seal.length) return { t, need: [...t.seal], only: 1 };
-    let need = t.seal.length ? [...t.seal] : t.weak ? [t.weak] : [g.runes[0]];
+    let need = t.seal.length ? [...t.seal] : [t.weak || bites(t)];
     const rush = t.y > V.H * 0.62;
     const max = Math.min(g.cap, rush ? Math.max(need.length, 1) : o.len || 3);
     if (boss && t !== boss && !rush) {

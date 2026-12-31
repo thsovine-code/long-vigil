@@ -1861,7 +1861,7 @@ claude-share {
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 52;
+const EDITION = 53;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -4264,6 +4264,9 @@ const TUNE = {
   round: { from: 4.8, step: 0.6, more: 1.4 },
   /* night events. from: the first night one can come. odds: the chance of one on any night after that. lift: how much stronger its runes are */
   event: { from: 2, odds: 0.16, lift: 0.3 },
+  /* waves that wear no marks, on any night. odds: how much of the waves. ease: how much of that a vigil's first nights have, from the first.
+     hp: how much of the usual health they have, since no rune hurts them twice as much */
+  plain: { odds: 0.35, ease: [0, 0.5], hp: 0.7 },
   /* nights when one group of foes gathers, see HOSTS. winter, from: the first winter and night. odds: the chance of one on a night with no event.
      share: how much of the night is that group, and how much of it once a spell the group does not slip is cast far too much, which makes room for foes that do.
      mates: how much rarer foes that come along with a wave are. bare: the first winter in which the group wears no marks. hide: the harm it shrugs off, and strike: how much more a pair that suits it does. gap: how much further apart its waves come then */
@@ -5760,6 +5763,8 @@ function overused(n) {
 /* how much likelier a kind of foe is, for slipping past the spells cast too much */
 const lured = (t, over) =>
   1 + TUNE.wary.pull * over.reduce((s, [k, far]) => s + far * Math.min(1, slips(t, k) / TUNE.wary.full), 0);
+/* how often a wave comes without marks */
+const plainOdds = n => TUNE.plain.odds * (TUNE.plain.ease[n - 1] ?? 1);
 function layNight(n, way) {
   const ev = [],
     e0 = dread(n),
@@ -5768,6 +5773,7 @@ function layNight(n, way) {
     len = boss ? 9 : 26 + Math.min(n, 9) * 2.2,
     rm = seedR(G.seed + n * 104729),
     rs = seedR(G.seed + n * 15485863),
+    rp = seedR(G.seed + n * 32452843),
     mark = k => {
       const was = R;
       R = rm;
@@ -5776,6 +5782,10 @@ function layNight(n, way) {
       } finally {
         R = was;
       }
+    },
+    /* a wave comes with marks or without, all of it alike. This empties the marks of those without */
+    plain = l => {
+      if (rp() < plainOdds(n)) for (const e of l) e.weak = '';
     };
   const gap =
     Math.max(TUNE.gap[2], TUNE.gap[0] - TUNE.gap[1] * e0) *
@@ -5821,6 +5831,7 @@ function layNight(n, way) {
   let t = 0.8,
     i = 0;
   while (t < len) {
+    const from = ev.length;
     let k = roll();
     if (!only) {
       if (i === 0 && n < 3) k = 'wisp';
@@ -5860,6 +5871,7 @@ function layNight(n, way) {
       for (let j = 0; j < some; j++)
         ev.push({ t: t - 0.4, k: q, u: clamp(0.5 + (j - (some - 1) / 2) * 0.24, 0.1, 0.9), weak: a, seal: 0 });
     }
+    plain(ev.slice(from));
     /* others come along: walkers with flyers, flyers with walkers, so no one spell answers it all */
     const mate = R(),
       who = R(),
@@ -5869,7 +5881,8 @@ function layNight(n, way) {
       n > (WI(2) ? 2 : 3) &&
       mate < clamp(0.1 + 0.035 * e0 + 0.045 * (G.winter - 1), 0, 0.65) * (host ? TUNE.host.mates : 1)
     ) {
-      const l = kinds.filter(([q]) => !!FOES[q].air !== !!FOES[k].air).map(q => q[0]),
+      const mates = ev.length,
+        l = kinds.filter(([q]) => !!FOES[q].air !== !!FOES[k].air).map(q => q[0]),
         q = l[(who * l.length) | 0];
       if (q)
         for (let j = 0; j < (n > 5 ? 2 : 1); j++)
@@ -5882,6 +5895,7 @@ function layNight(n, way) {
             lock: 1,
             pure: 0,
           });
+      plain(ev.slice(mates));
     }
     t += gap * (0.8 + R() * 0.4) * (1 + 0.08 * (num - 2));
     i++;
@@ -5907,6 +5921,7 @@ function layNight(n, way) {
         weak: mark('mole'),
         seal: 0,
       });
+    plain(ev.filter(e => e.k === 'mole'));
   }
   /* a spell with Sun in it, cast too much, draws foes it cannot touch, spread over the night */
   const glare = Math.max(0, ...over.map(([k, far]) => (barred('sunless', k) ? far : 0))),
@@ -6081,6 +6096,7 @@ function spawn(k, x, y, o = {}) {
     h =
       hpAt(e0) *
       bulk *
+      (o.weak === '' ? TUNE.plain.hp : 1) *
       (d.boss === 1
         ? (1 + 0.35 * Math.max(0, e0 / 4 - 1)) *
           (WI(8) ? 1 + RULE.boss() : 1) *
@@ -6105,7 +6121,7 @@ function spawn(k, x, y, o = {}) {
       (0.94 + R() * 0.12),
     hp: d.hp * h,
     mhp: d.hp * h,
-    weak: null,
+    weak: null /* its mark. Empty for a plain foe, which wears none */,
     seal: [],
     age: 0,
     ph: R() * TAU,
@@ -6138,7 +6154,7 @@ function spawn(k, x, y, o = {}) {
   };
   if (k === 'spore' || k === 'mote') f.hp = f.mhp = d.hp * Math.min(h, 3);
   if (hosted(k)) f.weak = null;
-  else if (!f.seal.length && !f.weak && !f.boss && k !== 'mote') f.weak = markFor(k);
+  else if (!f.seal.length && f.weak === null && !f.boss && k !== 'mote') f.weak = markFor(k);
   if (WI(6) && !f.boss && f.weak && R() < RULE.shift() && !f.deep) f.shift = 1;
   G.foes.push(f);
   return f;
@@ -17921,7 +17937,7 @@ function openHow() {
     [
       s('<circle cx="24" cy="24" r="17"/><path d="M16 31l8-14 8 14" stroke="#ff9670"/>'),
       'Match the mark',
-      'The rune on a foe is what hurts it: twice as much. It lights up when your chain holds it.',
+      'The rune on a foe is what hurts it: twice as much. It lights up when your chain holds it. Some waves wear no mark. They have less health, and no rune hurts them twice as much, so go by what their kind minds most.',
     ],
     [
       s(

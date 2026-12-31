@@ -1214,7 +1214,7 @@ function openHow() {
     [
       s('<circle cx="24" cy="24" r="17"/><path d="M16 31l8-14 8 14" stroke="#ff9670"/>'),
       'Match the mark',
-      'The rune on a foe is what hurts it: twice as much. It lights up when your chain holds it.',
+      'The rune on a foe is what hurts it: twice as much. It lights up when your chain holds it. Some waves wear no mark. They have less health, and no rune hurts them twice as much, so go by what their kind minds most.',
     ],
     [
       s(
