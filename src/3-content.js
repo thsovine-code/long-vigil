@@ -1726,6 +1726,8 @@ const TUNE = {
   dreadLight: 0.5 /* each dread adds this much to light */,
   /* the same keeper vigil after vigil: how much less light each one in a row brings, and the most it can cost */
   again: { step: 0.05, top: 0.15 },
+  /* the winters a daily can fall in, from the first and how many. Later ones than its town would need by itself, as that town is fully built */
+  daily: { from: 4, span: 4 },
   speed: 0.022,
   /* The ground is seen from above at a slant. A spell with a reach of 1 lies this far to each side on it, and this far up and down.
      What is drawn and what is hit both go by it, so a foe on the drawn edge is a foe at the edge of the spell */

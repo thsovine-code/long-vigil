@@ -942,10 +942,12 @@ function openDay() {
   const k = dayKit(d),
     own = save.daily[d],
     on = save.cpD,
-    q = KEEPERS[k.keeper];
+    q = KEEPERS[k.keeper],
+    end = NODE[k.end];
   $('#dP').textContent = dayName(d);
   $('#dK').innerHTML =
-    `<img src="${keeperPic(k.keeper)}" alt=""><div><b>${q.name}, winter ${k.winter}</b><span>${q.text} Begins with ${GIFTS[k.gift].name}. The same foes, gifts and bosses for everyone, so your town\u2019s help sits out.</span></div>`;
+    `<img src="${keeperPic(k.keeper)}" alt=""><div><b>${q.name}, winter ${k.winter}</b><span>${q.text} Begins with ${GIFTS[k.gift].name}.</span></div>` +
+    `<img src="${endPic(k.end)}" alt=""><div><b>${end.name}</b><span>${tell(end, end.max).replace(/<.?b>/g, '')}. The day\u2019s town has this landmark and all of ${BRANCH[end.b].name}, fully built. The same town, foes, gifts and bosses for everyone, so your own town sits out.</span></div>`;
   /* with no shared board there is no name to show on it */
   for (const e of ['#nickL', '#nickT']) $(e).hidden = !hasBoard();
   $('#nick').value = save.nick || '';
@@ -1046,6 +1048,12 @@ const keepsakePic = id =>
     c.translate(26, 45);
     c.scale(1.5, 1.5);
     paint(c, keepsakeArt(id), paints(BRANCH[ASKS[id].b].c));
+  });
+const endPic = id =>
+  picture('e' + id, 64, 76, () => {
+    c.translate(32, 60);
+    c.scale(0.8, 0.8);
+    paint(c, art(id, NODE[id].max), paints(NODE[id].c));
   });
 const manyRibbons = n => `${fmt(n)} ${n === 1 ? 'ribbon' : 'ribbons'}`,
   ribbonPic = icon(

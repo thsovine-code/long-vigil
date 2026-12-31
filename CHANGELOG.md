@@ -1,6 +1,15 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, and 53 to 57 on 31 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, and 53 to 58 on 31 December.
+
+## 58. A full town for the daily
+
+- Every daily vigil now has a town: one landmark picked by the date, at its top level, with every building of its district finished. It is the same for everyone, and your own town still sits out. The daily screen shows the landmark and what it does.
+- All 12 landmarks can come up, but never the Scriptorium with Sorrel or Yarrow, whom it does not help.
+- Dailies now fall in winters 4 to 7 in place of 1 to 4, to answer the stronger town.
+- In a daily, the Bookbinder counts the spells of this vigil and not your grimoire, so it is the same for everyone.
+
+Nights kept before and after, over 60 to 150 simulated dailies for each kind of player: 8 or more nights 5% and 13% for a beginner, 59% and 68% for a middling player and 97% and 98% for a strong one, with a margin of 5 to 13 points. The usual vigil brings more light, about 1.5 times for a beginner or a strong player and twice for a middling one. The landmarks differ: a middling Hazel keeps 8 nights far more often with the Chapel of Voices than with the Vault or the Grand Carillon. Everyone on a day has the same one.
 
 ## 57. Slippery ice and a wider Abyss
 

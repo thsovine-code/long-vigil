@@ -649,6 +649,13 @@ function pathTo(id, m = build().r) {
   for (let n = id; n; n = from[n]) out.unshift(n);
   return out;
 }
+/* a landmark with its whole district, every building at its top level */
+const fullTown = end =>
+  Object.fromEntries(
+    Object.values(NODE)
+      .filter(n => n.id === end || (n.b === NODE[end].b && n.kit === undefined && ![4, 7].includes(n.tier)))
+      .map(n => [n.id, n.max]),
+  );
 const rimsOf = m => idsOf(m).filter(id => NODE[id] && rim(id));
 const buildName = b => {
   const q = rimsOf(b.r).map(id => NODE[id].name);

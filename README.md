@@ -47,7 +47,7 @@ To move to another device or copy of the game, open Settings from the title scre
 
 ## The daily board
 
-Everyone gets the same daily vigil, and the first try of the day sets your mark. The shared board runs on a small score server in [`server/`](server): one Cloudflare Worker and a D1 database. For the board it keeps the day, the name a player typed, their light, nights and seconds, and a hash of a random key made on their device. It keeps no addresses.
+Everyone gets the same daily vigil, with the same fully built district and landmark for a town, and the first try of the day sets your mark. The shared board runs on a small score server in [`server/`](server): one Cloudflare Worker and a D1 database. For the board it keeps the day, the name a player typed, their light, nights and seconds, and a hash of a random key made on their device. It keeps no addresses.
 
 A web page cannot prove its own score, so the server turns away impossible marks but not clever ones.
 
