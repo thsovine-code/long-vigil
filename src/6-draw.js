@@ -1391,6 +1391,12 @@ function zoneDraw(z) {
     c.fill();
     c.globalAlpha = u;
     glow(x, y, r * 1.3, z.k === 'rift' ? RUNES.S.c : RUNES.M.c, 0.35);
+    if (z.o.far) {
+      /* how far it pulls from, fainter than where it grinds */
+      c.globalAlpha = u * 0.4;
+      spiral(x, y, r * z.o.far, RUNES.M.c, 5, 4, 2);
+      c.globalAlpha = u;
+    }
     spiral(x, y, r, z.k === 'rift' ? RUNES.S.c : RUNES.M.c, 5, 3, 3);
     if (z.k === 'rift') {
       c.fillStyle = '#0b0510';

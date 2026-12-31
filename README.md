@@ -22,7 +22,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - Watch for rare night events, such as a blizzard or a full moon, that make two runes stronger.
 - From winter 2, watch for nights when one group gathers, such as walkers, flyers or foes in armor. The evening before tells you which. From winter 5 the group wears no marks, and the right pair of runes, cast one after the other, fells it far faster than anything else.
 - Foes are fewer but sturdy, so slowing, burning or holding them pays. The larger one is than the rest of its kind, the more health it has and the slower it goes.
-- Cast a wall again while it stands and it moves. Delvers tunnel beneath walls of ice and light, but not stone.
+- Cast a wall again while it stands and it moves. Delvers tunnel beneath walls of ice and light, but not stone. Foes that walk slide on Glacier's ice for a while, so wind and pulls carry them farther.
 - About half of the waves wear no marks, fewer on night 2 and none on night 1. They have less health but no rune does double harm, so choose by what suits their kind.
 - Break seals with a spell that holds every rune on them.
 - Each night, seals and the marks on foes keep to a few of the runes you know, and the next night to others.
