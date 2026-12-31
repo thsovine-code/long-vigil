@@ -1,8 +1,8 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, and 53 to 55 on 31 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, and 53 to 56 on 31 December.
 
-## Next. Outfits that move
+## 56. Outfits that move
 
 - Scarves stream in the wind with two ends, robes and capes swing, and soft hats lean and hop a little as a spell leaves.
 - Cat and hare ears twitch, the frog's eyes look about and blink, the helm's plume sways, candles flicker, leaves shiver, stars twinkle and the runes on the stole light up in turn. The flower crown and the Leaf cloak let one go now and then.
