@@ -1645,6 +1645,22 @@ function waveDraw(w) {
       c.lineTo(x1, y + 44);
       c.fill();
     }
+  if (w.k === 'stag') {
+    /* the Hollow antler's stag, and the dust it leaves */
+    c.fillStyle = land.p.foe;
+    for (let i = 1; i < 5; i++) {
+      c.globalAlpha = o * 0.32 * (1 - i / 5);
+      disc(X + (i % 2 ? 1 : -1) * 13, y + 26 + i * 24, 15 - i * 2);
+      c.fill();
+    }
+    c.save();
+    c.globalAlpha = o * 0.8;
+    c.translate(X, y - 6 * Math.abs(Math.sin(T * 13)));
+    c.scale(30, 30);
+    fine = 32 * S;
+    foeArt('stag', null, foeColors(land.p, soft() ? 'soft' : 'hit'));
+    c.restore();
+  }
   if (w.k === 'phoenix') {
     const f = Math.sin(T * 11) * 22;
     for (const [k, col] of [
@@ -1788,6 +1804,27 @@ function fxDraw(e) {
     }
   }
   if (e.k === 'boom') boomDraw(e, u);
+  if (e.k === 'fang') {
+    /* what is left of a blow leaps to the next foe, and two rows of teeth close on it */
+    const v = Math.min(1, u * 3),
+      gap = e.r * (0.25 + 0.9 * (1 - v));
+    c.globalAlpha = o * 0.7;
+    c.strokeStyle = c.fillStyle = '#fff6df';
+    c.lineWidth = 4 * o;
+    c.beginPath();
+    c.moveTo(lerp(e.x0, e.x, u), lerp(e.y0, e.y, u));
+    c.lineTo(lerp(e.x0, e.x, v), lerp(e.y0, e.y, v));
+    c.stroke();
+    c.globalAlpha = o;
+    c.beginPath();
+    for (const s of [-1, 1])
+      for (const i of [-1, 0, 1]) {
+        c.moveTo(e.x + i * 10 - 5, e.y + s * (gap + 11));
+        c.lineTo(e.x + i * 10 + 5, e.y + s * (gap + 11));
+        c.lineTo(e.x + i * 10, e.y + s * gap);
+      }
+    c.fill();
+  }
   if (e.k === 'num') {
     c.globalAlpha = Math.min(1, o * 2.5);
     c.font = `600 16px ${FB}`;

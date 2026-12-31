@@ -1419,6 +1419,48 @@ const goalSpells = () => {
   ).sort((a, b) => (cast[a] || 0) - (cast[b] || 0));
 };
 
+/* ---------- relics: what each boss leaves behind, by boss ----------
+   Every one won is kept at its highest level, and a vigil begins with one of them. The others worn are won from bosses on the way. Each rewards one way of playing well.
+   text: what it does, given its strength at a level. Numbers are in TUNE.relic */
+const RELICS = {
+  stag: {
+    name: 'Hollow antler',
+    text: n =>
+      `Cast ${TUNE.relic.stag.row} different spells in a row and a pale stag charges up the field where the last one landed. It carries that spell\u2019s runes, throws foes back and hits with a strength of ${n}.`,
+    d: 'M11 22v-6L6 13 3 8V3h2.500v4.300L8 10.500V5h2.500v7L12 13l1.500-1V5H16v5.500l2.500-3.200V3H21v5l-3 5-5 3v6z',
+  },
+  bell: {
+    name: 'Cracked bell',
+    text: n =>
+      `A spell that fills your chain tolls, and every foe above ground stands still for ${n} second${n === 1 ? '' : 's'}. Then it rests for ${TUNE.relic.bell.rest} seconds.`,
+    d: 'M10.500 2h3v2c3 1 4.500 4 4.500 8v4l2 2.500h-7l1.500-4-3-2 1.500-4-3.500 5 3 2-1.500 3H4L6 16v-4c0-4 1.500-7 4.500-8zM9.500 20h5a2.500 2.500 0 0 1-5 0z',
+  },
+  wyrm: {
+    name: 'Moon-Eater\u2019s fang',
+    text: n =>
+      `When a spell does more harm than a foe has health left, ${pct(n)} of the rest bites the nearest foe with no seal.`,
+    d: 'M4 3h16c0 3-1.500 5-4 6 0 6-2 10-6.500 13C10 17 9.500 13 8 9 5.500 8 4 6 4 3z',
+  },
+  mask: {
+    name: 'Split mask',
+    text: n =>
+      `A spell of two different runes lands again at ${pct(n)} strength on the other side of the field, as in a mirror. Walls do not.`,
+    d: 'M11 2v20C6 20 3 15.500 3 10V4c3 0 5.500-.7 8-2zM5.500 9.500h4c-.3-1.700-3-2-4 0zM13 2c2.500 1.300 5 2 8 2v6c0 5.500-3 10-8 12zM14.500 9.500h4c-1-2-3.700-1.700-4 0z',
+  },
+  thief: {
+    name: 'Stolen lantern',
+    text: n =>
+      `Every ${TUNE.relic.thief.wait} seconds its light settles on a foe for ${TUNE.relic.thief.last} seconds. The next spell to strike that foe hits it ${pct(n)} harder.`,
+    d: 'M9 2h6v2.500h-1.500V6H17l1.500 3v10L17 22H7l-1.500-3V9L7 6h3.500V4.500H9zM12 9c-2 2.500-3 4-3 5.500a3 3 0 0 0 6 0C15 13 14 11.500 12 9z',
+  },
+  weaver: {
+    name: 'Loose thread',
+    text: n =>
+      `Foes struck by a spell with two runes drawn in one stroke are tied together for ${n} seconds, and each feels part of the harm done to the others.`,
+    d: 'M7.500 5a5.500 5.500 0 0 1 4.500 2.300A5.500 5.500 0 1 1 12 15.700 5.500 5.500 0 1 1 7.500 5zm0 2.800a2.700 2.700 0 1 0 2.700 3.700 2.700 2.700 0 0 0-2.700-3.700zm9 0a2.700 2.700 0 1 0 2.700 2.700 2.700 2.700 0 0 0-2.700-2.700zM3 18h18v2.500H3z',
+  },
+};
+
 /* ---------- feats: lasting badges for skilled play. They change nothing in a vigil, and each keeps the highest winter it was done in ----------
    ok: whether the night just kept earned it. The ones without are earned the moment they happen, by a call to earn */
 const FEATS = {
@@ -1903,6 +1945,21 @@ const TUNE = {
      share: how much of the night is that group, and how much of it once a spell the group does not slip is cast far too much, which makes room for foes that do.
      mates: how much rarer foes that come along with a wave are. bare: the first winter in which the group wears no marks. hide: the harm it shrugs off, and strike: how much more a pair that suits it does. gap: how much further apart its waves come then */
   host: { winter: 2, from: 3, odds: 0.7, share: [0.72, 0.5], mates: 0.4, bare: 5, hide: 0.45, strike: 3, gap: 1.25 },
+  /* relics, see RELICS. slots: how many can be worn in a vigil, which begins with one at most. every: a boss leaves one a level higher for each time this many nights have passed, up to level top.
+     by: what each relic gives at each level. row: spells in a row with no repeat that bring the stag, half: how far it reaches to each side, kb: how far it throws.
+     rest: seconds until the bell can toll again. far: how far a bite carries. after: seconds until the reflection comes.
+     wait: seconds between two marked foes, and last: how long the mark stays */
+  relic: {
+    slots: 3,
+    every: 4,
+    top: 5,
+    stag: { by: [8, 10, 12, 14, 16], row: 5, half: 44, kb: 30 },
+    bell: { by: [0.6, 0.8, 1, 1.2, 1.4], rest: 12 },
+    wyrm: { by: [0.4, 0.5, 0.6, 0.7, 0.8], far: 130 },
+    mask: { by: [0.25, 0.3, 0.35, 0.4, 0.45], after: 0.35 },
+    thief: { by: [0.6, 0.75, 0.9, 1.05, 1.2], wait: 9, last: 6 },
+    weaver: { by: [2, 2.5, 3, 3.5, 4] },
+  },
   /* what the feats ask for. from: the first night that counts for those an early night would give away */
   feat: { from: 7, flock: 8, keys: 2, runes: 12, pairs: 8, few: 3 },
   /* requests. open: how many at once. more: how much each level adds to the count, as a share of the first */
