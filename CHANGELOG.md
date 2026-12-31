@@ -7,6 +7,10 @@ Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28
 - What a winter adds to the difficulty is in red, a line for each rule or new foe, and what it adds to your light is in yellow.
 - Every rune pair now works in every winter, winter 1 and winter 0 too, and so does the deeper Dusk. Pairs are as strong as before in each winter: 50% in winter 0, 5% more with each after it.
 - Dread is now called the deep winter. Once winter 10 is won, a switch beside the winters changes the row to the ten deep ones, in place of a second row below. It remembers where you were in each.
+- Choosing a winter lights up every mage who has won it. Wins from before this are filled in from your best and latest vigils where they can be. Dailies do not count. Wins travel with your progress code.
+- **All that makes it harder** opens a list of everything a winter holds against you, the rules before it counted in, with how much more health foes have, which was never told before.
+- Winter 2 now says that 17% of foes bring an extra wisp. It said 17% more foes, but since foes became fewer and tougher in version 50 it has had slightly fewer than winter 1. The rule itself is the same.
+- **Begin the vigil** stays in view at the bottom, and the title and close button at the top, so the button no longer covers a mage. **Test vigil** is a small link, and the town plans show only when there is another one to change to.
 
 Wins before and after, in 300 simulated vigils of each kind with Hazel: 89% to 90% in winter 1 and 89% to 88% in winter 3 for a middling player, 90% to 93% in winter 5 and 65% to 60% in winter 8 for a strong one. A new player with no town reaches night 5.8 of winter 1 on average, against 5.9, in 200 vigils. All within chance, with a margin of up to about 8 points. The simulated player makes pairs only by accident, so this does not show what planning them is worth.
 

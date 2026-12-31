@@ -262,7 +262,10 @@ function bank(q) {
 function settle(n) {
   const run = { id: G.rid, d: Math.floor(G.light), n, k: G.keeper, w: G.first, at: Date.now(), t: Math.round(G.time) };
   /* winter 0 is not for marks, so it stays off the list of best vigils */
-  if (!G.daily && !zen()) save.runs = topRuns([...save.runs, run]);
+  if (!G.daily && !zen()) {
+    save.runs = topRuns([...save.runs, run]);
+    save.wins = winsOf(save.wins, winsIn(run));
+  }
   save.total = (save.total || 0) + run.d - G.banked;
   countWatch(G, n);
   G.banked = run.d;
@@ -452,6 +455,8 @@ function openHearth(kept) {
 }
 /* foes that a night only brings for a reason, so the look ahead always shows them */
 const ODD = ['mole', 'sunless'];
+/* names in a row: a, b and c */
+const listed = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0]);
 /* when spells are cast so much that foes answer them: which spells, and which of those coming slip past them best */
 function waryNote(n, see) {
   const over = overused(n);
@@ -464,8 +469,7 @@ function waryNote(n, see) {
       .map(k => FOES[k].many || FOES[k].name + 's'),
     them = over.length > 1 ? 'them' : 'it';
   if (!who.length) return '';
-  const list = who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who[who.length - 1]}` : who[0];
-  return `<p class="event"><b>Wise to ${over.map(q => nameOf(q[0])).join(' and ')}</b>You cast ${them} so often that foes ${over.length > 1 ? 'they barely hurt' : 'it barely hurts'} are likelier to come: ${list}. Cast other spells to lose them.</p>`;
+  return `<p class="event"><b>Wise to ${over.map(q => nameOf(q[0])).join(' and ')}</b>You cast ${them} so often that foes ${over.length > 1 ? 'they barely hurt' : 'it barely hurts'} are likelier to come: ${listed(who)}. Cast other spells to lose them.</p>`;
 }
 function hearth() {
   const nx = G.night + 1,
@@ -1374,6 +1378,8 @@ function openKeepers() {
     .join('');
   const k = KEEPERS[save.keeper];
   $('#kT').innerHTML = `<b>${k.name}</b>${k.text} ${staleNote(save.keeper)}`;
+  /* with no other plan to change to, there is nothing to choose */
+  $('#kP').hidden = !save.builds.some((b, i) => i !== save.build && idsOf(b.r).length);
   $('#kB').innerHTML = buildRow();
   /* deep winters stay out of sight until winter 10 is won, then take the place of the ten while the switch is on */
   const deep = save.winter > 10;
@@ -1487,12 +1493,24 @@ const tellW = n => {
   const [name, ...rules] = winterRule(n),
     line = (t, how) => `<p${how ? ` class="${how}"` : ''}>${t}</p>`,
     light = lightLine(n);
+  const open = $('#wT details')?.open,
+    who = save.wins[n] || [];
   $('#wT').innerHTML =
     `<b>${name}</b>` +
     [...rules, ...newFoes(n)].map(t => line(t, n > 1 ? 'harder' : '')).join('') +
     (light && line(light, 'pays')) +
-    (n > 1 && n <= 10 ? line('Keeps every rule before it.') : '') +
-    (n > topWinter() ? line(`Opens when you win ${winterName(n - 1).toLowerCase()}, or in endless.`) : '');
+    (n > topWinter() ? line(`Opens when you win ${winterName(n - 1).toLowerCase()}, or in endless.`) : '') +
+    (who.length
+      ? line(`Won with ${listed(who.map(k => KEEPERS[k].name))}.`, 'won')
+      : n && n <= save.beat
+        ? line('Won before the game kept track of who by.')
+        : '') +
+    (n > 1
+      ? `<details${open ? ' open' : ''}><summary>All that makes it harder</summary>${winterSum(n)
+          .map(t => line(t, 'harder'))
+          .join('')}</details>`
+      : '');
+  for (const b of $('#kL').children) b.classList.toggle('won', who.includes(b.dataset.k));
 };
 $('#kL').onclick = e => {
   const b = e.target.closest('[data-k]');

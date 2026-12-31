@@ -1161,7 +1161,7 @@ const WINTERS = [
     'Zen mode. The wall cannot fall. Foes are few and slow, and no night gets hard. No winter is won here.',
   ],
   ['First watch', 'The vigil as you know it.'],
-  ['Thicker dark', '17% more foes.'],
+  ['Thicker dark', '17% of foes bring an extra wisp.'],
   ['Cold mortar', 'The wall mends half as much between nights.'],
   [
     'Strange seals',
@@ -1206,16 +1206,43 @@ const RULE = {
 };
 const winterName = w => (w > 10 ? `Deep winter ${w - 10}` : `Winter ${w}`);
 const pct = n => Math.round(n * 100) + '%';
+const wisps = g =>
+  RULE.more(g) < 1
+    ? `${pct(RULE.more(g))} of foes bring an extra wisp.`
+    : `Every foe brings ${RULE.more(g).toFixed(1)} extra wisps on average.`;
 const winterRule = w => {
   if (w <= 10) return WINTERS[w];
   const g = fold(w - 10);
   return [
     winterName(w),
-    `${pct(RULE.more(g))} more foes, ${pct(RULE.fast(g))} faster.`,
+    wisps(g),
+    `Foes come ${pct(RULE.fast(g))} faster.`,
     `Bosses are ${pct(RULE.boss(g))} tougher.`,
     `The wall holds ${RULE.wall(g)} less, but never under 20.`,
     `Every other rule of the ten winters is ${g === 2 ? 'twice' : g + ' times'} as strong, or as strong as it can get.`,
   ];
+};
+
+/* everything that makes a winter harder than winter 1, the rules before it counted in, a line for each */
+const winterSum = w => {
+  const g = fold(Math.max(0, w - 10)),
+    { tough, first } = TUNE.crowd,
+    base = TUNE.tough[Math.min(w, 10)] / TUNE.tough[1],
+    usual = tough.map(q => pct((base * (1 + q)) / (1 + q * first) - 1)).join(' to ');
+  return [
+    [2, `Usual foes have ${usual} more health than in winter 1.`],
+    [2, `Bosses have ${pct(base * (w < 8 ? 1 : 1 + RULE.boss(g)) - 1)} more${w < 8 ? '' : ', and never come alone'}.`],
+    [10, `All of them gain ${pct(RULE.tough(g))} more with each night.`],
+    [2, wisps(g)],
+    [3, `The wall mends ${pct(1 - RULE.mend(g))} less between nights.`],
+    [4, `${pct(RULE.sealed(g))} more foes wear seals, and more of those are double or pure.`],
+    [5, `Foes come ${pct(RULE.fast(g))} faster.`],
+    [6, `${pct(RULE.shift(g))} of marked foes keep changing their rune.`],
+    [7, `${pct(RULE.mote(g))} of falling foes leave a mote behind.`],
+    [9, `The wall holds ${RULE.wall(g)} less${w > 10 ? ', but never under 20' : ''}.`],
+  ]
+    .filter(([from]) => w >= from)
+    .map(q => q[1]);
 };
 
 /* ---------- keepers: each knows different runes at the start ----------

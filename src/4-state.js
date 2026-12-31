@@ -31,6 +31,7 @@ let save = {
   looks: {} /* what each keeper wears, by slot, and when that was last changed (t) */,
   drill: {} /* the last few practice strokes of each rune, out of 100 */,
   beat: 0,
+  wins: {} /* who has won each winter */,
   winter: 1,
   keeper: 'hazel',
   watch: {} /* who kept the last vigil, and how many in a row */,
@@ -104,6 +105,7 @@ const record = () => ({
   bought: save.bought,
   looks: save.looks,
   beat: save.beat,
+  wins: save.wins,
   seen: save.seen,
   total: Math.floor(save.total || 0),
   builds: save.builds,
@@ -155,6 +157,20 @@ const looksOf = (a, b) =>
         },
       ]),
   );
+/* who has won each winter, in all of these saves together. A code can come from anyone, so only what is known gets through */
+const winsOf = (...l) =>
+  Object.fromEntries(
+    Array.from({ length: TOP }, (_, i) => i + 1)
+      .map(w => [w, Object.keys(KEEPERS).filter(k => l.some(q => Array.isArray(q?.[w]) && q[w].includes(k)))])
+      .filter(q => q[1].length),
+  );
+/* the winters a vigil won: one for every eight nights kept, from the one it began in */
+const winsIn = ({ k, w, n }) =>
+  Object.fromEntries(
+    Array.from({ length: Math.floor(n / 8) }, (_, i) => w + i)
+      .filter(q => w && q <= save.beat)
+      .map(q => [q, [k]]),
+  );
 /* vigils from before the skill tree count toward its points */
 function tidy() {
   save.runs = topRuns(save.runs || []);
@@ -162,6 +178,8 @@ function tidy() {
     save.total || 0,
     save.runs.reduce((n, r) => n + r.d, 0),
   );
+  /* wins from before they were written down, as far as the vigils still remembered tell */
+  save.wins = winsOf(save.wins, ...[...save.runs, ...(save.log || []).filter(q => !q.dy)].map(winsIn));
   save.builds = cleanBuilds(save.builds);
   save.build = clamp(save.build | 0, 0, 2);
   save.winter = Number.isFinite(save.winter) ? clamp(save.winter | 0, 0, topWinter()) : 1;
@@ -190,6 +208,7 @@ function tidy() {
     save.bought = { ...save.bought, ...boughtOf(d.bought) };
     save.looks = looksOf(save.looks, d.looks);
     save.beat = Math.max(save.beat || 0, +d.beat || 0);
+    save.wins = winsOf(save.wins, d.wins);
     save.seen = { ...seenOf(d), ...save.seen };
     save.daily = { ...(save.daily || {}), ...(d.daily || {}) };
     if (!save.nick && typeof d.nick === 'string') save.nick = d.nick.slice(0, 16);
@@ -216,6 +235,7 @@ function tidy() {
           bought: d.bought,
           looks: d.looks,
           beat: d.beat,
+          wins: d.wins,
           seen: d.seen,
           total: d.total,
           builds: d.builds,

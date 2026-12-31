@@ -722,7 +722,8 @@ claude-share {
   bottom: -20px;
   background: var(--s1);
 }
-#bGo {
+#bGo,
+#bStart {
   flex: 1;
 }
 .foot .pill {
@@ -974,6 +975,16 @@ claude-share {
 <div class="scrim" id="runs" hidden><section class="sheet" tabindex="-1" aria-labelledby="rH"><h2 id="rH">Best vigils</h2><div class="runs num" id="rL"></div><div class="stack"><button class="pill" id="bFeats"></button><button class="pill tonal" data-close>Close</button></div></section></div>
 
 <style>
+/* stays above the mages as they scroll, with the close button in it */
+#kH {
+  position: sticky;
+  top: -22px;
+  z-index: 1;
+  margin: -22px -16px 0;
+  padding: 18px 20px 8px !important;
+  background: var(--s1);
+  border-radius: 28px 28px 0 0;
+}
 #kL {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -1015,6 +1026,18 @@ claude-share {
 #wL .sel {
   border-color: var(--gold);
   background: var(--s3);
+}
+#keepers .shut {
+  z-index: 2;
+}
+/* those who have won the winter that is looked at */
+#kL .won {
+  background: #a3752f;
+}
+#bLab {
+  display: block;
+  margin: 8px auto 0;
+  color: var(--dim);
 }
 #wL {
   display: grid;
@@ -1094,6 +1117,16 @@ claude-share {
 #wT .harder {
   color: var(--red);
 }
+#wT .won {
+  font-weight: 700;
+}
+#wT summary {
+  min-height: 44px;
+  align-content: center;
+  color: var(--dim);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 #wT .pays {
   color: var(--gold);
 }
@@ -1105,9 +1138,10 @@ claude-share {
 <div class="scrim" id="keepers" hidden><section class="sheet" tabindex="-1" aria-labelledby="kH">
   <h2 id="kH">Who keeps watch</h2><p>Fell the boss of night 8 to open the next winter.</p>
   <div id="kL"></div><div id="kW"><div class="tell" id="kT" aria-live="polite"></div><button class="text" id="bLooks2">Customize</button></div>
-  <h3>Town plan</h3><div class="builds" id="kB"></div>
   <div id="wR"><h3>Winter</h3><label id="dpL" hidden>Deep winter<input type="checkbox" role="switch" id="dpI"></label></div><div id="wL"></div><div class="tell" id="wT" aria-live="polite"></div>
-  <div class="stack"><button class="pill" id="bStart">Begin the vigil</button><button class="pill tonal" id="bLab">Test vigil</button><button class="text" data-close>Back</button></div>
+  <div id="kP"><h3>Town plan</h3><div class="builds" id="kB"></div></div>
+  <button class="text" id="bLab">Test vigil</button>
+  <div class="foot"><button class="pill" id="bStart">Begin the vigil</button></div>
 </section></div>
 
 <style>

@@ -11,6 +11,7 @@ const parcel = () => ({
   bought: save.bought,
   looks: save.looks,
   beat: save.beat | 0,
+  wins: save.wins,
   seen: save.seen,
   builds: save.builds,
   build: save.build | 0,
@@ -52,6 +53,7 @@ function sift(d) {
   return {
     total: n(d.total, 0, 1e10),
     beat: n(d.beat, 0, TOP),
+    wins: winsOf(obj(d.wins)),
     build: n(d.build, 0, 2),
     winter: n(d.winter ?? 1, 0, TOP),
     keeper: Object.hasOwn(KEEPERS, d.keeper) ? d.keeper : 'hazel',
@@ -127,6 +129,7 @@ function bringIn(d) {
   save.bought = { ...save.bought, ...d.bought };
   save.looks = looksOf(save.looks, d.looks);
   save.beat = Math.max(save.beat || 0, d.beat);
+  save.wins = winsOf(save.wins, d.wins);
   save.seen = { ...seenOf(d), ...save.seen };
   save.daily = { ...d.daily, ...save.daily };
   if (!save.nick) save.nick = d.nick;

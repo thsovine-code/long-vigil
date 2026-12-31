@@ -722,7 +722,8 @@ claude-share {
   bottom: -20px;
   background: var(--s1);
 }
-#bGo {
+#bGo,
+#bStart {
   flex: 1;
 }
 .foot .pill {
@@ -974,6 +975,16 @@ claude-share {
 <div class="scrim" id="runs" hidden><section class="sheet" tabindex="-1" aria-labelledby="rH"><h2 id="rH">Best vigils</h2><div class="runs num" id="rL"></div><div class="stack"><button class="pill" id="bFeats"></button><button class="pill tonal" data-close>Close</button></div></section></div>
 
 <style>
+/* stays above the mages as they scroll, with the close button in it */
+#kH {
+  position: sticky;
+  top: -22px;
+  z-index: 1;
+  margin: -22px -16px 0;
+  padding: 18px 20px 8px !important;
+  background: var(--s1);
+  border-radius: 28px 28px 0 0;
+}
 #kL {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -1015,6 +1026,18 @@ claude-share {
 #wL .sel {
   border-color: var(--gold);
   background: var(--s3);
+}
+#keepers .shut {
+  z-index: 2;
+}
+/* those who have won the winter that is looked at */
+#kL .won {
+  background: #a3752f;
+}
+#bLab {
+  display: block;
+  margin: 8px auto 0;
+  color: var(--dim);
 }
 #wL {
   display: grid;
@@ -1094,6 +1117,16 @@ claude-share {
 #wT .harder {
   color: var(--red);
 }
+#wT .won {
+  font-weight: 700;
+}
+#wT summary {
+  min-height: 44px;
+  align-content: center;
+  color: var(--dim);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 #wT .pays {
   color: var(--gold);
 }
@@ -1105,9 +1138,10 @@ claude-share {
 <div class="scrim" id="keepers" hidden><section class="sheet" tabindex="-1" aria-labelledby="kH">
   <h2 id="kH">Who keeps watch</h2><p>Fell the boss of night 8 to open the next winter.</p>
   <div id="kL"></div><div id="kW"><div class="tell" id="kT" aria-live="polite"></div><button class="text" id="bLooks2">Customize</button></div>
-  <h3>Town plan</h3><div class="builds" id="kB"></div>
   <div id="wR"><h3>Winter</h3><label id="dpL" hidden>Deep winter<input type="checkbox" role="switch" id="dpI"></label></div><div id="wL"></div><div class="tell" id="wT" aria-live="polite"></div>
-  <div class="stack"><button class="pill" id="bStart">Begin the vigil</button><button class="pill tonal" id="bLab">Test vigil</button><button class="text" data-close>Back</button></div>
+  <div id="kP"><h3>Town plan</h3><div class="builds" id="kB"></div></div>
+  <button class="text" id="bLab">Test vigil</button>
+  <div class="foot"><button class="pill" id="bStart">Begin the vigil</button></div>
 </section></div>
 
 <style>
@@ -3676,7 +3710,7 @@ const WINTERS = [
     'Zen mode. The wall cannot fall. Foes are few and slow, and no night gets hard. No winter is won here.',
   ],
   ['First watch', 'The vigil as you know it.'],
-  ['Thicker dark', '17% more foes.'],
+  ['Thicker dark', '17% of foes bring an extra wisp.'],
   ['Cold mortar', 'The wall mends half as much between nights.'],
   [
     'Strange seals',
@@ -3721,16 +3755,43 @@ const RULE = {
 };
 const winterName = w => (w > 10 ? `Deep winter ${w - 10}` : `Winter ${w}`);
 const pct = n => Math.round(n * 100) + '%';
+const wisps = g =>
+  RULE.more(g) < 1
+    ? `${pct(RULE.more(g))} of foes bring an extra wisp.`
+    : `Every foe brings ${RULE.more(g).toFixed(1)} extra wisps on average.`;
 const winterRule = w => {
   if (w <= 10) return WINTERS[w];
   const g = fold(w - 10);
   return [
     winterName(w),
-    `${pct(RULE.more(g))} more foes, ${pct(RULE.fast(g))} faster.`,
+    wisps(g),
+    `Foes come ${pct(RULE.fast(g))} faster.`,
     `Bosses are ${pct(RULE.boss(g))} tougher.`,
     `The wall holds ${RULE.wall(g)} less, but never under 20.`,
     `Every other rule of the ten winters is ${g === 2 ? 'twice' : g + ' times'} as strong, or as strong as it can get.`,
   ];
+};
+
+/* everything that makes a winter harder than winter 1, the rules before it counted in, a line for each */
+const winterSum = w => {
+  const g = fold(Math.max(0, w - 10)),
+    { tough, first } = TUNE.crowd,
+    base = TUNE.tough[Math.min(w, 10)] / TUNE.tough[1],
+    usual = tough.map(q => pct((base * (1 + q)) / (1 + q * first) - 1)).join(' to ');
+  return [
+    [2, `Usual foes have ${usual} more health than in winter 1.`],
+    [2, `Bosses have ${pct(base * (w < 8 ? 1 : 1 + RULE.boss(g)) - 1)} more${w < 8 ? '' : ', and never come alone'}.`],
+    [10, `All of them gain ${pct(RULE.tough(g))} more with each night.`],
+    [2, wisps(g)],
+    [3, `The wall mends ${pct(1 - RULE.mend(g))} less between nights.`],
+    [4, `${pct(RULE.sealed(g))} more foes wear seals, and more of those are double or pure.`],
+    [5, `Foes come ${pct(RULE.fast(g))} faster.`],
+    [6, `${pct(RULE.shift(g))} of marked foes keep changing their rune.`],
+    [7, `${pct(RULE.mote(g))} of falling foes leave a mote behind.`],
+    [9, `The wall holds ${RULE.wall(g)} less${w > 10 ? ', but never under 20' : ''}.`],
+  ]
+    .filter(([from]) => w >= from)
+    .map(q => q[1]);
 };
 
 /* ---------- keepers: each knows different runes at the start ----------
@@ -5261,6 +5322,7 @@ let save = {
   looks: {} /* what each keeper wears, by slot, and when that was last changed (t) */,
   drill: {} /* the last few practice strokes of each rune, out of 100 */,
   beat: 0,
+  wins: {} /* who has won each winter */,
   winter: 1,
   keeper: 'hazel',
   watch: {} /* who kept the last vigil, and how many in a row */,
@@ -5334,6 +5396,7 @@ const record = () => ({
   bought: save.bought,
   looks: save.looks,
   beat: save.beat,
+  wins: save.wins,
   seen: save.seen,
   total: Math.floor(save.total || 0),
   builds: save.builds,
@@ -5385,6 +5448,20 @@ const looksOf = (a, b) =>
         },
       ]),
   );
+/* who has won each winter, in all of these saves together. A code can come from anyone, so only what is known gets through */
+const winsOf = (...l) =>
+  Object.fromEntries(
+    Array.from({ length: TOP }, (_, i) => i + 1)
+      .map(w => [w, Object.keys(KEEPERS).filter(k => l.some(q => Array.isArray(q?.[w]) && q[w].includes(k)))])
+      .filter(q => q[1].length),
+  );
+/* the winters a vigil won: one for every eight nights kept, from the one it began in */
+const winsIn = ({ k, w, n }) =>
+  Object.fromEntries(
+    Array.from({ length: Math.floor(n / 8) }, (_, i) => w + i)
+      .filter(q => w && q <= save.beat)
+      .map(q => [q, [k]]),
+  );
 /* vigils from before the skill tree count toward its points */
 function tidy() {
   save.runs = topRuns(save.runs || []);
@@ -5392,6 +5469,8 @@ function tidy() {
     save.total || 0,
     save.runs.reduce((n, r) => n + r.d, 0),
   );
+  /* wins from before they were written down, as far as the vigils still remembered tell */
+  save.wins = winsOf(save.wins, ...[...save.runs, ...(save.log || []).filter(q => !q.dy)].map(winsIn));
   save.builds = cleanBuilds(save.builds);
   save.build = clamp(save.build | 0, 0, 2);
   save.winter = Number.isFinite(save.winter) ? clamp(save.winter | 0, 0, topWinter()) : 1;
@@ -5420,6 +5499,7 @@ function tidy() {
     save.bought = { ...save.bought, ...boughtOf(d.bought) };
     save.looks = looksOf(save.looks, d.looks);
     save.beat = Math.max(save.beat || 0, +d.beat || 0);
+    save.wins = winsOf(save.wins, d.wins);
     save.seen = { ...seenOf(d), ...save.seen };
     save.daily = { ...(save.daily || {}), ...(d.daily || {}) };
     if (!save.nick && typeof d.nick === 'string') save.nick = d.nick.slice(0, 16);
@@ -5446,6 +5526,7 @@ function tidy() {
           bought: d.bought,
           looks: d.looks,
           beat: d.beat,
+          wins: d.wins,
           seen: d.seen,
           total: d.total,
           builds: d.builds,
@@ -8197,6 +8278,7 @@ const parcel = () => ({
   bought: save.bought,
   looks: save.looks,
   beat: save.beat | 0,
+  wins: save.wins,
   seen: save.seen,
   builds: save.builds,
   build: save.build | 0,
@@ -8238,6 +8320,7 @@ function sift(d) {
   return {
     total: n(d.total, 0, 1e10),
     beat: n(d.beat, 0, TOP),
+    wins: winsOf(obj(d.wins)),
     build: n(d.build, 0, 2),
     winter: n(d.winter ?? 1, 0, TOP),
     keeper: Object.hasOwn(KEEPERS, d.keeper) ? d.keeper : 'hazel',
@@ -8313,6 +8396,7 @@ function bringIn(d) {
   save.bought = { ...save.bought, ...d.bought };
   save.looks = looksOf(save.looks, d.looks);
   save.beat = Math.max(save.beat || 0, d.beat);
+  save.wins = winsOf(save.wins, d.wins);
   save.seen = { ...seenOf(d), ...save.seen };
   save.daily = { ...d.daily, ...save.daily };
   if (!save.nick) save.nick = d.nick;
@@ -17884,7 +17968,10 @@ function bank(q) {
 function settle(n) {
   const run = { id: G.rid, d: Math.floor(G.light), n, k: G.keeper, w: G.first, at: Date.now(), t: Math.round(G.time) };
   /* winter 0 is not for marks, so it stays off the list of best vigils */
-  if (!G.daily && !zen()) save.runs = topRuns([...save.runs, run]);
+  if (!G.daily && !zen()) {
+    save.runs = topRuns([...save.runs, run]);
+    save.wins = winsOf(save.wins, winsIn(run));
+  }
   save.total = (save.total || 0) + run.d - G.banked;
   countWatch(G, n);
   G.banked = run.d;
@@ -18074,6 +18161,8 @@ function openHearth(kept) {
 }
 /* foes that a night only brings for a reason, so the look ahead always shows them */
 const ODD = ['mole', 'sunless'];
+/* names in a row: a, b and c */
+const listed = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0]);
 /* when spells are cast so much that foes answer them: which spells, and which of those coming slip past them best */
 function waryNote(n, see) {
   const over = overused(n);
@@ -18086,8 +18175,7 @@ function waryNote(n, see) {
       .map(k => FOES[k].many || FOES[k].name + 's'),
     them = over.length > 1 ? 'them' : 'it';
   if (!who.length) return '';
-  const list = who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who[who.length - 1]}` : who[0];
-  return `<p class="event"><b>Wise to ${over.map(q => nameOf(q[0])).join(' and ')}</b>You cast ${them} so often that foes ${over.length > 1 ? 'they barely hurt' : 'it barely hurts'} are likelier to come: ${list}. Cast other spells to lose them.</p>`;
+  return `<p class="event"><b>Wise to ${over.map(q => nameOf(q[0])).join(' and ')}</b>You cast ${them} so often that foes ${over.length > 1 ? 'they barely hurt' : 'it barely hurts'} are likelier to come: ${listed(who)}. Cast other spells to lose them.</p>`;
 }
 function hearth() {
   const nx = G.night + 1,
@@ -18996,6 +19084,8 @@ function openKeepers() {
     .join('');
   const k = KEEPERS[save.keeper];
   $('#kT').innerHTML = `<b>${k.name}</b>${k.text} ${staleNote(save.keeper)}`;
+  /* with no other plan to change to, there is nothing to choose */
+  $('#kP').hidden = !save.builds.some((b, i) => i !== save.build && idsOf(b.r).length);
   $('#kB').innerHTML = buildRow();
   /* deep winters stay out of sight until winter 10 is won, then take the place of the ten while the switch is on */
   const deep = save.winter > 10;
@@ -19109,12 +19199,24 @@ const tellW = n => {
   const [name, ...rules] = winterRule(n),
     line = (t, how) => `<p${how ? ` class="${how}"` : ''}>${t}</p>`,
     light = lightLine(n);
+  const open = $('#wT details')?.open,
+    who = save.wins[n] || [];
   $('#wT').innerHTML =
     `<b>${name}</b>` +
     [...rules, ...newFoes(n)].map(t => line(t, n > 1 ? 'harder' : '')).join('') +
     (light && line(light, 'pays')) +
-    (n > 1 && n <= 10 ? line('Keeps every rule before it.') : '') +
-    (n > topWinter() ? line(`Opens when you win ${winterName(n - 1).toLowerCase()}, or in endless.`) : '');
+    (n > topWinter() ? line(`Opens when you win ${winterName(n - 1).toLowerCase()}, or in endless.`) : '') +
+    (who.length
+      ? line(`Won with ${listed(who.map(k => KEEPERS[k].name))}.`, 'won')
+      : n && n <= save.beat
+        ? line('Won before the game kept track of who by.')
+        : '') +
+    (n > 1
+      ? `<details${open ? ' open' : ''}><summary>All that makes it harder</summary>${winterSum(n)
+          .map(t => line(t, 'harder'))
+          .join('')}</details>`
+      : '');
+  for (const b of $('#kL').children) b.classList.toggle('won', who.includes(b.dataset.k));
 };
 $('#kL').onclick = e => {
   const b = e.target.closest('[data-k]');

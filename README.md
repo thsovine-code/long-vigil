@@ -34,6 +34,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - Earn feats, lasting badges for skilled play, each marked with the highest winter you have done it in.
 - Or rest in winter 0, a zen mode where the wall cannot fall.
 - Past winter 10 lies the deep winter, where every winter's rule counts twice, then three times, and on. A switch beside the winters goes there.
+- Choose a winter to see which mages have won it, and open the list below it for all that makes it harder.
 
 The Guide on the title screen covers the rest. **Practice**, beside it, is a calm place to train each rune, or two in one stroke, and see how cleanly you draw them. Bosses you have met can be faced again there too, with a wall that cannot fall.
 
