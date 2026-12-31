@@ -33,6 +33,7 @@ let save = {
   looks: {} /* what each keeper wears, by slot, and when that was last changed (t) */,
   drill: {} /* the last few practice strokes of each rune, out of 100 */,
   beat: 0,
+  wins: {} /* who has won each winter */,
   winter: 1,
   keeper: 'hazel',
   watch: {} /* who kept the last vigil, and how many in a row */,
@@ -108,6 +109,7 @@ const record = () => ({
   bought: save.bought,
   looks: save.looks,
   beat: save.beat,
+  wins: save.wins,
   seen: save.seen,
   total: Math.floor(save.total || 0),
   builds: save.builds,
@@ -161,6 +163,20 @@ const looksOf = (a, b) =>
         },
       ]),
   );
+/* who has won each winter, in all of these saves together. A code can come from anyone, so only what is known gets through */
+const winsOf = (...l) =>
+  Object.fromEntries(
+    Array.from({ length: TOP }, (_, i) => i + 1)
+      .map(w => [w, Object.keys(KEEPERS).filter(k => l.some(q => Array.isArray(q?.[w]) && q[w].includes(k)))])
+      .filter(q => q[1].length),
+  );
+/* the winters a vigil won: one for every eight nights kept, from the one it began in */
+const winsIn = ({ k, w, n }) =>
+  Object.fromEntries(
+    Array.from({ length: Math.floor(n / 8) }, (_, i) => w + i)
+      .filter(q => w && q <= save.beat)
+      .map(q => [q, [k]]),
+  );
 /* vigils from before the skill tree count toward its points */
 function tidy() {
   save.runs = topRuns(save.runs || []);
@@ -168,6 +184,8 @@ function tidy() {
     save.total || 0,
     save.runs.reduce((n, r) => n + r.d, 0),
   );
+  /* wins from before they were written down, as far as the vigils still remembered tell */
+  save.wins = winsOf(save.wins, ...[...save.runs, ...(save.log || []).filter(q => !q.dy)].map(winsIn));
   save.builds = cleanBuilds(save.builds);
   save.build = clamp(save.build | 0, 0, 2);
   save.winter = Number.isFinite(save.winter) ? clamp(save.winter | 0, 0, topWinter()) : 1;
@@ -199,6 +217,7 @@ function tidy() {
     save.bought = { ...save.bought, ...boughtOf(d.bought) };
     save.looks = looksOf(save.looks, d.looks);
     save.beat = Math.max(save.beat || 0, +d.beat || 0);
+    save.wins = winsOf(save.wins, d.wins);
     save.seen = { ...seenOf(d), ...save.seen };
     save.daily = { ...(save.daily || {}), ...(d.daily || {}) };
     if (!save.nick && typeof d.nick === 'string') save.nick = d.nick.slice(0, 16);
@@ -227,6 +246,7 @@ function tidy() {
           bought: d.bought,
           looks: d.looks,
           beat: d.beat,
+          wins: d.wins,
           seen: d.seen,
           total: d.total,
           builds: d.builds,
@@ -318,8 +338,9 @@ const rung = id => {
   if (p === 'mend') G.stone += n;
   if (p === 'tune') tune(n);
 };
-/* what the winter does to light */
-const winterMul = () => (zen() ? TUNE.zen.light : 1 + 0.1 * (G.winter - 1) + TUNE.dreadLight * G.past);
+/* what a winter does to light */
+const winterMul = (w = winterNow()) =>
+  w ? 1 + 0.1 * (Math.min(w, 10) - 1) + TUNE.deepLight * Math.max(0, w - 10) : TUNE.zen.light;
 /* how much less light a keeper brings for having kept the last vigils too. Never Hazel, who everyone starts with */
 const staleOf = k =>
   k !== 'hazel' && save.watch.k === k ? Math.min(TUNE.again.top, TUNE.again.step * save.watch.n) : 0;
@@ -334,25 +355,28 @@ const lightMul = () =>
   ({ glade: 0.6, ruins: 2.5, gale: 2 }[G.path] || 1) *
   (1 + pp('far')) *
   (G.path === 'glade' ? 1 : 1 + pp('wayL'));
-/* a daily is the same for everyone: who keeps watch, the winter, one gift, and everything each night brings */
+/* a daily is the same for everyone: who keeps watch, the winter, one gift, the town, and everything each night brings */
 const dayKit = date => {
   const r = seedR(hashOf(date + ' kit')),
     k = Object.keys(KEEPERS).filter(q => !KEEPERS[q].secret),
     who = k[(r() * k.length) | 0],
     g = Object.keys(GIFTS).filter(q => !GIFTS[q].rare && !GIFTS[q].ok && helps(q, KEEPERS[who]));
-  return { keeper: who, winter: 1 + ((r() * 4) | 0), gift: g[(r() * g.length) | 0] };
+  const winter = TUNE.daily.from + ((r() * TUNE.daily.span) | 0),
+    gift = g[(r() * g.length) | 0],
+    ends = Object.keys(NODE).filter(id => rim(id) && (id !== 'callig' || inks(KEEPERS[who])));
+  return { keeper: who, winter, gift, end: ends[(r() * ends.length) | 0] };
 };
 /* in a daily, chance runs from the date */
 const fair = (key, fn) => (G.daily ? withSeed(G.seed ^ hashOf(key), fn) : fn());
 function fresh(cp, test, daily) {
   const day = daily ? dayKit(daily) : null,
     plain = daily || (test && !test.town) /* nothing of the player's own comes along */,
-    nodes = cp ? cp.nodes || {} : plain ? {} : { ...build().r };
+    nodes = cp ? cp.nodes || {} : day ? fullTown(day.end) : plain ? {} : { ...build().r };
   if (test?.mark) {
     for (const id of rimsOf(nodes)) delete nodes[id];
     if (test.mark !== 'none') nodes[test.mark] = 3;
   }
-  const by = cp ? cp.by || {} : idsOf(nodes).length ? { ...build().by } : {};
+  const by = cp ? cp.by || {} : !day && idsOf(nodes).length ? { ...build().by } : {};
   pk = { ...nodes };
   pa = aids({ r: nodes, by });
   pb = bells({ r: nodes, by });
@@ -483,7 +507,7 @@ function fresh(cp, test, daily) {
     if (pk.breath) growChain();
     if (pk.known) {
       const l = ORDER.split('').filter(q => !G.runes.includes(q));
-      if (l.length) G.runes.push(pick(l));
+      if (l.length) G.runes.push(fair('tutor', () => pick(l)));
     }
     const q = daily ? null : build().kit;
     if (q && pk[q]) KITS[NODE[q].kit][3]();
@@ -655,10 +679,7 @@ function hostOf(n = G.night) {
   return order[n % order.length];
 }
 /* the pairs you can make that suit a group. With none of them, a host wears marks as foes always do */
-const suited = g =>
-  Object.entries(PAIRS).filter(
-    ([k, p]) => p.on === g && p.from <= winterNow() && [...k].every(r => G.runes.includes(r)),
-  );
+const suited = g => Object.entries(PAIRS).filter(([k, p]) => p.on === g && [...k].every(r => G.runes.includes(r)));
 /* whether a group comes without marks, so that a pair is what fells it. Only once you know such a pair */
 const unmarked = g => winterNow() >= TUNE.host.bare && suited(g).length > 0;
 /* whether a kind of foe belongs to tonight's host, and so wears no marks */
@@ -1233,14 +1254,14 @@ function blow(f, q) {
   f.slideY = 0;
   bits(f.x, f.y, 5, land.p.foe);
 }
-/* Dusk deepens once its winter comes */
-const duskHarm = () => lerp(TUNE.moon.harm, TUNE.moon.dusk, winterNow() < TUNE.moon.from ? 0 : pairing());
+/* Dusk deepens each winter, as pairs do */
+const duskHarm = () => lerp(TUNE.moon.harm, TUNE.moon.dusk, pairing());
 /* ---------- pairs ---------- */
 const winterNow = () => G.winter + G.past;
-/* how strong pairs are this winter, from nothing before they arrive */
-const pairing = (w = winterNow()) => {
-  const { from, grow, top } = TUNE.pair;
-  return w < from ? 0 : Math.min(top, grow[0] + grow[1] * (w - from));
+/* how strong pairs are this winter */
+const pairing = () => {
+  const { grow, top } = TUNE.pair;
+  return Math.min(top, grow[0] + grow[1] * winterNow());
 };
 /* the same against one kind of foe, since a pair does more to the group it suits */
 const pairOn = (id, f) => pairing() * (isOf(f.type, PAIRS[id].on, f.air) ? TUNE.pair.suit : 1);
@@ -1257,13 +1278,12 @@ const mainOf = k => {
 /* the pair a spell makes with what lingers on a foe, if any. Its main rune makes it, so an even mix makes none, good or bad.
    Where two runes linger, the good pair wins */
 function pairOf(f, k) {
-  const w = winterNow(),
-    c = w < TUNE.pair.from ? '' : mainOf(k);
+  const c = mainOf(k);
   let bad = null;
   if (c)
     for (const r in f.left) {
       const p = PAIRS[r + c];
-      if (!p || p.from > w || k.includes(r) || !lingers(f, r)) continue;
+      if (!p || k.includes(r) || !lingers(f, r)) continue;
       if (!p.bad) return r + c;
       bad = r + c;
     }
@@ -1390,12 +1410,12 @@ function hit(f, n, q, o = {}, echo) {
   if (f.hush > 0) {
     m *= f.dark + pp('dusk');
     const c = [...q.k].find(r => r !== 'O');
-    if (c && !q.k.includes('M') && winterNow() >= TUNE.moon.from) feel('M' + c, 0, q);
+    if (c && !q.k.includes('M')) feel('M' + c, 0, q);
   }
   if (f.open > 0 && f.boss) m *= 1.25;
   m *=
     (f.air ? 1 + pp('air') : 1 + pp('land')) *
-    (f.bare ? 1 + pp('bare') : 1) *
+    (f.bare ? 1 + pp('bare') + pp('keyer', 1) : 1) *
     crossed(f, q, pair) *
     (f.boss || f.type === 'elder' ? 1 + pp('w1') : 1);
   const icy = f.chill > 0.15 || f.stun > 0;
@@ -2079,7 +2099,8 @@ function stain(q) {
 /* ---------- drawing a rune, and letting the chain go ---------- */
 const cleanAt = () => TUNE.cleanAt * (1 - pp('easy')) * (keeper().strict || 1);
 /* the Scriptorium does nothing for a keeper whose quirk already says how runes join */
-const scribe = () => pk.callig && !keeper().rest && !keeper().strict;
+const inks = k => !k.rest && !k.strict,
+  scribe = () => pk.callig && inks(keeper());
 function addRune(k, q, from) {
   if (!G.runes.includes(k)) return false;
   const clean = q > cleanAt();
@@ -2183,7 +2204,7 @@ function powerOf(k, clean = 0) {
   if (T - G.castT < 2) p *= 1 + pp('deft');
   if (G.door) p *= 1 + pp('open');
   if (!SPELLS[k]) p *= 1 + pp('inside');
-  if (pk.lore) p *= 1 + pp('lore') * Math.floor(found() / 10);
+  if (pk.lore) p *= 1 + pp('lore') * Math.floor((G.daily ? SPELL_KEYS.filter(q => G.used[q]).length : found()) / 10);
   if (pk.new && !G.tonight?.[k]) p *= 1 + pp('new');
   if (pk.third && G.row.length % 3 === 2 && !G.row.includes(k)) p *= 1 + pp('third');
   const h = Math.floor(G.harmony);
@@ -3239,7 +3260,7 @@ function startNight() {
       `Night ${G.night}`,
       G.night > 8 && G.night % 8 === 1 && !zen()
         ? G.past
-          ? `Dread ${G.past} begins`
+          ? `${winterName(winterNow())} begins`
           : `Winter ${G.winter} begins, ${WINTERS[G.winter][0].toLowerCase()}`
         : G.path !== 'moor'
           ? PATHS[G.path].name

@@ -1,6 +1,35 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, and 53 to 58 on 31 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, and 53 to 60 on 31 December.
+
+## 60. A full town for the daily, and stronger landmarks
+
+- Every daily vigil now has a town: one landmark picked by the date, at its top level, with every building of its district finished. It is the same for everyone, and your own town still sits out. The daily screen shows the landmark and what it does.
+- All 12 landmarks can come up, but never the Scriptorium with Sorrel or Yarrow, whom it does not help.
+- Dailies now fall in winters 4 to 7 in place of 1 to 4, to answer the stronger town.
+- In a daily, the Bookbinder counts the spells of this vigil and not your grimoire, so it is the same for everyone.
+
+Three landmarks that helped least in a fight are stronger, in every vigil:
+
+- **The Vault**: foes take 15%, 25% or 35% more damage, by its level, once their seal is broken.
+- **The Grand Carillon**: each step of harmony adds 6%, 8% or 10% damage, up from 3%, 4% or 5%. Any damage to the wall still breaks all of it.
+- **The Long Hall**: spells of one or two runes hit 30%, 20% or 10% softer, down from 45%, 35% or 25%.
+
+Dailies that keep 8 or more nights, before and after all of this, over 120 simulated ones for each kind of player: 11% and 22% for a beginner, 68% and 73% for a middling player and 94% and 98% for a strong one, with a margin of 5 to 12 points. The usual daily also brings about 1.5 to 2 times the light.
+
+The buffs alone, as wins in a town of the one district, fully built, with Hazel: for a strong player in winter 8, 45% to 67% with the Vault and 55% to 83% with the Grand Carillon, in 60 vigils each; for a middling one in winter 5, 11% to 16% with either, in 100 each. The Long Hall changes little for a player who casts large spells. The margin is up to about 17 points in the first and 10 in the second.
+
+## 59. A clearer winter screen
+
+- What a winter adds to the difficulty is in red, a line for each rule or new foe, and what it adds to your light is in yellow.
+- Every rune pair now works in every winter, winter 1 and winter 0 too, and so does the deeper Dusk. Pairs are as strong as before in each winter: 50% in winter 0, 5% more with each after it.
+- Dread is now called the deep winter. Once winter 10 is won, a switch beside the winters changes the row to the ten deep ones, in place of a second row below. It remembers where you were in each.
+- Choosing a winter lights up every mage who has won it. Wins from before this are filled in from your best and latest vigils where they can be. Dailies do not count. Wins travel with your progress code.
+- **All that makes it harder** opens a list of everything a winter holds against you, the rules before it counted in, with how much more health foes have, which was never told before.
+- Winter 2 now says that 17% of foes bring an extra wisp. It said 17% more foes, but since foes became fewer and tougher in version 50 it has had slightly fewer than winter 1. The rule itself is the same.
+- **Begin the vigil** stays in view at the bottom, and the title and close button at the top, so the button no longer covers a mage. **Test vigil** is a small link, and the town plans show only when there is another one to change to.
+
+Wins before and after, in 300 simulated vigils of each kind with Hazel: 89% to 90% in winter 1 and 89% to 88% in winter 3 for a middling player, 90% to 93% in winter 5 and 65% to 60% in winter 8 for a strong one. A new player with no town reaches night 5.8 of winter 1 on average, against 5.9, in 200 vigils. All within chance, with a margin of up to about 8 points. The simulated player makes pairs only by accident, so this does not show what planning them is worth.
 
 ## Next. Spells drawn in order
 
