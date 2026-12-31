@@ -130,7 +130,7 @@ const BRANCH = [
         'breath',
         'The Long Hall',
         3,
-        'Your chain holds one more rune from the start. Spells of one or two runes hit {45/35/25}% softer',
+        'Your chain holds one more rune from the start. Spells of one or two runes hit {30/20/10}% softer',
         ti.four,
       ],
       [
@@ -169,7 +169,7 @@ const BRANCH = [
         'cresc',
         'The Grand Carillon',
         3,
-        'Harmony builds twice as fast and can reach 9, and each step adds {3/4/5}% damage. Any damage to the wall breaks all of it',
+        'Harmony builds twice as fast and can reach 9, and each step adds {6/8/10}% damage. Any damage to the wall breaks all of it',
         ti.peak,
       ],
       [
@@ -248,7 +248,7 @@ const BRANCH = [
         'keyer',
         'The Vault',
         3,
-        'Seals open with one rune missing, and pay {2/3/4} times the light. Many more foes wear them',
+        'Seals open with one rune missing, and pay {2/3/4} times the light. Many more foes wear them, but take {15/25/35}% more damage once theirs is broken',
         tg('key'),
       ],
     ],
@@ -649,6 +649,13 @@ function pathTo(id, m = build().r) {
   for (let n = id; n; n = from[n]) out.unshift(n);
   return out;
 }
+/* a landmark with its whole district, every building at its top level */
+const fullTown = end =>
+  Object.fromEntries(
+    Object.values(NODE)
+      .filter(n => n.id === end || (n.b === NODE[end].b && n.kit === undefined && ![4, 7].includes(n.tier)))
+      .map(n => [n.id, n.max]),
+  );
 const rimsOf = m => idsOf(m).filter(id => NODE[id] && rim(id));
 const buildName = b => {
   const q = rimsOf(b.r).map(id => NODE[id].name);

@@ -355,25 +355,28 @@ const lightMul = () =>
   ({ glade: 0.6, ruins: 2.5, gale: 2 }[G.path] || 1) *
   (1 + pp('far')) *
   (G.path === 'glade' ? 1 : 1 + pp('wayL'));
-/* a daily is the same for everyone: who keeps watch, the winter, one gift, and everything each night brings */
+/* a daily is the same for everyone: who keeps watch, the winter, one gift, the town, and everything each night brings */
 const dayKit = date => {
   const r = seedR(hashOf(date + ' kit')),
     k = Object.keys(KEEPERS).filter(q => !KEEPERS[q].secret),
     who = k[(r() * k.length) | 0],
     g = Object.keys(GIFTS).filter(q => !GIFTS[q].rare && !GIFTS[q].ok && helps(q, KEEPERS[who]));
-  return { keeper: who, winter: 1 + ((r() * 4) | 0), gift: g[(r() * g.length) | 0] };
+  const winter = TUNE.daily.from + ((r() * TUNE.daily.span) | 0),
+    gift = g[(r() * g.length) | 0],
+    ends = Object.keys(NODE).filter(id => rim(id) && (id !== 'callig' || inks(KEEPERS[who])));
+  return { keeper: who, winter, gift, end: ends[(r() * ends.length) | 0] };
 };
 /* in a daily, chance runs from the date */
 const fair = (key, fn) => (G.daily ? withSeed(G.seed ^ hashOf(key), fn) : fn());
 function fresh(cp, test, daily) {
   const day = daily ? dayKit(daily) : null,
     plain = daily || (test && !test.town) /* nothing of the player's own comes along */,
-    nodes = cp ? cp.nodes || {} : plain ? {} : { ...build().r };
+    nodes = cp ? cp.nodes || {} : day ? fullTown(day.end) : plain ? {} : { ...build().r };
   if (test?.mark) {
     for (const id of rimsOf(nodes)) delete nodes[id];
     if (test.mark !== 'none') nodes[test.mark] = 3;
   }
-  const by = cp ? cp.by || {} : idsOf(nodes).length ? { ...build().by } : {};
+  const by = cp ? cp.by || {} : !day && idsOf(nodes).length ? { ...build().by } : {};
   pk = { ...nodes };
   pa = aids({ r: nodes, by });
   pb = bells({ r: nodes, by });
@@ -501,7 +504,7 @@ function fresh(cp, test, daily) {
     if (pk.breath) growChain();
     if (pk.known) {
       const l = ORDER.split('').filter(q => !G.runes.includes(q));
-      if (l.length) G.runes.push(pick(l));
+      if (l.length) G.runes.push(fair('tutor', () => pick(l)));
     }
     const q = daily ? null : build().kit;
     if (q && pk[q]) KITS[NODE[q].kit][3]();
@@ -1407,7 +1410,7 @@ function hit(f, n, q, o = {}, echo) {
   if (f.open > 0 && f.boss) m *= 1.25;
   m *=
     (f.air ? 1 + pp('air') : 1 + pp('land')) *
-    (f.bare ? 1 + pp('bare') : 1) *
+    (f.bare ? 1 + pp('bare') + pp('keyer', 1) : 1) *
     crossed(f, q, pair) *
     (f.boss || f.type === 'elder' ? 1 + pp('w1') : 1);
   const icy = f.chill > 0.15 || f.stun > 0;
@@ -1929,7 +1932,8 @@ function stain(q) {
 /* ---------- drawing a rune, and letting the chain go ---------- */
 const cleanAt = () => TUNE.cleanAt * (1 - pp('easy')) * (keeper().strict || 1);
 /* the Scriptorium does nothing for a keeper whose quirk already says how runes join */
-const scribe = () => pk.callig && !keeper().rest && !keeper().strict;
+const inks = k => !k.rest && !k.strict,
+  scribe = () => pk.callig && inks(keeper());
 function addRune(k, q, from) {
   if (!G.runes.includes(k)) return false;
   const clean = q > cleanAt();
@@ -2032,7 +2036,7 @@ function powerOf(k, clean = 0) {
   if (T - G.castT < 2) p *= 1 + pp('deft');
   if (G.door) p *= 1 + pp('open');
   if (!SPELLS[k]) p *= 1 + pp('inside');
-  if (pk.lore) p *= 1 + pp('lore') * Math.floor(found() / 10);
+  if (pk.lore) p *= 1 + pp('lore') * Math.floor((G.daily ? SPELL_KEYS.filter(q => G.used[q]).length : found()) / 10);
   if (pk.new && !G.tonight?.[k]) p *= 1 + pp('new');
   if (pk.third && G.row.length % 3 === 2 && !G.row.includes(k)) p *= 1 + pp('third');
   const h = Math.floor(G.harmony);
