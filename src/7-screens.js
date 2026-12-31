@@ -1009,7 +1009,7 @@ function openBook() {
           ? `<div class="lost">${lost
               .map(k => {
                 const h = ORDERED[k] ? 0 : (k.charCodeAt(0) + k.charCodeAt(k.length - 1) * 3) % k.length;
-                return `<div class="gl${inHand(k) ? ' near' : ''}">${[...k].map((x, i) => `<i>${z > 1 && i === h ? glyphSvg(x) : '?'}</i>`).join('')}</div>`;
+                return `<div class="gl${inHand(k) ? ' near' : ''}">${[...k].map((x, i) => `<i>${k.length > 1 && i === h ? glyphSvg(x) : '?'}</i>`).join('')}</div>`;
               })
               .join('')}</div>`
           : '')
