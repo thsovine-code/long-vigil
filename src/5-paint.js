@@ -4,7 +4,12 @@ const KEPT = new Map(),
 /* w and h in device pixels. fn draws with c, as everything else does */
 function kept(key, w, h, fn) {
   const had = KEPT.get(key);
-  if (had) return had;
+  if (had) {
+    /* to the back of the line, so that what goes first is what has not been used for longest */
+    KEPT.delete(key);
+    KEPT.set(key, had);
+    return had;
+  }
   if (KEPT.size >= KEPT_MOST) KEPT.delete(KEPT.keys().next().value);
   const q = document.createElement('canvas'),
     was = c;

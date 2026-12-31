@@ -110,8 +110,9 @@ cv.addEventListener('pointerdown', e => {
 });
 cv.addEventListener('pointermove', e => {
   if (pen?.id !== e.pointerId) return;
+  const from = pen.p.length;
   follow(pen.p, e, spot);
-  for (const p of pen.p) pen.far = Math.max(pen.far, hyp(p[0] - pen.p[0][0], p[1] - pen.p[0][1]));
+  for (const p of pen.p.slice(from)) pen.far = Math.max(pen.far, hyp(p[0] - pen.p[0][0], p[1] - pen.p[0][1]));
   if (pen.far > 14 && !keeper().rest) {
     scratch(true);
     if (pen.p.length > 6) pen.guess = readStroke(pen.p, G.runes)?.k || null;
@@ -248,7 +249,7 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('resize', () => {
   fit();
-  if (!$('#tree').hidden) lookT();
+  if (open() === 'tree') lookT();
 });
 
 /* ---------- loop ---------- */
@@ -289,8 +290,8 @@ function frame(n) {
   const dt = clamp((n - last) / 1000 || 0, 0, 0.034);
   last = n;
   tick(dt);
-  if (!$('#tree').hidden) townMap(dt);
-  else if (!$('#drill').hidden) drillDraw(dt);
+  if (open() === 'tree') townMap(dt);
+  else if (open() === 'drill') drillDraw(dt);
   else if (phase !== 'pause' && !(open() && phase !== 'title' && phase !== 'hearth' && phase !== 'over')) draw(dt);
   lookDraw();
   pad();

@@ -1,6 +1,17 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, and 53 to 61 on 31 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, and 53 to 62 on 31 December.
+
+## 62. A clean-up
+
+A review of all the code. Nothing about the balance changes.
+
+- When the screen changes size during a night, as when a phone is turned or the browser's bar slides away, foes and bosses keep their place. Before, a boss could slide back to its old height, which put it closer to the wall on a smaller screen.
+- On claude.ai, the count of how often each spell was cast now takes the higher of the device and the account, as a progress code already did. Both now share one way of joining two saves.
+- Less work each frame: the wall is copied in a few wide pieces instead of 26 narrow ones, windows in the town are placed once, mixed colors are remembered, and the page is only written to when something on it changes. The pictures kept in memory now make room by dropping the one unused for longest.
+- What a night starts with is written down once instead of twice, and code and values that nothing used are gone.
+
+18 seeded vigils with three kinds of simulated player end exactly as they did in version 61.
 
 ## 61. Spells drawn in order
 

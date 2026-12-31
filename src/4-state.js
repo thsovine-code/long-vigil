@@ -57,8 +57,16 @@ const keep = () => {
     localStorage.setItem(KEY, JSON.stringify(save));
   } catch {}
 };
+/* the best vigils, each once, as far as it ever got */
 const topRuns = l =>
-  [...new Map(l.filter(r => r && Number.isFinite(r.d)).map(r => [r.id, r])).values()]
+  [
+    ...new Map(
+      l
+        .filter(r => r && Number.isFinite(r.d))
+        .sort((a, b) => a.d - b.d)
+        .map(r => [r.id, r]),
+    ).values(),
+  ]
     .sort((a, b) => b.d - a.d)
     .slice(0, 8);
 /* a hint shown once ever. A test keeps its own list, so it uses none of them up */
@@ -97,7 +105,8 @@ const recallBosses = () => {
 };
 const topWinter = () => Math.min(TOP, (save.beat || 0) + 1),
   found = () => SPELL_KEYS.filter(k => save.book[k]).length;
-const record = () => ({
+/* all progress worth taking to another device */
+const progress = () => ({
   v: VER,
   runs: save.runs,
   book: save.book,
@@ -108,17 +117,17 @@ const record = () => ({
   relic: save.relic,
   bought: save.bought,
   looks: save.looks,
-  beat: save.beat,
+  beat: save.beat | 0,
   wins: save.wins,
   seen: save.seen,
   total: Math.floor(save.total || 0),
   builds: save.builds,
   build: save.build | 0,
-  treeT: save.treeT || 0,
-  log: save.log || [],
   daily: save.daily || {},
   nick: save.nick || '',
 });
+/* what the player's private row holds */
+const record = () => ({ ...progress(), treeT: save.treeT || 0, log: save.log || [] });
 let cloud = null,
   store0 = null,
   me = null;
@@ -177,6 +186,24 @@ const winsIn = ({ k, w, n }) =>
       .filter(q => w && q <= save.beat)
       .map(q => [q, [k]]),
   );
+/* brings in the progress of another save, the further along of the two each time, so nothing here is lost. The town is chosen where this is called */
+function join(d) {
+  save.total = Math.max(save.total || 0, +d.total || 0);
+  save.runs = topRuns([...save.runs, ...(d.runs || [])]);
+  for (const k in d.book) save.book[k] = Math.max(save.book[k] || 0, d.book[k]);
+  save.feats = furthest(FEATS, save.feats, d.feats);
+  save.asks = furthest(ASKS, save.asks, d.asks);
+  save.met = Math.max(save.met, +d.met || 0);
+  save.relics = furthest(RELICS, save.relics, d.relics);
+  save.relic = relicOf(save.relic) || relicOf(d.relic);
+  save.bought = { ...save.bought, ...boughtOf(d.bought) };
+  save.looks = looksOf(save.looks, d.looks);
+  save.beat = Math.max(save.beat || 0, +d.beat || 0);
+  save.wins = winsOf(save.wins, d.wins);
+  save.seen = { ...seenOf(d), ...save.seen };
+  save.daily = { ...d.daily, ...save.daily };
+  if (!save.nick && typeof d.nick === 'string') save.nick = d.nick.slice(0, 16);
+}
 /* vigils from before the skill tree count toward its points */
 function tidy() {
   save.runs = topRuns(save.runs || []);
@@ -207,21 +234,7 @@ function tidy() {
     store0 = db;
     me = id;
     const d = s.exists ? s.data() : {};
-    save.runs = topRuns([...save.runs, ...(d.runs || [])]);
-    save.book = { ...(d.book || {}), ...save.book };
-    save.feats = furthest(FEATS, save.feats, d.feats);
-    save.asks = furthest(ASKS, save.asks, d.asks);
-    save.met = Math.max(save.met, +d.met || 0);
-    save.relics = furthest(RELICS, save.relics, d.relics);
-    save.relic = relicOf(save.relic) || relicOf(d.relic);
-    save.bought = { ...save.bought, ...boughtOf(d.bought) };
-    save.looks = looksOf(save.looks, d.looks);
-    save.beat = Math.max(save.beat || 0, +d.beat || 0);
-    save.wins = winsOf(save.wins, d.wins);
-    save.seen = { ...seenOf(d), ...save.seen };
-    save.daily = { ...(save.daily || {}), ...(d.daily || {}) };
-    if (!save.nick && typeof d.nick === 'string') save.nick = d.nick.slice(0, 16);
-    save.total = Math.max(save.total || 0, +d.total || 0);
+    join(d);
     save.log = lastRuns([...(Array.isArray(d.log) ? d.log : []), ...(save.log || [])]);
     if (d.builds && ((d.treeT || 0) > (save.treeT || 0) || !save.builds?.some(b => idsOf(b?.r).length))) {
       save.builds = d.builds;
@@ -231,31 +244,10 @@ function tidy() {
     tidy();
     keep();
     if (phase === 'title') showTitle();
+    const now = record();
     if (
       save.runs.length &&
-      JSON.stringify(record()) !==
-        JSON.stringify({
-          v: d.v,
-          runs: d.runs,
-          book: d.book,
-          feats: d.feats,
-          asks: d.asks,
-          met: d.met,
-          relics: d.relics,
-          relic: d.relic,
-          bought: d.bought,
-          looks: d.looks,
-          beat: d.beat,
-          wins: d.wins,
-          seen: d.seen,
-          total: d.total,
-          builds: d.builds,
-          build: d.build,
-          treeT: d.treeT,
-          log: d.log,
-          daily: d.daily,
-          nick: d.nick,
-        })
+      JSON.stringify(now) !== JSON.stringify(Object.fromEntries(Object.keys(now).map(k => [k, d[k]])))
     )
       push();
   } catch {}
@@ -287,8 +279,9 @@ function fit() {
     G.y = homeY();
     for (const l of [G.foes, G.zones, G.falls, G.walls, G.stones, G.gates, G.gates.map(g => g.to).filter(Boolean)])
       for (const f of l) {
-        if (f.x !== undefined) f.x *= W / ow;
-        f.y *= H / oh;
+        /* a foe also sways about a line, and a boss about a height */
+        for (const k of ['x', 'x0']) if (f[k] !== undefined) f[k] *= W / ow;
+        for (const k of ['y', 'base']) if (f[k] !== undefined) f[k] *= H / oh;
       }
   }
   land.now = null;
@@ -368,6 +361,60 @@ const dayKit = date => {
 };
 /* in a daily, chance runs from the date */
 const fair = (key, fn) => (G.daily ? withSeed(G.seed ^ hashOf(key), fn) : fn());
+/* all that belongs to one night, as each night begins */
+const atDusk = () => ({
+  rest: 0 /* seconds until another rune can be tapped */,
+  queued: '' /* the rune tapped before then */,
+  findT: TUNE.find.cast /* seconds until the next rune is found */,
+  foes: [],
+  zones: [],
+  falls: [],
+  walls: [],
+  stones: [] /* those that watch, and throw a rune at what comes near */,
+  gates: [],
+  inHand: null /* the rune a tap throws, and how many are left */,
+  waves: [],
+  darts: [],
+  shots: [],
+  later: [],
+  chain: [],
+  clock: 0,
+  still: 0,
+  nightCasts: 0,
+  sparked: 0 /* foes felled by a tap with no rune */,
+  elderDown: 0,
+  last: ['', ''],
+  ghost: null,
+  lesson: 0,
+  grew: 0,
+  row: [],
+  deep: [],
+  worn: {},
+  tonight: {},
+  recent: [] /* the last few spells cast, newest first */,
+  varied: 0 /* how varied they were for the spell just cast */,
+  push: 0,
+  pushT: -99,
+  pairT: -99,
+  mood: null /* how the last pair went, for the keeper to show */,
+  cleanN: 0,
+  songs: 0,
+  pairs: 0,
+  tolls: 0,
+  shaken: 0,
+  joint: new Map() /* the joined strokes in each cast */,
+  struck: new Set() /* the casts that hurt a foe or opened a seal */,
+  opening: null /* the last cast to open a seal, and how many it opened */,
+  dusk: { drawn: G.drawn, kills: G.kills, reached: G.reached },
+  fullT: 0,
+  castT: -9,
+  sparkT: -9,
+  tollT: -99 /* when the Cracked bell last rang */,
+  lampT: TUNE.relic.thief.wait / 2 /* seconds until the Stolen lantern marks a foe */,
+  door: 0,
+  windy: 0,
+  emberT: [],
+});
 function fresh(cp, test, daily) {
   const day = daily ? dayKit(daily) : null,
     plain = daily || (test && !test.town) /* nothing of the player's own comes along */,
@@ -417,7 +464,6 @@ function fresh(cp, test, daily) {
       rolls: 2,
       path: 'moor',
       next: 'moor',
-      picks: 1,
       rare: 0,
       used: {},
       fresh: null,
@@ -431,7 +477,6 @@ function fresh(cp, test, daily) {
       relics: {} /* the relics worn, and their levels */,
       hoard: {} /* the same for every relic in hand this vigil: the one it began with, and those won since */,
       trophy: null /* the relic the last boss left, and its level */,
-      worn: {},
       habit: {} /* how many runes went into each spell this winter */,
       trace: [],
       feats: [],
@@ -444,47 +489,15 @@ function fresh(cp, test, daily) {
     cp ? JSON.parse(JSON.stringify(cp)) : {},
   );
   Object.assign(G, {
+    ...atDusk(),
     y: homeY(),
-    chain: [],
-    rest: 0 /* seconds until another rune can be tapped */,
-    queued: '' /* the rune tapped before then */,
-    findT: TUNE.find.cast /* seconds until the next rune is found */,
-    foes: [],
-    zones: [],
-    falls: [],
-    walls: [],
-    stones: [],
-    gates: [],
-    inHand: null,
-    waves: [],
-    darts: [],
-    shots: [],
     fx: [],
-    later: [],
     plan: [],
-    clock: 0,
     len: 30,
-    still: 0,
     cast: 0,
-    last: ['', ''],
-    nightCasts: 0,
     stone: 0 /* what a keepsake adds to the next dawn's mending */,
     slow: 1,
-    mendT: 0,
-    lesson: 0,
-    ghost: null,
     end: 0,
-    elderDown: 0,
-    row: [],
-    deep: [],
-    emberT: [],
-    fullT: 0,
-    castT: -9,
-    sparkT: -9,
-    tollT: -99,
-    door: 0,
-    windy: 0,
-    held: 0,
   });
   /* a vigil saved before endless had rounds moves on to the winter its night belongs to */
   if (!G.first && !zen()) {
@@ -592,7 +605,6 @@ const CP = [
   'rolls',
   'path',
   'next',
-  'picks',
   'rare',
   'used',
   'fresh',
@@ -607,7 +619,6 @@ const CP = [
   'relics',
   'hoard',
   'trophy',
-  'worn',
   'habit',
   'trace',
   'feats',
@@ -1460,9 +1471,9 @@ function hit(f, n, q, o = {}, echo) {
   if (relic('weaver') && G.joint.get(Math.floor(q.c))?.length) f.hex = Math.max(f.hex, relic('weaver'));
   return n;
 }
-/* Throwing a foe back. Air alone cannot move a foe that walks. Every foe has only so much give, and then it digs in */
 /* how much farther a foe goes when thrown or pulled: more while it slides on ice */
 const slideOf = f => (f.slick > T ? TUNE.ice.slide : 1);
+/* Throwing a foe back. Air alone cannot move a foe that walks. Every foe has only so much give, and then it digs in */
 function shove(f, n, q) {
   if (!f.air && f.slick < T && /^G+$/.test(q.k)) return;
   const ease = slideOf(f),
@@ -2784,6 +2795,8 @@ const drummed = f =>
   !f.deep &&
   f.type !== 'toad' &&
   G.foes.some(g => g.type === 'toad' && !g.dead && g.stun <= 0 && hyp(g.x - f.x, g.y - f.y) < TUNE.drum.reach);
+/* how far to each side a foe drifts as it walks, where it is not the usual 5. An owl goes by the width of the field */
+const SWAY = { moth: 34, wisp: 9, mote: 12, spore: 10, hound: 0 };
 function moveFoe(f, dt) {
   f.age += dt;
   f.born = Math.min(1, f.born + dt * 1.8);
@@ -2891,23 +2904,7 @@ function moveFoe(f, dt) {
   }
   if (!held) f.y += v * dt;
   /* sway, and lean in toward the flame near the end */
-  const amp = f.flip
-      ? 5
-      : t === 'owl'
-        ? f.y > H * 0.46
-          ? 0
-          : W * 0.27
-        : t === 'moth'
-          ? 34
-          : t === 'wisp'
-            ? 9
-            : t === 'mote'
-              ? 12
-              : t === 'spore'
-                ? 10
-                : t === 'hound'
-                  ? 0
-                  : 5,
+  const amp = f.flip ? 5 : t === 'owl' ? (f.y > H * 0.46 ? 0 : W * 0.27) : (SWAY[t] ?? 5),
     sp = t === 'moth' ? 2.6 : t === 'owl' ? 1.15 : 1.5;
   const near = clamp((f.y - H * 0.52) / (G.y - H * 0.52), 0, 1);
   f.x0 += (W / 2 - f.x0) * near * near * dt * 1.6 * (v ? 1 : 0);
@@ -2958,10 +2955,10 @@ function moveBoss(f, dt, v, held) {
     if (f.lit) h.weak = f.weak;
     return;
   }
-  f.base = f.base === undefined ? f.y : f.base;
+  f.base ??= f.y;
+  /* a boss presses harder the longer it stands */
   f.base += (f.base < top ? 60 : held ? 0 : v * (1 + (f.age / 60) ** 2)) * dt;
-  /* a boss presses harder the longer it stands */ if (f.kb > 0.5)
-    f.base = Math.max(top - 10, f.base - Math.min(f.kb, 150 * dt));
+  if (f.kb > 0.5) f.base = Math.max(top - 10, f.base - Math.min(f.kb, 150 * dt));
   if (k === 'wyrm') {
     const s = f.shut ? 1 : 1.35,
       a = f.age * 0.8 * s;
@@ -3177,59 +3174,7 @@ function endNight() {
 }
 function startNight() {
   phase = 'play';
-  Object.assign(G, {
-    rest: 0,
-    queued: '',
-    findT: TUNE.find.cast,
-    foes: [],
-    zones: [],
-    falls: [],
-    walls: [],
-    stones: [] /* those that watch, and throw a rune at what comes near */,
-    gates: [],
-    inHand: null /* the rune a tap throws, and how many are left */,
-    waves: [],
-    darts: [],
-    shots: [],
-    later: [],
-    chain: [],
-    clock: 0,
-    still: 0,
-    nightCasts: 0,
-    sparked: 0 /* foes felled by a tap with no rune */,
-    elderDown: 0,
-    last: ['', ''],
-    ghost: null,
-    lesson: 0,
-    grew: 0,
-    row: [],
-    deep: [],
-    worn: {},
-    tonight: {},
-    recent: [] /* the last few spells cast, newest first */,
-    varied: 0 /* how varied they were for the spell just cast */,
-    push: 0,
-    pushT: -99,
-    pairT: -99,
-    mood: null /* how the last pair went, for the keeper to show */,
-    cleanN: 0,
-    songs: 0,
-    pairs: 0,
-    tolls: 0,
-    shaken: 0,
-    joint: new Map() /* the joined strokes in each cast */,
-    struck: new Set() /* the casts that hurt a foe or opened a seal */,
-    opening: null /* the last cast to open a seal, and how many it opened */,
-    dusk: { drawn: G.drawn, kills: G.kills, reached: G.reached },
-    fullT: 0,
-    castT: -9,
-    sparkT: -9,
-    tollT: -99 /* when the Cracked bell last rang */,
-    lampT: TUNE.relic.thief.wait / 2 /* seconds until the Stolen lantern marks a foe */,
-    door: 0,
-    windy: 0,
-    emberT: [],
-  });
+  Object.assign(G, atDusk());
   G.path = bossNight(G.night) ? 'moor' : G.next;
   setLand();
   G.max = maxFlame();

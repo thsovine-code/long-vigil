@@ -1,27 +1,6 @@
 /* ---------- progress as a code: copy it in one place, paste it in another ---------- */
 /* everything worth keeping, but not a vigil in progress, the private play notes, or the key this device uses on the board */
-const parcel = () => ({
-  v: 1,
-  total: Math.floor(save.total || 0),
-  runs: save.runs,
-  book: save.book,
-  feats: save.feats,
-  asks: save.asks,
-  met: save.met,
-  relics: save.relics,
-  relic: save.relic,
-  bought: save.bought,
-  looks: save.looks,
-  beat: save.beat | 0,
-  wins: save.wins,
-  seen: save.seen,
-  builds: save.builds,
-  build: save.build | 0,
-  daily: save.daily || {},
-  nick: save.nick || '',
-  keeper: save.keeper,
-  winter: save.winter,
-});
+const parcel = () => ({ ...progress(), keeper: save.keeper, winter: save.winter });
 const pipe = async (bytes, way) => {
   const out = [],
     r = new Blob([bytes]).stream().pipeThrough(way).getReader();
@@ -126,24 +105,10 @@ async function readCode(text) {
     raw = m[1] === '1' ? await pipe(b, new DecompressionStream('gzip')) : b;
   return sift(JSON.parse(new TextDecoder().decode(raw)));
 }
-/* the further along of the two wins, and nothing here is lost. The town comes with whichever has kept more light */
+/* the town comes with whichever has kept more light */
 function bringIn(d) {
   const more = d.total > (save.total || 0) || !save.builds?.some(b => idsOf(b?.r).length);
-  save.total = Math.max(save.total || 0, d.total);
-  save.runs = topRuns([...d.runs, ...save.runs]);
-  save.feats = furthest(FEATS, save.feats, d.feats);
-  save.asks = furthest(ASKS, save.asks, d.asks);
-  save.met = Math.max(save.met, d.met);
-  save.relics = furthest(RELICS, save.relics, d.relics);
-  save.relic = relicOf(save.relic) || relicOf(d.relic);
-  save.bought = { ...save.bought, ...d.bought };
-  save.looks = looksOf(save.looks, d.looks);
-  save.beat = Math.max(save.beat || 0, d.beat);
-  save.wins = winsOf(save.wins, d.wins);
-  save.seen = { ...seenOf(d), ...save.seen };
-  save.daily = { ...d.daily, ...save.daily };
-  if (!save.nick) save.nick = d.nick;
-  for (const k in d.book) save.book[k] = Math.max(save.book[k] || 0, d.book[k]);
+  join(d);
   if (more) {
     save.builds = d.builds;
     save.build = d.build;

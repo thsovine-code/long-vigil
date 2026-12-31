@@ -261,7 +261,7 @@ const CUT_MOVES = {
       star4(x, y, r * (1 + 0.45 * Math.max(0, sway(1.9, i * 1.7))));
     c.fill();
   },
-  leaves(k, fold) {
+  leaves() {
     /* now and then one lets go */
     const u = moment(6, 2.4, 1);
     if (u) driftingLeaf('#e8a04a', -13 - u * 16 + Math.sin(u * 9) * 3, -4 + u * 17, u);

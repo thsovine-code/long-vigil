@@ -19,7 +19,6 @@
   --s2: #71303f;
   --s3: #8a5660;
   --deep: #2a1122;
-  --sky: #a4463f;
   --ink: #fbf1de;
   --dim: #e3cfc4;
   --gold: #ffe08a;
@@ -1974,7 +1973,7 @@ claude-share {
 }
 </style>
 <div class="scrim" id="install" hidden><section class="sheet" tabindex="-1" aria-labelledby="inH">
-  <h2 id="inH">On your home screen</h2><p id="inP">Long Vigil opens full screen there, and plays without a connection.</p>
+  <h2 id="inH">On your home screen</h2><p>Long Vigil opens full screen there, and plays without a connection.</p>
   <ol id="inL"></ol>
   <div class="stack"><button class="pill" id="bAdd">Add it now</button><button class="text" data-close>Back</button></div>
 </section></div>
@@ -1982,7 +1981,7 @@ claude-share {
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 61;
+const EDITION = 62;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -1999,8 +1998,9 @@ const withSeed = (s, fn) => {
 };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
   lerp = (a, b, t) => a + (b - a) * t,
+  /* many times faster than Math.hypot, and called thousands of times */
   hyp = (x, y) => Math.sqrt(x * x + y * y),
-  /* many times faster than Math.hypot, and called thousands of times */ pick = a => a[(R() * a.length) | 0];
+  pick = a => a[(R() * a.length) | 0];
 const mix = a => {
   a = [...a];
   for (let i = a.length - 1; i > 0; i--) {
@@ -2009,7 +2009,8 @@ const mix = a => {
   }
   return a;
 };
-const fmt = n => Math.floor(n).toLocaleString('en-US');
+const commas = new Intl.NumberFormat('en-US'),
+  fmt = n => commas.format(Math.floor(n));
 const seedR = s => () => {
   s = (s + 0x6d2b79f5) | 0;
   let t = Math.imul(s ^ (s >>> 15), 1 | s);
@@ -3079,11 +3080,11 @@ const digs = (k, s) => (s ? !BENEATH.has(s) && (k.includes('S') || PULLS.has(s))
 /* spells that only touch foes that walk. Flyers pass over them */
 const LANDS = new Set(['ES', 'FS', 'SZ', 'FFS', 'FSS', 'SZM'].map(k => keyOf(k)));
 const SPELL_KEYS = Object.keys(SPELLS).sort((a, b) => a.length - b.length);
-/* whether a kind of foe belongs to a group: what it is made of, how it is built, or whether it flies */
 /* foes that come in rows, and with the quick ones, those too slight to vary in size */
 const ROWS = new Set(['wisp', 'moth', 'root']);
 const isSlight = t => ROWS.has(t) || FOES[t].build === 'quick';
-/* air: whether it flies at the moment, for a foe dragged down or lifted up */
+/* whether a kind of foe belongs to a group: what it is made of, how it is built, or whether it flies.
+   air: whether it flies at the moment, for a foe dragged down or lifted up */
 const isOf = (t, g, air = FOES[t].air) =>
   !!g && (g === FOES[t].body || g === FOES[t].build || g === (air ? 'air' : 'land'));
 /* what each spell is best and worst against: air, land, or what a foe is made of. A spell marked worst against air may not reach it at all.
@@ -5525,8 +5526,16 @@ const keep = () => {
     localStorage.setItem(KEY, JSON.stringify(save));
   } catch {}
 };
+/* the best vigils, each once, as far as it ever got */
 const topRuns = l =>
-  [...new Map(l.filter(r => r && Number.isFinite(r.d)).map(r => [r.id, r])).values()]
+  [
+    ...new Map(
+      l
+        .filter(r => r && Number.isFinite(r.d))
+        .sort((a, b) => a.d - b.d)
+        .map(r => [r.id, r]),
+    ).values(),
+  ]
     .sort((a, b) => b.d - a.d)
     .slice(0, 8);
 /* a hint shown once ever. A test keeps its own list, so it uses none of them up */
@@ -5565,7 +5574,8 @@ const recallBosses = () => {
 };
 const topWinter = () => Math.min(TOP, (save.beat || 0) + 1),
   found = () => SPELL_KEYS.filter(k => save.book[k]).length;
-const record = () => ({
+/* all progress worth taking to another device */
+const progress = () => ({
   v: VER,
   runs: save.runs,
   book: save.book,
@@ -5576,17 +5586,17 @@ const record = () => ({
   relic: save.relic,
   bought: save.bought,
   looks: save.looks,
-  beat: save.beat,
+  beat: save.beat | 0,
   wins: save.wins,
   seen: save.seen,
   total: Math.floor(save.total || 0),
   builds: save.builds,
   build: save.build | 0,
-  treeT: save.treeT || 0,
-  log: save.log || [],
   daily: save.daily || {},
   nick: save.nick || '',
 });
+/* what the player's private row holds */
+const record = () => ({ ...progress(), treeT: save.treeT || 0, log: save.log || [] });
 let cloud = null,
   store0 = null,
   me = null;
@@ -5645,6 +5655,24 @@ const winsIn = ({ k, w, n }) =>
       .filter(q => w && q <= save.beat)
       .map(q => [q, [k]]),
   );
+/* brings in the progress of another save, the further along of the two each time, so nothing here is lost. The town is chosen where this is called */
+function join(d) {
+  save.total = Math.max(save.total || 0, +d.total || 0);
+  save.runs = topRuns([...save.runs, ...(d.runs || [])]);
+  for (const k in d.book) save.book[k] = Math.max(save.book[k] || 0, d.book[k]);
+  save.feats = furthest(FEATS, save.feats, d.feats);
+  save.asks = furthest(ASKS, save.asks, d.asks);
+  save.met = Math.max(save.met, +d.met || 0);
+  save.relics = furthest(RELICS, save.relics, d.relics);
+  save.relic = relicOf(save.relic) || relicOf(d.relic);
+  save.bought = { ...save.bought, ...boughtOf(d.bought) };
+  save.looks = looksOf(save.looks, d.looks);
+  save.beat = Math.max(save.beat || 0, +d.beat || 0);
+  save.wins = winsOf(save.wins, d.wins);
+  save.seen = { ...seenOf(d), ...save.seen };
+  save.daily = { ...d.daily, ...save.daily };
+  if (!save.nick && typeof d.nick === 'string') save.nick = d.nick.slice(0, 16);
+}
 /* vigils from before the skill tree count toward its points */
 function tidy() {
   save.runs = topRuns(save.runs || []);
@@ -5675,21 +5703,7 @@ function tidy() {
     store0 = db;
     me = id;
     const d = s.exists ? s.data() : {};
-    save.runs = topRuns([...save.runs, ...(d.runs || [])]);
-    save.book = { ...(d.book || {}), ...save.book };
-    save.feats = furthest(FEATS, save.feats, d.feats);
-    save.asks = furthest(ASKS, save.asks, d.asks);
-    save.met = Math.max(save.met, +d.met || 0);
-    save.relics = furthest(RELICS, save.relics, d.relics);
-    save.relic = relicOf(save.relic) || relicOf(d.relic);
-    save.bought = { ...save.bought, ...boughtOf(d.bought) };
-    save.looks = looksOf(save.looks, d.looks);
-    save.beat = Math.max(save.beat || 0, +d.beat || 0);
-    save.wins = winsOf(save.wins, d.wins);
-    save.seen = { ...seenOf(d), ...save.seen };
-    save.daily = { ...(save.daily || {}), ...(d.daily || {}) };
-    if (!save.nick && typeof d.nick === 'string') save.nick = d.nick.slice(0, 16);
-    save.total = Math.max(save.total || 0, +d.total || 0);
+    join(d);
     save.log = lastRuns([...(Array.isArray(d.log) ? d.log : []), ...(save.log || [])]);
     if (d.builds && ((d.treeT || 0) > (save.treeT || 0) || !save.builds?.some(b => idsOf(b?.r).length))) {
       save.builds = d.builds;
@@ -5699,31 +5713,10 @@ function tidy() {
     tidy();
     keep();
     if (phase === 'title') showTitle();
+    const now = record();
     if (
       save.runs.length &&
-      JSON.stringify(record()) !==
-        JSON.stringify({
-          v: d.v,
-          runs: d.runs,
-          book: d.book,
-          feats: d.feats,
-          asks: d.asks,
-          met: d.met,
-          relics: d.relics,
-          relic: d.relic,
-          bought: d.bought,
-          looks: d.looks,
-          beat: d.beat,
-          wins: d.wins,
-          seen: d.seen,
-          total: d.total,
-          builds: d.builds,
-          build: d.build,
-          treeT: d.treeT,
-          log: d.log,
-          daily: d.daily,
-          nick: d.nick,
-        })
+      JSON.stringify(now) !== JSON.stringify(Object.fromEntries(Object.keys(now).map(k => [k, d[k]])))
     )
       push();
   } catch {}
@@ -5755,8 +5748,9 @@ function fit() {
     G.y = homeY();
     for (const l of [G.foes, G.zones, G.falls, G.walls, G.stones, G.gates, G.gates.map(g => g.to).filter(Boolean)])
       for (const f of l) {
-        if (f.x !== undefined) f.x *= W / ow;
-        f.y *= H / oh;
+        /* a foe also sways about a line, and a boss about a height */
+        for (const k of ['x', 'x0']) if (f[k] !== undefined) f[k] *= W / ow;
+        for (const k of ['y', 'base']) if (f[k] !== undefined) f[k] *= H / oh;
       }
   }
   land.now = null;
@@ -5836,6 +5830,60 @@ const dayKit = date => {
 };
 /* in a daily, chance runs from the date */
 const fair = (key, fn) => (G.daily ? withSeed(G.seed ^ hashOf(key), fn) : fn());
+/* all that belongs to one night, as each night begins */
+const atDusk = () => ({
+  rest: 0 /* seconds until another rune can be tapped */,
+  queued: '' /* the rune tapped before then */,
+  findT: TUNE.find.cast /* seconds until the next rune is found */,
+  foes: [],
+  zones: [],
+  falls: [],
+  walls: [],
+  stones: [] /* those that watch, and throw a rune at what comes near */,
+  gates: [],
+  inHand: null /* the rune a tap throws, and how many are left */,
+  waves: [],
+  darts: [],
+  shots: [],
+  later: [],
+  chain: [],
+  clock: 0,
+  still: 0,
+  nightCasts: 0,
+  sparked: 0 /* foes felled by a tap with no rune */,
+  elderDown: 0,
+  last: ['', ''],
+  ghost: null,
+  lesson: 0,
+  grew: 0,
+  row: [],
+  deep: [],
+  worn: {},
+  tonight: {},
+  recent: [] /* the last few spells cast, newest first */,
+  varied: 0 /* how varied they were for the spell just cast */,
+  push: 0,
+  pushT: -99,
+  pairT: -99,
+  mood: null /* how the last pair went, for the keeper to show */,
+  cleanN: 0,
+  songs: 0,
+  pairs: 0,
+  tolls: 0,
+  shaken: 0,
+  joint: new Map() /* the joined strokes in each cast */,
+  struck: new Set() /* the casts that hurt a foe or opened a seal */,
+  opening: null /* the last cast to open a seal, and how many it opened */,
+  dusk: { drawn: G.drawn, kills: G.kills, reached: G.reached },
+  fullT: 0,
+  castT: -9,
+  sparkT: -9,
+  tollT: -99 /* when the Cracked bell last rang */,
+  lampT: TUNE.relic.thief.wait / 2 /* seconds until the Stolen lantern marks a foe */,
+  door: 0,
+  windy: 0,
+  emberT: [],
+});
 function fresh(cp, test, daily) {
   const day = daily ? dayKit(daily) : null,
     plain = daily || (test && !test.town) /* nothing of the player's own comes along */,
@@ -5885,7 +5933,6 @@ function fresh(cp, test, daily) {
       rolls: 2,
       path: 'moor',
       next: 'moor',
-      picks: 1,
       rare: 0,
       used: {},
       fresh: null,
@@ -5899,7 +5946,6 @@ function fresh(cp, test, daily) {
       relics: {} /* the relics worn, and their levels */,
       hoard: {} /* the same for every relic in hand this vigil: the one it began with, and those won since */,
       trophy: null /* the relic the last boss left, and its level */,
-      worn: {},
       habit: {} /* how many runes went into each spell this winter */,
       trace: [],
       feats: [],
@@ -5912,47 +5958,15 @@ function fresh(cp, test, daily) {
     cp ? JSON.parse(JSON.stringify(cp)) : {},
   );
   Object.assign(G, {
+    ...atDusk(),
     y: homeY(),
-    chain: [],
-    rest: 0 /* seconds until another rune can be tapped */,
-    queued: '' /* the rune tapped before then */,
-    findT: TUNE.find.cast /* seconds until the next rune is found */,
-    foes: [],
-    zones: [],
-    falls: [],
-    walls: [],
-    stones: [],
-    gates: [],
-    inHand: null,
-    waves: [],
-    darts: [],
-    shots: [],
     fx: [],
-    later: [],
     plan: [],
-    clock: 0,
     len: 30,
-    still: 0,
     cast: 0,
-    last: ['', ''],
-    nightCasts: 0,
     stone: 0 /* what a keepsake adds to the next dawn's mending */,
     slow: 1,
-    mendT: 0,
-    lesson: 0,
-    ghost: null,
     end: 0,
-    elderDown: 0,
-    row: [],
-    deep: [],
-    emberT: [],
-    fullT: 0,
-    castT: -9,
-    sparkT: -9,
-    tollT: -99,
-    door: 0,
-    windy: 0,
-    held: 0,
   });
   /* a vigil saved before endless had rounds moves on to the winter its night belongs to */
   if (!G.first && !zen()) {
@@ -6060,7 +6074,6 @@ const CP = [
   'rolls',
   'path',
   'next',
-  'picks',
   'rare',
   'used',
   'fresh',
@@ -6075,7 +6088,6 @@ const CP = [
   'relics',
   'hoard',
   'trophy',
-  'worn',
   'habit',
   'trace',
   'feats',
@@ -6928,9 +6940,9 @@ function hit(f, n, q, o = {}, echo) {
   if (relic('weaver') && G.joint.get(Math.floor(q.c))?.length) f.hex = Math.max(f.hex, relic('weaver'));
   return n;
 }
-/* Throwing a foe back. Air alone cannot move a foe that walks. Every foe has only so much give, and then it digs in */
 /* how much farther a foe goes when thrown or pulled: more while it slides on ice */
 const slideOf = f => (f.slick > T ? TUNE.ice.slide : 1);
+/* Throwing a foe back. Air alone cannot move a foe that walks. Every foe has only so much give, and then it digs in */
 function shove(f, n, q) {
   if (!f.air && f.slick < T && /^G+$/.test(q.k)) return;
   const ease = slideOf(f),
@@ -8252,6 +8264,8 @@ const drummed = f =>
   !f.deep &&
   f.type !== 'toad' &&
   G.foes.some(g => g.type === 'toad' && !g.dead && g.stun <= 0 && hyp(g.x - f.x, g.y - f.y) < TUNE.drum.reach);
+/* how far to each side a foe drifts as it walks, where it is not the usual 5. An owl goes by the width of the field */
+const SWAY = { moth: 34, wisp: 9, mote: 12, spore: 10, hound: 0 };
 function moveFoe(f, dt) {
   f.age += dt;
   f.born = Math.min(1, f.born + dt * 1.8);
@@ -8359,23 +8373,7 @@ function moveFoe(f, dt) {
   }
   if (!held) f.y += v * dt;
   /* sway, and lean in toward the flame near the end */
-  const amp = f.flip
-      ? 5
-      : t === 'owl'
-        ? f.y > H * 0.46
-          ? 0
-          : W * 0.27
-        : t === 'moth'
-          ? 34
-          : t === 'wisp'
-            ? 9
-            : t === 'mote'
-              ? 12
-              : t === 'spore'
-                ? 10
-                : t === 'hound'
-                  ? 0
-                  : 5,
+  const amp = f.flip ? 5 : t === 'owl' ? (f.y > H * 0.46 ? 0 : W * 0.27) : (SWAY[t] ?? 5),
     sp = t === 'moth' ? 2.6 : t === 'owl' ? 1.15 : 1.5;
   const near = clamp((f.y - H * 0.52) / (G.y - H * 0.52), 0, 1);
   f.x0 += (W / 2 - f.x0) * near * near * dt * 1.6 * (v ? 1 : 0);
@@ -8426,10 +8424,10 @@ function moveBoss(f, dt, v, held) {
     if (f.lit) h.weak = f.weak;
     return;
   }
-  f.base = f.base === undefined ? f.y : f.base;
+  f.base ??= f.y;
+  /* a boss presses harder the longer it stands */
   f.base += (f.base < top ? 60 : held ? 0 : v * (1 + (f.age / 60) ** 2)) * dt;
-  /* a boss presses harder the longer it stands */ if (f.kb > 0.5)
-    f.base = Math.max(top - 10, f.base - Math.min(f.kb, 150 * dt));
+  if (f.kb > 0.5) f.base = Math.max(top - 10, f.base - Math.min(f.kb, 150 * dt));
   if (k === 'wyrm') {
     const s = f.shut ? 1 : 1.35,
       a = f.age * 0.8 * s;
@@ -8645,59 +8643,7 @@ function endNight() {
 }
 function startNight() {
   phase = 'play';
-  Object.assign(G, {
-    rest: 0,
-    queued: '',
-    findT: TUNE.find.cast,
-    foes: [],
-    zones: [],
-    falls: [],
-    walls: [],
-    stones: [] /* those that watch, and throw a rune at what comes near */,
-    gates: [],
-    inHand: null /* the rune a tap throws, and how many are left */,
-    waves: [],
-    darts: [],
-    shots: [],
-    later: [],
-    chain: [],
-    clock: 0,
-    still: 0,
-    nightCasts: 0,
-    sparked: 0 /* foes felled by a tap with no rune */,
-    elderDown: 0,
-    last: ['', ''],
-    ghost: null,
-    lesson: 0,
-    grew: 0,
-    row: [],
-    deep: [],
-    worn: {},
-    tonight: {},
-    recent: [] /* the last few spells cast, newest first */,
-    varied: 0 /* how varied they were for the spell just cast */,
-    push: 0,
-    pushT: -99,
-    pairT: -99,
-    mood: null /* how the last pair went, for the keeper to show */,
-    cleanN: 0,
-    songs: 0,
-    pairs: 0,
-    tolls: 0,
-    shaken: 0,
-    joint: new Map() /* the joined strokes in each cast */,
-    struck: new Set() /* the casts that hurt a foe or opened a seal */,
-    opening: null /* the last cast to open a seal, and how many it opened */,
-    dusk: { drawn: G.drawn, kills: G.kills, reached: G.reached },
-    fullT: 0,
-    castT: -9,
-    sparkT: -9,
-    tollT: -99 /* when the Cracked bell last rang */,
-    lampT: TUNE.relic.thief.wait / 2 /* seconds until the Stolen lantern marks a foe */,
-    door: 0,
-    windy: 0,
-    emberT: [],
-  });
+  Object.assign(G, atDusk());
   G.path = bossNight(G.night) ? 'moor' : G.next;
   setLand();
   G.max = maxFlame();
@@ -8740,28 +8686,7 @@ function startNight() {
 }
 /* ---------- progress as a code: copy it in one place, paste it in another ---------- */
 /* everything worth keeping, but not a vigil in progress, the private play notes, or the key this device uses on the board */
-const parcel = () => ({
-  v: 1,
-  total: Math.floor(save.total || 0),
-  runs: save.runs,
-  book: save.book,
-  feats: save.feats,
-  asks: save.asks,
-  met: save.met,
-  relics: save.relics,
-  relic: save.relic,
-  bought: save.bought,
-  looks: save.looks,
-  beat: save.beat | 0,
-  wins: save.wins,
-  seen: save.seen,
-  builds: save.builds,
-  build: save.build | 0,
-  daily: save.daily || {},
-  nick: save.nick || '',
-  keeper: save.keeper,
-  winter: save.winter,
-});
+const parcel = () => ({ ...progress(), keeper: save.keeper, winter: save.winter });
 const pipe = async (bytes, way) => {
   const out = [],
     r = new Blob([bytes]).stream().pipeThrough(way).getReader();
@@ -8866,24 +8791,10 @@ async function readCode(text) {
     raw = m[1] === '1' ? await pipe(b, new DecompressionStream('gzip')) : b;
   return sift(JSON.parse(new TextDecoder().decode(raw)));
 }
-/* the further along of the two wins, and nothing here is lost. The town comes with whichever has kept more light */
+/* the town comes with whichever has kept more light */
 function bringIn(d) {
   const more = d.total > (save.total || 0) || !save.builds?.some(b => idsOf(b?.r).length);
-  save.total = Math.max(save.total || 0, d.total);
-  save.runs = topRuns([...d.runs, ...save.runs]);
-  save.feats = furthest(FEATS, save.feats, d.feats);
-  save.asks = furthest(ASKS, save.asks, d.asks);
-  save.met = Math.max(save.met, d.met);
-  save.relics = furthest(RELICS, save.relics, d.relics);
-  save.relic = relicOf(save.relic) || relicOf(d.relic);
-  save.bought = { ...save.bought, ...d.bought };
-  save.looks = looksOf(save.looks, d.looks);
-  save.beat = Math.max(save.beat || 0, d.beat);
-  save.wins = winsOf(save.wins, d.wins);
-  save.seen = { ...seenOf(d), ...save.seen };
-  save.daily = { ...d.daily, ...save.daily };
-  if (!save.nick) save.nick = d.nick;
-  for (const k in d.book) save.book[k] = Math.max(save.book[k] || 0, d.book[k]);
+  join(d);
   if (more) {
     save.builds = d.builds;
     save.build = d.build;
@@ -9157,7 +9068,12 @@ const KEPT = new Map(),
 /* w and h in device pixels. fn draws with c, as everything else does */
 function kept(key, w, h, fn) {
   const had = KEPT.get(key);
-  if (had) return had;
+  if (had) {
+    /* to the back of the line, so that what goes first is what has not been used for longest */
+    KEPT.delete(key);
+    KEPT.set(key, had);
+    return had;
+  }
   if (KEPT.size >= KEPT_MOST) KEPT.delete(KEPT.keys().next().value);
   const q = document.createElement('canvas'),
     was = c;
@@ -9586,7 +9502,7 @@ const PLACE = {
     if (st !== 5) awning(o, 0, 5.25, 4.5, 13);
     if (s > 2 && v) house(o, st, 10, 4, 7, 8, 6, { open: 0 });
   },
-  3(o, s, st, v) {
+  3(o, s, st) {
     if (s > 2) house(o, st, -1, -13, 11, 9, 7, { open: 0 });
     house(o, st, 0, 0, 17, 11, 8);
     if (s > 1) {
@@ -9598,7 +9514,7 @@ const PLACE = {
       o.push(['k', orb(X, Y, 4.6)], ['s', orb(X, Y, 3)], ['k', orb(X, Y, 1.2)]);
     }
   },
-  6(o, s, st, v) {
+  6(o, s, st) {
     if (s > 1) house(o, st, -9, 2, 10, 9, 7, { open: 0 });
     spire(o, st, 0, 0, 5.6, [17, 25, 33][s - 1]);
     if (s > 1) house(o, st, 8, 6, 9, 8, 6);
@@ -9822,10 +9738,10 @@ const MARK = {
         't',
         pg([X + x - 0.7, Y + y], [X + x + 0.7, Y + y], [X + x + 0.7, Y + y - 17], [X + x - 0.7, Y + y - 17]),
       ]);
-    for (const [x, y, d] of [
-      [-9, 3, 1],
-      [9, 4, 1],
-      [0, -3, 1],
+    for (const [x, y] of [
+      [-9, 3],
+      [9, 4],
+      [0, -3],
     ])
       o.push([
         'w',
@@ -11036,7 +10952,7 @@ function wallLine(m, tall = 14) {
   let best = [],
     area = 0;
   while (next.size) {
-    const [k0, [p0]] = next.entries().next().value,
+    const k0 = next.keys().next().value,
       l = [];
     let k = k0;
     while (next.has(k)) {
@@ -11966,7 +11882,13 @@ function raise(g, id, lv, x, y, s, ground, moonC, wins) {
   g.scale(s, s);
   paint(g, l, moonC ? { ...col, n: moonC } : col);
   g.restore();
-  if (wins) for (const [k, q] of l) if (k === 'n') wins.push({ q, x, y, s });
+  if (wins)
+    for (const [k, q] of l)
+      if (k === 'n') {
+        const lit = new Path2D();
+        lit.addPath(q, new DOMMatrix([s, 0, 0, s, x, y]));
+        wins.push(lit);
+      }
 }
 /* Where the keeper stands: the stretch of the north wall with the most to see behind it.
    up here the ground is seen at a slant, so depth is squeezed */
@@ -12072,7 +11994,7 @@ function townField(p) {
     }
   }
   land.town = q;
-  land.wins = wins.map((w, i) => ({ ...w, o: (i * 7919) % 101 })).sort((a, b) => a.o - b.o);
+  land.wins = wins.map((q, i) => ({ q, o: (i * 7919) % 101 })).sort((a, b) => a.o - b.o);
 }
 function townFront() {
   if (!land.town) return;
@@ -12088,11 +12010,7 @@ function townFront() {
   for (let i = 0; i < n; i++) {
     const w = land.wins[i];
     c.globalAlpha = 0.8 + 0.2 * Math.sin(T * 2.1 + w.o);
-    c.save();
-    c.translate(w.x, w.y);
-    c.scale(w.s, w.s);
     c.fill(w.q);
-    c.restore();
   }
   c.globalAlpha = 1;
 }
@@ -12134,16 +12052,33 @@ function rampart(dt) {
   RAMP.b.forEach((b, i) => {
     const gone = 1 - frac > b.o * 0.96 + 0.02,
       to = gone ? 0.16 + 0.34 * b.j : 1,
-      x = -OX + i * bw,
       was = b.cur;
     b.cur += clamp(to - b.cur, -dt * 3.5, dt * 0.9);
-    if (gone && was > 0.98 && b.cur <= 0.98 && G.fx.length < 150) bits(x + bw / 2, base - h, 4, li);
-    const t = base - h * b.cur,
+    if (gone && was > 0.98 && b.cur <= 0.98 && G.fx.length < 150) bits(-OX + (i + 0.5) * bw, base - h, 4, li);
+  });
+  /* standing blocks of one height are copied together, since each copy costs the same however wide it is */
+  for (let i = 0, to; i < n; i = to) {
+    const { cur } = RAMP.b[i];
+    for (to = i + 1; RAMP.b[to]?.cur === cur;) to++;
+    if (cur <= 0.94) continue;
+    const u = face.width / n;
+    c.drawImage(
+      face,
+      i * u,
+      0,
+      (to - i) * u,
+      face.height,
+      -OX + i * bw,
+      base - h * cur - RAMP_UP,
+      (to - i) * bw + 0.4,
+      h + RAMP_UP + 12,
+    );
+  }
+  RAMP.b.forEach((b, i) => {
+    const x = -OX + i * bw,
+      t = base - h * b.cur,
       whole = b.cur > 0.94;
-    if (whole) {
-      const u = face.width / n;
-      c.drawImage(face, i * u, 0, u, face.height, x, t - RAMP_UP, bw + 0.4, h + RAMP_UP + 12);
-    } else {
+    if (!whole) {
       c.fillStyle = st;
       c.beginPath();
       c.moveTo(x, base + 10);
@@ -12286,7 +12221,7 @@ function ivy(p, x, y, len) {
     c.fill();
   }
 }
-/* the whole wall unbroken. Each standing block copies its own strip from this */
+/* the whole wall unbroken. Standing blocks copy their own strip from this */
 const RAMP_UP = 9;
 const rampFace = (p, n, bw, h) =>
   kept(`ramp${p.near} ${n} ${h}`, Math.round(bw * S) * n, (h + RAMP_UP + 12) * S, () => {
@@ -12317,7 +12252,7 @@ const rampFace = (p, n, bw, h) =>
     for (let i = 0; i < n; i++) if (r() < 0.28) ivy(p, (i + 0.5) * bw, 4, 6 + r() * h * 0.5);
   });
 function towerArt(p, tx, ty, rx, ry, base) {
-  const { st, li, sh, dk } = stoneOf(p);
+  const { li, sh, dk } = stoneOf(p);
   c.save();
   c.beginPath();
   c.moveTo(tx - rx, ty);
@@ -13091,7 +13026,7 @@ const CUT_MOVES = {
       star4(x, y, r * (1 + 0.45 * Math.max(0, sway(1.9, i * 1.7))));
     c.fill();
   },
-  leaves(k, fold) {
+  leaves() {
     /* now and then one lets go */
     const u = moment(6, 2.4, 1);
     if (u) driftingLeaf('#e8a04a', -13 - u * 16 + Math.sin(u * 9) * 3, -4 + u * 17, u);
@@ -14099,11 +14034,16 @@ function fissure(x, y, r, k, on, a, slight) {
 
 /* ---------- the land: painted once a night, then only the sky moves behind it ---------- */
 const land = { now: null, was: null, skyWas: null, grass: [], f: 1, kind: 'moor', event: '', n: 1, p: PAL[0] };
+const BLENDS = new Map(); /* mixed colors, since a frame asks for the same few hundred over and over */
 const blend = (a, b, t) => {
+  const key = a + b + t,
+    had = BLENDS.get(key);
+  if (had) return had;
+  if (BLENDS.size > 4000) BLENDS.clear();
   const h = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)),
     x = h(a),
     y = h(b);
-  return (
+  const mixed =
     '#' +
     x
       .map((v, i) =>
@@ -14111,8 +14051,9 @@ const blend = (a, b, t) => {
           .toString(16)
           .padStart(2, '0'),
       )
-      .join('')
-  );
+      .join('');
+  BLENDS.set(key, mixed);
+  return mixed;
 };
 const AT = [0, 0.12, 0.28, 0.5, 0.76];
 function paintLand(kind, p, seed) {
@@ -14401,14 +14342,14 @@ function paintLand(kind, p, seed) {
         }
       }
     },
-    i => {
+    () => {
       const n = kind === 'pines' ? 17 : kind === 'dead' ? 0 : 7;
       for (let j = 0; j < n; j++) {
         const x = L + (VW * (j + r())) / n;
         pine(x, hills[0](x) + 5, 24 + r() * 24, cols[0], cols[1]);
       }
     },
-    i => {
+    () => {
       if (phase === 'title') return townTitle(g, p, 1, hills[1], cols);
       if (kind === 'moor')
         for (const u of [0.13, 0.2, 0.8, 0.9]) {
@@ -14442,7 +14383,7 @@ function paintLand(kind, p, seed) {
           );
         }
     },
-    i => {
+    () => {
       if (phase === 'title') return townTitle(g, p, 2, hills[2], cols);
       if (kind === 'fen')
         for (let j = 0; j < 4; j++) {
@@ -14470,7 +14411,7 @@ function paintLand(kind, p, seed) {
           pine(x, hills[2](x) + 12, 80 + r() * 40, cols[3], cols[4]);
         }
     },
-    i => {
+    () => {
       if (kind === 'birch')
         for (let j = 0; j < 4; j++) {
           const x = j % 2 ? L + 6 + r() * 30 : Q - 6 - r() * 30;
@@ -14567,7 +14508,6 @@ function setLand(title) {
     s2: p.mid,
     s3: blend(p.mid, p.foe, 0.2),
     deep: p.deep,
-    sky: p.sky,
   }))
     r.setProperty('--' + k, v);
 }
@@ -14578,7 +14518,7 @@ const stars = Array.from({ length: 46 }, (_, i) => ({
   p: Math.random() * 6,
 }));
 /* what drifts on the air, by the kind of land */
-const flies = Array.from({ length: 18 }, (_, i) => ({
+const flies = Array.from({ length: 18 }, () => ({
   x: Math.random(),
   y: 0.35 + Math.random() * 0.6,
   p: Math.random() * 9,
@@ -15939,7 +15879,6 @@ function ghostDraw() {
   const k = need[0];
   if (k) showHow(k, g.t, W / 2, H * 0.57, Math.min(62, H * 0.08));
 }
-/* a light runs along the rune, over and over, to show how it is drawn */
 /* a line through these points with its corners softened */
 function softLine(l) {
   const path = new Path2D(),
@@ -15950,6 +15889,7 @@ function softLine(l) {
   path.lineTo(...l[n]);
   return path;
 }
+/* a light runs along the rune, over and over, to show how it is drawn */
 function showHow(k, t, x, y, r) {
   const u = (t * 0.7) % 1.5,
     p = GLYPH[k].map(q => [x + q[0] * r, y + q[1] * r]),
@@ -16055,11 +15995,12 @@ function fieldDraw(dt) {
     c.globalAlpha = 1;
   }
   const items = [
+    /* flyers go over everything on the ground */
     ...G.foes.map(f => [f.y + (f.air ? 2000 : 0), () => foeDraw(f, dt)]),
     ...G.walls.map(w => [w.y, () => wallDraw(w)]),
     ...G.stones.map(s => [s.y, () => watchDraw(s)]),
   ].sort((a, b) => a[0] - b[0]);
-  /* flyers go over everything on the ground */ for (const i of items) i[1]();
+  for (const i of items) i[1]();
   for (const w of G.waves) waveDraw(w);
   for (const z of G.zones) if (z.k === 'cloud') zoneDraw(z);
   for (const d of G.falls) {
@@ -16104,7 +16045,8 @@ function fieldDraw(dt) {
     c.globalAlpha = 1;
   }
   for (const e of G.fx) if (!['page', 'mark', 'text'].includes(e.k)) fxDraw(e);
-  /* words go over the rest */ for (const e of G.fx) if (e.k === 'text') fxDraw(e);
+  /* words go over the rest */
+  for (const e of G.fx) if (e.k === 'text') fxDraw(e);
   if (G.ward)
     for (let i = 0; i < G.ward; i++) {
       c.strokeStyle = RUNES.S.c;
@@ -16663,7 +16605,7 @@ const EVENT_AIR = {
       c.fill();
     }
   },
-  stars(p) {
+  stars() {
     const a = c.globalAlpha,
       hz = horizon();
     for (let i = 0; i < airy(28); i++) {
@@ -16923,7 +16865,6 @@ const antlers = (p, ...at) => {
 };
 const EMBER = '#ff7d6b',
   LAMP = '#ffb27a';
-/* one entry a foe. f is missing when it is only a picture for a sheet; k is its age, w a beat of its own */
 /* where a mote has just been, in two flat steps that narrow to nothing. It bends as the mote sways, and grows as it sets out */
 function trail(p, f) {
   const was = c.globalAlpha,
@@ -16945,6 +16886,7 @@ function trail(p, f) {
   }
   c.globalAlpha = was;
 }
+/* one entry a foe. f is missing when it is only a picture for a sheet; k is its age, w a beat of its own */
 const ART = {
   wisp(p, f, k, w) {
     c.transform(1, 0, w * 0.1, 1, 0, 0);
@@ -17459,7 +17401,7 @@ const ART = {
     });
     eyes(f, 0.28, -0.27, 0.09, '#ffd659', 1.1, '#fff6d0');
   },
-  stag(p, f, k, w) {
+  stag(p, f, k) {
     pair(s => {
       c.rotate(Math.sin(k * 0.9) * 0.03);
       part('stag antler', p, 3, () => antlers(p, 0.34, -0.4, -0.95, 0.62, 0.15, 4));
@@ -17760,7 +17702,7 @@ const ART = {
       oval(-0.1, -0.12, 0.14);
     });
   },
-  spore(p, f) {
+  spore(p) {
     part('spore', p, 1.8, () => {
       c.fillStyle = p.foeM;
       for (let i = 0; i < 9; i++) oval(Math.cos((i * TAU) / 9) * 1.25, Math.sin((i * TAU) / 9) * 1.25, 0.2);
@@ -18359,12 +18301,13 @@ const hush = () => {
   sayT = 0;
 };
 const seen = {};
-const put = (id, v) => {
-  if (seen[id] !== v) {
-    seen[id] = v;
-    $(id).textContent = v;
-  }
+/* writes to the page only when what it says has changed, since even the same words again cost a phone some work */
+const changed = (key, v, write) => {
+  if (seen[key] === v) return;
+  seen[key] = v;
+  write(v);
 };
+const put = (id, v) => changed(id, v, () => ($(id).textContent = v));
 let harWas = 1;
 function hud() {
   put('#lightN', fmt(G.light));
@@ -18387,7 +18330,7 @@ function hud() {
   if (G.harmony < harWas) harWas = G.harmony;
   const g = G.lesson ? null : G.goal,
     past = g?.at !== undefined ? T - g.at : 0;
-  $('#goal').classList.toggle('gone', !g || past > 4.5);
+  changed('goalGone', !g || past > 4.5, v => $('#goal').classList.toggle('gone', v));
   if (g)
     put(
       '#goal',
@@ -18397,12 +18340,11 @@ function hud() {
           ? 'Goal missed, the wall was touched'
           : `${GOALS[g.id].text(g)}${g.need > 1 ? `, ${g.n} of ${g.need}` : ''}`,
     );
-  $('#goal').classList.toggle('done', !!g?.done);
-  const u = G.flame / G.max,
-    b = $('#flame i');
-  b.style.transform = `scaleX(${u})`;
-  b.style.background = u < 0.3 ? '#ff8a62' : '#f0dcc0';
-  $('#flame').setAttribute('aria-label', `Town wall ${Math.ceil(G.flame)} of ${G.max}`);
+  changed('goalDone', !!g?.done, v => $('#goal').classList.toggle('done', v));
+  const u = G.flame / G.max;
+  changed('wall', u, () => ($('#flame i').style.transform = `scaleX(${u})`));
+  changed('low', u < 0.3, low => ($('#flame i').style.background = low ? '#ff8a62' : '#f0dcc0'));
+  changed('wallText', `Town wall ${Math.ceil(G.flame)} of ${G.max}`, t => $('#flame').setAttribute('aria-label', t));
 }
 
 /* ---------- small pictures for the sheets, drawn by the same code as the game ---------- */
@@ -18430,27 +18372,23 @@ const keeperPic = (id, look = wornBy(id)) =>
     keeperDraw(33, 62, 0.8, id, 0.6, 0, 0, 0, look);
     T = was;
   });
+/* how large a foe is drawn there, where it is not the usual 19 */
+const FOE_PIC = {
+  elder: 15,
+  stag: 14,
+  wyrm: 13,
+  hexer: 16,
+  mask: 17,
+  weaver: 17,
+  owl: 14,
+  garg: 14,
+  moonless: 20,
+  sunless: 20,
+};
 const foePic = t =>
   picture('f' + t, 64, 64, () => {
     c.translate(32, t === 'elder' || t === 'stag' ? 44 : 35);
-    const s =
-      t === 'elder'
-        ? 15
-        : t === 'stag'
-          ? 14
-          : t === 'wyrm'
-            ? 13
-            : t === 'hexer'
-              ? 16
-              : t === 'mask' || t === 'weaver'
-                ? 17
-                : t === 'owl' || t === 'garg'
-                  ? 14
-                  : t === 'moonless' || t === 'sunless'
-                    ? 20
-                    : t === 'root'
-                      ? 19
-                      : 19;
+    const s = FOE_PIC[t] ?? 19;
     c.scale(s, s);
     fine = s * 2;
     foeArt(t, null, foeColors(PAL[0]), 1);
@@ -18485,21 +18423,27 @@ const SHEETS = [
   'install',
   'tree',
 ];
-let stackS = [];
+let stackS = [],
+  sheetNow = null; /* the one that is open */
+const open = () => sheetNow;
+/* shows this sheet and no other, or none */
+function only(id) {
+  sheetNow = id || null;
+  for (const s of SHEETS) $('#' + s).hidden = s !== sheetNow;
+}
 function show(id, back) {
   if (back && stackS[stackS.length - 1] !== back) stackS.push(back);
   if (!back) stackS = [];
-  for (const s of SHEETS) $('#' + s).hidden = s !== id;
+  only(id);
   if (id) {
     const e = $('#' + id + ' .sheet');
     e.scrollTop = 0;
     e.focus({ preventScroll: true });
   }
 }
-const open = () => SHEETS.find(s => !$('#' + s).hidden) || null;
 function shut() {
   const b = stackS.pop();
-  for (const s of SHEETS) $('#' + s).hidden = s !== b;
+  only(b);
   if (!b && phase === 'title') showTitle();
   if (b === 'keepers') openKeepers();
   if (b === 'hearth') hearth();
@@ -18579,7 +18523,6 @@ function home() {
   land.f = 1;
   showTitle();
 }
-/* fly: open with the flight over the town */
 /* a vigil left behind still counts: its light comes home, and an unfinished daily sets that day's mark */
 function bank(q) {
   if (q && q.at !== 'won') tellEnd(endOf(q, 'left', q.at === 'hearth' ? q.night + 1 : q.night));
@@ -18634,6 +18577,7 @@ function settle(n) {
     ]);
   return run;
 }
+/* fly: open with the flight over the town */
 function begin(cp, test, fly, daily) {
   wake();
   show(null);
@@ -19614,7 +19558,7 @@ const newFoes = w =>
     .filter(f => f.w && f.winter === w)
     .map(f => `New foe: ${f.name}.`);
 function openHow() {
-  const s = (p, w) =>
+  const s = p =>
     `<svg viewBox="0 0 48 48" fill="none" stroke="#fbf1de" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const rows = [
     [
@@ -19831,7 +19775,7 @@ let slotNow = 'cut',
   shown = null; /* that mage, and the outfit to draw them in */
 /* the mage on the outfit screen moves as they do on the wall */
 function lookDraw() {
-  if ($('#looks').hidden || !shown) return;
+  if (open() !== 'looks' || !shown) return;
   const was = c;
   c = $('#lkI').getContext('2d');
   c.setTransform(2, 0, 0, 2, 0, 0);
@@ -20252,7 +20196,7 @@ function tree() {
   mapPlan();
   const node = q =>
     `<g class="nd ${b.r[q.id] ? 'got' : ''}" data-n="${q.id}" tabindex="0" role="button" aria-label="${q.name}, level ${b.r[q.id] || 0} of ${maxOf(q.id, b)}"><ellipse class="hit" cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" rx="26" ry="20"/>${q.id === 'twin' ? '' : `<text class="nm" x="${q.x.toFixed(1)}" y="${(q.y + (q.tier === 4 ? 36 : 30)).toFixed(1)}">${q.name}</text>`}</g>`;
-  const lab = BRANCH.map((q, i) => {
+  const lab = BRANCH.map(q => {
     const l = q.n.map(t => NODE[t[0]]),
       x = l.reduce((n, t) => n + t.x, 0) / 15,
       y = l.reduce((n, t) => n + t.y, 0) / 15,
@@ -21138,8 +21082,9 @@ cv.addEventListener('pointerdown', e => {
 });
 cv.addEventListener('pointermove', e => {
   if (pen?.id !== e.pointerId) return;
+  const from = pen.p.length;
   follow(pen.p, e, spot);
-  for (const p of pen.p) pen.far = Math.max(pen.far, hyp(p[0] - pen.p[0][0], p[1] - pen.p[0][1]));
+  for (const p of pen.p.slice(from)) pen.far = Math.max(pen.far, hyp(p[0] - pen.p[0][0], p[1] - pen.p[0][1]));
   if (pen.far > 14 && !keeper().rest) {
     scratch(true);
     if (pen.p.length > 6) pen.guess = readStroke(pen.p, G.runes)?.k || null;
@@ -21276,7 +21221,7 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('resize', () => {
   fit();
-  if (!$('#tree').hidden) lookT();
+  if (open() === 'tree') lookT();
 });
 
 /* ---------- loop ---------- */
@@ -21317,8 +21262,8 @@ function frame(n) {
   const dt = clamp((n - last) / 1000 || 0, 0, 0.034);
   last = n;
   tick(dt);
-  if (!$('#tree').hidden) townMap(dt);
-  else if (!$('#drill').hidden) drillDraw(dt);
+  if (open() === 'tree') townMap(dt);
+  else if (open() === 'drill') drillDraw(dt);
   else if (phase !== 'pause' && !(open() && phase !== 'title' && phase !== 'hearth' && phase !== 'over')) draw(dt);
   lookDraw();
   pad();

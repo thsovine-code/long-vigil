@@ -15,12 +15,13 @@ const hush = () => {
   sayT = 0;
 };
 const seen = {};
-const put = (id, v) => {
-  if (seen[id] !== v) {
-    seen[id] = v;
-    $(id).textContent = v;
-  }
+/* writes to the page only when what it says has changed, since even the same words again cost a phone some work */
+const changed = (key, v, write) => {
+  if (seen[key] === v) return;
+  seen[key] = v;
+  write(v);
 };
+const put = (id, v) => changed(id, v, () => ($(id).textContent = v));
 let harWas = 1;
 function hud() {
   put('#lightN', fmt(G.light));
@@ -43,7 +44,7 @@ function hud() {
   if (G.harmony < harWas) harWas = G.harmony;
   const g = G.lesson ? null : G.goal,
     past = g?.at !== undefined ? T - g.at : 0;
-  $('#goal').classList.toggle('gone', !g || past > 4.5);
+  changed('goalGone', !g || past > 4.5, v => $('#goal').classList.toggle('gone', v));
   if (g)
     put(
       '#goal',
@@ -53,12 +54,11 @@ function hud() {
           ? 'Goal missed, the wall was touched'
           : `${GOALS[g.id].text(g)}${g.need > 1 ? `, ${g.n} of ${g.need}` : ''}`,
     );
-  $('#goal').classList.toggle('done', !!g?.done);
-  const u = G.flame / G.max,
-    b = $('#flame i');
-  b.style.transform = `scaleX(${u})`;
-  b.style.background = u < 0.3 ? '#ff8a62' : '#f0dcc0';
-  $('#flame').setAttribute('aria-label', `Town wall ${Math.ceil(G.flame)} of ${G.max}`);
+  changed('goalDone', !!g?.done, v => $('#goal').classList.toggle('done', v));
+  const u = G.flame / G.max;
+  changed('wall', u, () => ($('#flame i').style.transform = `scaleX(${u})`));
+  changed('low', u < 0.3, low => ($('#flame i').style.background = low ? '#ff8a62' : '#f0dcc0'));
+  changed('wallText', `Town wall ${Math.ceil(G.flame)} of ${G.max}`, t => $('#flame').setAttribute('aria-label', t));
 }
 
 /* ---------- small pictures for the sheets, drawn by the same code as the game ---------- */
@@ -86,27 +86,23 @@ const keeperPic = (id, look = wornBy(id)) =>
     keeperDraw(33, 62, 0.8, id, 0.6, 0, 0, 0, look);
     T = was;
   });
+/* how large a foe is drawn there, where it is not the usual 19 */
+const FOE_PIC = {
+  elder: 15,
+  stag: 14,
+  wyrm: 13,
+  hexer: 16,
+  mask: 17,
+  weaver: 17,
+  owl: 14,
+  garg: 14,
+  moonless: 20,
+  sunless: 20,
+};
 const foePic = t =>
   picture('f' + t, 64, 64, () => {
     c.translate(32, t === 'elder' || t === 'stag' ? 44 : 35);
-    const s =
-      t === 'elder'
-        ? 15
-        : t === 'stag'
-          ? 14
-          : t === 'wyrm'
-            ? 13
-            : t === 'hexer'
-              ? 16
-              : t === 'mask' || t === 'weaver'
-                ? 17
-                : t === 'owl' || t === 'garg'
-                  ? 14
-                  : t === 'moonless' || t === 'sunless'
-                    ? 20
-                    : t === 'root'
-                      ? 19
-                      : 19;
+    const s = FOE_PIC[t] ?? 19;
     c.scale(s, s);
     fine = s * 2;
     foeArt(t, null, foeColors(PAL[0]), 1);
@@ -141,21 +137,27 @@ const SHEETS = [
   'install',
   'tree',
 ];
-let stackS = [];
+let stackS = [],
+  sheetNow = null; /* the one that is open */
+const open = () => sheetNow;
+/* shows this sheet and no other, or none */
+function only(id) {
+  sheetNow = id || null;
+  for (const s of SHEETS) $('#' + s).hidden = s !== sheetNow;
+}
 function show(id, back) {
   if (back && stackS[stackS.length - 1] !== back) stackS.push(back);
   if (!back) stackS = [];
-  for (const s of SHEETS) $('#' + s).hidden = s !== id;
+  only(id);
   if (id) {
     const e = $('#' + id + ' .sheet');
     e.scrollTop = 0;
     e.focus({ preventScroll: true });
   }
 }
-const open = () => SHEETS.find(s => !$('#' + s).hidden) || null;
 function shut() {
   const b = stackS.pop();
-  for (const s of SHEETS) $('#' + s).hidden = s !== b;
+  only(b);
   if (!b && phase === 'title') showTitle();
   if (b === 'keepers') openKeepers();
   if (b === 'hearth') hearth();
@@ -235,7 +237,6 @@ function home() {
   land.f = 1;
   showTitle();
 }
-/* fly: open with the flight over the town */
 /* a vigil left behind still counts: its light comes home, and an unfinished daily sets that day's mark */
 function bank(q) {
   if (q && q.at !== 'won') tellEnd(endOf(q, 'left', q.at === 'hearth' ? q.night + 1 : q.night));
@@ -290,6 +291,7 @@ function settle(n) {
     ]);
   return run;
 }
+/* fly: open with the flight over the town */
 function begin(cp, test, fly, daily) {
   wake();
   show(null);
@@ -1270,7 +1272,7 @@ const newFoes = w =>
     .filter(f => f.w && f.winter === w)
     .map(f => `New foe: ${f.name}.`);
 function openHow() {
-  const s = (p, w) =>
+  const s = p =>
     `<svg viewBox="0 0 48 48" fill="none" stroke="#fbf1de" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const rows = [
     [
@@ -1487,7 +1489,7 @@ let slotNow = 'cut',
   shown = null; /* that mage, and the outfit to draw them in */
 /* the mage on the outfit screen moves as they do on the wall */
 function lookDraw() {
-  if ($('#looks').hidden || !shown) return;
+  if (open() !== 'looks' || !shown) return;
   const was = c;
   c = $('#lkI').getContext('2d');
   c.setTransform(2, 0, 0, 2, 0, 0);
@@ -1908,7 +1910,7 @@ function tree() {
   mapPlan();
   const node = q =>
     `<g class="nd ${b.r[q.id] ? 'got' : ''}" data-n="${q.id}" tabindex="0" role="button" aria-label="${q.name}, level ${b.r[q.id] || 0} of ${maxOf(q.id, b)}"><ellipse class="hit" cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" rx="26" ry="20"/>${q.id === 'twin' ? '' : `<text class="nm" x="${q.x.toFixed(1)}" y="${(q.y + (q.tier === 4 ? 36 : 30)).toFixed(1)}">${q.name}</text>`}</g>`;
-  const lab = BRANCH.map((q, i) => {
+  const lab = BRANCH.map(q => {
     const l = q.n.map(t => NODE[t[0]]),
       x = l.reduce((n, t) => n + t.x, 0) / 15,
       y = l.reduce((n, t) => n + t.y, 0) / 15,

@@ -1,5 +1,5 @@
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 61;
+const EDITION = 62;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -16,8 +16,9 @@ const withSeed = (s, fn) => {
 };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
   lerp = (a, b, t) => a + (b - a) * t,
+  /* many times faster than Math.hypot, and called thousands of times */
   hyp = (x, y) => Math.sqrt(x * x + y * y),
-  /* many times faster than Math.hypot, and called thousands of times */ pick = a => a[(R() * a.length) | 0];
+  pick = a => a[(R() * a.length) | 0];
 const mix = a => {
   a = [...a];
   for (let i = a.length - 1; i > 0; i--) {
@@ -26,7 +27,8 @@ const mix = a => {
   }
   return a;
 };
-const fmt = n => Math.floor(n).toLocaleString('en-US');
+const commas = new Intl.NumberFormat('en-US'),
+  fmt = n => commas.format(Math.floor(n));
 const seedR = s => () => {
   s = (s + 0x6d2b79f5) | 0;
   let t = Math.imul(s ^ (s >>> 15), 1 | s);

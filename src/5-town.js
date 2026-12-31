@@ -355,7 +355,7 @@ const PLACE = {
     if (st !== 5) awning(o, 0, 5.25, 4.5, 13);
     if (s > 2 && v) house(o, st, 10, 4, 7, 8, 6, { open: 0 });
   },
-  3(o, s, st, v) {
+  3(o, s, st) {
     if (s > 2) house(o, st, -1, -13, 11, 9, 7, { open: 0 });
     house(o, st, 0, 0, 17, 11, 8);
     if (s > 1) {
@@ -367,7 +367,7 @@ const PLACE = {
       o.push(['k', orb(X, Y, 4.6)], ['s', orb(X, Y, 3)], ['k', orb(X, Y, 1.2)]);
     }
   },
-  6(o, s, st, v) {
+  6(o, s, st) {
     if (s > 1) house(o, st, -9, 2, 10, 9, 7, { open: 0 });
     spire(o, st, 0, 0, 5.6, [17, 25, 33][s - 1]);
     if (s > 1) house(o, st, 8, 6, 9, 8, 6);
@@ -591,10 +591,10 @@ const MARK = {
         't',
         pg([X + x - 0.7, Y + y], [X + x + 0.7, Y + y], [X + x + 0.7, Y + y - 17], [X + x - 0.7, Y + y - 17]),
       ]);
-    for (const [x, y, d] of [
-      [-9, 3, 1],
-      [9, 4, 1],
-      [0, -3, 1],
+    for (const [x, y] of [
+      [-9, 3],
+      [9, 4],
+      [0, -3],
     ])
       o.push([
         'w',
@@ -1805,7 +1805,7 @@ function wallLine(m, tall = 14) {
   let best = [],
     area = 0;
   while (next.size) {
-    const [k0, [p0]] = next.entries().next().value,
+    const k0 = next.keys().next().value,
       l = [];
     let k = k0;
     while (next.has(k)) {

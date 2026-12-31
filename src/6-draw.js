@@ -148,11 +148,16 @@ function fissure(x, y, r, k, on, a, slight) {
 
 /* ---------- the land: painted once a night, then only the sky moves behind it ---------- */
 const land = { now: null, was: null, skyWas: null, grass: [], f: 1, kind: 'moor', event: '', n: 1, p: PAL[0] };
+const BLENDS = new Map(); /* mixed colors, since a frame asks for the same few hundred over and over */
 const blend = (a, b, t) => {
+  const key = a + b + t,
+    had = BLENDS.get(key);
+  if (had) return had;
+  if (BLENDS.size > 4000) BLENDS.clear();
   const h = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)),
     x = h(a),
     y = h(b);
-  return (
+  const mixed =
     '#' +
     x
       .map((v, i) =>
@@ -160,8 +165,9 @@ const blend = (a, b, t) => {
           .toString(16)
           .padStart(2, '0'),
       )
-      .join('')
-  );
+      .join('');
+  BLENDS.set(key, mixed);
+  return mixed;
 };
 const AT = [0, 0.12, 0.28, 0.5, 0.76];
 function paintLand(kind, p, seed) {
@@ -450,14 +456,14 @@ function paintLand(kind, p, seed) {
         }
       }
     },
-    i => {
+    () => {
       const n = kind === 'pines' ? 17 : kind === 'dead' ? 0 : 7;
       for (let j = 0; j < n; j++) {
         const x = L + (VW * (j + r())) / n;
         pine(x, hills[0](x) + 5, 24 + r() * 24, cols[0], cols[1]);
       }
     },
-    i => {
+    () => {
       if (phase === 'title') return townTitle(g, p, 1, hills[1], cols);
       if (kind === 'moor')
         for (const u of [0.13, 0.2, 0.8, 0.9]) {
@@ -491,7 +497,7 @@ function paintLand(kind, p, seed) {
           );
         }
     },
-    i => {
+    () => {
       if (phase === 'title') return townTitle(g, p, 2, hills[2], cols);
       if (kind === 'fen')
         for (let j = 0; j < 4; j++) {
@@ -519,7 +525,7 @@ function paintLand(kind, p, seed) {
           pine(x, hills[2](x) + 12, 80 + r() * 40, cols[3], cols[4]);
         }
     },
-    i => {
+    () => {
       if (kind === 'birch')
         for (let j = 0; j < 4; j++) {
           const x = j % 2 ? L + 6 + r() * 30 : Q - 6 - r() * 30;
@@ -616,7 +622,6 @@ function setLand(title) {
     s2: p.mid,
     s3: blend(p.mid, p.foe, 0.2),
     deep: p.deep,
-    sky: p.sky,
   }))
     r.setProperty('--' + k, v);
 }
@@ -627,7 +632,7 @@ const stars = Array.from({ length: 46 }, (_, i) => ({
   p: Math.random() * 6,
 }));
 /* what drifts on the air, by the kind of land */
-const flies = Array.from({ length: 18 }, (_, i) => ({
+const flies = Array.from({ length: 18 }, () => ({
   x: Math.random(),
   y: 0.35 + Math.random() * 0.6,
   p: Math.random() * 9,
@@ -1988,7 +1993,6 @@ function ghostDraw() {
   const k = need[0];
   if (k) showHow(k, g.t, W / 2, H * 0.57, Math.min(62, H * 0.08));
 }
-/* a light runs along the rune, over and over, to show how it is drawn */
 /* a line through these points with its corners softened */
 function softLine(l) {
   const path = new Path2D(),
@@ -1999,6 +2003,7 @@ function softLine(l) {
   path.lineTo(...l[n]);
   return path;
 }
+/* a light runs along the rune, over and over, to show how it is drawn */
 function showHow(k, t, x, y, r) {
   const u = (t * 0.7) % 1.5,
     p = GLYPH[k].map(q => [x + q[0] * r, y + q[1] * r]),
@@ -2104,11 +2109,12 @@ function fieldDraw(dt) {
     c.globalAlpha = 1;
   }
   const items = [
+    /* flyers go over everything on the ground */
     ...G.foes.map(f => [f.y + (f.air ? 2000 : 0), () => foeDraw(f, dt)]),
     ...G.walls.map(w => [w.y, () => wallDraw(w)]),
     ...G.stones.map(s => [s.y, () => watchDraw(s)]),
   ].sort((a, b) => a[0] - b[0]);
-  /* flyers go over everything on the ground */ for (const i of items) i[1]();
+  for (const i of items) i[1]();
   for (const w of G.waves) waveDraw(w);
   for (const z of G.zones) if (z.k === 'cloud') zoneDraw(z);
   for (const d of G.falls) {
@@ -2153,7 +2159,8 @@ function fieldDraw(dt) {
     c.globalAlpha = 1;
   }
   for (const e of G.fx) if (!['page', 'mark', 'text'].includes(e.k)) fxDraw(e);
-  /* words go over the rest */ for (const e of G.fx) if (e.k === 'text') fxDraw(e);
+  /* words go over the rest */
+  for (const e of G.fx) if (e.k === 'text') fxDraw(e);
   if (G.ward)
     for (let i = 0; i < G.ward; i++) {
       c.strokeStyle = RUNES.S.c;

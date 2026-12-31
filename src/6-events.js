@@ -393,7 +393,7 @@ const EVENT_AIR = {
       c.fill();
     }
   },
-  stars(p) {
+  stars() {
     const a = c.globalAlpha,
       hz = horizon();
     for (let i = 0; i < airy(28); i++) {

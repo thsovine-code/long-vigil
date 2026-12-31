@@ -207,7 +207,6 @@ const antlers = (p, ...at) => {
 };
 const EMBER = '#ff7d6b',
   LAMP = '#ffb27a';
-/* one entry a foe. f is missing when it is only a picture for a sheet; k is its age, w a beat of its own */
 /* where a mote has just been, in two flat steps that narrow to nothing. It bends as the mote sways, and grows as it sets out */
 function trail(p, f) {
   const was = c.globalAlpha,
@@ -229,6 +228,7 @@ function trail(p, f) {
   }
   c.globalAlpha = was;
 }
+/* one entry a foe. f is missing when it is only a picture for a sheet; k is its age, w a beat of its own */
 const ART = {
   wisp(p, f, k, w) {
     c.transform(1, 0, w * 0.1, 1, 0, 0);
@@ -743,7 +743,7 @@ const ART = {
     });
     eyes(f, 0.28, -0.27, 0.09, '#ffd659', 1.1, '#fff6d0');
   },
-  stag(p, f, k, w) {
+  stag(p, f, k) {
     pair(s => {
       c.rotate(Math.sin(k * 0.9) * 0.03);
       part('stag antler', p, 3, () => antlers(p, 0.34, -0.4, -0.95, 0.62, 0.15, 4));
@@ -1044,7 +1044,7 @@ const ART = {
       oval(-0.1, -0.12, 0.14);
     });
   },
-  spore(p, f) {
+  spore(p) {
     part('spore', p, 1.8, () => {
       c.fillStyle = p.foeM;
       for (let i = 0; i < 9; i++) oval(Math.cos((i * TAU) / 9) * 1.25, Math.sin((i * TAU) / 9) * 1.25, 0.2);

@@ -492,11 +492,11 @@ const digs = (k, s) => (s ? !BENEATH.has(s) && (k.includes('S') || PULLS.has(s))
 /* spells that only touch foes that walk. Flyers pass over them */
 const LANDS = new Set(['ES', 'FS', 'SZ', 'FFS', 'FSS', 'SZM'].map(k => keyOf(k)));
 const SPELL_KEYS = Object.keys(SPELLS).sort((a, b) => a.length - b.length);
-/* whether a kind of foe belongs to a group: what it is made of, how it is built, or whether it flies */
 /* foes that come in rows, and with the quick ones, those too slight to vary in size */
 const ROWS = new Set(['wisp', 'moth', 'root']);
 const isSlight = t => ROWS.has(t) || FOES[t].build === 'quick';
-/* air: whether it flies at the moment, for a foe dragged down or lifted up */
+/* whether a kind of foe belongs to a group: what it is made of, how it is built, or whether it flies.
+   air: whether it flies at the moment, for a foe dragged down or lifted up */
 const isOf = (t, g, air = FOES[t].air) =>
   !!g && (g === FOES[t].body || g === FOES[t].build || g === (air ? 'air' : 'land'));
 /* what each spell is best and worst against: air, land, or what a foe is made of. A spell marked worst against air may not reach it at all.

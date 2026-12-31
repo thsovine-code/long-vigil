@@ -892,7 +892,13 @@ function raise(g, id, lv, x, y, s, ground, moonC, wins) {
   g.scale(s, s);
   paint(g, l, moonC ? { ...col, n: moonC } : col);
   g.restore();
-  if (wins) for (const [k, q] of l) if (k === 'n') wins.push({ q, x, y, s });
+  if (wins)
+    for (const [k, q] of l)
+      if (k === 'n') {
+        const lit = new Path2D();
+        lit.addPath(q, new DOMMatrix([s, 0, 0, s, x, y]));
+        wins.push(lit);
+      }
 }
 /* Where the keeper stands: the stretch of the north wall with the most to see behind it.
    up here the ground is seen at a slant, so depth is squeezed */
@@ -998,7 +1004,7 @@ function townField(p) {
     }
   }
   land.town = q;
-  land.wins = wins.map((w, i) => ({ ...w, o: (i * 7919) % 101 })).sort((a, b) => a.o - b.o);
+  land.wins = wins.map((q, i) => ({ q, o: (i * 7919) % 101 })).sort((a, b) => a.o - b.o);
 }
 function townFront() {
   if (!land.town) return;
@@ -1014,11 +1020,7 @@ function townFront() {
   for (let i = 0; i < n; i++) {
     const w = land.wins[i];
     c.globalAlpha = 0.8 + 0.2 * Math.sin(T * 2.1 + w.o);
-    c.save();
-    c.translate(w.x, w.y);
-    c.scale(w.s, w.s);
     c.fill(w.q);
-    c.restore();
   }
   c.globalAlpha = 1;
 }
@@ -1060,16 +1062,33 @@ function rampart(dt) {
   RAMP.b.forEach((b, i) => {
     const gone = 1 - frac > b.o * 0.96 + 0.02,
       to = gone ? 0.16 + 0.34 * b.j : 1,
-      x = -OX + i * bw,
       was = b.cur;
     b.cur += clamp(to - b.cur, -dt * 3.5, dt * 0.9);
-    if (gone && was > 0.98 && b.cur <= 0.98 && G.fx.length < 150) bits(x + bw / 2, base - h, 4, li);
-    const t = base - h * b.cur,
+    if (gone && was > 0.98 && b.cur <= 0.98 && G.fx.length < 150) bits(-OX + (i + 0.5) * bw, base - h, 4, li);
+  });
+  /* standing blocks of one height are copied together, since each copy costs the same however wide it is */
+  for (let i = 0, to; i < n; i = to) {
+    const { cur } = RAMP.b[i];
+    for (to = i + 1; RAMP.b[to]?.cur === cur;) to++;
+    if (cur <= 0.94) continue;
+    const u = face.width / n;
+    c.drawImage(
+      face,
+      i * u,
+      0,
+      (to - i) * u,
+      face.height,
+      -OX + i * bw,
+      base - h * cur - RAMP_UP,
+      (to - i) * bw + 0.4,
+      h + RAMP_UP + 12,
+    );
+  }
+  RAMP.b.forEach((b, i) => {
+    const x = -OX + i * bw,
+      t = base - h * b.cur,
       whole = b.cur > 0.94;
-    if (whole) {
-      const u = face.width / n;
-      c.drawImage(face, i * u, 0, u, face.height, x, t - RAMP_UP, bw + 0.4, h + RAMP_UP + 12);
-    } else {
+    if (!whole) {
       c.fillStyle = st;
       c.beginPath();
       c.moveTo(x, base + 10);
@@ -1212,7 +1231,7 @@ function ivy(p, x, y, len) {
     c.fill();
   }
 }
-/* the whole wall unbroken. Each standing block copies its own strip from this */
+/* the whole wall unbroken. Standing blocks copy their own strip from this */
 const RAMP_UP = 9;
 const rampFace = (p, n, bw, h) =>
   kept(`ramp${p.near} ${n} ${h}`, Math.round(bw * S) * n, (h + RAMP_UP + 12) * S, () => {
@@ -1243,7 +1262,7 @@ const rampFace = (p, n, bw, h) =>
     for (let i = 0; i < n; i++) if (r() < 0.28) ivy(p, (i + 0.5) * bw, 4, 6 + r() * h * 0.5);
   });
 function towerArt(p, tx, ty, rx, ry, base) {
-  const { st, li, sh, dk } = stoneOf(p);
+  const { li, sh, dk } = stoneOf(p);
   c.save();
   c.beginPath();
   c.moveTo(tx - rx, ty);
