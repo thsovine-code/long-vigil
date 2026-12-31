@@ -29,6 +29,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - The light you keep draws settlers, who build the town. Every building helps later vigils. Six cross streets join neighboring districts, and their buildings suit ways of playing, such as tapping often or making rune pairs.
 - When the wall falls, see which foes broke it and the runes that would have answered them.
 - Fell the boss of night 8 to win the winter, then go on into endless or begin the next one.
+- Every boss you fell leaves a relic with an effect of its own, stronger on later nights. Begin a vigil with one of those you have won, and win the others on the way. You can wear three.
 - Answer requests from the townsfolk. Each one met leaves a keepsake, then comes back a little harder. Set up to four keepsakes beside the buildings they suit: some make them stronger, others allow a further level, save settlers, or give light, mending or harmony.
 - Nightly goals and requests also bring ribbons. Spend them on outfits, in Town: scarves, colors, hats, lights, robes and small friends for each mage. They change nothing but the look.
 - Earn feats, lasting badges for skilled play, each marked with the highest winter you have done it in.
@@ -75,7 +76,7 @@ sh tools/build.sh
 | --- | --- |
 | `0-head.html` | Styles and the markup of every sheet |
 | `1-base.js`, `2-runes.js` | Helpers, palettes, reading a drawn rune |
-| `3-content.js` | Spells, foes, gifts, paths, night events, gatherings, winters, keepers, goals, feats, requests, outfits and the numbers to tune |
+| `3-content.js` | Spells, foes, gifts, paths, night events, gatherings, winters, keepers, goals, relics, feats, requests, outfits and the numbers to tune |
 | `3-tree.js` | The town's buildings and what each one does |
 | `4-state.js` | Saves and the rules of a night |
 | `4-share.js` | Progress codes, and talking to the score server |
@@ -116,6 +117,12 @@ To give that player's town its best keepsakes, end with the level they have reac
 
 ```sh
 node tools/simulate.js 40 mid:3:hazel:40:::::3
+```
+
+To have that player begin with a relic, name its boss and end with the level:
+
+```sh
+node tools/simulate.js 40 ace:8:hazel:40::::::stag:2
 ```
 
 To compare a round of endless with the same winter begun fresh:
