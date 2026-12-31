@@ -1365,7 +1365,7 @@ function hit(f, n, q, o = {}, echo) {
   if (f.open > 0 && f.boss) m *= 1.25;
   m *=
     (f.air ? 1 + pp('air') : 1 + pp('land')) *
-    (f.bare ? 1 + pp('bare') : 1) *
+    (f.bare ? 1 + pp('bare') + pp('keyer', 1) : 1) *
     crossed(f, q, pair) *
     (f.boss || f.type === 'elder' ? 1 + pp('w1') : 1);
   const icy = f.chill > 0.15 || f.stun > 0;

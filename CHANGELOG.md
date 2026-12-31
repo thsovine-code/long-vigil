@@ -2,14 +2,22 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, and 53 to 58 on 31 December.
 
-## 58. A full town for the daily
+## 58. A full town for the daily, and stronger landmarks
 
 - Every daily vigil now has a town: one landmark picked by the date, at its top level, with every building of its district finished. It is the same for everyone, and your own town still sits out. The daily screen shows the landmark and what it does.
 - All 12 landmarks can come up, but never the Scriptorium with Sorrel or Yarrow, whom it does not help.
 - Dailies now fall in winters 4 to 7 in place of 1 to 4, to answer the stronger town.
 - In a daily, the Bookbinder counts the spells of this vigil and not your grimoire, so it is the same for everyone.
 
-Nights kept before and after, over 60 to 150 simulated dailies for each kind of player: 8 or more nights 5% and 13% for a beginner, 59% and 68% for a middling player and 97% and 98% for a strong one, with a margin of 5 to 13 points. The usual vigil brings more light, about 1.5 times for a beginner or a strong player and twice for a middling one. The landmarks differ: a middling Hazel keeps 8 nights far more often with the Chapel of Voices than with the Vault or the Grand Carillon. Everyone on a day has the same one.
+Three landmarks that helped least in a fight are stronger, in every vigil:
+
+- **The Vault**: foes take 15%, 25% or 35% more damage, by its level, once their seal is broken.
+- **The Grand Carillon**: each step of harmony adds 6%, 8% or 10% damage, up from 3%, 4% or 5%. Any damage to the wall still breaks all of it.
+- **The Long Hall**: spells of one or two runes hit 30%, 20% or 10% softer, down from 45%, 35% or 25%.
+
+Dailies that keep 8 or more nights, before and after all of this, over 60 to 150 simulated ones for each kind of player: 5% and 23% for a beginner, 59% and 73% for a middling player and 97% and 98% for a strong one, with a margin of 5 to 13 points. The usual daily also brings about 1.5 to 2 times the light.
+
+The buffs alone, as wins in a town of the one district, fully built, with Hazel: for a strong player in winter 8, 45% to 67% with the Vault and 55% to 83% with the Grand Carillon, in 60 vigils each; for a middling one in winter 5, 11% to 16% with either, in 100 each. The Long Hall changes little for a player who casts large spells. The margin is up to about 17 points in the first and 10 in the second.
 
 ## 57. Slippery ice and a wider Abyss
 
