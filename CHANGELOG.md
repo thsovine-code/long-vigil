@@ -1,8 +1,8 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, and 53 to 57 on 31 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, and 53 to 59 on 31 December.
 
-## Next. A clearer winter picker
+## 59. A clearer winter screen
 
 - What a winter adds to the difficulty is in red, a line for each rule or new foe, and what it adds to your light is in yellow.
 - Every rune pair now works in every winter, winter 1 and winter 0 too, and so does the deeper Dusk. Pairs are as strong as before in each winter: 50% in winter 0, 5% more with each after it.
@@ -13,6 +13,21 @@ Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28
 - **Begin the vigil** stays in view at the bottom, and the title and close button at the top, so the button no longer covers a mage. **Test vigil** is a small link, and the town plans show only when there is another one to change to.
 
 Wins before and after, in 300 simulated vigils of each kind with Hazel: 89% to 90% in winter 1 and 89% to 88% in winter 3 for a middling player, 90% to 93% in winter 5 and 65% to 60% in winter 8 for a strong one. A new player with no town reaches night 5.8 of winter 1 on average, against 5.9, in 200 vigils. All within chance, with a margin of up to about 8 points. The simulated player makes pairs only by accident, so this does not show what planning them is worth.
+
+## 58. Boss relics
+
+- Each of the six bosses leaves a relic with an effect of its own. You can wear three at once:
+  - **Hollow antler**, from the Hollow Stag: cast 5 different spells in a row and a pale stag charges up the field where the last one landed, carrying its runes.
+  - **Cracked bell**, from the Drowned Bell: a spell that fills your chain makes every foe above ground stand still for a moment, once in 12 seconds.
+  - **Moon-Eater’s fang**: harm a fallen foe had no use for bites the nearest one with no seal.
+  - **Split mask**, from the Two Faces: a spell of two different runes lands again, weaker, on the other side of the field, as in a mirror.
+  - **Stolen lantern**, from the Lantern Thief: its light settles on one foe at a time, and the next spell to strike that foe hits it harder.
+  - **Loose thread**, from the Knot Weaver: foes struck by a spell with two runes drawn in one stroke are tied together, and each feels part of the harm done to the others.
+- The later the night, the stronger the relic: level 1 on night 4, one more for every four nights, up to level 5 on night 20 of endless. A relic won in an earlier vigil is kept at its highest level.
+- A vigil begins with one relic at most, chosen where you choose your mage from all you have ever won. The others come from the bosses you fell on the way. Each goes into an empty slot at once, and right after a boss you can change which three you wear.
+- The daily is played without relics, and neither it nor winter 0 brings any. Relics travel with your progress code.
+
+Wins before, and when beginning with the Hollow antler at level 2, with Hazel in 300 simulated vigils each: 90% and 92% in winter 1 and 88% and 91% in winter 3 for a middling player, 93% and 96% in winter 5 and 70% and 80% in winter 8 for a strong one. Beginning with none, winter 8 stays at 68%. With a relic at level 5 it is 81% with the antler, 77% with the mask and 74% with the thread. The margin is up to about 7 points. Leaning on one spell still loses with a level 5 relic that suits it: 4% to 8% with Inferno in winter 4, and 2% to 1% with Magma in winter 3.
 
 ## 57. Slippery ice and a wider Abyss
 

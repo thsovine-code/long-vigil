@@ -1399,6 +1399,22 @@ function foeDraw(f, dt) {
       stone((i - (n - 1) / 2) * gap, y, z, k, on, a);
     });
   }
+  /* the Stolen lantern hangs over it, and burns low before it moves on */
+  if (f.lamp > T) {
+    const y = -r * 1.3 - 20 + Math.sin(T * 4) * 2;
+    c.globalAlpha = a * Math.min(1, (f.lamp - T) / 1.2);
+    glow(0, y, 26, '#ffd659', 0.8);
+    c.fillStyle = '#ffd659';
+    c.beginPath();
+    c.roundRect(-7, y - 8, 14, 17, 4);
+    c.fill();
+    c.fillStyle = DARK;
+    c.fillRect(-5, y - 12, 10, 3);
+    c.fillRect(-8, y + 8, 16, 3);
+    c.fillStyle = '#fff6df';
+    disc(0, y + 1, 3.5);
+    c.fill();
+  }
   if (f.hp < f.mhp && (f.mhp > 30 || f.boss) && f.boss !== 2) {
     const w = f.boss ? 96 : t === 'elder' ? 56 : 30,
       y = f.boss ? r * 1.5 + 38 : r * 1.25 + 7,
