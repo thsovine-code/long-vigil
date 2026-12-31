@@ -133,6 +133,7 @@ const SHEETS = [
   'feats',
   'asks',
   'keep',
+  'relics',
   'how',
   'drill',
   'opts',
@@ -157,6 +158,7 @@ function shut() {
   for (const s of SHEETS) $('#' + s).hidden = s !== b;
   if (!b && phase === 'title') showTitle();
   if (b === 'keepers') openKeepers();
+  if (b === 'hearth') hearth();
 }
 /* the button in the corner of a sheet, and Escape. The hearth has neither: a way has to be chosen there */
 function leave() {
@@ -335,6 +337,7 @@ function pauseRun() {
   scratch(false);
   const l = [
     ...rimsOf(G.nodes).map(k => `<span style="color:var(--gold)">${NODE[k].name}</span>`),
+    ...Object.entries(G.relics).map(([k, n]) => `<span>${icon(RELICS[k].d)}${RELICS[k].name} ${n}</span>`),
     ...G.runes.map(k => `<span>${glyphSvg(k)}${RUNES[k].name}${G.lv[k] ? ' ' + (G.lv[k] + 1) : ''}</span>`),
     ...Object.entries(G.gifts).map(([k, n]) => `<span>${GIFTS[k].name}${n > 1 ? ' ×' + n : ''}</span>`),
     ...Object.entries(G.etch).map(([k, n]) => `<span>${SPELLS[k][0]}, etched${n > 1 ? ' ×' + n : ''}</span>`),
@@ -446,6 +449,7 @@ function openHearth(kept) {
   G.next = kept?.next || 'moor';
   if (G.goal?.night !== G.night + 1) G.goal = makeGoal(G.night + 1, bossNight(G.night + 1) ? ['moor'] : ways);
   G.offers = { offers, ways, picks };
+  refit();
   checkpoint('hearth');
   hearth();
   show('hearth');
@@ -483,7 +487,7 @@ function hearth() {
         ? `<b>Your chain now holds ${G.cap}</b>${G.cap === 4 ? 'Eight spells of four runes are waiting. Any other four still cast what is inside them.' : G.cap === 5 ? 'Three spells of five runes are waiting.' : 'Three runes in one spell.'}`
         : '';
   if (G.night > 8) gr.hidden = true;
-  $('#heF').innerHTML = tonightNote();
+  $('#heF').innerHTML = relicNote() + tonightNote();
   see = foresee(nx, boss ? 'moor' : G.next);
   $('#offers').innerHTML = offers.map(offerCard).join('');
   $('#wayH').hidden = $('#ways').hidden = boss;
@@ -644,7 +648,7 @@ function victory(kept) {
     (open || friend
       ? `<div class="note">${open ? `<b>${winterName(save.beat + 1)} is open</b>${winterRule(save.beat + 1)[1]}` : ''}${friend ? `<b${open ? ' style="margin-top:8px"' : ''}>${friend.name} joins you</b>${friend.text}` : ''}</div>`
       : '') + (T0 || G.daily ? '' : staleLine(G.keeper));
-  $('#wF').innerHTML = tonightNote();
+  $('#wF').innerHTML = relicNote() + tonightNote();
   $('#wT0').hidden = T0;
   $('#wT0').innerHTML = barTo() + `<button class="pill${n > 0 ? '' : ' tonal'}" data-tree>${townCall()}</button>`;
   const nx = winterName(w + 1).toLowerCase(),
@@ -1099,6 +1103,54 @@ function openAskList() {
       ? `<h3>Keepsakes, ${askCount()}</h3><p class="tiny">In Town, choose a building and set one beside it. Each keepsake has a power of its own, and only suits some buildings. Each town has room for ${TUNE.aid.out} beside its buildings. A higher level helps more, up to level ${TUNE.aid.top}.</p>${met.map(id => `<div class="g"><img src="${keepsakePic(id)}" alt=""><div><b>${ASKS[id].gift}, level ${askLevel(id)}</b><span>${aidText(id)}.</span></div></div>`).join('')}`
       : '<h3>Each one met leaves a keepsake with a power that helps your buildings.</h3>');
 }
+/* ---------- relics ---------- */
+const relicText = (k, lv) => RELICS[k].text(TUNE.relic[k].by[lv - 1]);
+/* after a boss: the relic it left, and the only time in a vigil that others can be put on */
+const relicNote = () => {
+  if (!bossNight(G.night) || G.daily || G.test || !Object.keys(save.relics).length) return '';
+  const t = G.trophy;
+  return `<div class="note">${t ? `<b>${RELICS[t.k].name}, level ${t.lv}</b>${relicText(t.k, t.lv)} ${save.slots.includes(t.k) ? 'You wear it now.' : 'Your slots are full.'}` : '<b>Relics</b>You can change what you wear before the next night.'}<button class="text" data-relics>Choose relics</button></div>`;
+};
+function openRelics() {
+  const { slots, top, every } = TUNE.relic,
+    full = save.slots.length >= slots;
+  $('#rlT').textContent =
+    `You wear ${save.slots.length} of ${slots}. ${full ? 'Take one off to make room for another.' : 'Tap one to wear it.'} Once a vigil begins you can only change them after a boss. The daily is played without relics, and neither it nor winter 0 brings any.`;
+  $('#rlL').innerHTML = Object.entries(RELICS)
+    .map(([k, r]) => {
+      const lv = save.relics[k] || 0,
+        on = save.slots.includes(k),
+        next = lv && lv < top ? `Stronger from night ${(lv + 1) * every}` : '';
+      return lv
+        ? `<button class="g" data-k="${k}" aria-pressed="${on}" ${full && !on ? 'disabled' : ''}>${icon(r.d)}<span><b>${r.name}, level ${lv}</b><span>${relicText(k, lv)}</span><em>${[on ? 'Worn' : '', next].filter(Boolean).join('. ')}</em></span></button>`
+        : `<div class="g"><img src="${foePic(k)}" alt=""><div><b>${met(k) ? FOES[k].name : 'Not met yet'}</b><span>Fell ${met(k) ? 'it' : 'this boss'} to win its relic${FOES[k].winter ? `. It comes from winter ${FOES[k].winter}` : ''}.</span></div></div>`;
+    })
+    .join('');
+}
+$('#rlL').onclick = e => {
+  const k = e.target.closest('[data-k]')?.dataset.k;
+  if (!k) return;
+  save.slots = save.slots.includes(k) ? save.slots.filter(q => q !== k) : [...save.slots, k];
+  push();
+  if (phase === 'hearth' || phase === 'won') {
+    refit();
+    checkpoint(phase);
+  }
+  tone(SCALE[4], 0.07, 0.7, 'triangle');
+  openRelics();
+};
+for (const id of ['#heF', '#wF'])
+  $(id).onclick = e => {
+    if (!e.target.closest('[data-relics]')) return;
+    openRelics();
+    show('relics', open());
+  };
+/* the slots on the sheet where a mage is chosen */
+const slotRow = () =>
+  Array.from({ length: TUNE.relic.slots }, (_, i) => {
+    const k = save.slots[i];
+    return k ? `<span>${icon(RELICS[k].d)}${RELICS[k].name}</span>` : '<span class="off">Empty</span>';
+  }).join('');
 /* the keepsakes that could stand beside the chosen building, and what each would do there */
 function openKeep() {
   const b = build(),
@@ -1269,6 +1321,11 @@ function openHow() {
       'Three people in the town each have a small favor to ask, such as felling an owl with Frost. Take as many nights as you like. Each thanks you with a keepsake, then asks again for a little more, and the keepsake grows stronger. In Town, set one beside a building to help it and others like it. Find requests in Town, or when paused.',
     ],
     [
+      s('<path d="M24 6 38 20 24 42 10 20z"/><path d="M10 20h28M18 20l6 22 6-22"/>'),
+      'Wear relics',
+      `Every boss you fell leaves a relic with an effect of its own, and a stronger one the later the night: level 1 on night 4, up to level ${TUNE.relic.top} on night ${TUNE.relic.top * TUNE.relic.every} of endless. You keep them all, but wear only ${TUNE.relic.slots}. Choose them where you choose your mage, or right after a boss.`,
+    ],
+    [
       s('<path d="M24 20 9 11v20l15-8 15 8V11z"/><path d="M22 25l-7 17M26 25l7 17"/>'),
       'Dress your mage',
       'Nightly goals and town requests bring ribbons. Spend them on robes, scarves, hats, lights and small friends under Outfits, in Town. They change only how a mage looks.',
@@ -1381,6 +1438,8 @@ function openKeepers() {
   const k = KEEPERS[save.keeper];
   $('#kT').innerHTML = `<b>${k.name}</b>${k.text} ${staleNote(save.keeper)}`;
   $('#kB').innerHTML = buildRow();
+  $('#kR').hidden = !Object.keys(save.relics).length;
+  $('#bRelics').innerHTML = slotRow();
   $('#wL').innerHTML = WINTERS.map(
     (w, i) =>
       `<button data-w="${i}" class="${save.winter === i ? 'sel' : ''}${i > topWinter() ? ' off' : ''}" aria-label="Winter ${i}">${i}</button>`,
@@ -2047,6 +2106,7 @@ const go = (id, fn, to) =>
     fn?.();
     show(to, open() || undefined);
   });
+go('#bRelics', openRelics, 'relics');
 go('#bBook', openBook, 'book');
 go('#bBook2', openBook, 'book');
 go('#bFeats', openFeats, 'feats');
