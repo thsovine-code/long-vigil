@@ -1225,7 +1225,7 @@ function openHow() {
         '<path d="M14 40l3-24 7-6 7 6 3 24z"/><path d="M20 30l4-8 4 8" stroke="#ff9670"/><path d="M39 10l4 4M42 22h5M5 10l4 4"/>',
       ),
       'Draw some in order',
-      `A few spells of three or four runes need them drawn in one order, and the same runes in another order cast something else. A rune on both sides of Moon, such as Ember, Moon, Ember, stays in your hand: the next ${TUNE.hold.shots} taps with no rune drawn throw it. A rune on both sides of Stone raises a stone that throws it at what comes near, so mind where it stands. Gale, Stone, Moon makes flyers walk, and Moon, Stone, Gale makes walkers fly, for ${TUNE.flip.last} seconds. A Moongate, Moon, Storm, Storm, Moon, takes a second tap to say where it leads, and carries ${TUNE.gate.most} foes. Bosses and elders are too heavy to be moved so. The name above your keeper shows what the chain will cast.`,
+      `A few spells of three or four runes need them drawn in one order, and the same runes in another order cast something else. A rune on both sides of Moon, such as Ember, Moon, Ember, stays in your hand: the next ${TUNE.hold.shots} taps with no rune drawn throw it. A rune on both sides of Stone raises a stone that throws it at what comes near, so mind where it stands. Three can stand at once, one of each rune. Gale, Stone, Moon makes flyers walk, and Moon, Stone, Gale makes walkers fly, for ${TUNE.flip.last} seconds. A Moongate, Moon, Storm, Storm, Moon, takes a second tap to say where it leads, and carries ${TUNE.gate.most} foes. Bosses and elders are too heavy to be moved so. The name above your keeper shows what the chain will cast.`,
     ],
     [
       s('<circle cx="24" cy="24" r="17"/><path d="M16 31l8-14 8 14" stroke="#ff9670"/>'),

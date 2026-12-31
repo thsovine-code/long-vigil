@@ -466,7 +466,7 @@ for (const [r, rune, spell] of THROWN) {
   if (r !== 'S')
     ORDERED[r + 'S' + r] = [
       `${rune} stone`,
-      `A stone rises and throws ${spell}s at the nearest foe in its reach.`,
+      `A stone rises and throws ${spell}s at the nearest foe in its reach. Three stones can stand, one of each rune.`,
       q => watch(q, r),
     ];
 }
@@ -1843,8 +1843,8 @@ const TUNE = {
      more: how many an echo of the spell adds */
   hold: { shots: 6, last: 14, part: 1, gap: 0.25, more: 2 },
   /* watching stones. last: how long they stand. every: seconds between two throws. reach: how far they see. part: how strong a throw is, from a stone alone and from one of three.
-     apart: how far from the tap each of three stands. most: how many can stand at once. more: seconds an echo of the spell adds */
-  watch: { last: 12, every: 1.1, reach: 150, part: [1.1, 0.65], apart: 56, most: 5, more: 3 },
+     apart: how far from the tap each of three stands. most: how many can stand at once, whatever their runes. The oldest falls to make room. more: seconds an echo of the spell adds */
+  watch: { last: 12, every: 1.1, reach: 150, part: [1.1, 0.65], apart: 56, most: 3, more: 3 },
   /* Moongate. wait: seconds to choose where it leads, before it opens up the field by itself. mouth: its size. far: how far it can lead, and lead alone.
      most: how many foes it carries. last: how long it stays open. more: how many an echo of the spell adds */
   gate: { wait: 3, mouth: 38, far: 240, alone: 160, most: 8, last: 8, harm: 36, more: 2 },

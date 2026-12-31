@@ -1875,10 +1875,10 @@ function throwAt(x, y) {
 }
 /* what stands in for the pairs a cast has made: stones make none, good or bad, but leave their runes on a foe for the keeper's own spells */
 const PAIRLESS = { get: () => null };
-/* a stone for each rune in runes, round the tap. Cast again, the spell raises new ones in their place, and an echo only lets them stand longer */
+/* a stone for each rune in runes, round the tap. Only one of each rune stands at a time, so a new one takes the place of the old, and an echo only lets them stand longer */
 function watch(q, runes) {
   const { last, apart, every, more } = TUNE.watch,
-    old = G.stones.filter(s => s.q.s === q.s);
+    old = G.stones.filter(s => runes.includes(s.r));
   if (q.again && old.length) {
     for (const s of old) s.l += more;
     return;

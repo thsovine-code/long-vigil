@@ -6,7 +6,7 @@ Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28
 
 - 15 new spells of three and four runes need their runes drawn in one order. The same runes in any other order cast what they did before. They are 25% stronger for the trouble.
   - **Hands**, a rune on both sides of Moon, such as Ember, Moon, Ember: casts that rune's own spell and leaves the rune in your hand. For 14 seconds, the next 6 taps with no rune drawn cast it again. There is one for every rune but Moon.
-  - **Stones**, a rune on both sides of Stone: a stone stands for 12 seconds and throws that rune at the nearest foe in its reach. There is one for every rune but Stone and Moon. Stones make no rune pairs themselves, but what they leave on a foe counts for your next spell. Five can stand at once.
+  - **Stones**, a rune on both sides of Stone: a stone stands for 12 seconds and throws that rune at the nearest foe in its reach. There is one for every rune but Stone and Moon. Stones make no rune pairs themselves, but what they leave on a foe counts for your next spell. Three can stand at once, whatever spell raised them, and only one of each rune. A new one takes the place of its own kind, or else of the oldest.
   - **Three Watchers**, Stone, Ember, Frost, Storm: three such stones at once.
   - **Millstone**, Gale, Stone, Moon: flyers near the spot walk for 9 seconds, so walls, pools and quakes reach them.
   - **Updraft**, Moon, Stone, Gale: foes that walk float for 9 seconds. They are slower, count as flyers, and fall hard at the end.
