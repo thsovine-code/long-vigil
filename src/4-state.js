@@ -305,8 +305,9 @@ const rung = id => {
   if (p === 'mend') G.stone += n;
   if (p === 'tune') tune(n);
 };
-/* what the winter does to light */
-const winterMul = () => (zen() ? TUNE.zen.light : 1 + 0.1 * (G.winter - 1) + TUNE.dreadLight * G.past);
+/* what a winter does to light */
+const winterMul = (w = winterNow()) =>
+  w ? 1 + 0.1 * (Math.min(w, 10) - 1) + TUNE.deepLight * Math.max(0, w - 10) : TUNE.zen.light;
 /* how much less light a keeper brings for having kept the last vigils too. Never Hazel, who everyone starts with */
 const staleOf = k =>
   k !== 'hazel' && save.watch.k === k ? Math.min(TUNE.again.top, TUNE.again.step * save.watch.n) : 0;
@@ -627,10 +628,7 @@ function hostOf(n = G.night) {
   return order[n % order.length];
 }
 /* the pairs you can make that suit a group. With none of them, a host wears marks as foes always do */
-const suited = g =>
-  Object.entries(PAIRS).filter(
-    ([k, p]) => p.on === g && p.from <= winterNow() && [...k].every(r => G.runes.includes(r)),
-  );
+const suited = g => Object.entries(PAIRS).filter(([k, p]) => p.on === g && [...k].every(r => G.runes.includes(r)));
 /* whether a group comes without marks, so that a pair is what fells it. Only once you know such a pair */
 const unmarked = g => winterNow() >= TUNE.host.bare && suited(g).length > 0;
 /* whether a kind of foe belongs to tonight's host, and so wears no marks */
@@ -1203,14 +1201,14 @@ function blow(f, q) {
   f.slideY = 0;
   bits(f.x, f.y, 5, land.p.foe);
 }
-/* Dusk deepens once its winter comes */
-const duskHarm = () => lerp(TUNE.moon.harm, TUNE.moon.dusk, winterNow() < TUNE.moon.from ? 0 : pairing());
+/* Dusk deepens each winter, as pairs do */
+const duskHarm = () => lerp(TUNE.moon.harm, TUNE.moon.dusk, pairing());
 /* ---------- pairs ---------- */
 const winterNow = () => G.winter + G.past;
-/* how strong pairs are this winter, from nothing before they arrive */
-const pairing = (w = winterNow()) => {
-  const { from, grow, top } = TUNE.pair;
-  return w < from ? 0 : Math.min(top, grow[0] + grow[1] * (w - from));
+/* how strong pairs are this winter */
+const pairing = () => {
+  const { grow, top } = TUNE.pair;
+  return Math.min(top, grow[0] + grow[1] * winterNow());
 };
 /* the same against one kind of foe, since a pair does more to the group it suits */
 const pairOn = (id, f) => pairing() * (isOf(f.type, PAIRS[id].on) ? TUNE.pair.suit : 1);
@@ -1227,13 +1225,12 @@ const mainOf = k => {
 /* the pair a spell makes with what lingers on a foe, if any. Its main rune makes it, so an even mix makes none, good or bad.
    Where two runes linger, the good pair wins */
 function pairOf(f, k) {
-  const w = winterNow(),
-    c = w < TUNE.pair.from ? '' : mainOf(k);
+  const c = mainOf(k);
   let bad = null;
   if (c)
     for (const r in f.left) {
       const p = PAIRS[r + c];
-      if (!p || p.from > w || k.includes(r) || !lingers(f, r)) continue;
+      if (!p || k.includes(r) || !lingers(f, r)) continue;
       if (!p.bad) return r + c;
       bad = r + c;
     }
@@ -1357,7 +1354,7 @@ function hit(f, n, q, o = {}, echo) {
   if (f.hush > 0) {
     m *= f.dark + pp('dusk');
     const c = [...q.k].find(r => r !== 'O');
-    if (c && !q.k.includes('M') && winterNow() >= TUNE.moon.from) feel('M' + c, 0, q);
+    if (c && !q.k.includes('M')) feel('M' + c, 0, q);
   }
   if (f.open > 0 && f.boss) m *= 1.25;
   m *=
@@ -2947,7 +2944,7 @@ function startNight() {
       `Night ${G.night}`,
       G.night > 8 && G.night % 8 === 1 && !zen()
         ? G.past
-          ? `Dread ${G.past} begins`
+          ? `${winterName(winterNow())} begins`
           : `Winter ${G.winter} begins, ${WINTERS[G.winter][0].toLowerCase()}`
         : G.path !== 'moor'
           ? PATHS[G.path].name

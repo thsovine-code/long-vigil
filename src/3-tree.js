@@ -325,7 +325,7 @@ const CROSS = [
     'Matchmaker',
     'Couplet Lane',
     3,
-    'A spell that makes a good rune pair on a foe hits it {15}% harder. Pairs begin in winter 2',
+    'A spell that makes a good rune pair on a foe hits it {15}% harder',
     ti.two,
   ],
   [

@@ -642,7 +642,13 @@ function victory(kept) {
     (T0 ? ' This is a test, so nothing is saved.' : '');
   $('#wN').innerHTML =
     (open || friend
-      ? `<div class="note">${open ? `<b>${winterName(save.beat + 1)} is open</b>${winterRule(save.beat + 1)[1]}` : ''}${friend ? `<b${open ? ' style="margin-top:8px"' : ''}>${friend.name} joins you</b>${friend.text}` : ''}</div>`
+      ? `<div class="note">${
+          open
+            ? `<b>${winterName(save.beat + 1)} is open</b>${winterRule(save.beat + 1)
+                .slice(1)
+                .join(' ')}`
+            : ''
+        }${friend ? `<b${open ? ' style="margin-top:8px"' : ''}>${friend.name} joins you</b>${friend.text}` : ''}</div>`
       : '') + (T0 || G.daily ? '' : staleLine(G.keeper));
   $('#wF').innerHTML = tonightNote();
   $('#wT0').hidden = T0;
@@ -650,7 +656,7 @@ function victory(kept) {
   const nx = winterName(w + 1).toLowerCase(),
     opens = w + 1 >= topWinter() && w + 1 < TOP && !T0;
   $('#wE').innerHTML =
-    `<b>Endless</b><span>${mid ? `Go on from night ${on}` : `Night ${on} on`}, with your runes, gifts and a whole wall. It is ${mid ? `${nx} now` : `${nx} at once, a little harder than begun fresh`}. ${opens ? `${mid ? `Hold through night ${G.won * 8 + 8} to` : 'Eight more nights'} open ${winterName(w + 2).toLowerCase()}.` : `Every eight nights is another ${w >= 10 ? 'dread' : 'winter'}.`}${T0 ? '' : ' The light you have is safe.'}</span>`;
+    `<b>Endless</b><span>${mid ? `Go on from night ${on}` : `Night ${on} on`}, with your runes, gifts and a whole wall. It is ${mid ? `${nx} now` : `${nx} at once, a little harder than begun fresh`}. ${opens ? `${mid ? `Hold through night ${G.won * 8 + 8} to` : 'Eight more nights'} open ${winterName(w + 2).toLowerCase()}.` : `Every eight nights is another ${w >= 10 ? 'deep winter' : 'winter'}.`}${T0 ? '' : ' The light you have is safe.'}</span>`;
   $('#bEnd').className = n > 0 && !T0 ? 'pill tonal' : 'pill';
   $('#bNext').hidden = T0;
   $('#bNext').textContent =
@@ -1175,29 +1181,17 @@ const strokeRow = (k, text) => {
 };
 const pairRow = ([k, p]) =>
   `<div class="g pair">${glyphSvg(k[0])}${glyphSvg(k[1])}<div><b>${p.name}${p.bad ? ', costs you' : ''}</b><span>${p.text}${p.on ? ` Best on ${HOSTS[p.on].who}.` : ''}</span></div></div>`;
-/* the pairs that the furthest open winter has, by the rune cast first */
-const pairList = () => {
-  const w = topWinter(),
-    l = Object.entries(PAIRS)
-      .filter(([, p]) => p.from <= w)
-      .sort((a, b) => ORDER.indexOf(a[0][0]) - ORDER.indexOf(b[0][0]));
-  return l.length
-    ? `<h3>One rune after another</h3><p class="tiny">The rune on the left is cast first.${w < 10 ? ' More pairs come with later winters.' : ''}</p>${l.map(pairRow).join('')}`
-    : '';
-};
-/* the pairs a winter brings, for the winter picker */
-const newPairs = w => {
-  const l = Object.values(PAIRS)
-    .filter(p => p.from === w)
-    .map(p => p.name);
-  if (w === TUNE.moon.from) l.unshift('a deeper Dusk');
-  return l.length ? ` New rune pairs: ${l.join(', ')}.` : '';
-};
+/* every pair, by the rune cast first */
+const pairList = () =>
+  `<h3>One rune after another</h3><p class="tiny">The rune on the left is cast first.</p>${Object.entries(PAIRS)
+    .sort((a, b) => ORDER.indexOf(a[0][0]) - ORDER.indexOf(b[0][0]))
+    .map(pairRow)
+    .join('')}`;
 /* the foes a winter brings, bosses aside */
-const newFoes = w => {
-  const l = Object.values(FOES).filter(f => f.w && f.winter === w);
-  return l.length ? ` New foe: ${l.map(f => f.name).join(', ')}.` : '';
-};
+const newFoes = w =>
+  Object.values(FOES)
+    .filter(f => f.w && f.winter === w)
+    .map(f => `New foe: ${f.name}.`);
 function openHow() {
   const s = (p, w) =>
     `<svg viewBox="0 0 48 48" fill="none" stroke="#fbf1de" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -1296,7 +1290,7 @@ function openHow() {
     [
       s('<circle cx="15" cy="24" r="9"/><circle cx="33" cy="24" r="9"/><path d="M24 6v5M24 37v5"/>'),
       'Follow one rune with another',
-      `From winter ${TUNE.pair.from} on, a rune lingers on a foe for ${TUNE.pair.last} seconds and changes what the next spell does. Some pairs help and some cost you. The rune a spell holds most of is the one that counts, and an even mix makes no pairs at all. Your mage shows the two runes, joined when they helped and knocked apart when they did not. Each good pair does ${pct(TUNE.pair.suit - 1)} more to one kind of foe, and from winter ${TUNE.host.bare} on, when that kind gathers for a night it wears no marks, and the right pair is what fells it. Pairs grow stronger every winter.`,
+      `A rune lingers on a foe for ${TUNE.pair.last} seconds and changes what the next spell does. Some pairs help and some cost you. The rune a spell holds most of is the one that counts, and an even mix makes no pairs at all. Your mage shows the two runes, joined when they helped and knocked apart when they did not. Each good pair does ${pct(TUNE.pair.suit - 1)} more to one kind of foe, and from winter ${TUNE.host.bare} on, when that kind gathers for a night it wears no marks, and the right pair is what fells it. Pairs grow stronger every winter.`,
     ],
     [
       s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),
@@ -1311,7 +1305,7 @@ function openHow() {
     [
       s('<path d="M10 40V14l5 4 4-6 5 6 5-6 4 6 5-4v26z"/><path d="M10 33h28"/>'),
       'Win at night 8',
-      'Fell the boss of night 8 and the winter is won. Build with what you earned, then go on into endless or begin the next winter. In endless every eight nights is another winter, a little harder than begun fresh, and winning one opens the next. Past winter 10 lies dread, where every winter\u2019s rule counts twice, then once more each time you win.',
+      'Fell the boss of night 8 and the winter is won. Build with what you earned, then go on into endless or begin the next winter. In endless every eight nights is another winter, a little harder than begun fresh, and winning one opens the next. Past winter 10 lies the deep winter, where every winter\u2019s rule counts twice, then once more each time you win.',
     ],
     [
       s('<path d="M8 40V20h6v5h6v-5h8v5h6v-5h6v20zM18 40v-8h12v8"/><path d="M24 14V4M19 9h10"/>'),
@@ -1381,16 +1375,15 @@ function openKeepers() {
   const k = KEEPERS[save.keeper];
   $('#kT').innerHTML = `<b>${k.name}</b>${k.text} ${staleNote(save.keeper)}`;
   $('#kB').innerHTML = buildRow();
-  $('#wL').innerHTML = WINTERS.map(
-    (w, i) =>
-      `<button data-w="${i}" class="${save.winter === i ? 'sel' : ''}${i > topWinter() ? ' off' : ''}" aria-label="Winter ${i}">${i}</button>`,
-  ).join('');
-  /* dread stays out of sight until winter 10 is won */
-  $('#wD2').hidden = save.beat < 10;
-  $('#dL').innerHTML = Array.from({ length: TOP - 10 }, (_, i) => i + 11)
+  /* deep winters stay out of sight until winter 10 is won, then take the place of the ten while the switch is on */
+  const deep = save.winter > 10;
+  $('#dpL').hidden = save.beat < 10;
+  $('#dpI').checked = deep;
+  $('#wL').classList.toggle('deep', deep);
+  $('#wL').innerHTML = Array.from({ length: deep ? TOP - 10 : 11 }, (_, i) => (deep ? i + 11 : i))
     .map(
       w =>
-        `<button data-w="${w}" class="${save.winter === w ? 'sel' : ''}${w > topWinter() ? ' off' : ''}" aria-label="${winterName(w)}">${w - 10}</button>`,
+        `<button data-w="${w}" class="${save.winter === w ? 'sel' : ''}${w > topWinter() ? ' off' : ''}" aria-pressed="${save.winter === w}" aria-label="${winterName(w)}${w > topWinter() ? ', not open yet' : ''}">${deep ? w - 10 : w}</button>`,
     )
     .join('');
   tellW(save.winter);
@@ -1486,9 +1479,20 @@ $('#lkL').onclick = e => {
   wear({ [slotNow]: b.dataset.p });
 };
 $('#bPlain').onclick = () => wear(Object.fromEntries(Object.keys(OUTFIT).map(s => [s, ''])));
+/* what a winter does to light, against winter 1 */
+const lightLine = w =>
+  w < 1 ? `${pct(1 - TUNE.zen.light)} less light.` : w > 1 ? `${pct(winterMul(w) - 1)} more light.` : '';
+/* what makes a winter harder in red, what it pays in yellow, and the rest plain */
 const tellW = n => {
+  const [name, ...rules] = winterRule(n),
+    line = (t, how) => `<p${how ? ` class="${how}"` : ''}>${t}</p>`,
+    light = lightLine(n);
   $('#wT').innerHTML =
-    `<b>${winterRule(n)[0]}</b>${winterRule(n)[1]}${n > topWinter() ? ` Opens when you win ${winterName(n - 1).toLowerCase()}, or in endless.` : n > 10 ? ` ${pct(0.9 + TUNE.dreadLight * (n - 10))} more light.` : n > 1 ? `${newFoes(n)}${newPairs(n)} Keeps every rule before it. ${(n - 1) * 10}% more light.` : ''}`;
+    `<b>${name}</b>` +
+    [...rules, ...newFoes(n)].map(t => line(t, n > 1 ? 'harder' : '')).join('') +
+    (light && line(light, 'pays')) +
+    (n > 1 && n <= 10 ? line('Keeps every rule before it.') : '') +
+    (n > topWinter() ? line(`Opens when you win ${winterName(n - 1).toLowerCase()}, or in endless.`) : '');
 };
 $('#kL').onclick = e => {
   const b = e.target.closest('[data-k]');
@@ -1502,12 +1506,23 @@ $('#kL').onclick = e => {
   keep();
   openKeepers();
 };
-$('#wL').onclick = $('#dL').onclick = e => {
+$('#wL').onclick = e => {
   const b = e.target.closest('[data-w]');
   if (!b) return;
   const n = +b.dataset.w;
   if (n > topWinter()) return tellW(n);
   save.winter = n;
+  keep();
+  openKeepers();
+};
+/* the switch goes to where the other row was left, or else to the same number there, or the nearest one open */
+let winterLeft = null;
+$('#dpI').onchange = e => {
+  const deep = e.target.checked,
+    back = winterLeft !== null && winterLeft > 10 === deep,
+    to = back ? winterLeft : deep ? Math.max(11, save.winter + 10) : save.winter - 10;
+  winterLeft = save.winter;
+  save.winter = Math.min(to, topWinter());
   keep();
   openKeepers();
 };

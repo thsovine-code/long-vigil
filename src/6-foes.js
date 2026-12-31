@@ -1326,18 +1326,16 @@ function foeDraw(f, dt) {
     c.stroke();
   }
   /* a speck for each rune that lingers unseen. Fire, cold, dark and light show on the foe already */
-  if (pairing()) {
-    let i = 0;
-    for (const k of 'SGZ')
-      if (f.left[k] > T) {
-        const g = 2.5 + i++ * 0.45;
-        c.fillStyle = RUNES[k].c;
-        c.globalAlpha = a * Math.min(1, f.left[k] - T);
-        c.beginPath();
-        star4(Math.cos(g) * (r + 5), Math.sin(g) * (r + 5), 4.5);
-        c.fill();
-      }
-  }
+  let i = 0;
+  for (const k of 'SGZ')
+    if (f.left[k] > T) {
+      const g = 2.5 + i++ * 0.45;
+      c.fillStyle = RUNES[k].c;
+      c.globalAlpha = a * Math.min(1, f.left[k] - T);
+      c.beginPath();
+      star4(Math.cos(g) * (r + 5), Math.sin(g) * (r + 5), 4.5);
+      c.fill();
+    }
   c.globalAlpha = a;
   const my = r * (RUNE_AT[t] || 0);
   if (f.weak && !f.seal.length && (!f.shut || f.lit || f.due)) {

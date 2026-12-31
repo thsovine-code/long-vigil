@@ -23,6 +23,7 @@
   --ink: #fbf1de;
   --dim: #e3cfc4;
   --gold: #ffe08a;
+  --red: #ff8f7d;
   --ease: cubic-bezier(0.2, 0, 0, 1);
   --spring: cubic-bezier(0.3, 1.7, 0.5, 1);
   --head: 'Grenze Gotisch', 'Palatino Linotype', Georgia, serif;
@@ -1011,33 +1012,75 @@ claude-share {
   filter: brightness(0.35);
 }
 #kL .sel,
-#wL .sel,
-#dL .sel {
+#wL .sel {
   border-color: var(--gold);
   background: var(--s3);
 }
-#wL,
-#dL {
+#wL {
   display: grid;
   grid-template-columns: repeat(11, 1fr);
   gap: 4px;
 }
-#wL button,
-#dL button {
+#wL button {
   min-height: 44px;
   border-radius: 12px;
   background: var(--s2);
   border: 2px solid transparent;
   font: 600 21px var(--head);
 }
-#wL .off,
-#dL .off {
+#wL .off {
   background: none;
   border: 2px dashed var(--s2);
   color: var(--dim);
 }
-#dL {
+#wL.deep {
   grid-template-columns: repeat(10, 1fr);
+}
+#wL.deep button:not(.off, .sel) {
+  background: #34456e;
+}
+#wR {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+}
+#dpL {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 17px;
+  font-weight: 500;
+}
+#dpL[hidden] {
+  display: none;
+}
+#dpI {
+  appearance: none;
+  width: 48px;
+  height: 28px;
+  margin: 0;
+  border-radius: 14px;
+  background: var(--deep);
+  transition: background 0.2s var(--ease);
+}
+#dpI::before {
+  content: '';
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin: 4px;
+  border-radius: 50%;
+  background: var(--dim);
+  transition: transform 0.2s var(--ease);
+}
+#dpI:checked {
+  background: #5a76b8;
+}
+#dpI:checked::before {
+  transform: translateX(20px);
+  background: var(--ink);
 }
 .tell {
   border-radius: 18px;
@@ -1048,6 +1091,12 @@ claude-share {
   line-height: 1.3;
   min-height: 78px;
 }
+#wT .harder {
+  color: var(--red);
+}
+#wT .pays {
+  color: var(--gold);
+}
 .tell b {
   font: 600 22px/1.1 var(--head);
   display: block;
@@ -1057,7 +1106,7 @@ claude-share {
   <h2 id="kH">Who keeps watch</h2><p>Fell the boss of night 8 to open the next winter.</p>
   <div id="kL"></div><div id="kW"><div class="tell" id="kT" aria-live="polite"></div><button class="text" id="bLooks2">Customize</button></div>
   <h3>Town plan</h3><div class="builds" id="kB"></div>
-  <h3>Winter</h3><div id="wL"></div><div id="wD2" hidden><h3>Dread</h3><div id="dL"></div></div><div class="tell" id="wT" aria-live="polite"></div>
+  <div id="wR"><h3>Winter</h3><label id="dpL" hidden>Deep winter<input type="checkbox" role="switch" id="dpI"></label></div><div id="wL"></div><div class="tell" id="wT" aria-live="polite"></div>
   <div class="stack"><button class="pill" id="bStart">Begin the vigil</button><button class="pill tonal" id="bLab">Test vigil</button><button class="text" data-close>Back</button></div>
 </section></div>
 
