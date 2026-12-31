@@ -952,31 +952,40 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0, look 
   /* the robe has the keeper's colors unless its cut has its own */
   const [robeA, robeB] = CLOTH[look.cut] || [k.a, k.b],
     shade = blend(robeB, DARK, 0.17);
-  cloth('cloak ' + (look.cut || ''), () => {
-    fold(robeA, 0, -42, -15, -28, -23, 14, -10, 18, 0, 15, 0, -10, 0, -42);
-    fold(robeB, 0, -42, 16, -28, 24, 14, 11, 18, 0, 15, 0, -10, 0, -42);
-    /* light down one side, and folds that widen toward the hem */
-    fold(blend(robeA, '#ffffff', 0.55), -2, -40, -15, -28, -23, 14, -20, 15.5, -17.5, 16, -12, -24, -2, -40);
-    fold(blend(robeA, robeB, 0.6), -7, -20, -13, 0, -13.5, 16, -11, 16.6, -9, 16.8, -9, 0, -7, -20);
-    fold(shade, 8, -24, 17, -4, 24, 14, 20, 16, 14, 16.8, 13, -4, 8, -24);
-    /* hem, with a small stitch of runes above it */
-    c.strokeStyle = k.trim;
-    c.lineWidth = 3;
-    run(-21.5, 9, 0, 17, 22, 9);
-    c.stroke();
-    c.fillStyle = k.trim;
-    c.beginPath();
-    for (const [X, Y] of [
-      [-15, 5],
-      [-8, 7.5],
-      [0, 8.6],
-      [8, 7.5],
-      [15, 5],
-    ])
-      star4(X, Y, 1.9);
-    c.fill();
-    CUTS[look.cut]?.(k, fold);
+  /* the hem swings a little, a cape swings more, and both are thrown back as a spell leaves */
+  const swing = sway(1.3) * 0.022 - cast * 0.03;
+  leaning(-28, swing, () => {
+    cloth('cloak ' + (look.cut || ''), () => {
+      fold(robeA, 0, -42, -15, -28, -23, 14, -10, 18, 0, 15, 0, -10, 0, -42);
+      fold(robeB, 0, -42, 16, -28, 24, 14, 11, 18, 0, 15, 0, -10, 0, -42);
+      /* light down one side, and folds that widen toward the hem */
+      fold(blend(robeA, '#ffffff', 0.55), -2, -40, -15, -28, -23, 14, -20, 15.5, -17.5, 16, -12, -24, -2, -40);
+      fold(blend(robeA, robeB, 0.6), -7, -20, -13, 0, -13.5, 16, -11, 16.6, -9, 16.8, -9, 0, -7, -20);
+      fold(shade, 8, -24, 17, -4, 24, 14, 20, 16, 14, 16.8, 13, -4, 8, -24);
+      /* hem, with a small stitch of runes above it */
+      c.strokeStyle = k.trim;
+      c.lineWidth = 3;
+      run(-21.5, 9, 0, 17, 22, 9);
+      c.stroke();
+      c.fillStyle = k.trim;
+      c.beginPath();
+      for (const [X, Y] of [
+        [-15, 5],
+        [-8, 7.5],
+        [0, 8.6],
+        [8, 7.5],
+        [15, 5],
+      ])
+        star4(X, Y, 1.9);
+      c.fill();
+      if (!(look.cut in LOOSE)) CUTS[look.cut]?.(k, fold);
+    });
+    CUT_MOVES[look.cut]?.(k, fold);
   });
+  if (look.cut in LOOSE)
+    leaning(-30, sway(1.7, -0.6) * LOOSE[look.cut] - cast * 0.12, () =>
+      cloth('loose ' + look.cut, () => CUTS[look.cut](k, fold)),
+    );
   /* the sleeve that holds the staff rises as a spell leaves */
   c.save();
   c.translate(0, -lift * 0.7);
@@ -986,24 +995,32 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0, look 
   disc(17.2, -14, 2.7);
   c.fill();
   c.restore();
-  /* the scarf's tail, on the wind */
-  const w = sway(2.3) * 3,
-    v = sway(2.3, -0.9) * 3.4;
-  c.strokeStyle = blend(k.trim, DARK, 0.18);
-  c.lineWidth = 5;
-  c.beginPath();
-  c.moveTo(-6, -23 + b);
-  c.bezierCurveTo(-15, -24 + w * 0.5, -19, -17 + w, -27 - cast * 5, -20 + v - cast * 5);
-  c.stroke();
+  scarfTail(k, b, cast);
   c.translate(0, b);
+  const hat = HATS[look.hat] || {};
+  hat.behind?.(k, fold, cast);
   cloth(
     'head ' + (look.hat || ''),
     () => {
       c.translate(0, HAT_UP);
-      headArt(k, HATS[look.hat] || {}, run, fold);
+      headArt(k, hat, run, fold);
     },
     HAT_UP,
   );
+  /* a soft hat leans from the brim up, and hops as a spell leaves */
+  if (hat.top)
+    leaning(-46, sway(1.1, 0.7) * hat.soft + cast * 0.06, () => {
+      c.translate(0, -12 * cast * (1 - cast));
+      cloth(
+        'top ' + look.hat,
+        () => {
+          c.translate(0, HAT_UP);
+          hat.top(k, fold);
+        },
+        HAT_UP,
+      );
+    });
+  hat.over?.(k, fold, cast);
   /* eyes: wide as a spell is let go, now and then a blink */
   c.fillStyle = '#fff0b4';
   const shut = Math.sin(T * 1.9) > 0.988 ? 0.15 : 1 + cast * 0.25;
@@ -1025,7 +1042,13 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0, look 
     }
     c.fill();
   }
-  PALS[look.pal]?.(b, fold);
+  if (look.pal)
+    palDraw(
+      PALS[look.pal],
+      b,
+      fold,
+      calm ? 0 : Math.max(4 * cast * (1 - cast), mood > 0 ? Math.abs(Math.sin(T * 8)) * 0.8 : 0),
+    );
   c.restore();
 }
 /* the two runes of a pair beside the keeper: they join and shine when it helped, and knock apart when it cost */

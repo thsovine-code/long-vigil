@@ -2,6 +2,14 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, and 53 to 55 on 31 December.
 
+## Next. Outfits that move
+
+- Scarves stream in the wind with two ends, robes and capes swing, and soft hats lean and hop a little as a spell leaves.
+- Cat and hare ears twitch, the frog's eyes look about and blink, the helm's plume sways, candles flicker, leaves shiver, stars twinkle and the runes on the stole light up in turn. The flower crown and the Leaf cloak let one go now and then.
+- Friends have moves of their own: the owl flaps and tips its head, the lamb and duckling hop, the cat flicks its ears and tail, the gargoyle takes off for a moment, the hedgehog sniffs and bristles, and the snail draws in its eyes. All but the bees and the snail hop when a spell leaves or a pair of runes helps.
+- The mage on the outfit screen moves too, so a piece can be seen at work before it is bought.
+- None of this moves where the phone is set to reduce motion.
+
 ## 55. Outfits that fit
 
 - Hats sit on the head now. The straw hat, Perrin's good hat, the Puffcap, and the new cap and helm take the place of the hood, which lies folded behind the neck. Ears and crowns come with a round hood in place of the pointed one, so they grow out of it or go round it.

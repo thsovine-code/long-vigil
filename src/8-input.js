@@ -290,6 +290,7 @@ function frame(n) {
   if (!$('#tree').hidden) townMap(dt);
   else if (!$('#drill').hidden) drillDraw(dt);
   else if (phase !== 'pause' && !(open() && phase !== 'title' && phase !== 'hearth' && phase !== 'over')) draw(dt);
+  lookDraw();
   pad();
   requestAnimationFrame(frame);
 }

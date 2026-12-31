@@ -45,6 +45,30 @@ const spring = u => {
   return 1 + 2.7 * u * u * u + 1.7 * u * u;
 };
 const sway = (speed, ph = 0) => (calm ? 0 : Math.sin(T * speed + ph));
+/* a short moment that comes round every gap seconds, given as how far through it is, from 0 to 1, and 0 between times.
+   None is under way at T 0, so a still picture shows everyone at rest */
+const moment = (gap, len, ph = 0) => {
+  const u = calm ? 1 : ((T + len + ph) % gap) / len;
+  return u < 1 ? u : 0;
+};
+/* a quick shake that dies away, for u from 0 to 1 */
+const flick = (u, n = 2) => Math.sin(u * TAU * n) * (1 - u);
+/* draws fn turned by a about x, y */
+const turned = (x, y, a, fn) => {
+  c.save();
+  c.translate(x, y);
+  c.rotate(a);
+  c.translate(-x, -y);
+  fn();
+  c.restore();
+};
+/* draws fn leaning like cloth or grass that is held at height y: k across for each step away from it */
+const leaning = (y, k, fn) => {
+  c.save();
+  c.transform(1, 0, k, 1, -k * y, 0);
+  fn();
+  c.restore();
+};
 function star4(x, y, r) {
   c.moveTo(x, y - r);
   c.quadraticCurveTo(x, y, x + r, y);

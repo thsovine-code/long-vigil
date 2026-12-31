@@ -79,7 +79,13 @@ function picture(key, w, h, fn) {
   return (pics[key] = q.toDataURL());
 }
 const keeperPic = (id, look = wornBy(id)) =>
-  picture('k' + id + Object.values(look).join(), 64, 76, () => keeperDraw(33, 62, 0.8, id, 0.6, 0, 0, 0, look));
+  picture('k' + id + Object.values(look).join(), 64, 76, () => {
+    /* taken at rest, not halfway through a hop */
+    const was = T;
+    T = 0;
+    keeperDraw(33, 62, 0.8, id, 0.6, 0, 0, 0, look);
+    T = was;
+  });
 const foePic = t =>
   picture('f' + t, 64, 64, () => {
     c.translate(32, t === 'elder' || t === 'stag' ? 44 : 35);
@@ -1391,7 +1397,21 @@ function openKeepers() {
 }
 /* ---------- outfits ---------- */
 let slotNow = 'cut',
-  dressing = 'hazel'; /* whose outfit is open. Looking at one does not choose them for the vigil */
+  dressing = 'hazel' /* whose outfit is open. Looking at one does not choose them for the vigil */,
+  shown = null; /* that mage, and the outfit to draw them in */
+/* the mage on the outfit screen moves as they do on the wall */
+function lookDraw() {
+  if ($('#looks').hidden || !shown) return;
+  const was = c;
+  c = $('#lkI').getContext('2d');
+  c.setTransform(2, 0, 0, 2, 0, 0);
+  c.clearRect(0, 0, 150, 168);
+  try {
+    keeperDraw(76, 137, 1.4, shown[0], 1, 0, 0, 0, shown[1]);
+  } finally {
+    c = was;
+  }
+}
 /* tried: a piece looked at but not owned, shown on the keeper and only worn once it is bought */
 function openLooks(tried) {
   const id = dressing,
@@ -1409,9 +1429,7 @@ function openLooks(tried) {
         `<button data-k="${k}" class="${k === id ? 'sel' : ''}" aria-pressed="${k === id}" aria-label="${q.name}"><img src="${keeperPic(k)}" alt=""></button>`,
     )
     .join('');
-  $('#lkI').src = picture('look' + id + JSON.stringify(worn) + (tried?.id || ''), 150, 168, () =>
-    keeperDraw(76, 137, 1.4, id, 1, 0, 0, 0, tried ? { ...worn, [tried.slot]: tried.id } : worn),
-  );
+  shown = [id, tried ? { ...worn, [tried.slot]: tried.id } : worn];
   $('#lkT').innerHTML = tried
     ? `<b>${tried.name}</b>${have < s.price ? `Costs ${manyRibbons(s.price)}. You need ${s.price - have} more.` : 'Once bought, any mage can wear it.'}`
     : `<b>${s.l[worn[slotNow]]?.name || s.own}</b>${PIECES.every(p => save.bought[p.id]) ? 'You have every piece there is.' : 'Ribbons come from nightly goals and town requests.'}`;

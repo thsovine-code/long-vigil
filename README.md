@@ -82,7 +82,7 @@ sh tools/build.sh
 | `5-paint.js` | Pictures drawn once and kept, light in flat steps, and small motions |
 | `5-sound.js`, `5-town.js`, `5-wall.js` | Sound and vibration, the town's art, layout, map and wall |
 | `6-spells.js` | What each rune's magic is made of: bursts, lightning, wind and falling stones |
-| `6-outfit.js` | What the pieces of an outfit look like on a mage |
+| `6-outfit.js` | What the pieces of an outfit look like on a mage, and how they move |
 | `6-draw.js`, `6-events.js` | The field, and spells that linger, and the look of night events |
 | `6-foes.js`, `6-fly.js` | The foes, and the opening flight |
 | `7-screens.js`, `8-input.js` | Menus, touch, and the main loop |
