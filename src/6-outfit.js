@@ -723,7 +723,7 @@ const peep = (x, y, gap, r = 0.9, col = DARK) => {
   for (const d of [-1, 1]) blot(col, x + d * gap, y, r, r * shut);
 };
 /* friends. ground: stands on the wall, not on the keeper's shoulder. hop: how high, gap: how often in seconds, len: how long.
-   once: one long rise in place of two short hops. They also hop when a spell leaves and when a pair of runes helps.
+   once: one long rise in place of two short hops. They also hop when a spell leaves and when a reaction helps.
    draw: h is how far off the ground they are, from 0 to 1. On the wall their feet are at 14 */
 const PALS = {
   owl: {
@@ -1099,7 +1099,7 @@ const PALS = {
     },
   },
 };
-/* bob: how far the keeper's shoulders have moved, which a friend on the wall does not follow. cheer: a hop for a spell or a good pair, from 0 to 1 */
+/* bob: how far the keeper's shoulders have moved, which a friend on the wall does not follow. cheer: a hop for a spell or a good reaction, from 0 to 1 */
 function palDraw(p, bob, fold, cheer) {
   const u = p.hop ? moment(p.gap, p.len, 1.5) : 0,
     h = p.hop ? Math.max(cheer, p.once ? Math.sin(u * Math.PI) : Math.abs(Math.sin(u * TAU)) * (1 - 0.4 * u)) : 0;

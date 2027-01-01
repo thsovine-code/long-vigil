@@ -16,7 +16,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - Every spell is stronger on one kind of foe and weaker on another. The grimoire shows both.
 - Quick foes slip large spells and fall to short ones, unless you slow them first. Heavy foes shrug off short spells and need large ones.
 - Winters 2 to 4 each bring a new foe with a trick of its own: one that drifts when struck, one behind a door, and one whose drum hurries the rest.
-- What one rune leaves on a foe changes what the next one does. Fire on a chilled foe bursts and wind carries fire along, but Frost puts a fire out. Every pair works in every winter and grows a little stronger with each, and your mage shows how each one went.
+- Spells leave tags on foes: Burning, Wet, Charged, Grounded, Dazzled or Shadowed. Each different spell of the same element adds a stack, and the third sets off something stronger, such as freezing a Wet foe. Another element may react with the tag: lightning runs between Wet foes, and wind spreads fire. A tag glows when the runes in your hand would set it off.
 - A small explosion over a fallen foe means the last hit did more than twice its whole health, so a smaller spell would have done.
 - Change spells from cast to cast and they hit a little harder, reach farther and last longer.
 - Lean too much on a spell with Sun in it and it draws the Sunless, which it cannot touch at all, until the winter ends.
@@ -24,14 +24,14 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - Some foes stay back and shoot. Hedge witches send motes, from winter 5 Boulder badgers roll stones that a wall will break, and from winter 7 any hit spoils a Nightjar's shot while it takes aim. In fog they are rare and come closer.
 - Watch for rare night events, such as a blizzard or a full moon, that make two runes stronger.
 - Watch the moon. A spell of Sun alone is strongest at dusk and dawn and weakest at midnight, and a spell of Moon alone is the other way round.
-- From winter 2, watch for nights when one group gathers, such as walkers, flyers or foes in armor. The evening before tells you which. From winter 5 the group wears no marks, and the right pair of runes, cast one after the other, fells it far faster than anything else.
+- From winter 2, watch for nights when one group gathers, such as walkers, flyers or foes in armor. The evening before tells you which. From winter 5 the group wears no marks and has less health, so choose by what its kind minds most. Varied spells hit it up to 20% harder, and one spell over and over up to 45% less.
 - Foes are fewer but sturdy, so slowing, burning or holding them pays. The larger one is than the rest of its kind, the more health it has and the slower it goes.
 - Cast a wall again while it stands and it moves. Delvers tunnel beneath walls of ice and light, but not stone. Foes that walk slide on Glacier's ice for a while, so wind and pulls carry them farther.
 - About half of the waves wear no marks, fewer on night 2 and none on night 1. They have less health but no rune does double harm, so choose by what suits their kind.
 - A few spells of three or four runes need them drawn in one order, and do more than strike. They leave a rune in your hand for taps to throw, raise stones that throw one by themselves, open a gate between two places you tap, make flyers walk, or make walkers fly.
 - Break seals with a spell that holds every rune on them.
 - Each night, seals and the marks on foes keep to a few of the runes you know, and the next night to others.
-- The light you keep draws settlers, who build the town. Every building helps later vigils. Six cross streets join neighboring districts, and their buildings suit ways of playing, such as tapping often or making rune pairs.
+- The light you keep draws settlers, who build the town. Every building helps later vigils. Six cross streets join neighboring districts, and their buildings suit ways of playing, such as tapping often or setting off tags.
 - When the wall falls, see which foes broke it and the runes that would have answered them.
 - Fell the boss of night 8 to win the winter, then go on into endless or begin the next one.
 - Every boss you fell leaves a relic with an effect of its own, stronger on later nights. Begin a vigil with one of those you have won, and win the others on the way. You can wear three.

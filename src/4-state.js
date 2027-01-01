@@ -423,8 +423,10 @@ const atDusk = () => ({
   varied: 0 /* how varied they were for the spell just cast */,
   push: 0,
   pushT: -99,
-  pairT: -99,
-  mood: null /* how the last pair went, for the keeper to show */,
+  mood: null /* how the last reaction went, for the keeper to show */,
+  told: 0 /* the night a tag was last explained */,
+  named: {} /* how often each reaction has been named over a foe */,
+  orders: new Map() /* the runes of each cast as they were drawn, by its number */,
   cleanN: 0,
   songs: 0,
   pairs: 0,
@@ -725,10 +727,8 @@ function hostOf(n = G.night) {
   const order = withSeed(G.seed ^ hashOf('hosts'), () => mix(Object.keys(HOSTS)));
   return order[n % order.length];
 }
-/* the pairs you can make that suit a group. With none of them, a host wears marks as foes always do */
-const suited = g => Object.entries(PAIRS).filter(([k, p]) => p.on === g && [...k].every(r => G.runes.includes(r)));
-/* whether a group comes without marks, so that a pair is what fells it. Only once you know such a pair */
-const unmarked = g => winterNow() >= TUNE.host.bare && suited(g).length > 0;
+/* whether a group comes without marks */
+const unmarked = () => winterNow() >= TUNE.host.bare;
 /* whether a kind of foe belongs to tonight's host, and so wears no marks */
 const hosted = (t, air) => !!G.host && !FOES[t].shy && isOf(t, G.host, air);
 /* The spells cast too much this winter, and how far each has gone, from 0 to 1. Casts only come during a night, so the look ahead stays true.
@@ -792,7 +792,7 @@ function layNight(n, way) {
     (way === 'road' ? 0.66 : way === 'glade' ? 1.4 : 1) *
     (zen() ? TUNE.zen.gap : calmOf(TUNE.calm.gap, n)) *
     (1 / (1 - TUNE.crowd.few * crowdOf(n))) *
-    (host && winterNow() >= TUNE.host.bare ? TUNE.host.gap : 1);
+    (host && unmarked() ? TUNE.host.gap : 1);
   const only = G.test?.foe,
     kinds =
       only && FOES[only]
@@ -965,15 +965,9 @@ function onlyBoss(plan) {
   ev.len = plan.len - wait;
   return ev;
 }
-/* what is told of a host: the pairs you know that suit it, by the runes to cast in turn */
-function hostText(g) {
-  const tip = HOSTS[g].tip,
-    l = suited(g)
-      .sort((a, b) => b[1].from - a[1].from)
-      .slice(0, 2)
-      .map(([k]) => `${RUNES[k[0]].name} then ${RUNES[k[1]].name}`);
-  return `Mostly ${HOSTS[g].who}${tip ? `. ${tip}` : ''}${l.length ? `. Cast ${l.join(', or ')}` : ''}`;
-}
+/* what is told of a host */
+const hostText = g =>
+  `Mostly ${HOSTS[g].who}. ${HOSTS[g].tip || `${RUNES[BODIES[g].up].name} bites them, ${RUNES[BODIES[g].down].name} barely`}`;
 /* what a night will bring, counted from its plan */
 function foresee(n, way) {
   const o = { fly: 0, walk: 0, sealed: 0, kinds: {}, n: 0 };
@@ -1114,7 +1108,7 @@ function spawn(k, x, y, o = {}) {
     h =
       hpAt(e0) *
       bulk *
-      (o.weak === '' ? TUNE.plain.hp : 1) *
+      (o.weak === '' || (hosted(k) && !o.seal?.length) ? TUNE.plain.hp : 1) *
       (d.boss === 1
         ? (1 + 0.35 * Math.max(0, e0 / 4 - 1)) *
           (WI(8) ? 1 + RULE.boss() : 1) *
@@ -1148,7 +1142,10 @@ function spawn(k, x, y, o = {}) {
     chill: 0,
     stun: 0,
     hush: 0,
-    left: {} /* the runes that linger on it, and until when */,
+    tag: null /* the tag it wears: k the rune that left it, n stacks, until when, and the spells that added to it */,
+    lost: 0,
+    blind: 0,
+    braced: 0 /* until when no tag can hold it */,
     dark: 0 /* how much harm it takes while hushed */,
     hex: 0,
     lamp: 0 /* until when the Stolen lantern shines on it, or below 0 for the cast that struck it then */,
@@ -1363,80 +1360,229 @@ function shoot(f) {
   else {
     const { flight } = TUNE.far;
     fx('spit', f.x, f.y, { l: flight });
-    G.later.push({ t: flight, f: () => hurt(shot * (f.daze > 0 ? 0.5 : 1), f) });
+    G.later.push({ t: flight, f: () => hurt(shot * blowOf(f), f) });
   }
   tone(311, 0.03, 0.3, 'triangle');
 }
-/* Dusk deepens each winter, as pairs do */
-const duskHarm = () => lerp(TUNE.moon.harm, TUNE.moon.dusk, pairing());
-/* ---------- pairs ---------- */
 const winterNow = () => G.winter + G.past;
-/* how strong pairs are this winter */
-const pairing = () => {
-  const { grow, top } = TUNE.pair;
-  return Math.min(top, grow[0] + grow[1] * winterNow());
+/* Dusk deepens each winter */
+const duskHarm = () => {
+  const { harm, dusk, grow, top } = TUNE.moon;
+  return lerp(harm, dusk, Math.min(top, grow[0] + grow[1] * winterNow()));
 };
-/* the same against one kind of foe, since a pair does more to the group it suits */
-const pairOn = (id, f) => pairing() * (isOf(f.type, PAIRS[id].on, f.air) ? TUNE.pair.suit : 1);
-/* whether a rune still lingers on a foe from an earlier cast */
-const lingers = (f, r) =>
-  f.left[r] > T &&
-  (r === 'E' ? f.burn > TUNE.pair.fire : r === 'F' ? f.chill > TUNE.pair.cold : r === 'M' ? f.hush > 0 : true);
-/* the rune a spell holds most of. An even mix has none */
-const mainOf = k => {
-  const n = r => k.split(r).length,
-    [a, b] = [...new Set(k)].sort((x, y) => n(y) - n(x));
-  return b && n(a) === n(b) ? '' : a;
+/* ---------- tags ---------- */
+/* how much of a hold a foe feels */
+const heft = f => (f.boss ? 0.3 : f.type === 'elder' ? 0.5 : 1);
+/* the tag a foe wears now, if any */
+const tagOf = f => (f.tag?.until > T ? f.tag : null);
+/* the reaction a tag would have with an element, if any. What flies does not wade */
+const meeting = (f, r) => {
+  const id = tagOf(f) && REACTS[f.tag.k + r];
+  return id === 'mud' && f.air ? '' : id;
 };
-/* the pair a spell makes with what lingers on a foe, if any. Its main rune makes it, so an even mix makes none, good or bad.
-   Where two runes linger, the good pair wins */
-function pairOf(f, k) {
-  const c = mainOf(k);
-  let bad = null;
-  if (c)
-    for (const r in f.left) {
-      const p = PAIRS[r + c];
-      if (!p || k.includes(r) || !lingers(f, r)) continue;
-      if (!p.bad) return r + c;
-      bad = r + c;
-    }
-  return bad;
+/* whether a spell in hand would set off a foe's tag to your good */
+const primed = (f, { meets }) => [...meets].some(r => REACTIONS[meeting(f, r)] && !REACTIONS[meeting(f, r)].bad);
+/* a tag holds a foe in some way for so many seconds. One that was just held shrugs it off. Gives back whether it took */
+function grasp(f, way, secs) {
+  if (f.braced > T) return false;
+  secs *= heft(f);
+  f[way] = Math.max(f[way], secs);
+  f.braced = T + secs + TUNE.tag.rest;
+  return true;
 }
-/* the first time a cast meets what lingers on a foe. It uses that up, and gives back the harm done on the spot */
-function react(f, id, q) {
-  const p = PAIRS[id],
-    s = pairOn(id, f),
-    fire = f.burn;
-  q.felt.set(f, id);
-  delete f.left[id[0]];
-  if (p.feed) f.burn *= 1 + p.feed * s;
-  if (p.spend) f.chill = 0;
-  if (id === 'MO') f.hush = 0;
-  if (p.near || p.carry || p.daze) G.later.push({ t: TUNE.pair.gap, f: () => spread(f, id, q, fire) });
-  feel(id, p.bad, q);
-  if (!p.bad) rung('mate');
-  if (isOf(f.type, p.on, f.air)) fx('spark', f.x, f.y, { r: f.r, l: 0.35 });
-  return p.near ? nearHarm(id, f) : 0;
+/* how hard a foe strikes the wall. One that is blinded misses once */
+function blowOf(f) {
+  if (f.blind) {
+    f.blind = 0;
+    return 0;
+  }
+  const t = tagOf(f);
+  return (f.daze > 0 ? 0.5 : 1) * (t?.k === 'O' ? 1 - TUNE.tag.soft * t.n : 1);
 }
-const nearHarm = (id, f) => PAIRS[id].near * pairOn(id, f) * (id === 'FE' ? 1 + pp('react') : 1);
-/* the keeper shows how a pair went, once for each cast. A good one is shown over a bad one */
-function feel(id, bad, q) {
-  const c = Math.floor(q.c),
-    m = G.mood;
-  if (m?.name || (m?.c === c && (!m.bad || bad))) return; /* a name is left up to be read */
-  /* a pair's name shows only the first time it is met, and stays a little longer to be read */
-  const name = PAIRS[id] && once('pair' + id) ? PAIRS[id].name : '';
-  G.mood = { id, bad, c, name, t: 0, l: name ? 2.2 : 1.2 };
+/* a name over a foe, only the first few times in a vigil */
+function nameOver(f, s) {
+  G.named[s] = (G.named[s] || 0) + 1;
+  if (G.named[s] < 4) fx('num', f.x, f.y - f.r - 10, { s, l: 1 });
+}
+/* explains something about tags the first time it comes up, one thing a night at most */
+function teach(id, name, text) {
+  if (G.told === G.night || G.lesson || !once('tag' + id)) return;
+  G.told = G.night;
+  say(name, text, 4, 56);
+}
+/* gives a foe a tag, or one more stack of it if by is a spell that has not added to it yet */
+function mark(f, k, by) {
+  const g = TUNE.tag;
+  let t = tagOf(f);
+  if (t?.k !== k) t = f.tag = { k, n: 0, until: 0, by: [] };
+  t.until = T + g.last;
+  if (t.by.includes(by)) return;
+  t.by.push(by);
+  if (t.n < g.most) {
+    t.n++;
+    if (k === 'E' && t.n > 1) f.burn += g.fuel;
+    if (k === 'M' && f.hush > 0) f.hush += g.dark;
+  }
+  if (t.n === g.most && !t.full && fillUp(f, k)) {
+    t.full = 1;
+    const [name, text] = TAGS[k].full;
+    nameOver(f, name);
+    if (winterNow() > 1) teach('full' + k, name, text);
+  } else if (t.n === 1 && (winterNow() > 1 || !'OM'.includes(k))) teach(k, TAGS[k].name, TAGS[k].text);
+}
+/* what a tag does with all its stacks. Gives back whether it could. Fire stays on, and the others are used up */
+function fillUp(f, k) {
+  const g = TUNE.tag;
+  if (k === 'E') return true;
+  if (f.braced > T && 'FSM'.includes(k)) return false;
+  if (k === 'F') grasp(f, 'stun', g.frozen);
+  if (k === 'Z') {
+    nearby(f, g.near, 1, h => grasp(h, 'stun', g.jolt));
+    zapAll(f, g.near, 1);
+  }
+  if (k === 'S') {
+    if (f.air && !f.boss && f.type !== 'elder') {
+      flip(f, 0, { k }, g.fall[0]);
+      f.braced = T + g.fall[0] + g.rest;
+    } else grasp(f, 'stun', g.fall[1]);
+  }
+  if (k === 'O') f.blind = 1;
+  if (k === 'M') grasp(f, 'lost', g.lost);
+  ring(f.x, f.y, f.r, f.r + 26, 0.45, RUNES[k].c);
+  f.tag = null;
+  return true;
+}
+/* how far a reaction carries: span is its reach and what each stack adds */
+const carries = ([from, more], n, id) =>
+  (from + more * n) * reach() * (1 + pp('mate')) * (id === 'steam' ? 1 + pp('react') : 1);
+/* does something to every foe near one that a tag could touch, and gives back how many there were */
+function nearby(f, span, n, fn, id) {
+  let all = 0;
+  close(f.x, f.y, carries(span, n, id), h => {
+    if (h === f || !bared(h) || h.seal.length || h.type === 'lamp') return;
+    all++;
+    fn(h);
+  });
+  return all;
+}
+const zapAll = (f, span, n) =>
+  nearby(f, span, n, h => fx('zap', 0, 0, { p: [f.x, f.y, h.x, h.y], l: 0.38, c: RUNES.Z.c }));
+/* What each reaction does to a foe that wore a tag with n stacks, and to those near. Gives back false if nothing came of it */
+const SETS_OFF = {
+  steam(f, n) {
+    const g = TUNE.tag;
+    f.burn = 0;
+    burst(f.x, f.y, carries(g.near, n, 'steam'), 0.6, 'EF');
+    nearby(
+      f,
+      g.near,
+      n,
+      h => {
+        h.chill = Math.max(h.chill, Math.min(1, g.cool * (1 + pp('react'))));
+        if (aiming(h)) h.gun = FOES[h.type].every;
+      },
+      'steam',
+    );
+  },
+  blast(f, n, q) {
+    const { near, blast } = TUNE.tag;
+    burst(f.x, f.y, carries(near, n), 0.5, 'EZ');
+    nearby(f, near, n, h => {
+      if (tagOf(h)?.k !== 'S') shove(h, (blast[0] + blast[1] * n) * heft(h), { ...q, k: 'EZ' });
+    });
+  },
+  conduct(f, n, q) {
+    const g = TUNE.tag;
+    nearby(f, g.far, n, h => {
+      if (tagOf(h)?.k !== 'F' || q.felt.has(h)) return;
+      q.felt.add(h);
+      h.tag = null;
+      fx('zap', 0, 0, { p: [f.x, f.y, h.x, h.y], l: 0.38, c: RUNES.Z.c });
+      G.later.push({ t: 0.09, f: () => hit(h, g.arc, q) });
+    });
+  },
+  mud(f, n) {
+    const { mud } = TUNE.tag;
+    grasp(f, 'lag', (mud[0] + mud[1] * n) * (1 + pp('mate')));
+    burst(f.x, f.y, f.r + 14, 0.5, 'S');
+  },
+  pin(f, n) {
+    const { pin } = TUNE.tag;
+    grasp(f, 'stun', (pin[0] + pin[1] * n) * (1 + pp('mate')));
+    fx('bolt', f.x, f.y, { l: 0.32, c: RUNES.Z.c });
+  },
+  spread(f, n, q) {
+    const g = TUNE.tag,
+      { k } = f.tag;
+    ring(f.x, f.y, 8, carries(g.near, n), 0.45, RUNES.G.c, 'floor');
+    return !!nearby(f, g.near, n, h => {
+      q.felt.add(h); /* so the same wind does not carry it back */
+      if (tagOf(h) && h.tag.k !== k) return;
+      mark(h, k, 'wind');
+      if (k === 'E') h.burn = Math.max(h.burn, f.burn * g.spark);
+      else h.chill = Math.max(h.chill, g.cool);
+    });
+  },
+  tide(f, n) {
+    const g = TUNE.tag;
+    let all = 0;
+    nearby(f, g.far, n, h => {
+      if (h.boss || tagOf(h)?.k !== 'F') return;
+      all++;
+      h.slideX = (f.x - h.x) * g.draw * heft(h);
+      h.slideY = (f.y - h.y) * g.draw * heft(h);
+    });
+    if (all) fx('suck', f.x, f.y, { r: carries(g.far, n), l: 0.5, c: RUNES.F.c });
+    return !!all;
+  },
+  glare(f, n) {
+    const g = TUNE.tag;
+    burst(f.x, f.y, carries(g.near, n), 0.5, 'O');
+    nearby(f, g.near, n, h => {
+      if (!tagOf(h)) mark(h, 'O', 'glare');
+    });
+  },
+  clear(f) {
+    if (f.tag?.k === 'M') f.hush = 0;
+    else f.daze = 0;
+    fx('dull', f.x, f.y, { r: f.r, l: 0.3 });
+  },
+};
+/* an element meets a foe: it sets off the tag there if the two react. Gives back whether they did */
+function react(f, r, q) {
+  const id = meeting(f, r);
+  if (!id) return false;
+  const { name, text, keeps, bad } = REACTIONS[id],
+    { n } = f.tag,
+    came = SETS_OFF[id](f, n, q) !== false;
+  if (!keeps) f.tag = null;
+  if (!came) return true;
+  nameOver(f, name);
+  teach(id, name, text);
+  if (!bad) rung('mate');
+  if (!G.mood || G.mood.bad) G.mood = { bad, t: 0, l: 1.2 };
+  return true;
+}
+/* what a cast does with a foe's tag, once for each foe. A rune thrown by hand or by a stone is too slight for more than a first tag */
+function touch(f, q) {
+  q.felt.add(f);
+  if (FOES[f.type].bit) return;
+  const { meets, leaves } = actsAs(q.k, G.orders.get(Math.floor(q.c)));
+  if (q.slight) {
+    if (!tagOf(f) && leaves !== 'G') mark(f, leaves, q.k);
+    return;
+  }
+  for (const r of meets) if (react(f, r, q)) return;
+  for (const r of leaves) if (r !== 'G' && !react(f, r, q)) mark(f, r, q.k);
 }
 /* what the cross streets add to a spell's harm to one foe */
-function crossed(f, q, pair) {
+function crossed(f, q) {
   const c = Math.floor(q.c);
   if (f.lamp > T) f.lamp = -c;
   if (f.touch < 0 && c >= -f.touch) f.touch = c; /* one cast since the tap, not one still going on from before */
   return (
     (f.aimed === c ? 1 + pp('aim') : 1) *
     (!f.weak && !f.seal.length && !f.bare && !f.boss ? 1 + pp('plain') : 1) *
-    (pair && !pair.bad ? 1 + pp('mate') : 1) *
     (buildOf(q.k, f.type) > 1 ? 1 + pp('fits') : 1) *
     (f.touch === c ? 1 + pp('touch') : 1) *
     (f.lamp === -c ? 1 + relic('thief') : 1)
@@ -1522,50 +1668,37 @@ function hit(f, n, q, o = {}, echo) {
       }
     }
   }
-  /* what lingers from an earlier spell. A boss behind its seal feels none of it */
-  let id = f.seal.length || echo ? null : q.felt.get(f);
-  if (id === undefined && (id = pairOf(f, q.k))) n += react(f, id, q);
-  const pair = PAIRS[id],
-    grown = pair && pairOn(id, f),
-    kindle = 1 + (pair?.kindle || 0) * (grown || 0),
-    grip = 1 - (pair?.weak || 0);
-  if (hosted(f.type, f.air) && !(T < f.raw))
-    m *= (o.pair || pair?.on) === G.host ? TUNE.host.strike : 1 - TUNE.host.hide;
-  if (pair?.harm) m *= 1 + pair.harm * grown * ([...q.k].filter(r => r === id[1]).length / q.k.length);
-  if (f.hush > 0) {
-    m *= f.dark + pp('dusk');
-    const c = [...q.k].find(r => r !== 'O');
-    if (c && !q.k.includes('M')) feel('M' + c, 0, q);
-  }
+  /* a boss behind its seal wears no tags */
+  if (!f.seal.length && !echo && !q.felt.has(f)) touch(f, q);
+  if (f.hush > 0) m *= f.dark + pp('dusk');
+  if (hosted(f.type, f.air)) m *= lerp(...TUNE.host.wits, q.varied ?? 1);
   if (f.open > 0 && f.boss) m *= 1.25;
   m *=
     (f.air ? 1 + pp('air') : 1 + pp('land')) *
     (f.bare ? 1 + pp('bare') + pp('keyer', 1) : 1) *
-    crossed(f, q, pair) *
+    crossed(f, q) *
     (f.boss || f.type === 'elder' ? 1 + pp('w1') : 1);
   const icy = f.chill > 0.15 || f.stun > 0;
   if (icy) m *= 1 + pp('cold');
-  if (icy && f.burn > 0.5) m *= 1 + pp('react');
   if (o.crack && f.chill > 0.15) m *= o.crack;
   n *= q.p * m;
   if (o.share) n += f.hp * o.share * (f.boss ? 0.25 : f.type === 'elder' ? 0.6 : 1);
   if (o.cull && !f.boss && f.hp - n < f.mhp * o.cull) n = f.hp + 1;
-  const big = f.boss ? 0.3 : f.type === 'elder' ? 0.5 : 1,
+  const big = heft(f),
     lasting = 1 + TUNE.varied.effect * (q.varied || 0),
     long = (1 + 0.4 * has('cold')) * (1 + pp('froze')) * lasting;
-  if (o.burn) f.burn = Math.max(f.burn, o.burn * q.p * m * kindle * (1 + pp('burn')));
-  if (o.chill) f.chill = Math.min(1, Math.max(f.chill, o.chill * grip)) + (f.chill > 0.9 ? 0 : 0.05);
+  if (o.burn) f.burn = Math.max(f.burn, o.burn * q.p * m * (1 + pp('burn')));
+  if (o.chill) f.chill = Math.min(1, Math.max(f.chill, o.chill)) + (f.chill > 0.9 ? 0 : 0.05);
   /* a worn spell holds and throws less, too. Flyers are light, walkers are not */
   if (!free) {
-    if (o.stun) f.stun = Math.max(f.stun, o.stun * big * long * wear * grip);
+    if (o.stun) f.stun = Math.max(f.stun, o.stun * big * long * wear);
     if (o.hush) {
       f.dark = Math.max(f.hush > 0 ? f.dark : 0, o.dark ? duskHarm() : TUNE.moon.harm);
-      f.hush = Math.max(f.hush, (o.hush * lasting + pv('dusk', 1)) * grip);
+      f.hush = Math.max(f.hush, o.hush * lasting + pv('dusk', 1));
     }
-    if (o.hex) f.hex = Math.max(f.hex, o.hex * lasting * grip);
+    if (o.hex) f.hex = Math.max(f.hex, o.hex * lasting);
     if (o.kb) shove(f, o.kb * big * wear, q);
   }
-  if (pair?.hold) f.stun = Math.max(f.stun, pair.hold * grown * big);
   if (o.lag) f.lag = Math.max(f.lag, o.lag * wear * lasting);
   if (o.slick && !f.air) f.slick = T + o.slick;
   if (o.flip) flip(f, o.flip === 'air' ? 1 : 0, q);
@@ -1574,7 +1707,6 @@ function hit(f, n, q, o = {}, echo) {
     f.stun = Math.max(f.stun, big);
     rung('shock');
   }
-  if (!echo) for (const r of q.k) f.left[r] = T + TUNE.pair.last;
   /* an echo counts for the cast it came from */
   if (n > 0) G.struck.add(Math.floor(q.c));
   harm(f, n, q);
@@ -1585,8 +1717,8 @@ function hit(f, n, q, o = {}, echo) {
   if (relic('weaver') && G.joint.get(Math.floor(q.c))?.length) f.hex = Math.max(f.hex, relic('weaver'));
   return n;
 }
-/* how much farther a foe goes when thrown or pulled: more while it slides on ice */
-const slideOf = f => (f.slick > T ? TUNE.ice.slide : 1);
+/* how much farther a foe goes when thrown or pulled: more while it slides on ice, and less while it is Grounded */
+const slideOf = f => (f.slick > T ? TUNE.ice.slide : 1) * (tagOf(f)?.k === 'S' ? 1 - TUNE.tag.grip * f.tag.n : 1);
 /* Throwing a foe back. Air alone cannot move a foe that walks. Every foe has only so much give, and then it digs in */
 function shove(f, n, q) {
   if (!f.air && f.slick < T && /^G+$/.test(q.k)) return;
@@ -1730,6 +1862,13 @@ function fell(f, q) {
   if (has('spread') && f.burn > 1)
     for (const g of G.foes)
       if (!g.dead && hyp(g.x - f.x, g.y - f.y) < 90) g.burn = Math.max(g.burn, f.burn * 0.5 * has('spread'));
+  if (f.tag?.full && tagOf(f)) {
+    const g = closest(f.x, f.y, 160, new Set([f]));
+    if (g && !g.seal.length && !FOES[g.type].bit) {
+      g.burn = Math.max(g.burn, f.burn * TUNE.tag.spark);
+      mark(g, 'E', 'ablaze');
+    }
+  }
   if (pk.pass && f.burn > 1) {
     const g = closest(f.x, f.y, 160, new Set([f]));
     if (g) {
@@ -1822,31 +1961,6 @@ function blast(q, x, y, r, n, o = {}) {
   burst(x, y, r, 0.55, q.s);
   bits(x, y, Math.min(18, (r / 8) | 0), tintOf(q), q.s[0]);
   close(x, y, r, f => hit(f, n * aim(farFrom(f, x, y), r), q, o));
-}
-/* a pair goes on from one foe to those near. Any of them with a pair of its own to make does that in turn, so chilled foes burst in a chain.
-   Each cast can do this to a foe only once */
-function spread(from, id, q, fire) {
-  const p = PAIRS[id],
-    { x, y } = from,
-    r = TUNE.pair.reach * reach();
-  burst(x, y, r, 0.5, id);
-  if (id === 'FE') {
-    ring(x, y, 8, r, 0.4, '#f4fbff', 'floor');
-    bits(x, y, 5, RUNES.F.c, 'F');
-    if (G.pairT !== T) thud(r); /* bursts of the same moment share one sound */
-    G.pairT = T;
-  }
-  close(x, y, r, f => {
-    if (f.deep || f.shut || f.seal.length || barred(f.type, q.k)) return;
-    const s = pairOn(id, f);
-    if (p.carry && f !== from) f.burn = Math.max(f.burn, fire * p.feed * s);
-    if (p.chill) f.chill = Math.max(f.chill, p.chill);
-    if (p.daze) f.daze = Math.max(f.daze, p.daze * s);
-    if (!p.near || q.felt.has(f)) return;
-    if (pairOf(f, q.k)) return hit(f, 0, q);
-    q.felt.set(f, null);
-    hit(f, nearHarm(id, f), q, { pair: p.on });
-  });
 }
 /* wind from the lantern toward the spot you tap. half is half its angle */
 function gust(q, half, len, n, o = {}) {
@@ -2043,7 +2157,7 @@ function shards(q, num, n, o = {}, l = 0.7, wide = 0) {
 /* ---------- spells that wait: a rune held in hand, stones that watch, a gate, and foes dragged down or lifted ---------- */
 /* one spell of a single rune out of the larger spell q, a part as strong */
 const single = (q, r, x, y, part, o = {}) =>
-  SPELLS[r][2]({ ...q, x, y, k: r, s: r, p: q.p * part, dig: digs(r), felt: new Map(), ...o });
+  SPELLS[r][2]({ ...q, x, y, k: r, s: r, p: q.p * part, dig: digs(r), felt: new Set(), ...o });
 /* the rune r stays in hand after the spell. An echo of it adds a few more */
 function hold(q, r) {
   const { shots, last, more } = TUNE.hold;
@@ -2068,15 +2182,13 @@ function throwAt(x, y) {
     y: ty,
     k: h.r,
     list: [h.r],
-    go: () => single(h.q, h.r, tx, ty, TUNE.hold.part, { c }),
+    go: () => single(h.q, h.r, tx, ty, TUNE.hold.part, { c, slight: 1 }),
   });
   strum([h.r], 0, 0.08);
   G.cast = 1;
   if (h.n < 1) G.inHand = null;
   return true;
 }
-/* what stands in for the pairs a cast has made: stones make none, good or bad, but leave their runes on a foe for the keeper's own spells */
-const PAIRLESS = { get: () => null };
 /* a stone for each rune in runes, round the tap. Only one of each rune stands at a time, so a new one takes the place of the old, and an echo only lets them stand longer */
 function watch(q, runes) {
   const { last, apart, every, more } = TUNE.watch,
@@ -2126,7 +2238,7 @@ function moveStone(s, dt) {
     k: s.r,
     list: [s.r],
     from,
-    go: () => single(s.q, s.r, x, y, s.part, { from, felt: PAIRLESS }),
+    go: () => single(s.q, s.r, x, y, s.part, { from, slight: 1 }),
   });
 }
 /* whether a lone rune would do anything to a foe: it is in the open, and unsealed or sealed with that rune alone */
@@ -2237,12 +2349,12 @@ function lay(s) {
   }
 }
 /* makes a foe fly or walk for a while. Bosses and elders are too heavy to lift */
-function flip(f, air, q) {
+function flip(f, air, q, last = TUNE.flip.last) {
   if (f.boss || f.type === 'elder' || f.deep) return;
   const own = FOES[f.type].air || 0;
   if (air === own) return;
   f.air = air;
-  f.flip = T + TUNE.flip.last * (1 + TUNE.varied.effect * (q.varied || 0)) * (q.w ?? 1);
+  f.flip = T + last * (1 + TUNE.varied.effect * (q.varied || 0)) * (q.w ?? 1);
   f.flipQ = q;
 }
 /* back to how it was. One that was lifted falls */
@@ -2448,13 +2560,14 @@ function castAt(x, y, self) {
     p = powerOf(k, share) * w,
     list = G.chain.map(r => r.k),
     id = G.casts + 1,
-    felt = new Map(); /* the foes this cast has made a pair on, and which */
+    felt = new Set(); /* the foes whose tags this cast has met */
   if (f && !self && hyp(f.x - x, f.y - y) < f.r) f.aimed = id;
   x = tx;
   y = ty;
   let stag = false; /* whether this cast brings the Hollow antler's stag */
   G.varied = varietyOf(k);
   G.joint.set(id, jointsOf(G.chain));
+  G.orders.set(id, list);
   /* what comes t seconds after the spell. With a snare that is after it goes off, and where it did */
   const after = [],
     trail = (t, fn) => (trap ? after.push([t, fn]) : G.later.push({ t, f: () => fn(x, y, 1) }));
@@ -2608,7 +2721,7 @@ function sparkAt(x, y) {
     rung('taps');
   }
 }
-function loose(k, parts, x, y, p, w = 1, again = 0, push = 1, c = G.casts, felt = new Map()) {
+function loose(k, parts, x, y, p, w = 1, again = 0, push = 1, c = G.casts, felt = new Set()) {
   for (const s of parts) {
     const m = (1 + TUNE.etch * (1 + pp('etchM')) * (G.etch[s] || 0)) * (parts.length > 1 ? 1.1 : 1);
     spellOf(s)[2]({ x, y, p: p * m, k, s, w, again, push, c, varied: G.varied, dig: digs(k, s), felt });
@@ -3013,6 +3126,7 @@ function moveFoe(f, dt) {
   f.hex = Math.max(0, f.hex - dt);
   f.daze = Math.max(0, f.daze - dt);
   f.lag = Math.max(0, f.lag - dt);
+  f.lost = Math.max(0, f.lost - dt);
   if (f.stun > 0) f.stun -= dt;
   if (f.flip && f.flip < T) {
     unflip(f);
@@ -3039,6 +3153,7 @@ function moveFoe(f, dt) {
     (f.haste ? TUNE.drum.haste : 1) *
     (G.clock > G.len + 18 && !f.boss ? 1.8 : 1) *
     (1 - 0.6 * Math.min(1, f.chill)) *
+    (tagOf(f)?.k === 'F' ? 1 - TUNE.tag.slow * f.tag.n : 1) *
     (G.still > 0 && f.type !== 'moonless' ? 0.35 : 1) *
     (f.lag > 0 && f.type !== 'moonless' ? 0.35 : 1) *
     (f.stun > 0 ? 0 : 1) *
@@ -3071,7 +3186,8 @@ function moveFoe(f, dt) {
   ) {
     say('Flyers pass over', 'Walls and pools only stop foes that walk', 3, 56);
   }
-  if (f.boss) return moveBoss(f, dt, v, held);
+  const home = f.lost > 0 && f.stun <= 0 && !f.deep && -f.v * TUNE.tag.back;
+  if (f.boss) return moveBoss(f, dt, home || v, held && !home);
   if (f.type === 'elder') {
     if (!f.seal.length) {
       f.open -= dt;
@@ -3094,7 +3210,8 @@ function moveFoe(f, dt) {
     }
   }
   if (t === 'boulder' && held) return fell(f);
-  if (!held) f.y += v * dt;
+  if (home) f.y = Math.max(horizon() - 6, f.y + home * dt);
+  else if (!held) f.y += v * dt;
   /* sway, and lean in toward the flame near the end */
   const amp = f.flip ? 5 : t === 'owl' ? (f.y > H * 0.46 ? 0 : W * 0.27) : (SWAY[t] ?? 5),
     sp = t === 'moth' ? 2.6 : t === 'owl' ? 1.15 : 1.5;
@@ -3112,7 +3229,7 @@ function moveFoe(f, dt) {
     );
   if (f.y > G.y - 36) {
     f.dead = 1;
-    hurt(FOES[t].leak * (f.daze > 0 ? 0.5 : 1), f);
+    hurt(FOES[t].leak * blowOf(f), f);
     bits(f.x, f.y, 8, '#ff9670');
   }
 }
@@ -3239,7 +3356,7 @@ function moveBoss(f, dt, v, held) {
     }
   }
   if (f.y > G.y - 56) {
-    hurt(FOES[k].leak * (f.daze > 0 ? 0.5 : 1), f);
+    hurt(FOES[k].leak * blowOf(f), f);
     f.base = top;
     f.kb = 0;
     shake = 1;
@@ -3247,6 +3364,7 @@ function moveBoss(f, dt, v, held) {
 }
 function hurt(n, f) {
   if (phase !== 'play') return;
+  if (!n) return nameOver(f, 'Missed');
   G.reached++;
   /* in winter 0 a foe that arrives only fades */
   if (zen()) {
@@ -3388,7 +3506,7 @@ function startNight() {
   const event = eventOf(),
     host = hostOf(),
     tell = () => (event ? say(EVENTS[event].name, eventText(event), 3.6) : say(HOSTS[host].name, hostText(host), 4.2));
-  G.host = host && unmarked(host) ? host : '';
+  G.host = unmarked() ? host : '';
   if (G.fresh) {
     const r = RUNES[G.fresh];
     say(r.name, `Draw ${r.how}`, 3.6);

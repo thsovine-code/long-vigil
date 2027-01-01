@@ -2070,7 +2070,7 @@ claude-share {
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 67;
+const EDITION = 68;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -4163,8 +4163,8 @@ const EVENTS = {
 const eventText = k =>
   `Spells with ${[...EVENTS[k].runes].map(r => RUNES[r].name).join(' or ')} are ${Math.round(TUNE.event.lift * 100)}% stronger`;
 
-/* ---------- hosts: nights when most foes are of one group. In later winters it wears no marks, and a pair that suits it strikes like one ----------
-   tip: what to know of a group that no pair, or more than a pair, suits */
+/* ---------- hosts: nights when most foes are of one group. In later winters it wears no marks ----------
+   tip: what to know of a group that is not told by what it is made of */
 const HOSTS = {
   beast: { name: 'The pack', who: 'beasts' },
   wood: { name: 'The walking wood', who: 'foes of wood' },
@@ -4172,8 +4172,8 @@ const HOSTS = {
   spirit: { name: 'The restless', who: 'spirits' },
   air: { name: 'Dark wings', who: 'foes that fly', tip: 'Quake, pools and stone walls miss them all' },
   land: { name: 'The long march', who: 'foes that walk', tip: 'Quake, pools and walls reach them all' },
-  quick: { name: 'The swift', who: 'quick foes' },
-  heavy: { name: 'The heavy tread', who: 'heavy foes' },
+  quick: { name: 'The swift', who: 'quick foes', tip: 'Spells of one or two runes catch them' },
+  heavy: { name: 'The heavy tread', who: 'heavy foes', tip: 'Spells of three runes or more break them' },
 };
 
 /* ---------- winters, by number: a name, then what makes it harder, a line for each. Each keeps every rule before it. 0 stands apart, a place to rest that never gets hard ---------- */
@@ -4937,13 +4937,39 @@ const TUNE = {
   bite: 1.4,
   dull: 0.35,
   niche: { up: 1.3, down: 0.8 } /* what a spell does to the foes it is best and worst against */,
-  /* pairs of runes cast one after the other, see PAIRS. last: seconds a rune lingers on a foe. cold: how chilled a foe has to be, about when it
-     begins to look it. fire: how much burn has to be left. reach: how far a pair carries to the foes near. gap: seconds until it goes on to the next.
-     grow: how strong they are in winter 0, and by how much each winter adds until top.
-     suit: how much more a good pair does to the group it suits, named by on in PAIRS */
-  pair: { last: 5, cold: 0.15, fire: 0.5, reach: 52, gap: 0.09, grow: [0.5, 0.05], top: 1.5, suit: 1.75 },
-  /* how much harm foes under Moon take, and under Dusk at full strength, which it comes to as pairs do and which is cast to set up another spell */
-  moon: { harm: 1.5, dusk: 2 },
+  /* tags on foes, see TAGS. last: seconds a tag stays after its latest stack. most: the stacks that fill it. near, far: how far a reaction carries, and how much
+     farther for each stack. What each stack does: slow: the share of its pace a Wet foe loses, grip: how much less a Grounded one is thrown or pulled,
+     soft: how much softer a Dazzled one hits the wall, fuel: what a Burning one has left to burn, dark: seconds more of Moon's hold on a Shadowed one.
+     Reactions: cool: how chilled steam leaves foes, blast: how far it throws, arc: the harm of lightning that runs on, draw: how much of the way the tide pulls,
+     mud, pin: seconds, and how many more for each stack. Full tags: frozen, jolt, daze, lost: seconds, fall: seconds a flyer walks, and a walker stands, back: how fast a lost foe goes home.
+     rest: seconds after a hold before a tag can hold that foe again */
+  tag: {
+    last: 8,
+    most: 3,
+    near: [44, 12],
+    far: [90, 30],
+    slow: 0.08,
+    grip: 0.25,
+    soft: 0.1,
+    fuel: 3,
+    dark: 1,
+    cool: 0.45,
+    blast: [34, 10],
+    arc: 12,
+    draw: 0.5,
+    mud: [1, 1],
+    pin: [0.5, 0.4],
+    frozen: 1.5,
+    jolt: 0.5,
+    fall: [3, 1],
+    lost: 2,
+    back: 0.8,
+    rest: 4,
+    spark: 0.6,
+  },
+  /* how much harm foes under Moon take, and under Dusk at full strength, which is cast to set up another spell.
+     grow: how far on the way there it is in winter 0, and how much farther each winter until top */
+  moon: { harm: 1.5, dusk: 2, grow: [0.5, 0.05], top: 1.5 },
   /* a tap with no rune drawn. harm: before the night and winter toughen it, as they do foes, and never less than a mote has. reach: how near a foe the finger has to land.
      gather: seconds until the next one has all its strength. One sooner is weaker by far, so tapping fast does less, not more */
   spark: { harm: 3, reach: 16, gather: 0.6 },
@@ -4982,8 +5008,9 @@ const TUNE = {
   plain: { odds: 0.5, ease: [0, 0.5], hp: 0.7 },
   /* nights when one group of foes gathers, see HOSTS. winter, from: the first winter and night. odds: the chance of one on a night with no event.
      share: how much of the night is that group, and how much of it once a spell the group does not slip is cast far too much, which makes room for foes that do.
-     mates: how much rarer foes that come along with a wave are. bare: the first winter in which the group wears no marks. hide: the harm it shrugs off, and strike: how much more a pair that suits it does. gap: how much further apart its waves come then */
-  host: { winter: 2, from: 3, odds: 0.7, share: [0.72, 0.5], mates: 0.4, bare: 5, hide: 0.45, strike: 3, gap: 1.25 },
+     mates: how much rarer foes that come along with a wave are. bare: the first winter in which the group wears no marks. gap: how much further apart its waves come then.
+     wits: how hard spells hit it then, from the same one over and over to all different */
+  host: { winter: 2, from: 3, odds: 0.7, share: [0.72, 0.5], mates: 0.4, bare: 5, gap: 1.25, wits: [0.55, 1.2] },
   /* relics, see RELICS. slots: how many can be worn in a vigil, which begins with one at most. every: a boss leaves one a level higher for each time this many nights have passed, up to level top.
      by: what each relic gives at each level. row: spells in a row with no repeat that bring the stag, half: how far it reaches to each side, kb: how far it throws.
      rest: seconds until the bell can toll again. far: how far a bite carries. after: seconds until the reflection comes.
@@ -5024,149 +5051,95 @@ const TUNE = {
   /* how many of the known runes one night's seals and marks draw on: few in the first winters, most from the winter named in from */
   nightRunes: { few: 3, most: 4, from: 4 },
 };
-/* ---------- pairs: what one rune leaves on a foe changes what the next one does ----------
-   Named by the rune cast first, then the second. Every rune of the first spell lingers. The second counts by the rune it holds
-   most of, and is spared if it also holds the first.
-   bad: it costs the player. Then what it does, each at full strength in winter 10:
-   near: harm to the foe and to those near. harm: change to the second spell, by how much of it is the second rune.
-   feed: change to the fire already burning, and carry spreads it. kindle: change to new fire. hold: seconds the foe is held.
-   weak: how much less the second spell slows and holds. chill, daze: what goes on to the foes near. spend: the cold is used up.
-   on: the group of foes it suits, where it does more, by TUNE.pair.suit.
-   Dusk helps every rune but Sun by itself, through TUNE.moon */
-const PAIRS = {
-  FE: {
-    name: 'Burst',
-    on: 'beast',
-    near: 28,
-    spend: 1,
-    text: 'A chilled foe bursts, and sets off chilled foes near it. The cold is spent.',
+/* ---------- tags: what a spell leaves on a foe ----------
+   Named by the rune that leaves it. Gale leaves none. A foe wears one kind at a time, and each different spell of its element adds a stack.
+   d: its sign, drawn in a square of 24. text: what it does by itself, more with each stack. full: the name of what the last stack sets off, and then does */
+const TAGS = {
+  E: {
+    name: 'Burning',
+    d: 'M12 1c1 6 7 8 7 14a7 7 0 0 1-14 0c0-3 2-5 3-7 1 2 2 3 3 3 1-4 0-7 1-10z',
+    text: 'Each stack feeds the fire',
+    full: ['Ablaze', 'If it falls, its fire jumps to the nearest foe'],
   },
-  EF: {
-    name: 'Quenched',
-    bad: 1,
-    feed: -0.5,
-    weak: 0.3,
-    text: 'Frost puts out half of the fire, and the chill is weaker.',
+  F: {
+    name: 'Wet',
+    d: 'M12 1c3 7 7 10 7 15a7 7 0 0 1-14 0c0-5 4-8 7-15z',
+    text: 'Each stack slows it',
+    full: ['Frozen', 'It stands still for a moment, then is dry'],
   },
-  GZ: { name: 'Thunderhead', on: 'air', harm: 0.5, text: 'Lightning finds foes the wind has shaken.' },
-  EG: {
-    name: 'Fanned',
-    on: 'wood',
-    feed: 3,
-    carry: 1,
-    near: 10,
-    text: 'Wind feeds the fire, which flares up and spreads to the foes near.',
+  Z: {
+    name: 'Charged',
+    d: 'M14 1 4 14h7l-2 9 11-14h-7z',
+    text: 'Does nothing until something sets it off',
+    full: ['Overload', 'A jolt stops every foe near for a moment'],
   },
-  ZO: {
-    name: 'Overcharge',
-    on: 'armor',
-    near: 20,
-    text: 'Light sets off the charge that is left, and strikes the foes near.',
+  S: {
+    name: 'Grounded',
+    d: 'M2 20 5 9l7-5 7 4 3 12z',
+    text: 'Each stack makes it harder to throw or pull',
+    full: ['Toppled', 'A flyer has to walk, and a walker stops'],
   },
-  ES: { name: 'Smothered', bad: 1, feed: -0.5, text: 'Stone puts out half of the fire.' },
-  SE: { name: 'Buried', bad: 1, kindle: -0.5, text: 'Fire catches badly on broken ground.' },
-  GS: {
-    name: 'Falling',
-    on: 'heavy',
-    harm: 0.4,
-    text: 'Stone hits harder while a foe is off balance from the wind.',
+  O: {
+    name: 'Dazzled',
+    d: 'M12 1l2.500 6 6-2.500-2.500 6 5 1.500-5 2 2.500 5.500-6-2.500L12 23l-2.500-6-6 2.500L6 14l-5-2 5-1.500-2.500-6 6 2.500z',
+    text: 'Each stack makes it hit the wall softer',
+    full: ['Blinded', 'Its next blow at the wall misses'],
   },
-  SG: {
-    name: 'Dust storm',
-    on: 'quick',
-    near: 10,
-    text: 'Wind throws up the broken ground, and the grit stings all near.',
-  },
-  FS: {
-    name: 'Brittle',
-    on: 'armor',
-    harm: 0.6,
-    spend: 1,
-    text: 'Stone hits a chilled foe much harder. The cold is spent.',
-  },
-  MO: {
-    name: 'Dimmed',
-    bad: 1,
-    harm: -0.1,
-    text: 'Dusk swallows some of the light, and the light ends Dusk.',
-  },
-  OM: {
-    name: 'Chased',
-    bad: 1,
-    harm: -0.2,
-    weak: 0.5,
-    text: 'Light drives the dark off. Moon does less, and holds half as long.',
-  },
-  GO: { name: 'Clear sky', on: 'spirit', harm: 0.5, text: 'Wind clears the haze, so light strikes harder.' },
-  OE: {
-    name: 'Kindled',
-    on: 'wood',
-    kindle: 1,
-    near: 10,
-    text: 'Fire flares on a foe warmed by Sun, licks at those near, and burns longer.',
-  },
-  SM: {
-    name: 'Sinkhole',
-    on: 'heavy',
-    near: 14,
-    hold: 1,
-    text: 'Moon drags foes into the broken ground and holds them.',
-  },
-  FO: {
-    name: 'Glint',
-    on: 'spirit',
-    near: 16,
-    spend: 1,
-    text: 'Light splits on the ice and strikes the foes near. The cold is spent.',
-  },
-  OZ: { name: 'Afterglow', on: 'air', harm: 0.5, text: 'Lightning follows the light to a dazzled foe.' },
-  ZM: {
-    name: 'Static',
-    on: 'quick',
-    near: 16,
-    text: 'Moon draws shocked foes together, and they spark on each other.',
-  },
-  GM: {
-    name: 'Scattered',
-    bad: 1,
-    weak: 0.5,
-    text: 'Foes blown apart are hard to gather. Moon holds them half as long.',
-  },
-  FM: {
-    name: 'Frozen fast',
-    bad: 1,
-    weak: 0.5,
-    text: 'Ice holds foes where they stand, so Moon holds them half as long.',
-  },
-  FG: {
-    name: 'Drift',
-    on: 'beast',
-    near: 8,
-    chill: 0.6,
-    text: 'Wind drives the cold on. It stings, and slows more foes.',
-  },
-  SZ: { name: 'Grounded', bad: 1, harm: -0.3, text: 'Broken ground draws the lightning off.' },
-  ZS: {
-    name: 'Spent spark',
-    bad: 1,
-    harm: -0.15,
-    text: 'Stone falls dead on a shocked foe, and the charge is lost.',
-  },
-  FZ: {
-    name: 'Conducting',
-    on: 'armor',
-    harm: 0.6,
-    spend: 1,
-    text: 'Lightning bites deeper into chilled foes. The cold is spent.',
-  },
-  OG: { name: 'Shimmer', on: 'air', daze: 9, text: 'Wind carries the light on, and dazzles more foes.' },
-  ZF: {
-    name: 'Flash frost',
-    on: 'beast',
-    hold: 1,
-    text: 'Frost on a shocked foe locks it in place a moment longer.',
+  M: {
+    name: 'Shadowed',
+    d: 'M15 2a10 10 0 1 0 7 15A9 9 0 0 1 15 2z',
+    text: 'Each stack makes the hold of Moon last longer',
+    full: ['Lost', 'It wanders back the way it came'],
   },
 };
+/* What happens when a spell meets a tag. Any two not listed do nothing special, and the new tag takes the place of the old.
+   on: the tag, then the element of the spell. keeps: the tag stays on. bad: it costs the player. More stacks reach farther or last longer, and never hit harder */
+const REACTIONS = {
+  steam: {
+    name: 'Steam',
+    on: ['EF', 'FE'],
+    text: 'The fire goes out. Foes near slow and lose their aim',
+  },
+  blast: { name: 'Blast', on: ['EZ', 'ZE'], text: 'Throws back foes near, but not Grounded ones' },
+  conduct: { name: 'Conduct', on: ['FZ', 'ZF'], text: 'Lightning runs on to other Wet foes' },
+  mud: { name: 'Mud', on: ['FS', 'SF'], text: 'A walker wades at a third of its pace' },
+  pin: { name: 'Pin', on: ['ZS', 'SZ'], text: 'The foe is held still' },
+  spread: { name: 'Spread', on: ['EG', 'FG'], keeps: 1, text: 'Wind carries the tag to foes near' },
+  tide: { name: 'Tide', on: ['FM'], keeps: 1, text: 'Other Wet foes are drawn to this one' },
+  glare: { name: 'Glare', on: ['FO'], text: 'Light off the water dazzles foes near' },
+  clear: {
+    name: 'Clear',
+    on: ['MG', 'MO', 'OM'],
+    bad: 1,
+    text: 'Wind or light ends the dark, and dark the light',
+  },
+};
+const REACTS = Object.fromEntries(Object.entries(REACTIONS).flatMap(([id, r]) => r.on.map(k => [k, id])));
+/* Named spells act by their theme where their runes do not say it: an even mix, or a main rune that is not what the spell is about.
+   meets: the elements a tag reacts with. leaves: the tags it leaves, one after the other. Most do both with one element */
+const THEMES = {};
+for (const [meets, l, leaves = meets] of [
+  ['E', 'ES EG EZ EM EO EGZ EGO ESG EMO EMM'],
+  ['F', 'EF FS FG FM FSM EEF'],
+  ['Z', 'FZ GZ FGZ GGZZ'],
+  ['S', 'SG SZ SM EFS SZM GSM EESS'],
+  ['G', 'GM GO MSG EFSG'],
+  ['M', 'ZM FFMM'],
+  ['O', 'FO ZO MO FMO EEOO SSOO'],
+  ['EF', 'EEFF'],
+  ['FZS', 'EFSGZ', ''],
+  ['', 'SO SEFZ MZZM'],
+])
+  for (const k of l.split(' ')) THEMES[spellKey(k)] = { meets, leaves };
+/* The elements a chain acts as. One with no name of its own goes by the rune it holds most of. In a tie each of them can react, and the last one drawn is left.
+   drawn: its runes in the order they were drawn */
+function actsAs(k, drawn = k) {
+  if (THEMES[k]) return THEMES[k];
+  const n = r => k.split(r).length,
+    most = Math.max(...[...k].map(n)),
+    meets = [...new Set(k)].filter(r => n(r) === most).join('');
+  return { meets, leaves: [...drawn].reverse().find(r => meets.includes(r)) };
+}
 const calmOf = (l, n) => l[n - 1] || 1;
 /* how far a night has fewer and tougher foes, from 0 to 1 */
 const crowdOf = n => (zen() ? 0 : (TUNE.crowd.ease[n - 1] ?? 1) * (WI(2) ? 1 : TUNE.crowd.first)),
@@ -5265,13 +5238,7 @@ const BRANCH = [
       ['pass', 'Tinder shed', 3, 'A burning foe that falls passes {25}% of its burn to the nearest', tg('spread')],
       ['froze', 'Frost cellar', 3, 'Freezes and stuns last {12}% longer', tg('cold')],
       ['dusk', 'Moon pool', 3, 'Foes under Moon take {6}% more on top, for {1} seconds longer', ti.moon],
-      [
-        'react',
-        'Glassworks',
-        3,
-        'Foes both burning and chilled take {12}% more damage, and fire on the chilled bursts that much harder',
-        ti.dia,
-      ],
+      ['react', 'Glassworks', 3, 'Steam spreads {12}% farther and slows foes {12}% more', ti.dia],
       ['shock', 'Lightning tower', 3, 'Each hit from a Storm spell has a {6}% chance to stun for a second', ti.bolt],
       ['thru', 'Whetstone mill', 3, 'Bodies shrug off {18}% less', ti.x],
       [
@@ -5507,14 +5474,7 @@ const KITS = [
 const CROSS = [
   ['aim', 'Surveyor', 'Plumb Lane', 3, 'A spell you tap right on a foe hits that foe {9}% harder', ti.aim],
   ['plain', 'Slate works', 'Slate Lane', 3, 'Foes that came with no mark and no seal take {14}% more damage', ti.ring],
-  [
-    'mate',
-    'Matchmaker',
-    'Couplet Lane',
-    3,
-    'A spell that makes a good rune pair on a foe hits it {15}% harder',
-    ti.two,
-  ],
+  ['mate', 'Matchmaker', 'Couplet Lane', 3, 'Reactions between tags reach {15}% farther or last {15}% longer', ti.two],
   [
     'fits',
     'Tailor',
@@ -5697,7 +5657,7 @@ const BELLS = {
   wardB: ['each ward that breaks', 80],
   bare: ['each foe that falls with its seal broken', 10],
   cull: ['each foe cut down at once', 15],
-  mate: ['each good rune pair', 5],
+  mate: ['each reaction that helps', 5],
   taps: ['each foe a tap fells', 5],
 };
 const joined = (at, id) => at === id || NODE[at].to.includes(id),
@@ -6308,8 +6268,10 @@ const atDusk = () => ({
   varied: 0 /* how varied they were for the spell just cast */,
   push: 0,
   pushT: -99,
-  pairT: -99,
-  mood: null /* how the last pair went, for the keeper to show */,
+  mood: null /* how the last reaction went, for the keeper to show */,
+  told: 0 /* the night a tag was last explained */,
+  named: {} /* how often each reaction has been named over a foe */,
+  orders: new Map() /* the runes of each cast as they were drawn, by its number */,
   cleanN: 0,
   songs: 0,
   pairs: 0,
@@ -6610,10 +6572,8 @@ function hostOf(n = G.night) {
   const order = withSeed(G.seed ^ hashOf('hosts'), () => mix(Object.keys(HOSTS)));
   return order[n % order.length];
 }
-/* the pairs you can make that suit a group. With none of them, a host wears marks as foes always do */
-const suited = g => Object.entries(PAIRS).filter(([k, p]) => p.on === g && [...k].every(r => G.runes.includes(r)));
-/* whether a group comes without marks, so that a pair is what fells it. Only once you know such a pair */
-const unmarked = g => winterNow() >= TUNE.host.bare && suited(g).length > 0;
+/* whether a group comes without marks */
+const unmarked = () => winterNow() >= TUNE.host.bare;
 /* whether a kind of foe belongs to tonight's host, and so wears no marks */
 const hosted = (t, air) => !!G.host && !FOES[t].shy && isOf(t, G.host, air);
 /* The spells cast too much this winter, and how far each has gone, from 0 to 1. Casts only come during a night, so the look ahead stays true.
@@ -6677,7 +6637,7 @@ function layNight(n, way) {
     (way === 'road' ? 0.66 : way === 'glade' ? 1.4 : 1) *
     (zen() ? TUNE.zen.gap : calmOf(TUNE.calm.gap, n)) *
     (1 / (1 - TUNE.crowd.few * crowdOf(n))) *
-    (host && winterNow() >= TUNE.host.bare ? TUNE.host.gap : 1);
+    (host && unmarked() ? TUNE.host.gap : 1);
   const only = G.test?.foe,
     kinds =
       only && FOES[only]
@@ -6850,15 +6810,9 @@ function onlyBoss(plan) {
   ev.len = plan.len - wait;
   return ev;
 }
-/* what is told of a host: the pairs you know that suit it, by the runes to cast in turn */
-function hostText(g) {
-  const tip = HOSTS[g].tip,
-    l = suited(g)
-      .sort((a, b) => b[1].from - a[1].from)
-      .slice(0, 2)
-      .map(([k]) => `${RUNES[k[0]].name} then ${RUNES[k[1]].name}`);
-  return `Mostly ${HOSTS[g].who}${tip ? `. ${tip}` : ''}${l.length ? `. Cast ${l.join(', or ')}` : ''}`;
-}
+/* what is told of a host */
+const hostText = g =>
+  `Mostly ${HOSTS[g].who}. ${HOSTS[g].tip || `${RUNES[BODIES[g].up].name} bites them, ${RUNES[BODIES[g].down].name} barely`}`;
 /* what a night will bring, counted from its plan */
 function foresee(n, way) {
   const o = { fly: 0, walk: 0, sealed: 0, kinds: {}, n: 0 };
@@ -6999,7 +6953,7 @@ function spawn(k, x, y, o = {}) {
     h =
       hpAt(e0) *
       bulk *
-      (o.weak === '' ? TUNE.plain.hp : 1) *
+      (o.weak === '' || (hosted(k) && !o.seal?.length) ? TUNE.plain.hp : 1) *
       (d.boss === 1
         ? (1 + 0.35 * Math.max(0, e0 / 4 - 1)) *
           (WI(8) ? 1 + RULE.boss() : 1) *
@@ -7033,7 +6987,10 @@ function spawn(k, x, y, o = {}) {
     chill: 0,
     stun: 0,
     hush: 0,
-    left: {} /* the runes that linger on it, and until when */,
+    tag: null /* the tag it wears: k the rune that left it, n stacks, until when, and the spells that added to it */,
+    lost: 0,
+    blind: 0,
+    braced: 0 /* until when no tag can hold it */,
     dark: 0 /* how much harm it takes while hushed */,
     hex: 0,
     lamp: 0 /* until when the Stolen lantern shines on it, or below 0 for the cast that struck it then */,
@@ -7248,80 +7205,229 @@ function shoot(f) {
   else {
     const { flight } = TUNE.far;
     fx('spit', f.x, f.y, { l: flight });
-    G.later.push({ t: flight, f: () => hurt(shot * (f.daze > 0 ? 0.5 : 1), f) });
+    G.later.push({ t: flight, f: () => hurt(shot * blowOf(f), f) });
   }
   tone(311, 0.03, 0.3, 'triangle');
 }
-/* Dusk deepens each winter, as pairs do */
-const duskHarm = () => lerp(TUNE.moon.harm, TUNE.moon.dusk, pairing());
-/* ---------- pairs ---------- */
 const winterNow = () => G.winter + G.past;
-/* how strong pairs are this winter */
-const pairing = () => {
-  const { grow, top } = TUNE.pair;
-  return Math.min(top, grow[0] + grow[1] * winterNow());
+/* Dusk deepens each winter */
+const duskHarm = () => {
+  const { harm, dusk, grow, top } = TUNE.moon;
+  return lerp(harm, dusk, Math.min(top, grow[0] + grow[1] * winterNow()));
 };
-/* the same against one kind of foe, since a pair does more to the group it suits */
-const pairOn = (id, f) => pairing() * (isOf(f.type, PAIRS[id].on, f.air) ? TUNE.pair.suit : 1);
-/* whether a rune still lingers on a foe from an earlier cast */
-const lingers = (f, r) =>
-  f.left[r] > T &&
-  (r === 'E' ? f.burn > TUNE.pair.fire : r === 'F' ? f.chill > TUNE.pair.cold : r === 'M' ? f.hush > 0 : true);
-/* the rune a spell holds most of. An even mix has none */
-const mainOf = k => {
-  const n = r => k.split(r).length,
-    [a, b] = [...new Set(k)].sort((x, y) => n(y) - n(x));
-  return b && n(a) === n(b) ? '' : a;
+/* ---------- tags ---------- */
+/* how much of a hold a foe feels */
+const heft = f => (f.boss ? 0.3 : f.type === 'elder' ? 0.5 : 1);
+/* the tag a foe wears now, if any */
+const tagOf = f => (f.tag?.until > T ? f.tag : null);
+/* the reaction a tag would have with an element, if any. What flies does not wade */
+const meeting = (f, r) => {
+  const id = tagOf(f) && REACTS[f.tag.k + r];
+  return id === 'mud' && f.air ? '' : id;
 };
-/* the pair a spell makes with what lingers on a foe, if any. Its main rune makes it, so an even mix makes none, good or bad.
-   Where two runes linger, the good pair wins */
-function pairOf(f, k) {
-  const c = mainOf(k);
-  let bad = null;
-  if (c)
-    for (const r in f.left) {
-      const p = PAIRS[r + c];
-      if (!p || k.includes(r) || !lingers(f, r)) continue;
-      if (!p.bad) return r + c;
-      bad = r + c;
-    }
-  return bad;
+/* whether a spell in hand would set off a foe's tag to your good */
+const primed = (f, { meets }) => [...meets].some(r => REACTIONS[meeting(f, r)] && !REACTIONS[meeting(f, r)].bad);
+/* a tag holds a foe in some way for so many seconds. One that was just held shrugs it off. Gives back whether it took */
+function grasp(f, way, secs) {
+  if (f.braced > T) return false;
+  secs *= heft(f);
+  f[way] = Math.max(f[way], secs);
+  f.braced = T + secs + TUNE.tag.rest;
+  return true;
 }
-/* the first time a cast meets what lingers on a foe. It uses that up, and gives back the harm done on the spot */
-function react(f, id, q) {
-  const p = PAIRS[id],
-    s = pairOn(id, f),
-    fire = f.burn;
-  q.felt.set(f, id);
-  delete f.left[id[0]];
-  if (p.feed) f.burn *= 1 + p.feed * s;
-  if (p.spend) f.chill = 0;
-  if (id === 'MO') f.hush = 0;
-  if (p.near || p.carry || p.daze) G.later.push({ t: TUNE.pair.gap, f: () => spread(f, id, q, fire) });
-  feel(id, p.bad, q);
-  if (!p.bad) rung('mate');
-  if (isOf(f.type, p.on, f.air)) fx('spark', f.x, f.y, { r: f.r, l: 0.35 });
-  return p.near ? nearHarm(id, f) : 0;
+/* how hard a foe strikes the wall. One that is blinded misses once */
+function blowOf(f) {
+  if (f.blind) {
+    f.blind = 0;
+    return 0;
+  }
+  const t = tagOf(f);
+  return (f.daze > 0 ? 0.5 : 1) * (t?.k === 'O' ? 1 - TUNE.tag.soft * t.n : 1);
 }
-const nearHarm = (id, f) => PAIRS[id].near * pairOn(id, f) * (id === 'FE' ? 1 + pp('react') : 1);
-/* the keeper shows how a pair went, once for each cast. A good one is shown over a bad one */
-function feel(id, bad, q) {
-  const c = Math.floor(q.c),
-    m = G.mood;
-  if (m?.name || (m?.c === c && (!m.bad || bad))) return; /* a name is left up to be read */
-  /* a pair's name shows only the first time it is met, and stays a little longer to be read */
-  const name = PAIRS[id] && once('pair' + id) ? PAIRS[id].name : '';
-  G.mood = { id, bad, c, name, t: 0, l: name ? 2.2 : 1.2 };
+/* a name over a foe, only the first few times in a vigil */
+function nameOver(f, s) {
+  G.named[s] = (G.named[s] || 0) + 1;
+  if (G.named[s] < 4) fx('num', f.x, f.y - f.r - 10, { s, l: 1 });
+}
+/* explains something about tags the first time it comes up, one thing a night at most */
+function teach(id, name, text) {
+  if (G.told === G.night || G.lesson || !once('tag' + id)) return;
+  G.told = G.night;
+  say(name, text, 4, 56);
+}
+/* gives a foe a tag, or one more stack of it if by is a spell that has not added to it yet */
+function mark(f, k, by) {
+  const g = TUNE.tag;
+  let t = tagOf(f);
+  if (t?.k !== k) t = f.tag = { k, n: 0, until: 0, by: [] };
+  t.until = T + g.last;
+  if (t.by.includes(by)) return;
+  t.by.push(by);
+  if (t.n < g.most) {
+    t.n++;
+    if (k === 'E' && t.n > 1) f.burn += g.fuel;
+    if (k === 'M' && f.hush > 0) f.hush += g.dark;
+  }
+  if (t.n === g.most && !t.full && fillUp(f, k)) {
+    t.full = 1;
+    const [name, text] = TAGS[k].full;
+    nameOver(f, name);
+    if (winterNow() > 1) teach('full' + k, name, text);
+  } else if (t.n === 1 && (winterNow() > 1 || !'OM'.includes(k))) teach(k, TAGS[k].name, TAGS[k].text);
+}
+/* what a tag does with all its stacks. Gives back whether it could. Fire stays on, and the others are used up */
+function fillUp(f, k) {
+  const g = TUNE.tag;
+  if (k === 'E') return true;
+  if (f.braced > T && 'FSM'.includes(k)) return false;
+  if (k === 'F') grasp(f, 'stun', g.frozen);
+  if (k === 'Z') {
+    nearby(f, g.near, 1, h => grasp(h, 'stun', g.jolt));
+    zapAll(f, g.near, 1);
+  }
+  if (k === 'S') {
+    if (f.air && !f.boss && f.type !== 'elder') {
+      flip(f, 0, { k }, g.fall[0]);
+      f.braced = T + g.fall[0] + g.rest;
+    } else grasp(f, 'stun', g.fall[1]);
+  }
+  if (k === 'O') f.blind = 1;
+  if (k === 'M') grasp(f, 'lost', g.lost);
+  ring(f.x, f.y, f.r, f.r + 26, 0.45, RUNES[k].c);
+  f.tag = null;
+  return true;
+}
+/* how far a reaction carries: span is its reach and what each stack adds */
+const carries = ([from, more], n, id) =>
+  (from + more * n) * reach() * (1 + pp('mate')) * (id === 'steam' ? 1 + pp('react') : 1);
+/* does something to every foe near one that a tag could touch, and gives back how many there were */
+function nearby(f, span, n, fn, id) {
+  let all = 0;
+  close(f.x, f.y, carries(span, n, id), h => {
+    if (h === f || !bared(h) || h.seal.length || h.type === 'lamp') return;
+    all++;
+    fn(h);
+  });
+  return all;
+}
+const zapAll = (f, span, n) =>
+  nearby(f, span, n, h => fx('zap', 0, 0, { p: [f.x, f.y, h.x, h.y], l: 0.38, c: RUNES.Z.c }));
+/* What each reaction does to a foe that wore a tag with n stacks, and to those near. Gives back false if nothing came of it */
+const SETS_OFF = {
+  steam(f, n) {
+    const g = TUNE.tag;
+    f.burn = 0;
+    burst(f.x, f.y, carries(g.near, n, 'steam'), 0.6, 'EF');
+    nearby(
+      f,
+      g.near,
+      n,
+      h => {
+        h.chill = Math.max(h.chill, Math.min(1, g.cool * (1 + pp('react'))));
+        if (aiming(h)) h.gun = FOES[h.type].every;
+      },
+      'steam',
+    );
+  },
+  blast(f, n, q) {
+    const { near, blast } = TUNE.tag;
+    burst(f.x, f.y, carries(near, n), 0.5, 'EZ');
+    nearby(f, near, n, h => {
+      if (tagOf(h)?.k !== 'S') shove(h, (blast[0] + blast[1] * n) * heft(h), { ...q, k: 'EZ' });
+    });
+  },
+  conduct(f, n, q) {
+    const g = TUNE.tag;
+    nearby(f, g.far, n, h => {
+      if (tagOf(h)?.k !== 'F' || q.felt.has(h)) return;
+      q.felt.add(h);
+      h.tag = null;
+      fx('zap', 0, 0, { p: [f.x, f.y, h.x, h.y], l: 0.38, c: RUNES.Z.c });
+      G.later.push({ t: 0.09, f: () => hit(h, g.arc, q) });
+    });
+  },
+  mud(f, n) {
+    const { mud } = TUNE.tag;
+    grasp(f, 'lag', (mud[0] + mud[1] * n) * (1 + pp('mate')));
+    burst(f.x, f.y, f.r + 14, 0.5, 'S');
+  },
+  pin(f, n) {
+    const { pin } = TUNE.tag;
+    grasp(f, 'stun', (pin[0] + pin[1] * n) * (1 + pp('mate')));
+    fx('bolt', f.x, f.y, { l: 0.32, c: RUNES.Z.c });
+  },
+  spread(f, n, q) {
+    const g = TUNE.tag,
+      { k } = f.tag;
+    ring(f.x, f.y, 8, carries(g.near, n), 0.45, RUNES.G.c, 'floor');
+    return !!nearby(f, g.near, n, h => {
+      q.felt.add(h); /* so the same wind does not carry it back */
+      if (tagOf(h) && h.tag.k !== k) return;
+      mark(h, k, 'wind');
+      if (k === 'E') h.burn = Math.max(h.burn, f.burn * g.spark);
+      else h.chill = Math.max(h.chill, g.cool);
+    });
+  },
+  tide(f, n) {
+    const g = TUNE.tag;
+    let all = 0;
+    nearby(f, g.far, n, h => {
+      if (h.boss || tagOf(h)?.k !== 'F') return;
+      all++;
+      h.slideX = (f.x - h.x) * g.draw * heft(h);
+      h.slideY = (f.y - h.y) * g.draw * heft(h);
+    });
+    if (all) fx('suck', f.x, f.y, { r: carries(g.far, n), l: 0.5, c: RUNES.F.c });
+    return !!all;
+  },
+  glare(f, n) {
+    const g = TUNE.tag;
+    burst(f.x, f.y, carries(g.near, n), 0.5, 'O');
+    nearby(f, g.near, n, h => {
+      if (!tagOf(h)) mark(h, 'O', 'glare');
+    });
+  },
+  clear(f) {
+    if (f.tag?.k === 'M') f.hush = 0;
+    else f.daze = 0;
+    fx('dull', f.x, f.y, { r: f.r, l: 0.3 });
+  },
+};
+/* an element meets a foe: it sets off the tag there if the two react. Gives back whether they did */
+function react(f, r, q) {
+  const id = meeting(f, r);
+  if (!id) return false;
+  const { name, text, keeps, bad } = REACTIONS[id],
+    { n } = f.tag,
+    came = SETS_OFF[id](f, n, q) !== false;
+  if (!keeps) f.tag = null;
+  if (!came) return true;
+  nameOver(f, name);
+  teach(id, name, text);
+  if (!bad) rung('mate');
+  if (!G.mood || G.mood.bad) G.mood = { bad, t: 0, l: 1.2 };
+  return true;
+}
+/* what a cast does with a foe's tag, once for each foe. A rune thrown by hand or by a stone is too slight for more than a first tag */
+function touch(f, q) {
+  q.felt.add(f);
+  if (FOES[f.type].bit) return;
+  const { meets, leaves } = actsAs(q.k, G.orders.get(Math.floor(q.c)));
+  if (q.slight) {
+    if (!tagOf(f) && leaves !== 'G') mark(f, leaves, q.k);
+    return;
+  }
+  for (const r of meets) if (react(f, r, q)) return;
+  for (const r of leaves) if (r !== 'G' && !react(f, r, q)) mark(f, r, q.k);
 }
 /* what the cross streets add to a spell's harm to one foe */
-function crossed(f, q, pair) {
+function crossed(f, q) {
   const c = Math.floor(q.c);
   if (f.lamp > T) f.lamp = -c;
   if (f.touch < 0 && c >= -f.touch) f.touch = c; /* one cast since the tap, not one still going on from before */
   return (
     (f.aimed === c ? 1 + pp('aim') : 1) *
     (!f.weak && !f.seal.length && !f.bare && !f.boss ? 1 + pp('plain') : 1) *
-    (pair && !pair.bad ? 1 + pp('mate') : 1) *
     (buildOf(q.k, f.type) > 1 ? 1 + pp('fits') : 1) *
     (f.touch === c ? 1 + pp('touch') : 1) *
     (f.lamp === -c ? 1 + relic('thief') : 1)
@@ -7407,50 +7513,37 @@ function hit(f, n, q, o = {}, echo) {
       }
     }
   }
-  /* what lingers from an earlier spell. A boss behind its seal feels none of it */
-  let id = f.seal.length || echo ? null : q.felt.get(f);
-  if (id === undefined && (id = pairOf(f, q.k))) n += react(f, id, q);
-  const pair = PAIRS[id],
-    grown = pair && pairOn(id, f),
-    kindle = 1 + (pair?.kindle || 0) * (grown || 0),
-    grip = 1 - (pair?.weak || 0);
-  if (hosted(f.type, f.air) && !(T < f.raw))
-    m *= (o.pair || pair?.on) === G.host ? TUNE.host.strike : 1 - TUNE.host.hide;
-  if (pair?.harm) m *= 1 + pair.harm * grown * ([...q.k].filter(r => r === id[1]).length / q.k.length);
-  if (f.hush > 0) {
-    m *= f.dark + pp('dusk');
-    const c = [...q.k].find(r => r !== 'O');
-    if (c && !q.k.includes('M')) feel('M' + c, 0, q);
-  }
+  /* a boss behind its seal wears no tags */
+  if (!f.seal.length && !echo && !q.felt.has(f)) touch(f, q);
+  if (f.hush > 0) m *= f.dark + pp('dusk');
+  if (hosted(f.type, f.air)) m *= lerp(...TUNE.host.wits, q.varied ?? 1);
   if (f.open > 0 && f.boss) m *= 1.25;
   m *=
     (f.air ? 1 + pp('air') : 1 + pp('land')) *
     (f.bare ? 1 + pp('bare') + pp('keyer', 1) : 1) *
-    crossed(f, q, pair) *
+    crossed(f, q) *
     (f.boss || f.type === 'elder' ? 1 + pp('w1') : 1);
   const icy = f.chill > 0.15 || f.stun > 0;
   if (icy) m *= 1 + pp('cold');
-  if (icy && f.burn > 0.5) m *= 1 + pp('react');
   if (o.crack && f.chill > 0.15) m *= o.crack;
   n *= q.p * m;
   if (o.share) n += f.hp * o.share * (f.boss ? 0.25 : f.type === 'elder' ? 0.6 : 1);
   if (o.cull && !f.boss && f.hp - n < f.mhp * o.cull) n = f.hp + 1;
-  const big = f.boss ? 0.3 : f.type === 'elder' ? 0.5 : 1,
+  const big = heft(f),
     lasting = 1 + TUNE.varied.effect * (q.varied || 0),
     long = (1 + 0.4 * has('cold')) * (1 + pp('froze')) * lasting;
-  if (o.burn) f.burn = Math.max(f.burn, o.burn * q.p * m * kindle * (1 + pp('burn')));
-  if (o.chill) f.chill = Math.min(1, Math.max(f.chill, o.chill * grip)) + (f.chill > 0.9 ? 0 : 0.05);
+  if (o.burn) f.burn = Math.max(f.burn, o.burn * q.p * m * (1 + pp('burn')));
+  if (o.chill) f.chill = Math.min(1, Math.max(f.chill, o.chill)) + (f.chill > 0.9 ? 0 : 0.05);
   /* a worn spell holds and throws less, too. Flyers are light, walkers are not */
   if (!free) {
-    if (o.stun) f.stun = Math.max(f.stun, o.stun * big * long * wear * grip);
+    if (o.stun) f.stun = Math.max(f.stun, o.stun * big * long * wear);
     if (o.hush) {
       f.dark = Math.max(f.hush > 0 ? f.dark : 0, o.dark ? duskHarm() : TUNE.moon.harm);
-      f.hush = Math.max(f.hush, (o.hush * lasting + pv('dusk', 1)) * grip);
+      f.hush = Math.max(f.hush, o.hush * lasting + pv('dusk', 1));
     }
-    if (o.hex) f.hex = Math.max(f.hex, o.hex * lasting * grip);
+    if (o.hex) f.hex = Math.max(f.hex, o.hex * lasting);
     if (o.kb) shove(f, o.kb * big * wear, q);
   }
-  if (pair?.hold) f.stun = Math.max(f.stun, pair.hold * grown * big);
   if (o.lag) f.lag = Math.max(f.lag, o.lag * wear * lasting);
   if (o.slick && !f.air) f.slick = T + o.slick;
   if (o.flip) flip(f, o.flip === 'air' ? 1 : 0, q);
@@ -7459,7 +7552,6 @@ function hit(f, n, q, o = {}, echo) {
     f.stun = Math.max(f.stun, big);
     rung('shock');
   }
-  if (!echo) for (const r of q.k) f.left[r] = T + TUNE.pair.last;
   /* an echo counts for the cast it came from */
   if (n > 0) G.struck.add(Math.floor(q.c));
   harm(f, n, q);
@@ -7470,8 +7562,8 @@ function hit(f, n, q, o = {}, echo) {
   if (relic('weaver') && G.joint.get(Math.floor(q.c))?.length) f.hex = Math.max(f.hex, relic('weaver'));
   return n;
 }
-/* how much farther a foe goes when thrown or pulled: more while it slides on ice */
-const slideOf = f => (f.slick > T ? TUNE.ice.slide : 1);
+/* how much farther a foe goes when thrown or pulled: more while it slides on ice, and less while it is Grounded */
+const slideOf = f => (f.slick > T ? TUNE.ice.slide : 1) * (tagOf(f)?.k === 'S' ? 1 - TUNE.tag.grip * f.tag.n : 1);
 /* Throwing a foe back. Air alone cannot move a foe that walks. Every foe has only so much give, and then it digs in */
 function shove(f, n, q) {
   if (!f.air && f.slick < T && /^G+$/.test(q.k)) return;
@@ -7615,6 +7707,13 @@ function fell(f, q) {
   if (has('spread') && f.burn > 1)
     for (const g of G.foes)
       if (!g.dead && hyp(g.x - f.x, g.y - f.y) < 90) g.burn = Math.max(g.burn, f.burn * 0.5 * has('spread'));
+  if (f.tag?.full && tagOf(f)) {
+    const g = closest(f.x, f.y, 160, new Set([f]));
+    if (g && !g.seal.length && !FOES[g.type].bit) {
+      g.burn = Math.max(g.burn, f.burn * TUNE.tag.spark);
+      mark(g, 'E', 'ablaze');
+    }
+  }
   if (pk.pass && f.burn > 1) {
     const g = closest(f.x, f.y, 160, new Set([f]));
     if (g) {
@@ -7707,31 +7806,6 @@ function blast(q, x, y, r, n, o = {}) {
   burst(x, y, r, 0.55, q.s);
   bits(x, y, Math.min(18, (r / 8) | 0), tintOf(q), q.s[0]);
   close(x, y, r, f => hit(f, n * aim(farFrom(f, x, y), r), q, o));
-}
-/* a pair goes on from one foe to those near. Any of them with a pair of its own to make does that in turn, so chilled foes burst in a chain.
-   Each cast can do this to a foe only once */
-function spread(from, id, q, fire) {
-  const p = PAIRS[id],
-    { x, y } = from,
-    r = TUNE.pair.reach * reach();
-  burst(x, y, r, 0.5, id);
-  if (id === 'FE') {
-    ring(x, y, 8, r, 0.4, '#f4fbff', 'floor');
-    bits(x, y, 5, RUNES.F.c, 'F');
-    if (G.pairT !== T) thud(r); /* bursts of the same moment share one sound */
-    G.pairT = T;
-  }
-  close(x, y, r, f => {
-    if (f.deep || f.shut || f.seal.length || barred(f.type, q.k)) return;
-    const s = pairOn(id, f);
-    if (p.carry && f !== from) f.burn = Math.max(f.burn, fire * p.feed * s);
-    if (p.chill) f.chill = Math.max(f.chill, p.chill);
-    if (p.daze) f.daze = Math.max(f.daze, p.daze * s);
-    if (!p.near || q.felt.has(f)) return;
-    if (pairOf(f, q.k)) return hit(f, 0, q);
-    q.felt.set(f, null);
-    hit(f, nearHarm(id, f), q, { pair: p.on });
-  });
 }
 /* wind from the lantern toward the spot you tap. half is half its angle */
 function gust(q, half, len, n, o = {}) {
@@ -7928,7 +8002,7 @@ function shards(q, num, n, o = {}, l = 0.7, wide = 0) {
 /* ---------- spells that wait: a rune held in hand, stones that watch, a gate, and foes dragged down or lifted ---------- */
 /* one spell of a single rune out of the larger spell q, a part as strong */
 const single = (q, r, x, y, part, o = {}) =>
-  SPELLS[r][2]({ ...q, x, y, k: r, s: r, p: q.p * part, dig: digs(r), felt: new Map(), ...o });
+  SPELLS[r][2]({ ...q, x, y, k: r, s: r, p: q.p * part, dig: digs(r), felt: new Set(), ...o });
 /* the rune r stays in hand after the spell. An echo of it adds a few more */
 function hold(q, r) {
   const { shots, last, more } = TUNE.hold;
@@ -7953,15 +8027,13 @@ function throwAt(x, y) {
     y: ty,
     k: h.r,
     list: [h.r],
-    go: () => single(h.q, h.r, tx, ty, TUNE.hold.part, { c }),
+    go: () => single(h.q, h.r, tx, ty, TUNE.hold.part, { c, slight: 1 }),
   });
   strum([h.r], 0, 0.08);
   G.cast = 1;
   if (h.n < 1) G.inHand = null;
   return true;
 }
-/* what stands in for the pairs a cast has made: stones make none, good or bad, but leave their runes on a foe for the keeper's own spells */
-const PAIRLESS = { get: () => null };
 /* a stone for each rune in runes, round the tap. Only one of each rune stands at a time, so a new one takes the place of the old, and an echo only lets them stand longer */
 function watch(q, runes) {
   const { last, apart, every, more } = TUNE.watch,
@@ -8011,7 +8083,7 @@ function moveStone(s, dt) {
     k: s.r,
     list: [s.r],
     from,
-    go: () => single(s.q, s.r, x, y, s.part, { from, felt: PAIRLESS }),
+    go: () => single(s.q, s.r, x, y, s.part, { from, slight: 1 }),
   });
 }
 /* whether a lone rune would do anything to a foe: it is in the open, and unsealed or sealed with that rune alone */
@@ -8122,12 +8194,12 @@ function lay(s) {
   }
 }
 /* makes a foe fly or walk for a while. Bosses and elders are too heavy to lift */
-function flip(f, air, q) {
+function flip(f, air, q, last = TUNE.flip.last) {
   if (f.boss || f.type === 'elder' || f.deep) return;
   const own = FOES[f.type].air || 0;
   if (air === own) return;
   f.air = air;
-  f.flip = T + TUNE.flip.last * (1 + TUNE.varied.effect * (q.varied || 0)) * (q.w ?? 1);
+  f.flip = T + last * (1 + TUNE.varied.effect * (q.varied || 0)) * (q.w ?? 1);
   f.flipQ = q;
 }
 /* back to how it was. One that was lifted falls */
@@ -8333,13 +8405,14 @@ function castAt(x, y, self) {
     p = powerOf(k, share) * w,
     list = G.chain.map(r => r.k),
     id = G.casts + 1,
-    felt = new Map(); /* the foes this cast has made a pair on, and which */
+    felt = new Set(); /* the foes whose tags this cast has met */
   if (f && !self && hyp(f.x - x, f.y - y) < f.r) f.aimed = id;
   x = tx;
   y = ty;
   let stag = false; /* whether this cast brings the Hollow antler's stag */
   G.varied = varietyOf(k);
   G.joint.set(id, jointsOf(G.chain));
+  G.orders.set(id, list);
   /* what comes t seconds after the spell. With a snare that is after it goes off, and where it did */
   const after = [],
     trail = (t, fn) => (trap ? after.push([t, fn]) : G.later.push({ t, f: () => fn(x, y, 1) }));
@@ -8493,7 +8566,7 @@ function sparkAt(x, y) {
     rung('taps');
   }
 }
-function loose(k, parts, x, y, p, w = 1, again = 0, push = 1, c = G.casts, felt = new Map()) {
+function loose(k, parts, x, y, p, w = 1, again = 0, push = 1, c = G.casts, felt = new Set()) {
   for (const s of parts) {
     const m = (1 + TUNE.etch * (1 + pp('etchM')) * (G.etch[s] || 0)) * (parts.length > 1 ? 1.1 : 1);
     spellOf(s)[2]({ x, y, p: p * m, k, s, w, again, push, c, varied: G.varied, dig: digs(k, s), felt });
@@ -8898,6 +8971,7 @@ function moveFoe(f, dt) {
   f.hex = Math.max(0, f.hex - dt);
   f.daze = Math.max(0, f.daze - dt);
   f.lag = Math.max(0, f.lag - dt);
+  f.lost = Math.max(0, f.lost - dt);
   if (f.stun > 0) f.stun -= dt;
   if (f.flip && f.flip < T) {
     unflip(f);
@@ -8924,6 +8998,7 @@ function moveFoe(f, dt) {
     (f.haste ? TUNE.drum.haste : 1) *
     (G.clock > G.len + 18 && !f.boss ? 1.8 : 1) *
     (1 - 0.6 * Math.min(1, f.chill)) *
+    (tagOf(f)?.k === 'F' ? 1 - TUNE.tag.slow * f.tag.n : 1) *
     (G.still > 0 && f.type !== 'moonless' ? 0.35 : 1) *
     (f.lag > 0 && f.type !== 'moonless' ? 0.35 : 1) *
     (f.stun > 0 ? 0 : 1) *
@@ -8956,7 +9031,8 @@ function moveFoe(f, dt) {
   ) {
     say('Flyers pass over', 'Walls and pools only stop foes that walk', 3, 56);
   }
-  if (f.boss) return moveBoss(f, dt, v, held);
+  const home = f.lost > 0 && f.stun <= 0 && !f.deep && -f.v * TUNE.tag.back;
+  if (f.boss) return moveBoss(f, dt, home || v, held && !home);
   if (f.type === 'elder') {
     if (!f.seal.length) {
       f.open -= dt;
@@ -8979,7 +9055,8 @@ function moveFoe(f, dt) {
     }
   }
   if (t === 'boulder' && held) return fell(f);
-  if (!held) f.y += v * dt;
+  if (home) f.y = Math.max(horizon() - 6, f.y + home * dt);
+  else if (!held) f.y += v * dt;
   /* sway, and lean in toward the flame near the end */
   const amp = f.flip ? 5 : t === 'owl' ? (f.y > H * 0.46 ? 0 : W * 0.27) : (SWAY[t] ?? 5),
     sp = t === 'moth' ? 2.6 : t === 'owl' ? 1.15 : 1.5;
@@ -8997,7 +9074,7 @@ function moveFoe(f, dt) {
     );
   if (f.y > G.y - 36) {
     f.dead = 1;
-    hurt(FOES[t].leak * (f.daze > 0 ? 0.5 : 1), f);
+    hurt(FOES[t].leak * blowOf(f), f);
     bits(f.x, f.y, 8, '#ff9670');
   }
 }
@@ -9124,7 +9201,7 @@ function moveBoss(f, dt, v, held) {
     }
   }
   if (f.y > G.y - 56) {
-    hurt(FOES[k].leak * (f.daze > 0 ? 0.5 : 1), f);
+    hurt(FOES[k].leak * blowOf(f), f);
     f.base = top;
     f.kb = 0;
     shake = 1;
@@ -9132,6 +9209,7 @@ function moveBoss(f, dt, v, held) {
 }
 function hurt(n, f) {
   if (phase !== 'play') return;
+  if (!n) return nameOver(f, 'Missed');
   G.reached++;
   /* in winter 0 a foe that arrives only fades */
   if (zen()) {
@@ -9273,7 +9351,7 @@ function startNight() {
   const event = eventOf(),
     host = hostOf(),
     tell = () => (event ? say(EVENTS[event].name, eventText(event), 3.6) : say(HOSTS[host].name, hostText(host), 4.2));
-  G.host = host && unmarked(host) ? host : '';
+  G.host = unmarked() ? host : '';
   if (G.fresh) {
     const r = RUNES[G.fresh];
     say(r.name, `Draw ${r.how}`, 3.6);
@@ -14101,7 +14179,7 @@ const peep = (x, y, gap, r = 0.9, col = DARK) => {
   for (const d of [-1, 1]) blot(col, x + d * gap, y, r, r * shut);
 };
 /* friends. ground: stands on the wall, not on the keeper's shoulder. hop: how high, gap: how often in seconds, len: how long.
-   once: one long rise in place of two short hops. They also hop when a spell leaves and when a pair of runes helps.
+   once: one long rise in place of two short hops. They also hop when a spell leaves and when a reaction helps.
    draw: h is how far off the ground they are, from 0 to 1. On the wall their feet are at 14 */
 const PALS = {
   owl: {
@@ -14477,7 +14555,7 @@ const PALS = {
     },
   },
 };
-/* bob: how far the keeper's shoulders have moved, which a friend on the wall does not follow. cheer: a hop for a spell or a good pair, from 0 to 1 */
+/* bob: how far the keeper's shoulders have moved, which a friend on the wall does not follow. cheer: a hop for a spell or a good reaction, from 0 to 1 */
 function palDraw(p, bob, fold, cheer) {
   const u = p.hop ? moment(p.gap, p.len, 1.5) : 0,
     h = p.hop ? Math.max(cheer, p.once ? Math.sin(u * Math.PI) : Math.abs(Math.sin(u * TAU)) * (1 - 0.4 * u)) : 0;
@@ -14522,6 +14600,37 @@ const glyphSvg = (k, o = '') => {
   /* between the ends of a joined stroke is the loop, which is Sun's */
   return `<svg viewBox="-1.500 -1.500 3 3" aria-hidden="true" ${o}>${line(pts, k[0])}${k.length > 1 && k[0] !== k[1] ? line(pts.slice(1, -1), k[1]) : ''}</svg>`;
 };
+/* the signs of the tags, on the field and in the lists */
+const TAG_SIGN = Object.fromEntries(Object.entries(TAGS).map(([k, t]) => [k, new Path2D(t.d)])),
+  tagSvg = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TAGS[k].d}" fill="${RUNES[k].c}"/></svg>`;
+/* a tag on a dark disc, with a dot for each stack. lit: what is in hand would set it off */
+function tagDraw(x, y, r, k, n, lit) {
+  if (lit) glow(x, y, r * 2.6, '#ffe9a8', 0.7);
+  c.fillStyle = DARK;
+  disc(x, y, r);
+  c.fill();
+  if (lit) {
+    c.strokeStyle = '#ffe9a8';
+    c.lineWidth = 2;
+    c.stroke();
+  }
+  const z = (r * 1.35) / 24;
+  c.save();
+  c.translate(x - 12 * z, y - 12 * z);
+  c.scale(z, z);
+  c.fillStyle = RUNES[k].c;
+  c.fill(TAG_SIGN[k]);
+  c.restore();
+  c.beginPath();
+  for (let i = 0; i < n; i++) {
+    const px = x + (i - (n - 1) / 2) * 6,
+      py = y + r + 3.5;
+    c.moveTo(px + 2.2, py);
+    c.arc(px, py, 2.2, 0, TAU);
+  }
+  c.fillStyle = RUNES[k].c;
+  c.fill();
+}
 /* a rune on its small dark stone: the one sign used everywhere in the game */
 function stone(x, y, r, k, on, a = 1) {
   const z = Math.ceil((r * S) / 6) * 6,
@@ -15412,7 +15521,7 @@ function flameArt(x, y, r, col = '#ff9670', in_ = '#fff0b4') {
   }
 }
 /* The keeper, in what they wear. Cloth that holds still is kept as a picture for each look; the scarf, the eyes and the flame move */
-/* mood: 1 when a pair of runes has just helped, -1 when one has cost, 0 otherwise */
+/* mood: 1 when a reaction has just helped, -1 when one has cost, 0 otherwise */
 function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0, look = wornBy(id)) {
   const k = dressed(id, look),
     b = sway(1.6) * 0.8,
@@ -15573,37 +15682,6 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0, look 
     );
   c.restore();
 }
-/* the two runes of a pair beside the keeper: they join and shine when it helped, and knock apart when it cost */
-function moodDraw({ id, bad, name, t, l }) {
-  const u = t / l,
-    a = Math.min(1, t * 8, (1 - u) * 4),
-    near = calm ? 1 : clamp(t * 4, 0, 1),
-    x = W / 2 + 50,
-    y = G.y - 66 - (calm || bad ? 0 : 5 * u),
-    gap = bad ? 5.5 + (calm ? 4 : 6 * near) : lerp(12, 5.5, near);
-  if (!bad) {
-    c.globalAlpha = a * near;
-    for (const [i, r] of [...id].entries()) {
-      c.fillStyle = RUNES[r].c;
-      c.beginPath();
-      for (let j = i; j < 6; j += 2) {
-        const g = (j * TAU) / 6 - 0.5;
-        star4(x + Math.cos(g) * 16, y + Math.sin(g) * 12, 3.2);
-      }
-      c.fill();
-    }
-  }
-  for (const [i, r] of [...id].entries())
-    stone(x + (i ? gap : -gap), y + (bad && !calm ? 5 * u * u : 0), 5.8, r, !bad, bad ? a * 0.8 : a);
-  if (name) {
-    c.globalAlpha = a * 0.85;
-    c.font = `500 12px ${FB}`;
-    c.textAlign = 'center';
-    c.fillStyle = '#fff6df';
-    c.fillText(name, x, G.y - 46);
-    c.globalAlpha = 1;
-  }
-}
 const socket = i => {
   const n = G.cap,
     a = (i - (n - 1) / 2) * (n > 4 ? 0.4 : 0.44);
@@ -15706,8 +15784,12 @@ function chainDraw(dt) {
         (known && Math.abs(sky) >= 5 ? `, ${sky > 0 ? '+' : '\u2212'}${Math.abs(sky)}%` : '');
     c.font = `600 19px ${FD}`;
     c.textAlign = 'center';
+    /* the tags it leaves stand before its name */
     const y = G.y - 138,
-      w = Math.min(W - 40, c.measureText(known ? s : 'A new spell').width) + 24;
+      tags = known && !found ? [...acts.leaves].filter(k => TAGS[k]) : [],
+      room = tags.length * 20,
+      text = Math.min(W - 44 - room, c.measureText(known ? s : 'A new spell').width),
+      w = text + room + 24;
     c.fillStyle = land.p.deep;
     c.globalAlpha = 0.72;
     c.beginPath();
@@ -15715,7 +15797,8 @@ function chainDraw(dt) {
     c.fill();
     c.globalAlpha = 1;
     c.fillStyle = !known ? '#ffe08a' : tired >= 8 || push < 95 || sky <= -5 ? '#ffb49a' : INK;
-    c.fillText(known ? s : 'A new spell', W / 2, y + 1, W - 44);
+    c.fillText(known ? s : 'A new spell', W / 2 + room / 2, y + 1, W - 44 - room);
+    tags.forEach((k, i) => tagDraw(W / 2 - w / 2 + 19 + i * 20, y - 0.5, 9, k, 0));
   }
 }
 /* every rune you know, and what it would make with the chain in hand */
@@ -16628,6 +16711,12 @@ function draw(dt) {
 function fieldDraw(dt) {
   sky(dt);
   hand = chainKey();
+  acts = hand
+    ? actsAs(
+        hand,
+        G.chain.map(r => r.k),
+      )
+    : { meets: '', leaves: '' };
   rampart(dt);
   townFront();
   for (const d of G.deep) {
@@ -16738,7 +16827,6 @@ function fieldDraw(dt) {
     1,
     G.mood ? (G.mood.bad ? -1 : 1) : 0,
   );
-  if (G.mood) moodDraw(G.mood);
   rampRim();
   if (G.lesson && !G.ghost && G.chain.length) {
     const f = G.foes[0];
@@ -18581,6 +18669,8 @@ const RUNE_AT = {
 const depth = y => lerp(0.86, 1.08, clamp((y - horizon()) / (H * 0.55), 0, 1));
 /* the chain in hand, counted once a frame: which signs would it answer? */
 let hand = '';
+/* the elements the chain in hand acts as, see actsAs */
+let acts = { meets: '', leaves: '' };
 /* something under the ground: a moving mound, and a sign of what brings it up */
 function deepDraw(f, r, a) {
   const p = land.p,
@@ -18850,18 +18940,12 @@ function foeDraw(f, dt) {
     }
     c.stroke();
   }
-  /* a speck for each rune that lingers unseen. Fire, cold, dark and light show on the foe already */
-  let i = 0;
-  for (const k of 'SGZ')
-    if (f.left[k] > T) {
-      const g = 2.5 + i++ * 0.45;
-      c.fillStyle = RUNES[k].c;
-      c.globalAlpha = a * Math.min(1, f.left[k] - T);
-      c.beginPath();
-      star4(Math.cos(g) * (r + 5), Math.sin(g) * (r + 5), 4.5);
-      c.fill();
-    }
-  c.globalAlpha = a;
+  const tag = tagOf(f);
+  if (tag) {
+    c.globalAlpha = a * Math.min(1, tag.until - T);
+    tagDraw(r * 0.8 + 7, r * 0.5, 8.5, tag.k, tag.n, primed(f, acts));
+    c.globalAlpha = a;
+  }
   const my = r * (RUNE_AT[t] || 0);
   if (f.weak && !f.seal.length && (!f.shut || f.lit || f.due)) {
     fissure(0, my, t === 'spore' ? 4.5 : f.boss === 1 ? 8.5 : 6, f.weak, hand.includes(f.weak), a, FOES[t].r <= 20);
@@ -19649,7 +19733,7 @@ function hearth() {
     event = eventOf(nx),
     host = hostOf(nx);
   $('#ahead').innerHTML =
-    `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p>${event ? `<p class="event"><b>${EVENTS[event].name}</b>${eventText(event)}.</p>` : ''}${host ? `<p class="event"><b>${HOSTS[host].name}</b>${hostText(host)}.${unmarked(host) ? ' They wear no marks.' : ''}</p>` : ''}${sunlessNote(nx, see)}<div class="who">${(boss
+    `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p>${event ? `<p class="event"><b>${EVENTS[event].name}</b>${eventText(event)}.</p>` : ''}${host ? `<p class="event"><b>${HOSTS[host].name}</b>${hostText(host)}.${unmarked() ? ' They wear no marks, and mind varied spells most.' : ''}</p>` : ''}${sunlessNote(nx, see)}<div class="who">${(boss
       ? [[bossAt(nx), 0], ...who]
       : who
     )
@@ -20164,7 +20248,7 @@ function openBook() {
         have
           .map(
             k =>
-              `<div class="sp">${runesRow(k)}<div><b>${SPELLS[k][0]}</b><span>${SPELLS[k][1]}</span>${suits(k)}${hourText(k) ? `<span class="join">${hourText(k)}</span>` : ''}${JOINS[k] ? `<span class="join">${glyphSvg(k)}In one stroke, ${JOINS[k].how}</span>` : ''}${mine && G.slots.includes(k) ? `<span class="join">You cast it as ${VARIANTS[k][0]}. ${VARIANTS[k][1]}</span>` : ''}</div></div>`,
+              `<div class="sp">${runesRow(k)}<div><b>${SPELLS[k][0]}</b><span>${SPELLS[k][1]}</span>${suits(k)}${tagText(k) ? `<span class="join">${tagText(k)}</span>` : ''}${hourText(k) ? `<span class="join">${hourText(k)}</span>` : ''}${JOINS[k] ? `<span class="join">${glyphSvg(k)}In one stroke, ${JOINS[k].how}</span>` : ''}${mine && G.slots.includes(k) ? `<span class="join">You cast it as ${VARIANTS[k][0]}. ${VARIANTS[k][1]}</span>` : ''}</div></div>`,
           )
           .join('') +
         (lost.length
@@ -20411,14 +20495,27 @@ const strokeRow = (k, text) => {
   const { name, how } = formOf(k);
   return `<div class="g">${glyphSvg(k)}<div><b>${name}</b><span>${how[0].toUpperCase() + how.slice(1)}. ${text}</span></div></div>`;
 };
-const pairRow = ([k, p]) =>
-  `<div class="g pair">${glyphSvg(k[0])}${glyphSvg(k[1])}<div><b>${p.name}${p.bad ? ', costs you' : ''}</b><span>${p.text}${p.on ? ` Best on ${HOSTS[p.on].who}.` : ''}</span></div></div>`;
-/* every pair, by the rune cast first */
-const pairList = () =>
-  `<p class="tiny">The rune on the left is cast first.</p>${Object.entries(PAIRS)
-    .sort((a, b) => ORDER.indexOf(a[0][0]) - ORDER.indexOf(b[0][0]))
-    .map(pairRow)
-    .join('')}`;
+/* what a spell does with tags, in words */
+const tagText = k => {
+  const { meets, leaves } = actsAs(k),
+    tags = [...leaves].filter(r => TAGS[r]);
+  if (tags.length) return `${tags.map(tagSvg).join('')}Leaves foes ${tags.map(r => TAGS[r].name).join(' and ')}`;
+  return !meets ? '' : meets === 'G' ? 'Spreads Burning and Wet' : 'Sets off the tag on any foe';
+};
+/* every tag, and then every reaction, by the tag and the element that meets it */
+const tagList = () =>
+  Object.entries(TAGS)
+    .map(
+      ([k, t]) =>
+        `<div class="g">${tagSvg(k)}<div><b>${t.name}, from ${RUNES[k].name}</b><span>${t.text}. With ${TUNE.tag.most} stacks, ${t.full[0]}: ${t.full[1]}.</span></div></div>`,
+    )
+    .join('') +
+  Object.values(REACTIONS)
+    .map(
+      r =>
+        `<div class="g pair">${tagSvg(r.on[0][0])}${glyphSvg(r.on[0][1])}<div><b>${r.name}${r.bad ? ', costs you' : ''}</b><span>${r.on.map(([a, b]) => `${RUNES[b].name} on ${TAGS[a].name}`).join(', or ')}. ${r.text}.</span></div></div>`,
+    )
+    .join('');
 /* the foes a winter brings, bosses aside */
 const newFoes = w =>
   Object.values(FOES)
@@ -20498,11 +20595,21 @@ function openHow() {
       'Now and then a night brings an event, such as a blizzard or a full moon. It makes spells that hold either of two runes stronger, and those runes glow in the bottom row. The gift screen tells you the day before. The hour matters too: a spell of Sun alone is strongest as the moon rises and sets and weakest when it is highest, and a spell of Moon alone is the other way round. On a boss night the moon stands still and neither changes.',
     ],
   ];
-  const pairs = [
+  const tags = [
     [
-      s('<circle cx="15" cy="24" r="9"/><circle cx="33" cy="24" r="9"/><path d="M24 6v5M24 37v5"/>'),
-      'Follow one rune with another',
-      `A rune lingers on a foe for ${TUNE.pair.last} seconds and changes what the next spell does. Some pairs help and some cost you. The rune a spell holds most of is the one that counts, and an even mix makes no pairs at all. Your mage shows the two runes, joined when they helped and knocked apart when they did not. Each good pair does ${pct(TUNE.pair.suit - 1)} more to one kind of foe, and from winter ${TUNE.host.bare} on, when that kind gathers for a night it wears no marks, and the right pair is what fells it. Pairs grow stronger every winter.`,
+      tagSvg('F'),
+      'Read the tags',
+      `A spell leaves a tag on each foe it does not fell: the sign beside the foe, with a dot for each stack. Each different spell of the same element adds a stack, up to ${TUNE.tag.most}, and the last one sets off something stronger. The same spell again adds none. A tag fades after ${TUNE.tag.last} seconds.`,
+    ],
+    [
+      s('<circle cx="24" cy="24" r="10"/><path d="M24 4v6M24 38v6M4 24h6M38 24h6"/>'),
+      'Set them off',
+      'When another element meets the right tag, the two react. A tag glows when the runes in your hand would set it off. More stacks make a reaction reach farther or last longer. If the two do not react, the new tag takes the place of the old. A foe that was just held shrugs off the next hold for a few seconds.',
+    ],
+    [
+      s('<path d="M6 18h26a6 6 0 1 0-6-6M6 26h34M6 34h20a5 5 0 1 1-5 5"/>'),
+      'Know what a spell leaves',
+      'The sign before the name of a spell shows the tag it leaves. A spell with a name follows its theme. Any other mix goes by the rune it holds most of, and in a tie by either of them. Gale leaves no tag.',
     ],
   ];
   const town = [
@@ -20542,7 +20649,7 @@ function openHow() {
     list(basics) +
     folded('Runes', [...ORDER].map(k => strokeRow(k, RUNES[k].text)).join('')) +
     folded('Fight better', list(fight)) +
-    folded('One rune after another', list(pairs) + pairList()) +
+    folded('Tags and reactions', list(tags) + tagList()) +
     folded(
       'Two runes in one stroke',
       '<p class="tiny">Quicker once practiced, and just as strong. Draw a rune twice without lifting, or add a loop for Sun. You need to know both runes.</p>' +

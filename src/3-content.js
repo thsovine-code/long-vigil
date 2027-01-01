@@ -1486,8 +1486,8 @@ const EVENTS = {
 const eventText = k =>
   `Spells with ${[...EVENTS[k].runes].map(r => RUNES[r].name).join(' or ')} are ${Math.round(TUNE.event.lift * 100)}% stronger`;
 
-/* ---------- hosts: nights when most foes are of one group. In later winters it wears no marks, and a pair that suits it strikes like one ----------
-   tip: what to know of a group that no pair, or more than a pair, suits */
+/* ---------- hosts: nights when most foes are of one group. In later winters it wears no marks ----------
+   tip: what to know of a group that is not told by what it is made of */
 const HOSTS = {
   beast: { name: 'The pack', who: 'beasts' },
   wood: { name: 'The walking wood', who: 'foes of wood' },
@@ -1495,8 +1495,8 @@ const HOSTS = {
   spirit: { name: 'The restless', who: 'spirits' },
   air: { name: 'Dark wings', who: 'foes that fly', tip: 'Quake, pools and stone walls miss them all' },
   land: { name: 'The long march', who: 'foes that walk', tip: 'Quake, pools and walls reach them all' },
-  quick: { name: 'The swift', who: 'quick foes' },
-  heavy: { name: 'The heavy tread', who: 'heavy foes' },
+  quick: { name: 'The swift', who: 'quick foes', tip: 'Spells of one or two runes catch them' },
+  heavy: { name: 'The heavy tread', who: 'heavy foes', tip: 'Spells of three runes or more break them' },
 };
 
 /* ---------- winters, by number: a name, then what makes it harder, a line for each. Each keeps every rule before it. 0 stands apart, a place to rest that never gets hard ---------- */
@@ -2260,13 +2260,39 @@ const TUNE = {
   bite: 1.4,
   dull: 0.35,
   niche: { up: 1.3, down: 0.8 } /* what a spell does to the foes it is best and worst against */,
-  /* pairs of runes cast one after the other, see PAIRS. last: seconds a rune lingers on a foe. cold: how chilled a foe has to be, about when it
-     begins to look it. fire: how much burn has to be left. reach: how far a pair carries to the foes near. gap: seconds until it goes on to the next.
-     grow: how strong they are in winter 0, and by how much each winter adds until top.
-     suit: how much more a good pair does to the group it suits, named by on in PAIRS */
-  pair: { last: 5, cold: 0.15, fire: 0.5, reach: 52, gap: 0.09, grow: [0.5, 0.05], top: 1.5, suit: 1.75 },
-  /* how much harm foes under Moon take, and under Dusk at full strength, which it comes to as pairs do and which is cast to set up another spell */
-  moon: { harm: 1.5, dusk: 2 },
+  /* tags on foes, see TAGS. last: seconds a tag stays after its latest stack. most: the stacks that fill it. near, far: how far a reaction carries, and how much
+     farther for each stack. What each stack does: slow: the share of its pace a Wet foe loses, grip: how much less a Grounded one is thrown or pulled,
+     soft: how much softer a Dazzled one hits the wall, fuel: what a Burning one has left to burn, dark: seconds more of Moon's hold on a Shadowed one.
+     Reactions: cool: how chilled steam leaves foes, blast: how far it throws, arc: the harm of lightning that runs on, draw: how much of the way the tide pulls,
+     mud, pin: seconds, and how many more for each stack. Full tags: frozen, jolt, daze, lost: seconds, fall: seconds a flyer walks, and a walker stands, back: how fast a lost foe goes home.
+     rest: seconds after a hold before a tag can hold that foe again */
+  tag: {
+    last: 8,
+    most: 3,
+    near: [44, 12],
+    far: [90, 30],
+    slow: 0.08,
+    grip: 0.25,
+    soft: 0.1,
+    fuel: 3,
+    dark: 1,
+    cool: 0.45,
+    blast: [34, 10],
+    arc: 12,
+    draw: 0.5,
+    mud: [1, 1],
+    pin: [0.5, 0.4],
+    frozen: 1.5,
+    jolt: 0.5,
+    fall: [3, 1],
+    lost: 2,
+    back: 0.8,
+    rest: 4,
+    spark: 0.6,
+  },
+  /* how much harm foes under Moon take, and under Dusk at full strength, which is cast to set up another spell.
+     grow: how far on the way there it is in winter 0, and how much farther each winter until top */
+  moon: { harm: 1.5, dusk: 2, grow: [0.5, 0.05], top: 1.5 },
   /* a tap with no rune drawn. harm: before the night and winter toughen it, as they do foes, and never less than a mote has. reach: how near a foe the finger has to land.
      gather: seconds until the next one has all its strength. One sooner is weaker by far, so tapping fast does less, not more */
   spark: { harm: 3, reach: 16, gather: 0.6 },
@@ -2305,8 +2331,9 @@ const TUNE = {
   plain: { odds: 0.5, ease: [0, 0.5], hp: 0.7 },
   /* nights when one group of foes gathers, see HOSTS. winter, from: the first winter and night. odds: the chance of one on a night with no event.
      share: how much of the night is that group, and how much of it once a spell the group does not slip is cast far too much, which makes room for foes that do.
-     mates: how much rarer foes that come along with a wave are. bare: the first winter in which the group wears no marks. hide: the harm it shrugs off, and strike: how much more a pair that suits it does. gap: how much further apart its waves come then */
-  host: { winter: 2, from: 3, odds: 0.7, share: [0.72, 0.5], mates: 0.4, bare: 5, hide: 0.45, strike: 3, gap: 1.25 },
+     mates: how much rarer foes that come along with a wave are. bare: the first winter in which the group wears no marks. gap: how much further apart its waves come then.
+     wits: how hard spells hit it then, from the same one over and over to all different */
+  host: { winter: 2, from: 3, odds: 0.7, share: [0.72, 0.5], mates: 0.4, bare: 5, gap: 1.25, wits: [0.55, 1.2] },
   /* relics, see RELICS. slots: how many can be worn in a vigil, which begins with one at most. every: a boss leaves one a level higher for each time this many nights have passed, up to level top.
      by: what each relic gives at each level. row: spells in a row with no repeat that bring the stag, half: how far it reaches to each side, kb: how far it throws.
      rest: seconds until the bell can toll again. far: how far a bite carries. after: seconds until the reflection comes.
@@ -2347,149 +2374,95 @@ const TUNE = {
   /* how many of the known runes one night's seals and marks draw on: few in the first winters, most from the winter named in from */
   nightRunes: { few: 3, most: 4, from: 4 },
 };
-/* ---------- pairs: what one rune leaves on a foe changes what the next one does ----------
-   Named by the rune cast first, then the second. Every rune of the first spell lingers. The second counts by the rune it holds
-   most of, and is spared if it also holds the first.
-   bad: it costs the player. Then what it does, each at full strength in winter 10:
-   near: harm to the foe and to those near. harm: change to the second spell, by how much of it is the second rune.
-   feed: change to the fire already burning, and carry spreads it. kindle: change to new fire. hold: seconds the foe is held.
-   weak: how much less the second spell slows and holds. chill, daze: what goes on to the foes near. spend: the cold is used up.
-   on: the group of foes it suits, where it does more, by TUNE.pair.suit.
-   Dusk helps every rune but Sun by itself, through TUNE.moon */
-const PAIRS = {
-  FE: {
-    name: 'Burst',
-    on: 'beast',
-    near: 28,
-    spend: 1,
-    text: 'A chilled foe bursts, and sets off chilled foes near it. The cold is spent.',
+/* ---------- tags: what a spell leaves on a foe ----------
+   Named by the rune that leaves it. Gale leaves none. A foe wears one kind at a time, and each different spell of its element adds a stack.
+   d: its sign, drawn in a square of 24. text: what it does by itself, more with each stack. full: the name of what the last stack sets off, and then does */
+const TAGS = {
+  E: {
+    name: 'Burning',
+    d: 'M12 1c1 6 7 8 7 14a7 7 0 0 1-14 0c0-3 2-5 3-7 1 2 2 3 3 3 1-4 0-7 1-10z',
+    text: 'Each stack feeds the fire',
+    full: ['Ablaze', 'If it falls, its fire jumps to the nearest foe'],
   },
-  EF: {
-    name: 'Quenched',
-    bad: 1,
-    feed: -0.5,
-    weak: 0.3,
-    text: 'Frost puts out half of the fire, and the chill is weaker.',
+  F: {
+    name: 'Wet',
+    d: 'M12 1c3 7 7 10 7 15a7 7 0 0 1-14 0c0-5 4-8 7-15z',
+    text: 'Each stack slows it',
+    full: ['Frozen', 'It stands still for a moment, then is dry'],
   },
-  GZ: { name: 'Thunderhead', on: 'air', harm: 0.5, text: 'Lightning finds foes the wind has shaken.' },
-  EG: {
-    name: 'Fanned',
-    on: 'wood',
-    feed: 3,
-    carry: 1,
-    near: 10,
-    text: 'Wind feeds the fire, which flares up and spreads to the foes near.',
+  Z: {
+    name: 'Charged',
+    d: 'M14 1 4 14h7l-2 9 11-14h-7z',
+    text: 'Does nothing until something sets it off',
+    full: ['Overload', 'A jolt stops every foe near for a moment'],
   },
-  ZO: {
-    name: 'Overcharge',
-    on: 'armor',
-    near: 20,
-    text: 'Light sets off the charge that is left, and strikes the foes near.',
+  S: {
+    name: 'Grounded',
+    d: 'M2 20 5 9l7-5 7 4 3 12z',
+    text: 'Each stack makes it harder to throw or pull',
+    full: ['Toppled', 'A flyer has to walk, and a walker stops'],
   },
-  ES: { name: 'Smothered', bad: 1, feed: -0.5, text: 'Stone puts out half of the fire.' },
-  SE: { name: 'Buried', bad: 1, kindle: -0.5, text: 'Fire catches badly on broken ground.' },
-  GS: {
-    name: 'Falling',
-    on: 'heavy',
-    harm: 0.4,
-    text: 'Stone hits harder while a foe is off balance from the wind.',
+  O: {
+    name: 'Dazzled',
+    d: 'M12 1l2.500 6 6-2.500-2.500 6 5 1.500-5 2 2.500 5.500-6-2.500L12 23l-2.500-6-6 2.500L6 14l-5-2 5-1.500-2.500-6 6 2.500z',
+    text: 'Each stack makes it hit the wall softer',
+    full: ['Blinded', 'Its next blow at the wall misses'],
   },
-  SG: {
-    name: 'Dust storm',
-    on: 'quick',
-    near: 10,
-    text: 'Wind throws up the broken ground, and the grit stings all near.',
-  },
-  FS: {
-    name: 'Brittle',
-    on: 'armor',
-    harm: 0.6,
-    spend: 1,
-    text: 'Stone hits a chilled foe much harder. The cold is spent.',
-  },
-  MO: {
-    name: 'Dimmed',
-    bad: 1,
-    harm: -0.1,
-    text: 'Dusk swallows some of the light, and the light ends Dusk.',
-  },
-  OM: {
-    name: 'Chased',
-    bad: 1,
-    harm: -0.2,
-    weak: 0.5,
-    text: 'Light drives the dark off. Moon does less, and holds half as long.',
-  },
-  GO: { name: 'Clear sky', on: 'spirit', harm: 0.5, text: 'Wind clears the haze, so light strikes harder.' },
-  OE: {
-    name: 'Kindled',
-    on: 'wood',
-    kindle: 1,
-    near: 10,
-    text: 'Fire flares on a foe warmed by Sun, licks at those near, and burns longer.',
-  },
-  SM: {
-    name: 'Sinkhole',
-    on: 'heavy',
-    near: 14,
-    hold: 1,
-    text: 'Moon drags foes into the broken ground and holds them.',
-  },
-  FO: {
-    name: 'Glint',
-    on: 'spirit',
-    near: 16,
-    spend: 1,
-    text: 'Light splits on the ice and strikes the foes near. The cold is spent.',
-  },
-  OZ: { name: 'Afterglow', on: 'air', harm: 0.5, text: 'Lightning follows the light to a dazzled foe.' },
-  ZM: {
-    name: 'Static',
-    on: 'quick',
-    near: 16,
-    text: 'Moon draws shocked foes together, and they spark on each other.',
-  },
-  GM: {
-    name: 'Scattered',
-    bad: 1,
-    weak: 0.5,
-    text: 'Foes blown apart are hard to gather. Moon holds them half as long.',
-  },
-  FM: {
-    name: 'Frozen fast',
-    bad: 1,
-    weak: 0.5,
-    text: 'Ice holds foes where they stand, so Moon holds them half as long.',
-  },
-  FG: {
-    name: 'Drift',
-    on: 'beast',
-    near: 8,
-    chill: 0.6,
-    text: 'Wind drives the cold on. It stings, and slows more foes.',
-  },
-  SZ: { name: 'Grounded', bad: 1, harm: -0.3, text: 'Broken ground draws the lightning off.' },
-  ZS: {
-    name: 'Spent spark',
-    bad: 1,
-    harm: -0.15,
-    text: 'Stone falls dead on a shocked foe, and the charge is lost.',
-  },
-  FZ: {
-    name: 'Conducting',
-    on: 'armor',
-    harm: 0.6,
-    spend: 1,
-    text: 'Lightning bites deeper into chilled foes. The cold is spent.',
-  },
-  OG: { name: 'Shimmer', on: 'air', daze: 9, text: 'Wind carries the light on, and dazzles more foes.' },
-  ZF: {
-    name: 'Flash frost',
-    on: 'beast',
-    hold: 1,
-    text: 'Frost on a shocked foe locks it in place a moment longer.',
+  M: {
+    name: 'Shadowed',
+    d: 'M15 2a10 10 0 1 0 7 15A9 9 0 0 1 15 2z',
+    text: 'Each stack makes the hold of Moon last longer',
+    full: ['Lost', 'It wanders back the way it came'],
   },
 };
+/* What happens when a spell meets a tag. Any two not listed do nothing special, and the new tag takes the place of the old.
+   on: the tag, then the element of the spell. keeps: the tag stays on. bad: it costs the player. More stacks reach farther or last longer, and never hit harder */
+const REACTIONS = {
+  steam: {
+    name: 'Steam',
+    on: ['EF', 'FE'],
+    text: 'The fire goes out. Foes near slow and lose their aim',
+  },
+  blast: { name: 'Blast', on: ['EZ', 'ZE'], text: 'Throws back foes near, but not Grounded ones' },
+  conduct: { name: 'Conduct', on: ['FZ', 'ZF'], text: 'Lightning runs on to other Wet foes' },
+  mud: { name: 'Mud', on: ['FS', 'SF'], text: 'A walker wades at a third of its pace' },
+  pin: { name: 'Pin', on: ['ZS', 'SZ'], text: 'The foe is held still' },
+  spread: { name: 'Spread', on: ['EG', 'FG'], keeps: 1, text: 'Wind carries the tag to foes near' },
+  tide: { name: 'Tide', on: ['FM'], keeps: 1, text: 'Other Wet foes are drawn to this one' },
+  glare: { name: 'Glare', on: ['FO'], text: 'Light off the water dazzles foes near' },
+  clear: {
+    name: 'Clear',
+    on: ['MG', 'MO', 'OM'],
+    bad: 1,
+    text: 'Wind or light ends the dark, and dark the light',
+  },
+};
+const REACTS = Object.fromEntries(Object.entries(REACTIONS).flatMap(([id, r]) => r.on.map(k => [k, id])));
+/* Named spells act by their theme where their runes do not say it: an even mix, or a main rune that is not what the spell is about.
+   meets: the elements a tag reacts with. leaves: the tags it leaves, one after the other. Most do both with one element */
+const THEMES = {};
+for (const [meets, l, leaves = meets] of [
+  ['E', 'ES EG EZ EM EO EGZ EGO ESG EMO EMM'],
+  ['F', 'EF FS FG FM FSM EEF'],
+  ['Z', 'FZ GZ FGZ GGZZ'],
+  ['S', 'SG SZ SM EFS SZM GSM EESS'],
+  ['G', 'GM GO MSG EFSG'],
+  ['M', 'ZM FFMM'],
+  ['O', 'FO ZO MO FMO EEOO SSOO'],
+  ['EF', 'EEFF'],
+  ['FZS', 'EFSGZ', ''],
+  ['', 'SO SEFZ MZZM'],
+])
+  for (const k of l.split(' ')) THEMES[spellKey(k)] = { meets, leaves };
+/* The elements a chain acts as. One with no name of its own goes by the rune it holds most of. In a tie each of them can react, and the last one drawn is left.
+   drawn: its runes in the order they were drawn */
+function actsAs(k, drawn = k) {
+  if (THEMES[k]) return THEMES[k];
+  const n = r => k.split(r).length,
+    most = Math.max(...[...k].map(n)),
+    meets = [...new Set(k)].filter(r => n(r) === most).join('');
+  return { meets, leaves: [...drawn].reverse().find(r => meets.includes(r)) };
+}
 const calmOf = (l, n) => l[n - 1] || 1;
 /* how far a night has fewer and tougher foes, from 0 to 1 */
 const crowdOf = n => (zen() ? 0 : (TUNE.crowd.ease[n - 1] ?? 1) * (WI(2) ? 1 : TUNE.crowd.first)),

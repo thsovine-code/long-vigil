@@ -1252,6 +1252,8 @@ const RUNE_AT = {
 const depth = y => lerp(0.86, 1.08, clamp((y - horizon()) / (H * 0.55), 0, 1));
 /* the chain in hand, counted once a frame: which signs would it answer? */
 let hand = '';
+/* the elements the chain in hand acts as, see actsAs */
+let acts = { meets: '', leaves: '' };
 /* something under the ground: a moving mound, and a sign of what brings it up */
 function deepDraw(f, r, a) {
   const p = land.p,
@@ -1521,18 +1523,12 @@ function foeDraw(f, dt) {
     }
     c.stroke();
   }
-  /* a speck for each rune that lingers unseen. Fire, cold, dark and light show on the foe already */
-  let i = 0;
-  for (const k of 'SGZ')
-    if (f.left[k] > T) {
-      const g = 2.5 + i++ * 0.45;
-      c.fillStyle = RUNES[k].c;
-      c.globalAlpha = a * Math.min(1, f.left[k] - T);
-      c.beginPath();
-      star4(Math.cos(g) * (r + 5), Math.sin(g) * (r + 5), 4.5);
-      c.fill();
-    }
-  c.globalAlpha = a;
+  const tag = tagOf(f);
+  if (tag) {
+    c.globalAlpha = a * Math.min(1, tag.until - T);
+    tagDraw(r * 0.8 + 7, r * 0.5, 8.5, tag.k, tag.n, primed(f, acts));
+    c.globalAlpha = a;
+  }
   const my = r * (RUNE_AT[t] || 0);
   if (f.weak && !f.seal.length && (!f.shut || f.lit || f.due)) {
     fissure(0, my, t === 'spore' ? 4.5 : f.boss === 1 ? 8.5 : 6, f.weak, hand.includes(f.weak), a, FOES[t].r <= 20);

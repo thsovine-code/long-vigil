@@ -1,6 +1,18 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, and 63 to 67 on 1 January 2027.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, and 63 to 68 on 1 January 2027.
+
+## 68. Tags in place of rune pairs
+
+- The 26 rune pairs are gone. Spells now leave one of six **tags** on a foe for eight seconds, shown by a small sign beside it: **Burning** from Ember, **Wet** from Frost, **Charged** from Storm, **Grounded** from Stone, **Dazzled** from Sun and **Shadowed** from Moon. Gale leaves none.
+- A spell acts by the element most of its runes share. An unnamed mix that is even acts as both, and a named spell acts by its theme, which the Grimoire tells.
+- Each different spell of the same element adds a stack, up to three. Casting one spell again only keeps the tag alive. The third stack does something more: a Burning foe passes its fire on when it falls, a Wet one freezes, a Charged one jolts those near, a Grounded one topples, a Dazzled one misses its next blow and a Shadowed one wanders back.
+- Some elements react with a tag, and each reaction is only for certain ones: **Steam**, **Blast**, **Conduct**, **Mud**, **Pin**, **Spread** (wind carries Burning and Wet, never the others), **Tide**, **Glare** and **Clear**. They slow, throw, hold, draw in or pass on rather than do more harm. A tag glows when the runes in hand would set it off to your good.
+- No tag can hold a foe again for four seconds after one did, and bosses and elders are held for less time.
+- From winter 5, a group that gathers no longer waits for its rune pair. It minds varied spells most: up to 20% more harm when the last five spells were all different, and up to 45% less from one spell over and over.
+- The Glassworks and the Matchmaker now strengthen reactions.
+
+Wins for simulated players before and after, 160 vigils each unless said, with a margin of up to about 10 points between two. Varied spells: 73% to 73% in winter 1, 84% to 78% in winter 3, 86% to 83% in winter 5 (120 after), 69% to 63% in winter 8. One spell as half of all casts in winter 7, Inferno and Winter together: 16% to 17%.
 
 ## 67. Less to keep track of
 

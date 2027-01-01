@@ -507,7 +507,7 @@ function hearth() {
     event = eventOf(nx),
     host = hostOf(nx);
   $('#ahead').innerHTML =
-    `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p>${event ? `<p class="event"><b>${EVENTS[event].name}</b>${eventText(event)}.</p>` : ''}${host ? `<p class="event"><b>${HOSTS[host].name}</b>${hostText(host)}.${unmarked(host) ? ' They wear no marks.' : ''}</p>` : ''}${sunlessNote(nx, see)}<div class="who">${(boss
+    `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p>${event ? `<p class="event"><b>${EVENTS[event].name}</b>${eventText(event)}.</p>` : ''}${host ? `<p class="event"><b>${HOSTS[host].name}</b>${hostText(host)}.${unmarked() ? ' They wear no marks, and mind varied spells most.' : ''}</p>` : ''}${sunlessNote(nx, see)}<div class="who">${(boss
       ? [[bossAt(nx), 0], ...who]
       : who
     )
@@ -1022,7 +1022,7 @@ function openBook() {
         have
           .map(
             k =>
-              `<div class="sp">${runesRow(k)}<div><b>${SPELLS[k][0]}</b><span>${SPELLS[k][1]}</span>${suits(k)}${hourText(k) ? `<span class="join">${hourText(k)}</span>` : ''}${JOINS[k] ? `<span class="join">${glyphSvg(k)}In one stroke, ${JOINS[k].how}</span>` : ''}${mine && G.slots.includes(k) ? `<span class="join">You cast it as ${VARIANTS[k][0]}. ${VARIANTS[k][1]}</span>` : ''}</div></div>`,
+              `<div class="sp">${runesRow(k)}<div><b>${SPELLS[k][0]}</b><span>${SPELLS[k][1]}</span>${suits(k)}${tagText(k) ? `<span class="join">${tagText(k)}</span>` : ''}${hourText(k) ? `<span class="join">${hourText(k)}</span>` : ''}${JOINS[k] ? `<span class="join">${glyphSvg(k)}In one stroke, ${JOINS[k].how}</span>` : ''}${mine && G.slots.includes(k) ? `<span class="join">You cast it as ${VARIANTS[k][0]}. ${VARIANTS[k][1]}</span>` : ''}</div></div>`,
           )
           .join('') +
         (lost.length
@@ -1269,14 +1269,27 @@ const strokeRow = (k, text) => {
   const { name, how } = formOf(k);
   return `<div class="g">${glyphSvg(k)}<div><b>${name}</b><span>${how[0].toUpperCase() + how.slice(1)}. ${text}</span></div></div>`;
 };
-const pairRow = ([k, p]) =>
-  `<div class="g pair">${glyphSvg(k[0])}${glyphSvg(k[1])}<div><b>${p.name}${p.bad ? ', costs you' : ''}</b><span>${p.text}${p.on ? ` Best on ${HOSTS[p.on].who}.` : ''}</span></div></div>`;
-/* every pair, by the rune cast first */
-const pairList = () =>
-  `<p class="tiny">The rune on the left is cast first.</p>${Object.entries(PAIRS)
-    .sort((a, b) => ORDER.indexOf(a[0][0]) - ORDER.indexOf(b[0][0]))
-    .map(pairRow)
-    .join('')}`;
+/* what a spell does with tags, in words */
+const tagText = k => {
+  const { meets, leaves } = actsAs(k),
+    tags = [...leaves].filter(r => TAGS[r]);
+  if (tags.length) return `${tags.map(tagSvg).join('')}Leaves foes ${tags.map(r => TAGS[r].name).join(' and ')}`;
+  return !meets ? '' : meets === 'G' ? 'Spreads Burning and Wet' : 'Sets off the tag on any foe';
+};
+/* every tag, and then every reaction, by the tag and the element that meets it */
+const tagList = () =>
+  Object.entries(TAGS)
+    .map(
+      ([k, t]) =>
+        `<div class="g">${tagSvg(k)}<div><b>${t.name}, from ${RUNES[k].name}</b><span>${t.text}. With ${TUNE.tag.most} stacks, ${t.full[0]}: ${t.full[1]}.</span></div></div>`,
+    )
+    .join('') +
+  Object.values(REACTIONS)
+    .map(
+      r =>
+        `<div class="g pair">${tagSvg(r.on[0][0])}${glyphSvg(r.on[0][1])}<div><b>${r.name}${r.bad ? ', costs you' : ''}</b><span>${r.on.map(([a, b]) => `${RUNES[b].name} on ${TAGS[a].name}`).join(', or ')}. ${r.text}.</span></div></div>`,
+    )
+    .join('');
 /* the foes a winter brings, bosses aside */
 const newFoes = w =>
   Object.values(FOES)
@@ -1356,11 +1369,21 @@ function openHow() {
       'Now and then a night brings an event, such as a blizzard or a full moon. It makes spells that hold either of two runes stronger, and those runes glow in the bottom row. The gift screen tells you the day before. The hour matters too: a spell of Sun alone is strongest as the moon rises and sets and weakest when it is highest, and a spell of Moon alone is the other way round. On a boss night the moon stands still and neither changes.',
     ],
   ];
-  const pairs = [
+  const tags = [
     [
-      s('<circle cx="15" cy="24" r="9"/><circle cx="33" cy="24" r="9"/><path d="M24 6v5M24 37v5"/>'),
-      'Follow one rune with another',
-      `A rune lingers on a foe for ${TUNE.pair.last} seconds and changes what the next spell does. Some pairs help and some cost you. The rune a spell holds most of is the one that counts, and an even mix makes no pairs at all. Your mage shows the two runes, joined when they helped and knocked apart when they did not. Each good pair does ${pct(TUNE.pair.suit - 1)} more to one kind of foe, and from winter ${TUNE.host.bare} on, when that kind gathers for a night it wears no marks, and the right pair is what fells it. Pairs grow stronger every winter.`,
+      tagSvg('F'),
+      'Read the tags',
+      `A spell leaves a tag on each foe it does not fell: the sign beside the foe, with a dot for each stack. Each different spell of the same element adds a stack, up to ${TUNE.tag.most}, and the last one sets off something stronger. The same spell again adds none. A tag fades after ${TUNE.tag.last} seconds.`,
+    ],
+    [
+      s('<circle cx="24" cy="24" r="10"/><path d="M24 4v6M24 38v6M4 24h6M38 24h6"/>'),
+      'Set them off',
+      'When another element meets the right tag, the two react. A tag glows when the runes in your hand would set it off. More stacks make a reaction reach farther or last longer. If the two do not react, the new tag takes the place of the old. A foe that was just held shrugs off the next hold for a few seconds.',
+    ],
+    [
+      s('<path d="M6 18h26a6 6 0 1 0-6-6M6 26h34M6 34h20a5 5 0 1 1-5 5"/>'),
+      'Know what a spell leaves',
+      'The sign before the name of a spell shows the tag it leaves. A spell with a name follows its theme. Any other mix goes by the rune it holds most of, and in a tie by either of them. Gale leaves no tag.',
     ],
   ];
   const town = [
@@ -1400,7 +1423,7 @@ function openHow() {
     list(basics) +
     folded('Runes', [...ORDER].map(k => strokeRow(k, RUNES[k].text)).join('')) +
     folded('Fight better', list(fight)) +
-    folded('One rune after another', list(pairs) + pairList()) +
+    folded('Tags and reactions', list(tags) + tagList()) +
     folded(
       'Two runes in one stroke',
       '<p class="tiny">Quicker once practiced, and just as strong. Draw a rune twice without lifting, or add a loop for Sun. You need to know both runes.</p>' +
