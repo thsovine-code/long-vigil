@@ -23,6 +23,37 @@ const glyphSvg = (k, o = '') => {
   /* between the ends of a joined stroke is the loop, which is Sun's */
   return `<svg viewBox="-1.500 -1.500 3 3" aria-hidden="true" ${o}>${line(pts, k[0])}${k.length > 1 && k[0] !== k[1] ? line(pts.slice(1, -1), k[1]) : ''}</svg>`;
 };
+/* the signs of the tags, on the field and in the lists */
+const TAG_SIGN = Object.fromEntries(Object.entries(TAGS).map(([k, t]) => [k, new Path2D(t.d)])),
+  tagSvg = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TAGS[k].d}" fill="${RUNES[k].c}"/></svg>`;
+/* a tag on a dark disc, with a dot for each stack. lit: what is in hand would set it off */
+function tagDraw(x, y, r, k, n, lit) {
+  if (lit) glow(x, y, r * 2.6, '#ffe9a8', 0.7);
+  c.fillStyle = DARK;
+  disc(x, y, r);
+  c.fill();
+  if (lit) {
+    c.strokeStyle = '#ffe9a8';
+    c.lineWidth = 2;
+    c.stroke();
+  }
+  const z = (r * 1.35) / 24;
+  c.save();
+  c.translate(x - 12 * z, y - 12 * z);
+  c.scale(z, z);
+  c.fillStyle = RUNES[k].c;
+  c.fill(TAG_SIGN[k]);
+  c.restore();
+  c.beginPath();
+  for (let i = 0; i < n; i++) {
+    const px = x + (i - (n - 1) / 2) * 6,
+      py = y + r + 3.5;
+    c.moveTo(px + 2.2, py);
+    c.arc(px, py, 2.2, 0, TAU);
+  }
+  c.fillStyle = RUNES[k].c;
+  c.fill();
+}
 /* a rune on its small dark stone: the one sign used everywhere in the game */
 function stone(x, y, r, k, on, a = 1) {
   const z = Math.ceil((r * S) / 6) * 6,
@@ -913,7 +944,7 @@ function flameArt(x, y, r, col = '#ff9670', in_ = '#fff0b4') {
   }
 }
 /* The keeper, in what they wear. Cloth that holds still is kept as a picture for each look; the scarf, the eyes and the flame move */
-/* mood: 1 when a pair of runes has just helped, -1 when one has cost, 0 otherwise */
+/* mood: 1 when a reaction has just helped, -1 when one has cost, 0 otherwise */
 function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0, look = wornBy(id)) {
   const k = dressed(id, look),
     b = sway(1.6) * 0.8,
@@ -1074,37 +1105,6 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0, look 
     );
   c.restore();
 }
-/* the two runes of a pair beside the keeper: they join and shine when it helped, and knock apart when it cost */
-function moodDraw({ id, bad, name, t, l }) {
-  const u = t / l,
-    a = Math.min(1, t * 8, (1 - u) * 4),
-    near = calm ? 1 : clamp(t * 4, 0, 1),
-    x = W / 2 + 50,
-    y = G.y - 66 - (calm || bad ? 0 : 5 * u),
-    gap = bad ? 5.5 + (calm ? 4 : 6 * near) : lerp(12, 5.5, near);
-  if (!bad) {
-    c.globalAlpha = a * near;
-    for (const [i, r] of [...id].entries()) {
-      c.fillStyle = RUNES[r].c;
-      c.beginPath();
-      for (let j = i; j < 6; j += 2) {
-        const g = (j * TAU) / 6 - 0.5;
-        star4(x + Math.cos(g) * 16, y + Math.sin(g) * 12, 3.2);
-      }
-      c.fill();
-    }
-  }
-  for (const [i, r] of [...id].entries())
-    stone(x + (i ? gap : -gap), y + (bad && !calm ? 5 * u * u : 0), 5.8, r, !bad, bad ? a * 0.8 : a);
-  if (name) {
-    c.globalAlpha = a * 0.85;
-    c.font = `500 12px ${FB}`;
-    c.textAlign = 'center';
-    c.fillStyle = '#fff6df';
-    c.fillText(name, x, G.y - 46);
-    c.globalAlpha = 1;
-  }
-}
 const socket = i => {
   const n = G.cap,
     a = (i - (n - 1) / 2) * (n > 4 ? 0.4 : 0.44);
@@ -1207,8 +1207,12 @@ function chainDraw(dt) {
         (known && Math.abs(sky) >= 5 ? `, ${sky > 0 ? '+' : '\u2212'}${Math.abs(sky)}%` : '');
     c.font = `600 19px ${FD}`;
     c.textAlign = 'center';
+    /* the tags it leaves stand before its name */
     const y = G.y - 138,
-      w = Math.min(W - 40, c.measureText(known ? s : 'A new spell').width) + 24;
+      tags = known && !found ? [...acts.leaves].filter(k => TAGS[k]) : [],
+      room = tags.length * 20,
+      text = Math.min(W - 44 - room, c.measureText(known ? s : 'A new spell').width),
+      w = text + room + 24;
     c.fillStyle = land.p.deep;
     c.globalAlpha = 0.72;
     c.beginPath();
@@ -1216,7 +1220,8 @@ function chainDraw(dt) {
     c.fill();
     c.globalAlpha = 1;
     c.fillStyle = !known ? '#ffe08a' : tired >= 8 || push < 95 || sky <= -5 ? '#ffb49a' : INK;
-    c.fillText(known ? s : 'A new spell', W / 2, y + 1, W - 44);
+    c.fillText(known ? s : 'A new spell', W / 2 + room / 2, y + 1, W - 44 - room);
+    tags.forEach((k, i) => tagDraw(W / 2 - w / 2 + 19 + i * 20, y - 0.5, 9, k, 0));
   }
 }
 /* every rune you know, and what it would make with the chain in hand */
@@ -2129,6 +2134,12 @@ function draw(dt) {
 function fieldDraw(dt) {
   sky(dt);
   hand = chainKey();
+  acts = hand
+    ? actsAs(
+        hand,
+        G.chain.map(r => r.k),
+      )
+    : { meets: '', leaves: '' };
   rampart(dt);
   townFront();
   for (const d of G.deep) {
@@ -2239,7 +2250,6 @@ function fieldDraw(dt) {
     1,
     G.mood ? (G.mood.bad ? -1 : 1) : 0,
   );
-  if (G.mood) moodDraw(G.mood);
   rampRim();
   if (G.lesson && !G.ghost && G.chain.length) {
     const f = G.foes[0];
