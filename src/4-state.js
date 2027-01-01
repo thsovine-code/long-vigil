@@ -408,6 +408,8 @@ const atDusk = () => ({
   stones: [] /* those that watch, and throw a rune at what comes near */,
   gates: [],
   snares: [] /* spells that wait for a foe, the oldest first */,
+  crowd: 0 /* how much of a crowd is on the field, for the snares, from 0 to 1 */,
+  swell: 1 /* how much farther the snare going off now reaches */,
   inHand: null /* the rune a tap throws, and how many are left */,
   waves: [],
   darts: [],
@@ -1736,7 +1738,7 @@ const closest = (x, y, r = 60, not, q) => {
   return b;
 };
 /* how much farther varied casting carries the spell just cast */
-const carry = () => 1 + TUNE.varied.reach * G.varied;
+const carry = () => (1 + TUNE.varied.reach * G.varied) * G.swell;
 const reach = () => (1 + pp('wide')) * carry();
 /* strongest at the middle, weakest at the rim */
 const aim = (d, r) => lerp(1.2, 0.6, clamp((d / r - 0.2) / 0.8, 0, 1));
@@ -2107,6 +2109,17 @@ function moveGate(g, dt) {
     hit(f, TUNE.gate.harm, g.q, { stun: 0.4 });
   }
 }
+/* how many times as much of something a snare has in the crowd there is now, if a whole one brings most */
+const crowded = most => lerp(1, most, G.crowd);
+const mouthOf = () => TUNE.snare.mouth * crowded(TUNE.snare.wide);
+/* the crowd gathers and thins over a moment, so mouths do not jump. Motes and the parts of a boss are no crowd */
+function moveSnares(dt) {
+  const [from, whole] = TUNE.snare.crowd,
+    n = G.foes.filter(f => !f.dead && f.type !== 'mote' && f.lead === undefined).length;
+  G.crowd = lerp(G.crowd, clamp((n - from) / (whole - from), 0, 1), Math.min(1, dt * 3));
+  G.snares = G.snares.filter(s => !trip(s));
+  for (const s of G.snares) s.t += dt * crowded(TUNE.snare.haste);
+}
 /* the foe that would set a snare off: the nearest one in its mouth that its spell can do something to. Motes only do when the spell is cast right on one */
 function snared(s) {
   let b = null,
@@ -2117,7 +2130,7 @@ function snared(s) {
     if (f.dead || f.born < 0.4 || (f.air && low) || (f.type === 'mote' && s.t > 0)) continue;
     if (!(f.deep && dig) && !struckBy(f, s.k)) continue;
     if (f.type === 'wraith' && f.fade > 0.5 && !s.k.includes('O')) continue;
-    const e = farFrom(f, s.x, s.y) / (TUNE.snare.mouth + f.r * 0.8);
+    const e = farFrom(f, s.x, s.y) / (mouthOf() + f.r * 0.8);
     if (e < d) {
       d = e;
       b = f;
@@ -2132,7 +2145,9 @@ function trip(s) {
   const f = snared(s);
   if (!f) return false;
   G.varied = s.varied;
+  if (s.t > 0) G.swell = crowded(TUNE.snare.reach);
   s.go(f.x, backOf(f), f, snareHarm(s));
+  G.swell = 1;
   return true;
 }
 /* a spell with a foe already on it goes off at once, and takes no snare's place */
@@ -2799,8 +2814,7 @@ function step(dt) {
   G.walls = G.walls.filter(w => w.t < w.l);
   for (const s of G.stones) moveStone(s, dt);
   G.stones = G.stones.filter(s => s.t < s.l);
-  G.snares = G.snares.filter(s => !trip(s));
-  for (const s of G.snares) s.t += dt;
+  if (keeper().traps) moveSnares(dt);
   for (const g of G.gates) moveGate(g, dt);
   G.gates = G.gates.filter(g => g.n > 0 && g.t < TUNE.gate.last);
   if (G.inHand) {

@@ -1583,7 +1583,7 @@ const KEEPERS = {
     runes: 'MGS',
     traps: 1,
     tip: 'Tap ahead of foes to lay snares',
-    text: 'The trapper. Knows Moon, Gale and Stone. Spells lie in wait as snares, and go off under the first foe they can hurt, even one that flies. A snare gains harm for 3 seconds, up to 50% more. Three can wait at once, and one cast right on a foe goes off at once but hits 10% softer.',
+    text: 'The trapper. Knows Moon, Gale and Stone. Spells lie in wait as snares, and go off under the first foe they can hurt, even one that flies. A snare gains harm for 3 seconds, up to 50% more, and charges faster and grows larger the more foes are about. Three can wait at once, and one cast right on a foe goes off at once but hits 10% softer.',
     a: '#b98a63',
     b: '#865f45',
     trim: '#bfe3a0',
@@ -2145,8 +2145,10 @@ const TUNE = {
      most: how many foes it carries. last: how long it stays open. more: how many an echo of the spell adds */
   gate: { wait: 3, mouth: 38, far: 240, alone: 160, most: 8, last: 8, harm: 36, more: 2 },
   /* Wren's snares. most: how many can wait, and a new one takes the place of the oldest. mouth: how near a foe has to come.
-     harm: how hard one hits with no wait at all, and after the whole wait, which is full seconds. It grows evenly between */
-  snare: { most: 3, mouth: 24, harm: [0.9, 1.5], full: 3 },
+     harm: how hard one hits with no wait at all, and after the whole wait, which is full seconds. It grows evenly between.
+     A crowd leaves less time to plan, so it helps the snares that wait. crowd: how many foes it starts at, and where it is whole.
+     haste, wide and reach: in a whole crowd, how many times as fast they charge, as wide their mouths are, and as far their spells reach */
+  snare: { most: 3, mouth: 24, harm: [0.9, 1.5], full: 3, crowd: [3, 10], haste: 2.5, wide: 1.6, reach: 1.25 },
   /* foes dragged down or lifted up. last: for how long. fall: the harm when a lifted one drops. pace: how fast each goes meanwhile */
   flip: { last: 9, fall: 24, land: 0.75, air: 0.6 },
   rest: 8 /* each repeat costs a spell this much, down to 40%. Any other cast gives one step back, and so do this many seconds */,

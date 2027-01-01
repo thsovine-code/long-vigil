@@ -6,12 +6,13 @@ Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28
 
 - Winning winter 9 brings **Wren**, who knows Moon, Gale and Stone. Anyone who has already won it has Wren at once. The mage of your own still comes at winter 10, and now stands last in the picker.
 - Wren's spells lie on the ground as **snares** and go off under the first foe to reach them, flyers too. A snare gains harm for 3 seconds, from 10% less than usual to 50% more. Its ring closes as it does.
+- The more foes are about, from four up to ten, the faster waiting snares charge, the wider they open and the farther their spells reach: up to 2.5 times as fast, 60% wider and 25% farther. A spell cast right on a foe gains nothing from this.
 - Three snares can wait at once. A fourth takes the place of the oldest, which is drawn faint. A spell cast right on a foe goes off at once and takes no place.
 - A snare waits for a foe its spell can do something to: one whose seal it opens, or one that walks if the spell passes beneath flyers. Motes do not set it off.
 - Walls, wards, stones, gates and runes in hand work as they do for anyone.
 - The daily can pick Wren, so which mage some days bring has changed.
 
-Wins in winter 8 for a strong simulated player with 40 settlers, 100 vigils each (170 for Wren): Yarrow 47%, Wren 62%, Hazel 63%, Trae 68%, Rook 79%. The margin is about 10 points. The same player with Wren who never plans ahead wins 58%. With nine or more foes about, the wall loses about 48 a minute with Wren's snares laid ahead, 65 without planning, and 71 with Hazel. 18 seeded vigils with the other six mages end exactly as in version 63.
+Wins in winter 8 for a strong simulated player with 40 settlers: Yarrow 47%, Hazel 63%, Trae 68%, Wren 68%, Rook 79%, from 100 vigils each and 330 for Wren. The margin is about 10 points, and 5 for Wren. Without the help in a crowd Wren wins 60%. The same player with Wren who never plans ahead wins 66% (70 vigils). With nine or more foes about, the wall loses about 46 a minute with snares laid ahead, 65 without planning, and 71 with Hazel. 18 seeded vigils with the other six mages end exactly as in version 63.
 
 ## 63. A mage of your own
 

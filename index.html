@@ -4253,7 +4253,7 @@ const KEEPERS = {
     runes: 'MGS',
     traps: 1,
     tip: 'Tap ahead of foes to lay snares',
-    text: 'The trapper. Knows Moon, Gale and Stone. Spells lie in wait as snares, and go off under the first foe they can hurt, even one that flies. A snare gains harm for 3 seconds, up to 50% more. Three can wait at once, and one cast right on a foe goes off at once but hits 10% softer.',
+    text: 'The trapper. Knows Moon, Gale and Stone. Spells lie in wait as snares, and go off under the first foe they can hurt, even one that flies. A snare gains harm for 3 seconds, up to 50% more, and charges faster and grows larger the more foes are about. Three can wait at once, and one cast right on a foe goes off at once but hits 10% softer.',
     a: '#b98a63',
     b: '#865f45',
     trim: '#bfe3a0',
@@ -4815,8 +4815,10 @@ const TUNE = {
      most: how many foes it carries. last: how long it stays open. more: how many an echo of the spell adds */
   gate: { wait: 3, mouth: 38, far: 240, alone: 160, most: 8, last: 8, harm: 36, more: 2 },
   /* Wren's snares. most: how many can wait, and a new one takes the place of the oldest. mouth: how near a foe has to come.
-     harm: how hard one hits with no wait at all, and after the whole wait, which is full seconds. It grows evenly between */
-  snare: { most: 3, mouth: 24, harm: [0.9, 1.5], full: 3 },
+     harm: how hard one hits with no wait at all, and after the whole wait, which is full seconds. It grows evenly between.
+     A crowd leaves less time to plan, so it helps the snares that wait. crowd: how many foes it starts at, and where it is whole.
+     haste, wide and reach: in a whole crowd, how many times as fast they charge, as wide their mouths are, and as far their spells reach */
+  snare: { most: 3, mouth: 24, harm: [0.9, 1.5], full: 3, crowd: [3, 10], haste: 2.5, wide: 1.6, reach: 1.25 },
   /* foes dragged down or lifted up. last: for how long. fall: the harm when a lifted one drops. pace: how fast each goes meanwhile */
   flip: { last: 9, fall: 24, land: 0.75, air: 0.6 },
   rest: 8 /* each repeat costs a spell this much, down to 40%. Any other cast gives one step back, and so do this many seconds */,
@@ -6181,6 +6183,8 @@ const atDusk = () => ({
   stones: [] /* those that watch, and throw a rune at what comes near */,
   gates: [],
   snares: [] /* spells that wait for a foe, the oldest first */,
+  crowd: 0 /* how much of a crowd is on the field, for the snares, from 0 to 1 */,
+  swell: 1 /* how much farther the snare going off now reaches */,
   inHand: null /* the rune a tap throws, and how many are left */,
   waves: [],
   darts: [],
@@ -7509,7 +7513,7 @@ const closest = (x, y, r = 60, not, q) => {
   return b;
 };
 /* how much farther varied casting carries the spell just cast */
-const carry = () => 1 + TUNE.varied.reach * G.varied;
+const carry = () => (1 + TUNE.varied.reach * G.varied) * G.swell;
 const reach = () => (1 + pp('wide')) * carry();
 /* strongest at the middle, weakest at the rim */
 const aim = (d, r) => lerp(1.2, 0.6, clamp((d / r - 0.2) / 0.8, 0, 1));
@@ -7880,6 +7884,17 @@ function moveGate(g, dt) {
     hit(f, TUNE.gate.harm, g.q, { stun: 0.4 });
   }
 }
+/* how many times as much of something a snare has in the crowd there is now, if a whole one brings most */
+const crowded = most => lerp(1, most, G.crowd);
+const mouthOf = () => TUNE.snare.mouth * crowded(TUNE.snare.wide);
+/* the crowd gathers and thins over a moment, so mouths do not jump. Motes and the parts of a boss are no crowd */
+function moveSnares(dt) {
+  const [from, whole] = TUNE.snare.crowd,
+    n = G.foes.filter(f => !f.dead && f.type !== 'mote' && f.lead === undefined).length;
+  G.crowd = lerp(G.crowd, clamp((n - from) / (whole - from), 0, 1), Math.min(1, dt * 3));
+  G.snares = G.snares.filter(s => !trip(s));
+  for (const s of G.snares) s.t += dt * crowded(TUNE.snare.haste);
+}
 /* the foe that would set a snare off: the nearest one in its mouth that its spell can do something to. Motes only do when the spell is cast right on one */
 function snared(s) {
   let b = null,
@@ -7890,7 +7905,7 @@ function snared(s) {
     if (f.dead || f.born < 0.4 || (f.air && low) || (f.type === 'mote' && s.t > 0)) continue;
     if (!(f.deep && dig) && !struckBy(f, s.k)) continue;
     if (f.type === 'wraith' && f.fade > 0.5 && !s.k.includes('O')) continue;
-    const e = farFrom(f, s.x, s.y) / (TUNE.snare.mouth + f.r * 0.8);
+    const e = farFrom(f, s.x, s.y) / (mouthOf() + f.r * 0.8);
     if (e < d) {
       d = e;
       b = f;
@@ -7905,7 +7920,9 @@ function trip(s) {
   const f = snared(s);
   if (!f) return false;
   G.varied = s.varied;
+  if (s.t > 0) G.swell = crowded(TUNE.snare.reach);
   s.go(f.x, backOf(f), f, snareHarm(s));
+  G.swell = 1;
   return true;
 }
 /* a spell with a foe already on it goes off at once, and takes no snare's place */
@@ -8572,8 +8589,7 @@ function step(dt) {
   G.walls = G.walls.filter(w => w.t < w.l);
   for (const s of G.stones) moveStone(s, dt);
   G.stones = G.stones.filter(s => s.t < s.l);
-  G.snares = G.snares.filter(s => !trip(s));
-  for (const s of G.snares) s.t += dt;
+  if (keeper().traps) moveSnares(dt);
   for (const g of G.gates) moveGate(g, dt);
   G.gates = G.gates.filter(g => g.n > 0 && g.t < TUNE.gate.last);
   if (G.inHand) {
@@ -15868,8 +15884,7 @@ function gateDraw(g) {
 /* one of Wren's snares: a loop of cord round its runes, which a ring closes as it gathers harm. The one the next spell would take the place of is faint */
 function snareDraw(s, next) {
   const u = clamp(s.t / TUNE.snare.full, 0, 1),
-    { mouth } = TUNE.snare,
-    r = mouth,
+    r = mouthOf(),
     { x, y } = s,
     n = s.list.length,
     col = RUNES[s.list[0]].c;

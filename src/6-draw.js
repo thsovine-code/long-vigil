@@ -1571,8 +1571,7 @@ function gateDraw(g) {
 /* one of Wren's snares: a loop of cord round its runes, which a ring closes as it gathers harm. The one the next spell would take the place of is faint */
 function snareDraw(s, next) {
   const u = clamp(s.t / TUNE.snare.full, 0, 1),
-    { mouth } = TUNE.snare,
-    r = mouth,
+    r = mouthOf(),
     { x, y } = s,
     n = s.list.length,
     col = RUNES[s.list[0]].c;
