@@ -2,6 +2,17 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, and 63 on 1 January 2027.
 
+## 64. Wren the trapper
+
+- Winning winter 9 brings **Wren**, who knows Moon, Gale and Stone. Anyone who has already won it has Wren at once. The mage of your own still comes at winter 10, and now stands last in the picker.
+- Wren's spells lie on the ground as **snares** and go off under the first foe to reach them, flyers too. A snare gains harm for 3 seconds, from 10% less than usual to 50% more. Its ring closes as it does.
+- Three snares can wait at once. A fourth takes the place of the oldest, which is drawn faint. A spell cast right on a foe goes off at once and takes no place.
+- A snare waits for a foe its spell can do something to: one whose seal it opens, or one that walks if the spell passes beneath flyers. Motes do not set it off.
+- Walls, wards, stones, gates and runes in hand work as they do for anyone.
+- The daily can pick Wren, so which mage some days bring has changed.
+
+Wins in winter 8 for a strong simulated player with 40 settlers, 100 vigils each (170 for Wren): Yarrow 47%, Wren 62%, Hazel 63%, Trae 68%, Rook 79%. The margin is about 10 points. The same player with Wren who never plans ahead wins 58%. With nine or more foes about, the wall loses about 48 a minute with Wren's snares laid ahead, 65 without planning, and 71 with Hazel. 18 seeded vigils with the other six mages end exactly as in version 63.
+
 ## 63. A mage of your own
 
 - Winning winter 10 brings a mage you make yourself. Anyone who has already won it has them at once. Choose them, then **Name, runes and spells**.

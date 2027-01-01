@@ -11,7 +11,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - With practice, draw two runes in one stroke: the same rune twice, or a loop for Sun.
 - Tap where the spell should land. Most are small, so aim matters.
 - With no rune drawn, a tap is a spark: a little harm to the one foe under your finger, whatever its mark. It breaks a mote and is good for finishing a foe off, and hurried taps do next to nothing.
-- Each mage after Hazel has a rule of their own. Rook's runes burn out, Bram starts every spell with a rune found by chance, Yarrow taps runes in place of drawing, and Sorrel only takes clean ones.
+- Each mage after Hazel has a rule of their own. Rook's runes burn out, Bram starts every spell with a rune found by chance, Yarrow taps runes in place of drawing, Sorrel only takes clean ones, and Wren's spells lie in wait as snares that hit harder the longer they wait.
 - Win winter 10 to make a mage of your own: their name, the three runes they begin with, and up to three spells to cast in another way.
 - Every spell is stronger on one kind of foe and weaker on another. The grimoire shows both.
 - Quick foes slip large spells and fall to short ones, unless you slow them first. Heavy foes shrug off short spells and need large ones.

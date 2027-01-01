@@ -88,11 +88,11 @@ const knows = k => !!((G?.test && !G.test.solo) || save.book[k] || G?.slots.incl
 /* a secret keeper is found once, and kept with the hints already seen, so it travels with their progress */
 const hidden = id => !!KEEPERS[id].secret && !save.seen[id],
   locked = id => hidden(id) || (KEEPERS[id].need > save.beat && !save.seen[id]),
-  /* in the order they come, a secret one last */
+  /* in the order they come, then a secret one, and last the one the player makes */
   keepersKnown = () =>
     Object.entries(KEEPERS)
       .filter(([id]) => !hidden(id))
-      .sort(([, a], [, b]) => (a.secret || 0) - (b.secret || 0) || a.need - b.need);
+      .sort(([, a], [, b]) => (a.made || 0) - (b.made || 0) || (a.secret || 0) - (b.secret || 0) || a.need - b.need);
 /* the bosses this player has met. Kept with the hints already seen, so it travels with their progress */
 const met = k => !!save.seen['met' + k];
 /* saves from before this was written down, going only by what is sure: through winter 3 the stag comes on night 4,
@@ -407,6 +407,7 @@ const atDusk = () => ({
   walls: [],
   stones: [] /* those that watch, and throw a rune at what comes near */,
   gates: [],
+  snares: [] /* spells that wait for a foe, the oldest first */,
   inHand: null /* the rune a tap throws, and how many are left */,
   waves: [],
   darts: [],
@@ -2106,6 +2107,45 @@ function moveGate(g, dt) {
     hit(f, TUNE.gate.harm, g.q, { stun: 0.4 });
   }
 }
+/* the foe that would set a snare off: the nearest one in its mouth that its spell can do something to. Motes only do when the spell is cast right on one */
+function snared(s) {
+  let b = null,
+    d = 1;
+  const dig = digs(s.k),
+    low = s.parts.every(p => LANDS.has(p));
+  for (const f of G.foes) {
+    if (f.dead || f.born < 0.4 || (f.air && low) || (f.type === 'mote' && s.t > 0)) continue;
+    if (!(f.deep && dig) && !struckBy(f, s.k)) continue;
+    if (f.type === 'wraith' && f.fade > 0.5 && !s.k.includes('O')) continue;
+    const e = farFrom(f, s.x, s.y) / (TUNE.snare.mouth + f.r * 0.8);
+    if (e < d) {
+      d = e;
+      b = f;
+    }
+  }
+  return b;
+}
+/* how hard a snare would hit now */
+const snareHarm = s => lerp(...TUNE.snare.harm, clamp(s.t / TUNE.snare.full, 0, 1));
+/* gives back whether the snare went off */
+function trip(s) {
+  const f = snared(s);
+  if (!f) return false;
+  G.varied = s.varied;
+  s.go(f.x, backOf(f), f, snareHarm(s));
+  return true;
+}
+/* a spell with a foe already on it goes off at once, and takes no snare's place */
+function lay(s) {
+  if (trip(s)) return;
+  G.snares.push(s);
+  tone(RUNES[s.k[0]].note / 2, 0.03, 0.3, 'triangle');
+  if (once('snare')) say('A snare waits', 'It hits harder the longer it waits', 3.4, 56);
+  if (G.snares.length > TUNE.snare.most) {
+    const old = G.snares.shift();
+    ring(old.x, old.y, 20, 4, 0.4, INK, 'floor');
+  }
+}
 /* makes a foe fly or walk for a while. Bosses and elders are too heavy to lift */
 function flip(f, air, q) {
   if (f.boss || f.type === 'elder' || f.deep) return;
@@ -2269,9 +2309,9 @@ function powerOf(k, clean = 0) {
   if (pk.ember) p *= 1 + pp('ember', 1);
   return p;
 }
-/* where a cast of k meant for a spot lands: on the foe there, if one is near */
-function landing(x, y, k) {
-  const f = closest(x, y, 40, null, { dig: digs(k) });
+/* where a cast of k meant for a spot lands: on the foe there, if one is near. A snare stays where it is put, unless the finger is on a foe */
+function landing(x, y, k, near = 40) {
+  const f = closest(x, y, near, null, { dig: digs(k) });
   if (f) {
     x = f.x;
     y = doored(f, y) ? f.y : backOf(f);
@@ -2308,13 +2348,14 @@ function castAt(x, y, self) {
   const own = ownRunes();
   if (!own.length || phase !== 'play') return false;
   const k = chainKey(),
-    [tx, ty, f] = landing(x, y, k),
+    parts = resolve(k),
+    trap = keeper().traps && !parts.some(s => STAYS.has(s)),
+    [tx, ty, f] = landing(x, y, k, trap ? 4 : 40),
     n = k.length,
     share = own.filter(r => r.clean).length / own.length,
     w = wearOf(k),
     u = pushOf(k),
     p = powerOf(k, share) * w,
-    parts = resolve(k),
     list = G.chain.map(r => r.k),
     id = G.casts + 1,
     felt = new Map(); /* the foes this cast has made a pair on, and which */
@@ -2324,6 +2365,46 @@ function castAt(x, y, self) {
   let stag = false; /* whether this cast brings the Hollow antler's stag */
   G.varied = varietyOf(k);
   G.joint.set(id, jointsOf(G.chain));
+  /* what comes t seconds after the spell. With a snare that is after it goes off, and where it did */
+  const after = [],
+    trail = (t, fn) => (trap ? after.push([t, fn]) : G.later.push({ t, f: () => fn(x, y, 1) }));
+  /* f: the foe it is meant for. m: how much of its harm it does */
+  const go = (x, y, f, m = 1) => {
+    const might = p * m;
+    if (f && !f.dead && f.seal.length && opens(k, f.seal, f.pure))
+      hit(f, 3, { x, y, p: might, k, w, c: id, dig: digs(k), felt });
+    loose(k, parts, x, y, might, w, 0, u, id, felt);
+    echoes(k, parts, x, y, might, w, u, id);
+    const again = relic('mask');
+    if (again && n === 2 && k[0] !== k[1] && !parts.some(s => GUARDS.has(s)))
+      G.later.push({
+        t: TUNE.relic.mask.after,
+        f: () => {
+          ring(W - x, y, 8, 40, 0.35, '#fff6df', 'floor');
+          loose(k, parts, W - x, y, might * again, w * again, 1, u * again, id + 0.3);
+        },
+      });
+    if (stag)
+      charge({
+        x,
+        y,
+        p: might,
+        k,
+        s: parts[0],
+        w,
+        again: 1,
+        push: u,
+        c: id + 0.2,
+        varied: G.varied,
+        dig: digs(k),
+        felt,
+      });
+  };
+  const { varied } = G,
+    sprung = (x, y, f, m) => {
+      go(x, y, f, m);
+      for (const [t, fn] of after) G.later.push({ t, f: () => fn(x, y, m) });
+    };
   G.shots.push({
     t: 0,
     l: 0.17,
@@ -2331,26 +2412,10 @@ function castAt(x, y, self) {
     y,
     k,
     list,
-    go: () => {
-      if (f && !f.dead && f.seal.length && opens(k, f.seal, f.pure))
-        hit(f, 3, { x, y, p, k, w, c: id, dig: digs(k), felt });
-      loose(k, parts, x, y, p, w, 0, u, id, felt);
-      echoes(k, parts, x, y, p, w, u, id);
-      const again = relic('mask');
-      if (again && n === 2 && k[0] !== k[1] && !parts.some(s => GUARDS.has(s)))
-        G.later.push({
-          t: TUNE.relic.mask.after,
-          f: () => {
-            ring(W - x, y, 8, 40, 0.35, '#fff6df', 'floor');
-            loose(k, parts, W - x, y, p * again, w * again, 1, u * again, id + 0.3);
-          },
-        });
-      if (stag)
-        charge({ x, y, p, k, s: parts[0], w, again: 1, push: u, c: id + 0.2, varied: G.varied, dig: digs(k), felt });
-    },
+    go: () => (trap ? lay({ x, y, k, list, parts, t: 0, varied, go: sprung }) : go(x, y, f)),
   }); /* the foe you tap always gives up its seal to the right runes, whatever shape the spell takes */
   if ((has('echo') && R() < 0.2 * has('echo')) || (share === 1 && R() < pp('twice'))) {
-    G.later.push({ t: 0.55, f: () => loose(k, parts, x, y, p * 0.8, w, 1, u * 0.5, id + 0.5) });
+    trail(0.55, (x, y, m) => loose(k, parts, x, y, p * m * 0.8, w, 1, u * 0.5, id + 0.5));
     rung('twice');
   }
   if (!G.nightCasts) rung('first');
@@ -2396,12 +2461,13 @@ function castAt(x, y, self) {
   if (new Set(k).size > 2) goalStep('three');
   if (G.goal?.k && (k === G.goal.k || parts.includes(G.goal.k))) goalStep('spell');
   if (pk.round && G.row.length === 5) {
-    G.row.slice(0, 4).forEach((q, i) =>
-      G.later.push({
-        t: 0.35 + i * 0.22,
-        f: () => loose(q, resolve(q), x, y, powerOf(q) * pp('round'), 1, 1, pushOf(q) * 0.5, id + 0.6 + i * 0.1),
-      }),
-    );
+    G.row
+      .slice(0, 4)
+      .forEach((q, i) =>
+        trail(0.35 + i * 0.22, (x, y, m) =>
+          loose(q, resolve(q), x, y, powerOf(q) * m * pp('round'), 1, 1, pushOf(q) * 0.5, id + 0.6 + i * 0.1),
+        ),
+      );
     G.row = [];
     fx('text', W / 2, G.y - 160, { s: 'Round', c: '#a5e8c2', l: 1.1 });
     chime(3, 5, 7, 8);
@@ -2733,6 +2799,8 @@ function step(dt) {
   G.walls = G.walls.filter(w => w.t < w.l);
   for (const s of G.stones) moveStone(s, dt);
   G.stones = G.stones.filter(s => s.t < s.l);
+  G.snares = G.snares.filter(s => !trip(s));
+  for (const s of G.snares) s.t += dt;
   for (const g of G.gates) moveGate(g, dt);
   G.gates = G.gates.filter(g => g.n > 0 && g.t < TUNE.gate.last);
   if (G.inHand) {
@@ -3186,6 +3254,7 @@ function endNight() {
   G.walls = [];
   G.stones = [];
   G.gates = [];
+  G.snares = [];
   G.inHand = null;
   G.chain = [];
   const b = bossNight(G.night),

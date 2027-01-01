@@ -1568,6 +1568,30 @@ function gateDraw(g) {
   c.setLineDash([]);
   c.globalAlpha = 1;
 }
+/* one of Wren's snares: a loop of cord round its runes, which a ring closes as it gathers harm. The one the next spell would take the place of is faint */
+function snareDraw(s, next) {
+  const u = clamp(s.t / TUNE.snare.full, 0, 1),
+    { mouth } = TUNE.snare,
+    r = mouth,
+    { x, y } = s,
+    n = s.list.length,
+    col = RUNES[s.list[0]].c;
+  c.globalAlpha = next ? 0.5 + 0.15 * Math.sin(T * 5) : 1;
+  if (u === 1) glow(x, y + FOOT, r * 1.7, col, 0.35 + (calm ? 0 : 0.1 * Math.sin(T * 4)));
+  laid(x, y, () => {
+    c.fillStyle = DARK + '99';
+    disc(x, y, r);
+    c.fill();
+    c.strokeStyle = '#d9b98a';
+    c.lineWidth = 2;
+    c.setLineDash([5, 4]);
+    c.stroke();
+    c.setLineDash([]);
+    timeRing(x, y, r, u, u === 1 ? '#fff6df' : col);
+  });
+  s.list.forEach((k, i) => glyph(x + (i - (n - 1) / 2) * 13, y + FOOT, n > 2 ? 4.5 : 6, k, RUNES[k].c, 2.4));
+  c.globalAlpha = 1;
+}
 /* the rune a tap would throw, beside the keeper: a dot for each throw left, and a ring for the time */
 function inHandDraw() {
   const h = G.inHand;
@@ -2098,6 +2122,7 @@ function fieldDraw(dt) {
   for (const e of G.fx) if (e.k === 'mark') laid(e.x, e.y, () => markDraw(e));
   for (const z of G.zones) if (z.k !== 'cloud') zoneDraw(z);
   for (const g of G.gates) gateDraw(g);
+  G.snares.forEach((s, i) => snareDraw(s, !i && G.snares.length === TUNE.snare.most));
   for (const e of G.fx) if (e.k === 'burst') burstUnder(e);
   for (const d of G.falls) {
     const u = d.t / d.d;

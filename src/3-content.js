@@ -666,6 +666,10 @@ const THROWS = new Set(
 );
 /* spells that raise a wall or a ward. Standing stones do not echo them, as that would put up a second one */
 const GUARDS = new Set(['SO', 'FS', 'FSS', 'SOO', 'OOSS'].map(k => keyOf(k)));
+/* spells that leave something standing or in hand. Wren cannot lay them as snares, so they go off as they do for anyone */
+const STAYS = new Set(
+  [...GUARDS, 'SEFZ', 'MZZM', ...THROWN.flatMap(([r]) => [r + 'M' + r, r + 'S' + r])].filter(k => k !== 'SSS'),
+);
 /* spells that pull foes in. These, and any spell with Stone in it that is not in BENEATH, bring up what tunnels */
 const PULLS = new Set(['M', 'GM', 'MM', 'MMM', 'EGZ', 'GGZ', 'SZM'].map(k => keyOf(k)));
 /* walls that are not mainly stone. What tunnels goes beneath them */
@@ -1494,6 +1498,7 @@ const winterSum = w => {
    quirk: a rule of casting that is theirs alone. tip says it as their vigil begins. power: how much harder their spells hit for it.
      fade: seconds until a rune in the chain burns out. strict: only clean runes join, and how much of the usual cleanness is enough. find: the first rune is found, not drawn.
      rest: runes are tapped, never drawn, and after each one the whole row rests this many seconds
+   traps: spells wait on the ground for a foe, by the numbers in TUNE.snare
    spark: how much harder a tap with no rune hits for them
    made: the player gives the name, the runes and the variations of spells, kept in save.made. Out of the daily, which is the same for everyone
    cap: what the chain holds at first. most: what it can ever hold. brim: how much stronger spells of that many runes get for each growth it turns down */
@@ -1571,6 +1576,17 @@ const KEEPERS = {
     a: '#ffa24a',
     b: '#e2602f',
     trim: '#a85fc0',
+  },
+  wren: {
+    name: 'Wren',
+    need: 9,
+    runes: 'MGS',
+    traps: 1,
+    tip: 'Tap ahead of foes to lay snares',
+    text: 'The trapper. Knows Moon, Gale and Stone. Spells lie in wait as snares, and go off under the first foe they can hurt, even one that flies. A snare gains harm for 3 seconds, up to 50% more. Three can wait at once, and one cast right on a foe goes off at once but hits 10% softer.',
+    a: '#b98a63',
+    b: '#865f45',
+    trim: '#bfe3a0',
   },
   made: {
     get name() {
@@ -2128,6 +2144,9 @@ const TUNE = {
   /* Moongate. wait: seconds to choose where it leads, before it opens up the field by itself. mouth: its size. far: how far it can lead, and lead alone.
      most: how many foes it carries. last: how long it stays open. more: how many an echo of the spell adds */
   gate: { wait: 3, mouth: 38, far: 240, alone: 160, most: 8, last: 8, harm: 36, more: 2 },
+  /* Wren's snares. most: how many can wait, and a new one takes the place of the oldest. mouth: how near a foe has to come.
+     harm: how hard one hits with no wait at all, and after the whole wait, which is full seconds. It grows evenly between */
+  snare: { most: 3, mouth: 24, harm: [0.9, 1.5], full: 3 },
   /* foes dragged down or lifted up. last: for how long. fall: the harm when a lifted one drops. pace: how fast each goes meanwhile */
   flip: { last: 9, fall: 24, land: 0.75, air: 0.6 },
   rest: 8 /* each repeat costs a spell this much, down to 40%. Any other cast gives one step back, and so do this many seconds */,

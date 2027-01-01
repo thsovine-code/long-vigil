@@ -50,6 +50,8 @@ window.BOT = o => {
         f =>
           !f.dead &&
           f.born > 0.4 &&
+          /* one on its way to a snare is left to it */
+          !(who.traps && g.snares.some(s => s.meant === f && f.y < s.y + 10)) &&
           !(f.type === 'wraith' && f.fade > 0.5) &&
           (!f.shut || f.lit) &&
           !(
@@ -124,6 +126,12 @@ window.BOT = o => {
       need.push(R() < 0.5 ? need[0] : g.runes[(R() * g.runes.length) | 0]);
     return { t, need: need.slice(0, g.cap) };
   };
+  /* where Wren lays a snare for a foe: a little down its way, or right on it when it is close to the wall, stands still, or every snare is out. o.lay of top never plans ahead */
+  const ahead = f => {
+    const v = f.stun > 0 || f.boss ? 0 : f.v * (1 - 0.6 * f.chill) * (f.lag > 0 ? 0.35 : 1);
+    return o.lay === 'top' || f.y > V.H * 0.62 ? 0 : Math.min(v * 3, V.H * 0.68 - f.y);
+  };
+  const meant = [];
   let steps = 0;
   let hs = 0;
   while (V.phase !== 'over' && real < o.max && steps++ < 4e5) {
@@ -255,13 +263,16 @@ window.BOT = o => {
         } else {
           /* past a Doorkeeper's door, if the finger lands well */
           const over = plan.t.type === 'door' ? plan.t.r * 0.9 : 0;
-          V.castAt(plan.t.x + (R() - 0.5) * 24, plan.t.y - over + (R() - 0.5) * 24);
+          const lead = who.traps && g.snares.length < V.TUNE.snare.most ? ahead(plan.t) : 0;
+          V.castAt(plan.t.x + (R() - 0.5) * 24, plan.t.y - over + lead + (R() - 0.5) * 24);
+          if (lead) meant.push(plan.t);
           busy = o.pause * (0.7 + R() * 0.6);
           plan = null;
         }
       }
     }
     V.step(dt * (drawing > 0 ? 0.55 : 1));
+    for (const s of who.traps ? g.snares : []) s.meant ||= meant.shift();
   }
   const g = G();
   const r = {
