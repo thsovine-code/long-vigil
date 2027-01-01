@@ -43,7 +43,8 @@ window.BOT = o => {
     cnt = {};
   window.Z = 0;
   /* against a foe with no mark: the rune in hand that its kind minds most */
-  const bites = f => G().runes.reduce((a, b) => (V.bodyMul(f.type, b) > V.bodyMul(f.type, a) ? b : a));
+  const fair = f => G().runes.filter(r => !f.shy?.includes(r));
+  const bites = f => fair(f).reduce((a, b) => (V.bodyMul(f.type, b) > V.bodyMul(f.type, a) ? b : a));
   const think = () => {
     const g = G(),
       foes = g.foes.filter(
@@ -98,7 +99,7 @@ window.BOT = o => {
     const boss = foes.find(f => f.boss),
       t =
         foes
-          .filter(f => f.type !== 'mote' || f.y > V.H * 0.55)
+          .filter(f => (f.type !== 'mote' && f.type !== 'boulder') || f.y > V.H * 0.55)
           .sort((a, b) => b.y + b.v * 2.5 + (b.type === 'elder' ? 40 : 0) - (a.y + a.v * 2.5))[0] || foes[0];
     /* the nearest threat gets a spark in place of a spell when a whole one will finish it, if no rune is waiting.
        With a Sign painter in town, every spell is worth a spark first */
@@ -121,9 +122,10 @@ window.BOT = o => {
     }
     for (const f of foes.filter(f => f !== t && Math.hypot(f.x - t.x, f.y - t.y) < 75).sort((a, b) => b.y - a.y))
       for (const c of f.seal.length ? f.seal : f.weak ? [f.weak] : [])
-        if (need.length < max && !need.includes(c)) need.push(c);
+        if (need.length < max && !need.includes(c) && !t.shy?.includes(c)) need.push(c);
+    const use = fair(t); /* a rune the foe wears crossed is left out */
     while (need.length < max && (need.length < 2 || R() < 0.55))
-      need.push(R() < 0.5 ? need[0] : g.runes[(R() * g.runes.length) | 0]);
+      need.push(R() < 0.5 ? need[0] : use[(R() * use.length) | 0]);
     return { t, need: need.slice(0, g.cap) };
   };
   /* where Wren lays a snare for a foe: a little down its way, or right on it when it is close to the wall, stands still, or every snare is out. o.lay of top never plans ahead */

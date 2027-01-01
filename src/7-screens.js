@@ -469,7 +469,7 @@ function openHearth(kept) {
   show('hearth');
 }
 /* foes that a night only brings for a reason, so the look ahead always shows them */
-const ODD = ['mole', 'sunless'];
+const ODD = ['mole', 'sunless', 'pot', 'snail'];
 /* names in a row: a, b and c */
 const listed = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0]);
 /* when spells are cast so much that foes answer them: which spells, and which of those coming slip past them best */
@@ -1244,6 +1244,7 @@ const FOE_LIST = [
   'wraith',
   'garg',
   'thistle',
+  'nightjar',
   'mote',
   'root',
   'husk',
@@ -1252,6 +1253,10 @@ const FOE_LIST = [
   'hound',
   'door',
   'toad',
+  'badger',
+  'boulder',
+  'pot',
+  'snail',
   'mole',
   'elder',
   'moonless',
@@ -1279,7 +1284,7 @@ const pairList = () =>
 /* the foes a winter brings, bosses aside */
 const newFoes = w =>
   Object.values(FOES)
-    .filter(f => f.w && f.winter === w)
+    .filter(f => (f.w || f.shy) && f.winter === w)
     .map(f => `New foe: ${f.name}.`);
 function openHow() {
   const s = p =>
@@ -1337,6 +1342,13 @@ function openHow() {
       s('<path d="M14 14l20 20M34 14 14 34"/>'),
       'Take one back',
       'Tap a rune in the chain, or your keeper, to let it go. Tap one in the bottom row to see how it is drawn.',
+    ],
+    [
+      s(
+        '<circle cx="24" cy="24" r="17" stroke="#ff9a8c"/><path d="M16 31l8-14 8 14"/><path d="M12 36 36 12" stroke="#ff9a8c"/>',
+      ),
+      'Keep off the crossed rune',
+      'From winter 6 a few foes wear runes struck through. Leave those out of the spell: they shake motes out of a Soot pot, and a Rune snail shrugs the whole spell off. They turn red while your chain holds one. One is the rune you have cast most, so varied casting keeps your favorites useful.',
     ],
     [
       s('<path d="M31 9a17 17 0 1 0 8 23A14 14 0 0 1 31 9z"/><path d="M38 8v8M34 12h8"/>'),

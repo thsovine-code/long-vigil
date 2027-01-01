@@ -2063,7 +2063,7 @@ claude-share {
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 64;
+const EDITION = 65;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -3417,7 +3417,10 @@ const nameOf = k =>
 
 /* ---------- foes ----------
    from: the first night a foe can come. winter: the first winter it can come in, or for a boss, close. w: how common it is, and 0 for those that need a reason.
-   with: who walks ahead of it, and how many. tip: what is said the first time one comes */
+   with: who walks ahead of it, and how many. lone: it never comes in a group of its own kind. tip: what is said the first time one comes
+   stand: how far down the field it stops to shoot, every so many seconds. sends: the foe it sends, or else shot: the harm its shot does to the wall
+   shy: how many runes it wears that should not touch it, see shunned. A night brings only a few of these, by TUNE.shy. spill: those runes shake motes out of it. Without it, it shrugs them off
+   bit: a small thing that another foe lets loose */
 const FOES = {
   wisp: {
     name: 'Wisp',
@@ -3493,6 +3496,9 @@ const FOES = {
     light: 9,
     from: 4,
     w: 3,
+    stand: 0.42,
+    every: 3.6,
+    sends: 'mote',
     text: 'Stops halfway and sends motes at you.',
   },
   owl: {
@@ -3594,7 +3600,87 @@ const FOES = {
     tip: ['A Drum toad', 'Foes inside its ring march faster'],
     text: 'Foes inside its ring march faster. Fell it first, or freeze it to stop the drum.',
   },
-  spore: { name: 'Spore', air: 1, body: 'wood', hp: 6, r: 9, v: 40, leak: 2, light: 1, w: 0 },
+  badger: {
+    name: 'Boulder badger',
+    body: 'beast',
+    hp: 32,
+    r: 22,
+    v: 24,
+    leak: 9,
+    light: 11,
+    from: 4,
+    winter: 5,
+    w: 3,
+    lone: 1,
+    stand: 0.36,
+    every: 6,
+    sends: 'boulder',
+    tip: ['A Boulder badger', 'It stays back and rolls stones. A wall breaks them'],
+    text: 'Stays far back and rolls boulders at the wall. Fell it, strike each boulder, or raise a wall to break them on.',
+  },
+  nightjar: {
+    name: 'Nightjar',
+    build: 'quick',
+    air: 1,
+    body: 'beast',
+    hp: 26,
+    r: 20,
+    v: 30,
+    leak: 8,
+    light: 11,
+    from: 4,
+    winter: 7,
+    w: 3,
+    lone: 1,
+    stand: 0.34,
+    every: 6.5,
+    shot: 6,
+    tip: ['A Nightjar', 'Any hit while it takes aim spoils its shot'],
+    text: 'Stays far back and spits fire at the wall. Nothing stops the shot, but any hit while it takes aim spoils it, even a tap.',
+  },
+  pot: {
+    name: 'Soot pot',
+    body: 'armor',
+    hp: 68,
+    r: 22,
+    v: 21,
+    leak: 11,
+    light: 20,
+    from: 3,
+    winter: 6,
+    w: 0,
+    shy: 1,
+    spill: 1,
+    tip: ['A Soot pot', 'The crossed rune shakes motes out of it'],
+    text: 'A spell that holds its crossed rune shakes motes out of it. It wears the rune you have cast most.',
+  },
+  snail: {
+    name: 'Rune snail',
+    body: 'beast',
+    hp: 90,
+    r: 24,
+    v: 18,
+    leak: 13,
+    light: 24,
+    from: 5,
+    winter: 6,
+    w: 0,
+    shy: 2,
+    tip: ['A Rune snail', 'Its shell shrugs off the crossed runes'],
+    text: 'Its shell shrugs off any spell that holds a crossed rune. One of them is the rune you have cast most.',
+  },
+  spore: { name: 'Spore', air: 1, body: 'wood', hp: 6, r: 9, v: 40, leak: 2, light: 1, w: 0, bit: 1 },
+  boulder: {
+    name: 'Boulder',
+    hp: 8,
+    r: 13,
+    v: 50,
+    leak: 7,
+    light: 1,
+    w: 0,
+    bit: 1,
+    text: 'Rolled by a Boulder badger. A spell breaks it, and so does any wall in its way.',
+  },
   mote: {
     name: 'Mote',
     air: 1,
@@ -3604,6 +3690,7 @@ const FOES = {
     leak: 3,
     light: 1,
     w: 0,
+    bit: 1,
     text: 'Small, dark and quick. Any spell breaks one, and so does a tap with no rune.',
   },
   moonless: {
@@ -3760,9 +3847,11 @@ const bodyMul = (t, k, air) => {
 };
 /* whether a kind of foe is untouched by any spell that holds a certain rune */
 const barred = (t, k) => !!FOES[t].bars && k.includes(FOES[t].bars);
-/* how much of a spell a kind of foe slips past, from 0 to 1: by its body, by its build, by the spell's niche, by flying over, by fading, or by tunneling under */
+/* how much of a spell a kind of foe slips past, from 0 to 1: by its body, by its build, by the spell's niche, by flying over, by fading, or by tunneling under.
+   Only asked of spells cast too much, whose runes a shell is sure to wear */
 const slips = (t, k) => {
   if ((t === 'mole' && !digs(k)) || barred(t, k)) return 1;
+  if (FOES[t].shy) return FOES[t].spill ? 0 : 1 - TUNE.shy.keep;
   const parts = resolve(k),
     each = parts.reduce((n, s) => n + (FOES[t].air && LANDS.has(s) ? 0 : nicheOf(s, t)), 0) / parts.length,
     fade = t === 'wraith' && !k.includes('O') ? TUNE.wary.fade : 0;
@@ -3770,6 +3859,7 @@ const slips = (t, k) => {
 };
 /* marks keep to the night's runes. They never ask for one the body shrugs off while any known rune suits it, and lean toward one that bites */
 const markFor = t => {
+  if (FOES[t].shy) return ''; /* the runes it wears are those to keep away */
   const suits = known => known.filter(r => runeOn(t, r) >= 1),
     tonight = suits(nightRunes()),
     l = tonight.length ? tonight : suits(G.runes);
@@ -4795,6 +4885,12 @@ const TUNE = {
   drum: { reach: 115, haste: 1.4, beat: 1.1 },
   /* the Doorkeeper. stop: how much of a spell the door lets through. lip: how far above its middle a spell has to land to clear the door, in its own size */
   door: { stop: 0.25, lip: 0.3 },
+  /* foes that wear runes to keep away. odds: the chance of each kind on a night, and again once one spell is cast too much, which counts for twice what it does in TUNE.wary. again: the chance of a second one then.
+     keep: how much of a shunned spell a shell lets through. motes: how many a cast shakes loose, and spills: how many casts can */
+  shy: { odds: [0.4, 1], again: 0.8, keep: 0.12, motes: 3, spills: 3 },
+  /* foes that stay back and shoot. aim: seconds a Nightjar takes aim. flight: seconds its shot takes.
+     fog: in fog, how common they all are beside other nights, and how far down the field they come, so they can be seen */
+  far: { aim: 1.8, flight: 0.4, fog: 0.15, near: 0.5 },
   blown: 70 /* how far aside a hit blows a Thistledown */,
   wallEnd: 1.5 /* a conjured wall fades for this many seconds. Until then, casting its spell again only moves it */,
   /* the standing stones of Menhir. hear: how near a spell has to land for them to echo it. part: how strong the echo is. after: seconds until it comes */
@@ -6509,7 +6605,7 @@ const suited = g => Object.entries(PAIRS).filter(([k, p]) => p.on === g && [...k
 /* whether a group comes without marks, so that a pair is what fells it. Only once you know such a pair */
 const unmarked = g => winterNow() >= TUNE.host.bare && suited(g).length > 0;
 /* whether a kind of foe belongs to tonight's host, and so wears no marks */
-const hosted = (t, air) => !!G.host && isOf(t, G.host, air);
+const hosted = (t, air) => !!G.host && !FOES[t].shy && isOf(t, G.host, air);
 /* The spells cast too much this winter, and how far each has gone, from 0 to 1. Casts only come during a night, so the look ahead stays true.
    Never in winter 0, nor in the daily, where everyone meets the same foes */
 function overused(n) {
@@ -6527,6 +6623,19 @@ const lured = (t, over) =>
   1 + TUNE.wary.pull * over.reduce((s, [k, far]) => s + far * Math.min(1, slips(t, k) / TUNE.wary.full), 0);
 /* how often a wave comes without marks */
 const plainOdds = n => TUNE.plain.odds * (TUNE.plain.ease[n - 1] ?? 1);
+/* the runes a foe wears that should not touch it. The first is the one most cast this winter, and two known runes are always left to fell it with.
+   In the daily they come from the seed, the same for everyone */
+function shunned(t) {
+  const l = withSeed(G.daily ? G.seed ^ hashOf(t + G.night) : (R() * 1e9) | 0, () => mix(ORDER)).filter(r =>
+    G.runes.includes(r),
+  );
+  if (!G.daily) {
+    const cast = r => Object.entries(G.habit).reduce((n, [k, c1]) => n + (c1 * (k.split(r).length - 1)) / k.length, 0);
+    l.sort((a, b) => cast(b) - cast(a));
+    l.push(...mix(l.splice(1)));
+  }
+  return l.slice(0, Math.max(1, Math.min(FOES[t].shy, l.length - 2)));
+}
 function layNight(n, way) {
   const ev = [],
     e0 = dread(n),
@@ -6536,6 +6645,8 @@ function layNight(n, way) {
     rm = seedR(G.seed + n * 104729),
     rs = seedR(G.seed + n * 15485863),
     rp = seedR(G.seed + n * 32452843),
+    rx = seedR(G.seed + n * 49979687),
+    foggy = way === 'fog',
     mark = k => {
       const was = R;
       R = rm;
@@ -6566,7 +6677,12 @@ function layNight(n, way) {
               (!only || (only === 'air') === !!f.air),
           );
   const over = overused(n),
-    odds = new Map(kinds.map(([k, f]) => [k, f.w * (f.from === n && n > 1 ? 2.5 : 1) * lured(k, over)]));
+    odds = new Map(
+      kinds.map(([k, f]) => [
+        k,
+        f.w * (f.from === n && n > 1 ? 2.5 : 1) * lured(k, over) * (foggy && f.stand ? TUNE.far.fog : 1),
+      ]),
+    );
   /* a gathering keeps count as the night is laid out, so its group holds its share whatever comes in rows */
   const group = host && !only ? kinds.filter(([k]) => isOf(k, host)) : [],
     others = kinds.filter(q => !group.includes(q)),
@@ -6602,7 +6718,7 @@ function layNight(n, way) {
     const many = ROWS.has(k),
       num = many
         ? 2 + Math.min(4, Math.floor(e0 * 0.28 + R() * 1.7))
-        : FOES[k].with
+        : FOES[k].with || FOES[k].lone
           ? 1
           : 1 + Math.min(2, Math.floor(R() * 1.15 + e0 * 0.1));
     /* a wave shares one or two weaknesses, so one spell can answer all of it */
@@ -6644,10 +6760,10 @@ function layNight(n, way) {
       mate < clamp(0.1 + 0.035 * e0 + 0.045 * (G.winter - 1), 0, 0.65) * (host ? TUNE.host.mates : 1)
     ) {
       const mates = ev.length,
-        l = kinds.filter(([q]) => !!FOES[q].air !== !!FOES[k].air).map(q => q[0]),
+        l = kinds.filter(([q, f]) => !!f.air !== !!FOES[k].air && !(foggy && f.stand)).map(q => q[0]),
         q = l[(who * l.length) | 0];
       if (q)
-        for (let j = 0; j < (n > 5 ? 2 : 1); j++)
+        for (let j = 0; j < (n > 5 && !FOES[q].lone ? 2 : 1); j++)
           ev.push({
             t: t + 0.9 + j * 0.5,
             k: q,
@@ -6690,6 +6806,19 @@ function layNight(n, way) {
     dark = only ? 0 : Math.ceil(glare * TUNE.wary.sunless);
   for (let j = 0; j < dark; j++)
     ev.push({ t: (len * (j + 0.6)) / dark, k: 'sunless', u: 0.15 + R() * 0.7, weak: mark('sunless'), seal: 0 });
+  /* a few foes that wear runes to keep away, likelier once one spell is cast too much */
+  if (!boss && !only)
+    for (const [k, f] of Object.entries(FOES)) {
+      if (!f.shy || f.from > n || f.winter > winterNow()) continue;
+      const far = Math.min(1, 2 * (over[0]?.[1] || 0));
+      for (const [odds, at] of [
+        [lerp(...TUNE.shy.odds, far), 0.15],
+        [far * TUNE.shy.again, 0.6],
+      ]) {
+        const [come, when, u] = [rx(), rx(), rx()];
+        if (come < odds) ev.push({ t: len * (at + when * 0.35), k, u: 0.2 + u * 0.6, weak: '', seal: 0 });
+      }
+    }
   if (boss) {
     ev.push({ t: len + 1.5, boss: bossAt(n) });
     if (WI(8))
@@ -6917,9 +7046,10 @@ function spawn(k, x, y, o = {}) {
     boss: d.boss || 0,
     ...o,
   };
-  if (k === 'spore' || k === 'mote') f.hp = f.mhp = d.hp * Math.min(h, 3);
+  if (d.shy) f.shy = shunned(k);
+  if (d.bit) f.hp = f.mhp = d.hp * Math.min(h, 3);
   if (hosted(k)) f.weak = null;
-  else if (!f.seal.length && f.weak === null && !f.boss && k !== 'mote') f.weak = markFor(k);
+  else if (!f.seal.length && f.weak === null && !f.boss && !d.bit) f.weak = markFor(k);
   if (WI(6) && !f.boss && f.weak && R() < RULE.shift() && !f.deep) f.shift = 1;
   G.foes.push(f);
   return f;
@@ -7080,6 +7210,36 @@ function blow(f, q) {
   f.slideY = 0;
   bits(f.x, f.y, 5, land.p.foe);
 }
+/* whether a spell holds a rune that a foe wears crossed */
+const shies = (f, k) => !!f.shy && f.shy.some(r => k.includes(r));
+/* soot shaken out of a pot, once a cast, until there is none left */
+function spill(f, q) {
+  const c = Math.floor(q.c);
+  if (f.spilt === c || f.spills >= TUNE.shy.spills) return;
+  f.spilt = c;
+  f.spills = (f.spills || 0) + 1;
+  f.nope = 1;
+  for (let i = 0; i < TUNE.shy.motes; i++)
+    spawn('mote', clamp(f.x + (i - (TUNE.shy.motes - 1) / 2) * 56, 20, W - 20), f.y, { born: 0.2 });
+  bits(f.x, f.y - f.r, 6, DARK);
+  tone(196, 0.03, 0.15, 'triangle');
+}
+/* how far down the field a foe that shoots stops */
+const standAt = t => H * (G.path === 'fog' ? Math.max(TUNE.far.near, FOES[t].stand) : FOES[t].stand);
+/* whether a Nightjar is taking aim, and how far along it is, from 0 to 1 */
+const aiming = f => (FOES[f.type].shot && f.y > standAt(f.type) ? clamp(1 - f.gun / TUNE.far.aim, 0, 1) : 0);
+/* a foe that stays back lets go of what it throws */
+function shoot(f) {
+  const { sends, shot, every } = FOES[f.type];
+  f.gun = every;
+  if (sends) spawn(sends, f.x, f.y + 12, { born: 0.2 });
+  else {
+    const { flight } = TUNE.far;
+    fx('spit', f.x, f.y, { l: flight });
+    G.later.push({ t: flight, f: () => hurt(shot * (f.daze > 0 ? 0.5 : 1), f) });
+  }
+  tone(311, 0.03, 0.3, 'triangle');
+}
 /* Dusk deepens each winter, as pairs do */
 const duskHarm = () => lerp(TUNE.moon.harm, TUNE.moon.dusk, pairing());
 /* ---------- pairs ---------- */
@@ -7223,6 +7383,18 @@ function hit(f, n, q, o = {}, echo) {
       if (once('quick')) say('A quick foe', 'It slips large spells. Use one or two runes', 3.4, 56);
     } else if (once('heavy')) say('A heavy foe', 'It shrugs off short spells. Use three or more', 3.4, 56);
   }
+  if (shies(f, q.k)) {
+    if (FOES[f.type].spill) spill(f, q);
+    else {
+      m *= TUNE.shy.keep;
+      if (o.share) o = { ...o, share: o.share * TUNE.shy.keep };
+      if (f.nope <= 0) {
+        f.nope = 1;
+        fx('dull', f.x, f.y, { r: f.r, l: 0.3 });
+        thud(24);
+      }
+    }
+  }
   /* what lingers from an earlier spell. A boss behind its seal feels none of it */
   let id = f.seal.length || echo ? null : q.felt.get(f);
   if (id === undefined && (id = pairOf(f, q.k))) n += react(f, id, q);
@@ -7305,13 +7477,14 @@ function harm(f, n, q) {
   if (q) f.by = q; /* a burn finishes what this spell began */
   f.hp -= n;
   f.hit = 1;
+  if (n > 0 && aiming(f)) f.gun = FOES[f.type].every; /* its shot is spoiled */
   if (G.test?.nums && n >= 0.5)
     fx('num', f.x + (R() - 0.5) * 22, f.y - f.r - 4, { s: n < 10 ? n.toFixed(1) : Math.round(n), l: 0.7 });
   if (!f.dead && (f.hp <= 0 || (pk.cull && !f.boss && f.type !== 'elder' && f.hp < f.mhp * pp('cull')))) {
     if (f.hp > 0) rung('cull');
     else if (q && relic('wyrm')) bite(f, Math.min(-f.hp, f.mhp) * relic('wyrm'));
     fell(f, q);
-    if (n > f.mhp * TUNE.overkill && f.type !== 'mote' && f.type !== 'spore')
+    if (n > f.mhp * TUNE.overkill && !FOES[f.type].bit)
       fx('boom', f.x, f.y - f.r - 14, { r: clamp(f.r * 0.8, 15, 26), l: 0.9 });
   }
 }
@@ -7437,7 +7610,7 @@ function fell(f, q) {
       rung('pass');
     }
   }
-  if (WI(7) && !f.boss && f.type !== 'mote' && f.type !== 'spore' && R() < RULE.mote()) spawn('mote', f.x, f.y);
+  if (WI(7) && !f.boss && !d.bit && R() < RULE.mote()) spawn('mote', f.x, f.y);
   if (f.type === 'elder') {
     G.elderDown = 1;
     say('The elder falls', 'It leaves you a second gift', 2.6);
@@ -8690,7 +8863,7 @@ const drummed = f =>
   f.type !== 'toad' &&
   G.foes.some(g => g.type === 'toad' && !g.dead && g.stun <= 0 && hyp(g.x - f.x, g.y - f.y) < TUNE.drum.reach);
 /* how far to each side a foe drifts as it walks, where it is not the usual 5. An owl goes by the width of the field */
-const SWAY = { moth: 34, wisp: 9, mote: 12, spore: 10, hound: 0 };
+const SWAY = { moth: 34, wisp: 9, mote: 12, spore: 10, hound: 0, boulder: 0, nightjar: 46 };
 function moveFoe(f, dt) {
   f.age += dt;
   f.born = Math.min(1, f.born + dt * 1.8);
@@ -8785,17 +8958,14 @@ function moveFoe(f, dt) {
   if (t === 'hound' && v) v *= Math.sin(f.age * 2.2 + f.ph) > 0.15 ? 2.7 : 0.12;
   if (t === 'owl' && !f.flip && f.y > H * 0.46) v *= 2.5;
   if (t === 'wraith') f.fade = clamp(0.5 + Math.sin(f.age * 1.5 + f.ph) * 1.1, 0, 1);
-  if (t === 'hexer' && f.y > H * 0.42 && !f.hold && !late) {
+  if (FOES[t].stand && f.y > standAt(t) && !f.hold && !late) {
     v = 0;
     if (f.stun <= 0) {
       f.gun -= dt * (G.still > 0 ? 0.35 : 1) * (1 - 0.5 * f.chill);
-      if (f.gun <= 0) {
-        f.gun = 3.6;
-        spawn('mote', f.x, f.y + 12, { born: 0.2 });
-        tone(311, 0.03, 0.3, 'triangle');
-      }
+      if (f.gun <= 0) shoot(f);
     }
   }
+  if (t === 'boulder' && held) return fell(f);
   if (!held) f.y += v * dt;
   /* sway, and lean in toward the flame near the end */
   const amp = f.flip ? 5 : t === 'owl' ? (f.y > H * 0.46 ? 0 : W * 0.27) : (SWAY[t] ?? 5),
@@ -8980,7 +9150,8 @@ function hurt(n, f) {
   }
   G.flame -= n;
   G.hurt[f.type] = (G.hurt[f.type] || 0) + n;
-  if (n > 0) G.blows.push({ k: f.type, n, weak: f.weak, seal: f.seal, lock: f.lock, pure: f.pure, deep: f.deep });
+  if (n > 0)
+    G.blows.push({ k: f.type, n, weak: f.weak, seal: f.seal, lock: f.lock, pure: f.pure, deep: f.deep, shy: f.shy });
   G.harmony = pk.cresc && n ? 1 : Math.max(1, 1 + (G.harmony - 1) * (1 - 0.32 * (1 - pp('keep'))));
   if (pk.wind && !G.windy && G.flame > 0 && G.flame < G.max * 0.3) {
     G.windy = 1;
@@ -9023,7 +9194,9 @@ function answerTo(blows) {
       known = up.filter(r => G.runes.includes(r));
     return { how, runes: known.length ? known : up, learn: !known.length };
   }
-  const bite = r => l.reduce((n, b) => n + b.n * markMul(b.weak, r) * runeOn(b.k, r), 0) / harmOf(l),
+  const bite = r =>
+      l.reduce((n, b) => n + b.n * markMul(b.weak, r) * runeOn(b.k, r) * (shies(b, r) ? TUNE.shy.keep : 1), 0) /
+      harmOf(l),
     best = G.runes.map(r => [r, bite(r)]).sort((a, b) => b[1] - a[1]);
   return {
     how,
@@ -14459,6 +14632,24 @@ function fissure(x, y, r, k, on, a, slight) {
   c.globalAlpha = 1;
 }
 
+/* a rune to keep away from a foe: on its stone, and struck through. It turns red and swells while the chain holds it */
+function keepOff(x, y, r, k, on, a) {
+  if (on) r *= 1.15 + 0.08 * Math.sin(T * 8);
+  stone(x, y, r, k, false, a);
+  c.globalAlpha = a;
+  c.strokeStyle = on ? '#ff5a48' : '#ff9a8c';
+  c.lineWidth = on ? 3.5 : 2.5;
+  c.lineCap = 'round';
+  disc(x, y, r);
+  c.moveTo(x - r * 0.7, y + r * 0.7);
+  c.lineTo(x + r * 0.7, y - r * 0.7);
+  c.stroke();
+  /* the rune again, over the stroke, so it stays easy to read */
+  glyph(x, y, r * 0.5, k, DARK, 5);
+  glyph(x, y, r * 0.5, k, RUNES[k].c, 2.5);
+  c.globalAlpha = a;
+}
+
 /* ---------- the land: painted once a night, then only the sky moves behind it ---------- */
 const land = { now: null, was: null, skyWas: null, grass: [], f: 1, kind: 'moor', event: '', n: 1, p: PAL[0] };
 const BLENDS = new Map(); /* mixed colors, since a frame asks for the same few hundred over and over */
@@ -16145,6 +16336,21 @@ function fxDraw(e) {
     }
   }
   if (e.k === 'boom') boomDraw(e, u);
+  if (e.k === 'spit') {
+    /* a Nightjar's shot, on its way to the lantern */
+    const at = v => [lerp(e.x, W / 2, v), lerp(e.y, G.y - 40, v)];
+    c.globalAlpha = 1;
+    c.strokeStyle = '#ff7d6b';
+    c.lineWidth = 7;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(...at(Math.max(0, u - 0.16)));
+    c.lineTo(...at(u));
+    c.stroke();
+    c.fillStyle = '#fff0d8';
+    disc(...at(u), 5);
+    c.fill();
+  }
   if (e.k === 'fang') {
     /* what is left of a blow leaps to the next foe, and two rows of teeth close on it */
     const v = Math.min(1, u * 3),
@@ -17146,6 +17352,7 @@ const BODY = {
     'M-.5-.3C-1.050 .1-1.180 .7-1.150 1.080Q-.85 1.260-.58 1.080Q-.3 1.300 0 1.140Q.3 1.300 .58 1.080Q.85 1.260 1.150 1.080C1.180 .7 1.050 .1 .5-.3z',
   ),
   hood: P2('M0-1.300C.62-1.300 .95-.85 .9-.4C.86 .1 .4 .32 0 .32S-.86 .1-.9-.4C-.95-.85-.62-1.300 0-1.300z'),
+  rock: P2('M-.5-.9L.3-1L.9-.5L1 .2L.6 .85L-.2 1L-.85 .6L-1-.2z'),
   seed: P2('M-1.150 0A1.150 1.150 0 1 1 1.150 0A1.150 1.150 0 1 1-1.150 0z'),
 };
 /* device pixels to one unit of the foe being drawn, so a kept part is always sharp */
@@ -17750,6 +17957,168 @@ const ART = {
     c.fillStyle = '#ffe1cf';
     oval(1.01, -0.69 + w * 0.05, 0.06 + u * 0.05);
   },
+  badger(p, f, k, w) {
+    part('badger', p, 1.6, () => {
+      c.fillStyle = p.foeL;
+      pair(() => oval(0.52, 1, 0.34, 0.18));
+      c.save();
+      c.translate(0, 0.16);
+      c.scale(1.02, 0.92);
+      shape(BODY.ball, p, p.foeM, p.foeL);
+      c.restore();
+      /* a pale head with two dark stripes */
+      c.fillStyle = p.foeM;
+      pair(() => oval(0.6, -0.98, 0.2));
+      c.save();
+      c.translate(0, -0.42);
+      c.scale(0.82, 0.7);
+      shape(BODY.ball, p);
+      c.restore();
+      c.fillStyle = p.foeD;
+      pair(() => oval(0.34, -0.5, 0.17, 0.46, 0.22));
+      c.fillStyle = DARK;
+      oval(0, -0.04, 0.13, 0.09);
+    });
+    eyes(f, 0.32, -0.44, 0.1, LAMP, 1.2, '#fff0d8');
+    /* the next stone grows in its paws as the throw comes near */
+    const u = f ? clamp(1 - f.gun / 2.5, 0, 1) : 1;
+    if (u > 0) {
+      c.save();
+      c.translate(0, 0.62 + w * 0.04);
+      c.scale(0.5 * u, 0.5 * u);
+      ART.boulder(p);
+      c.restore();
+    }
+    c.fillStyle = p.foe;
+    pair(() => oval(0.62, 0.5 + w * 0.05, 0.2, 0.15));
+  },
+  boulder(p, f) {
+    c.save();
+    if (f) c.rotate(f.age * 4);
+    part('boulder', p, 1.4, () => {
+      const rock = blend(p.foeL, '#8d8378', 0.5);
+      shape(BODY.rock, p, rock, blend(rock, p.foeD, 0.35));
+      c.strokeStyle = blend(rock, p.foeD, 0.7);
+      c.lineWidth = 0.1;
+      lines([-0.5, -0.4, -0.1, -0.1], [-0.1, -0.1, -0.2, 0.4], [0.35, 0.3, 0.6, 0.05]);
+    });
+    c.restore();
+  },
+  nightjar(p, f, k) {
+    const u = f ? aiming(f) : 0.6,
+      w = Math.sin(k * 7 + (f?.ph || 0));
+    pair(() => {
+      c.scale(0.66 + 0.1 * w, 1);
+      c.rotate(-w * 0.22 - u * 0.25);
+      part('nightjar wing', p, 2.4, () => {
+        shape(BODY.owing, p, p.foeM, p.foeL, 1.3);
+        c.fillStyle = p.lit;
+        oval(1.45, -0.18, 0.16, 0.09, 0.4);
+      });
+    });
+    part('nightjar', p, 1.6, () => {
+      c.fillStyle = p.foeL;
+      c.beginPath();
+      c.moveTo(-0.2, 0.5);
+      c.lineTo(-0.42, 1.45);
+      c.lineTo(0, 1.15);
+      c.lineTo(0.42, 1.45);
+      c.lineTo(0.2, 0.5);
+      c.fill();
+      c.save();
+      c.scale(0.74, 0.94);
+      shape(BODY.ball, p);
+      c.restore();
+      cheeks(p, 0.5, -0.12, 0.12);
+    });
+    eyes(f, 0.3, -0.42, 0.15, DARK, 1.15);
+    /* its wide mouth opens, and fire gathers in it */
+    c.fillStyle = DARK;
+    oval(0, 0.1, 0.34, 0.06 + u * 0.24);
+    if (u > 0) {
+      glow(0, 0.12, 0.5 + u * 0.9, EMBER, 0.35 + u * 0.5);
+      c.fillStyle = EMBER;
+      oval(0, 0.12, u * 0.24);
+      c.fillStyle = '#fff0d8';
+      oval(0, 0.12, u * 0.11);
+    }
+  },
+  pot(p, f, k, w) {
+    const left = f ? 1 - (f.spills || 0) / TUNE.shy.spills : 1;
+    /* soot puffs out from under the lid, less of it as it empties */
+    c.fillStyle = DARK;
+    const was = c.globalAlpha;
+    for (let i = 0; i < 3 * left; i++) {
+      const u = (k * 0.5 + i / 3) % 1;
+      c.globalAlpha = was * (1 - u) * 0.6;
+      oval(Math.sin(i * 2.4 + k) * 0.35, -1 - u * 0.75, 0.12 + u * 0.14);
+    }
+    c.globalAlpha = was;
+    part('pot', p, 1.6, () => {
+      const iron = blend(p.foeL, p.foeD, 0.35);
+      c.fillStyle = p.foeD;
+      pair(() => oval(0.5, 1.02, 0.24, 0.16));
+      c.strokeStyle = iron;
+      c.lineWidth = 0.14;
+      pair(() => {
+        c.beginPath();
+        c.arc(1.02, 0.05, 0.22, -1.6, 1.6);
+        c.stroke();
+      });
+      c.save();
+      c.translate(0, 0.16);
+      c.scale(1.04, 0.86);
+      shape(BODY.ball, p);
+      c.restore();
+      c.fillStyle = iron;
+      c.beginPath();
+      c.roundRect(-0.82, -0.72, 1.64, 0.22, 0.1);
+      c.fill();
+    });
+    eyes(f, 0.34, -0.22, 0.12, DARK, 1.25);
+    c.save();
+    c.translate(0, -0.76 - Math.abs(w) * 0.07 - (f?.nope || 0) * 0.3);
+    part('pot lid', p, 1.2, () => {
+      c.fillStyle = p.foeM;
+      c.beginPath();
+      c.ellipse(0, 0, 0.74, 0.3, 0, Math.PI, TAU);
+      c.fill();
+      c.fillStyle = p.foeD;
+      oval(0, -0.34, 0.13);
+    });
+    c.restore();
+  },
+  snail(p, f, k, w) {
+    c.save();
+    c.translate(0, w * 0.02);
+    part('snail', p, 1.8, () => {
+      /* the foot, then the head with its two stalks, low in front of the shell */
+      c.fillStyle = p.foeM;
+      oval(0, 0.92, 1.16, 0.24);
+      c.save();
+      c.translate(0, -0.14);
+      c.scale(1.1, 1);
+      shape(BODY.ball, p, p.foeL, blend(p.foeL, p.foeD, 0.4));
+      c.restore();
+      c.strokeStyle = blend(p.foeL, p.foeD, 0.55);
+      c.lineWidth = 0.09;
+      c.beginPath();
+      for (let i = 0; i <= 40; i++) {
+        const g = i / 40;
+        c.lineTo(Math.cos(g * 13) * g * 0.95, -0.14 + Math.sin(g * 13) * g * 0.86);
+      }
+      c.stroke();
+      c.strokeStyle = p.foe;
+      c.lineWidth = 0.13;
+      lines([-0.2, 0.75, -0.34, 0.36], [0.2, 0.75, 0.34, 0.36]);
+      c.fillStyle = p.foe;
+      oval(0, 0.86, 0.46, 0.28);
+      pair(() => oval(0.34, 0.34, 0.15));
+      cheeks(p, 0.3, 0.9, 0.09);
+    });
+    eyes(f, 0.34, 0.33, 0.08, DARK, 1.2);
+    c.restore();
+  },
   hound(p, f, k, w) {
     pair(s => {
       c.translate(0.72, -0.66);
@@ -18185,6 +18554,10 @@ const RUNE_AT = {
   thistle: 0.5,
   door: 0.42,
   toad: 0.72,
+  badger: 0.1,
+  nightjar: 0.66,
+  pot: 0.36,
+  snail: -0.42,
   stag: 0.42,
   bell: 0.36,
   mask: -0.64,
@@ -18288,6 +18661,22 @@ function drumDraw(f, a) {
   disc(f.x, f.y, lerp(f.r, reach, u));
   c.stroke();
 }
+/* where a Nightjar's shot will go, clearer as it takes aim */
+function aimDraw(f, a) {
+  const u = aiming(f);
+  if (!u || f.stun > 0) return;
+  c.strokeStyle = EMBER;
+  c.globalAlpha = a * (0.25 + 0.6 * u);
+  c.lineWidth = 1.5 + 2 * u;
+  c.setLineDash([6, 8]);
+  c.lineDashOffset = -T * 40;
+  c.beginPath();
+  c.moveTo(f.x, f.y);
+  c.lineTo(W / 2, G.y - 40);
+  c.stroke();
+  c.setLineDash([]);
+  c.globalAlpha = 1;
+}
 function foeDraw(f, dt) {
   const p = land.p,
     s = depth(f.y),
@@ -18299,6 +18688,7 @@ function foeDraw(f, dt) {
   if (a <= 0.02) return;
   if (f.deep) return deepDraw(f, r, a);
   if (t === 'toad' && f.stun <= 0) drumDraw(f, a);
+  if (t === 'nightjar') aimDraw(f, a);
   c.save();
   c.translate(f.x, f.y);
   c.globalAlpha = a;
@@ -18462,6 +18852,7 @@ function foeDraw(f, dt) {
   if (f.weak && !f.seal.length && (!f.shut || f.lit || f.due)) {
     fissure(0, my, t === 'spore' ? 4.5 : f.boss === 1 ? 8.5 : 6, f.weak, hand.includes(f.weak), a, FOES[t].r <= 20);
   }
+  f.shy?.forEach((k, i, l) => keepOff((i - (l.length - 1) / 2) * 24, my, 10, k, hand.includes(k), a));
   if (f.shut && t !== 'lamp') {
     c.strokeStyle = p.foe;
     c.lineWidth = 3;
@@ -19206,7 +19597,7 @@ function openHearth(kept) {
   show('hearth');
 }
 /* foes that a night only brings for a reason, so the look ahead always shows them */
-const ODD = ['mole', 'sunless'];
+const ODD = ['mole', 'sunless', 'pot', 'snail'];
 /* names in a row: a, b and c */
 const listed = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0]);
 /* when spells are cast so much that foes answer them: which spells, and which of those coming slip past them best */
@@ -19981,6 +20372,7 @@ const FOE_LIST = [
   'wraith',
   'garg',
   'thistle',
+  'nightjar',
   'mote',
   'root',
   'husk',
@@ -19989,6 +20381,10 @@ const FOE_LIST = [
   'hound',
   'door',
   'toad',
+  'badger',
+  'boulder',
+  'pot',
+  'snail',
   'mole',
   'elder',
   'moonless',
@@ -20016,7 +20412,7 @@ const pairList = () =>
 /* the foes a winter brings, bosses aside */
 const newFoes = w =>
   Object.values(FOES)
-    .filter(f => f.w && f.winter === w)
+    .filter(f => (f.w || f.shy) && f.winter === w)
     .map(f => `New foe: ${f.name}.`);
 function openHow() {
   const s = p =>
@@ -20074,6 +20470,13 @@ function openHow() {
       s('<path d="M14 14l20 20M34 14 14 34"/>'),
       'Take one back',
       'Tap a rune in the chain, or your keeper, to let it go. Tap one in the bottom row to see how it is drawn.',
+    ],
+    [
+      s(
+        '<circle cx="24" cy="24" r="17" stroke="#ff9a8c"/><path d="M16 31l8-14 8 14"/><path d="M12 36 36 12" stroke="#ff9a8c"/>',
+      ),
+      'Keep off the crossed rune',
+      'From winter 6 a few foes wear runes struck through. Leave those out of the spell: they shake motes out of a Soot pot, and a Rune snail shrugs the whole spell off. They turn red while your chain holds one. One is the rune you have cast most, so varied casting keeps your favorites useful.',
     ],
     [
       s('<path d="M31 9a17 17 0 1 0 8 23A14 14 0 0 1 31 9z"/><path d="M38 8v8M34 12h8"/>'),

@@ -1,6 +1,19 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, and 63 and 64 on 1 January 2027.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, and 63 to 65 on 1 January 2027.
+
+## 65. Foes that answer spamming, and more that shoot
+
+- From winter 6, a few foes wear **crossed runes**, which should be kept off them. They turn red while the chain holds one. One of them is always the rune you have cast most that winter, and two runes you know are always left to fell them with. In the daily they are the same for everyone.
+  - **Soot pot** (from night 3): a spell with its crossed rune shakes three motes out of it, up to three times.
+  - **Rune snail** (from night 5): a spell with either of its two crossed runes does 12% of its harm.
+- On most nights each comes two times in five. The more you lean on one spell, the likelier they are, up to two of each a night.
+- Two foes stay far back and shoot, as the Hedge witch does, and never come in groups of their own kind.
+  - **Boulder badger** (winter 5, from night 4): rolls boulders at the wall. A spell breaks one, and so does a wall in its way.
+  - **Nightjar** (winter 7, from night 4): spits fire that nothing stops. A line shows its aim, and any hit meanwhile spoils the shot, even a tap.
+- In fog, foes that shoot are far rarer, Hedge witches too, about one night in fifteen for each. They also come closer, to where they can be seen.
+
+Wins before and after for a strong simulated player with Hazel and 40 settlers. With varied spells: 97% to 98% in winter 6, 92% to 94% in winter 7 (180 vigils each) and 65% to 66% in winter 8 (240 each). With Inferno as half of all casts: 45% to 37% in winter 6 and 29% to 17% in winter 7. With Dawnlight as half: 54% to 56% and 36% to 34%, so it is no weaker than before. The margin is up to about 10 points.
 
 ## 64. Wren the trapper
 

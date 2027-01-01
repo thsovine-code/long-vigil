@@ -734,7 +734,7 @@ const suited = g => Object.entries(PAIRS).filter(([k, p]) => p.on === g && [...k
 /* whether a group comes without marks, so that a pair is what fells it. Only once you know such a pair */
 const unmarked = g => winterNow() >= TUNE.host.bare && suited(g).length > 0;
 /* whether a kind of foe belongs to tonight's host, and so wears no marks */
-const hosted = (t, air) => !!G.host && isOf(t, G.host, air);
+const hosted = (t, air) => !!G.host && !FOES[t].shy && isOf(t, G.host, air);
 /* The spells cast too much this winter, and how far each has gone, from 0 to 1. Casts only come during a night, so the look ahead stays true.
    Never in winter 0, nor in the daily, where everyone meets the same foes */
 function overused(n) {
@@ -752,6 +752,19 @@ const lured = (t, over) =>
   1 + TUNE.wary.pull * over.reduce((s, [k, far]) => s + far * Math.min(1, slips(t, k) / TUNE.wary.full), 0);
 /* how often a wave comes without marks */
 const plainOdds = n => TUNE.plain.odds * (TUNE.plain.ease[n - 1] ?? 1);
+/* the runes a foe wears that should not touch it. The first is the one most cast this winter, and two known runes are always left to fell it with.
+   In the daily they come from the seed, the same for everyone */
+function shunned(t) {
+  const l = withSeed(G.daily ? G.seed ^ hashOf(t + G.night) : (R() * 1e9) | 0, () => mix(ORDER)).filter(r =>
+    G.runes.includes(r),
+  );
+  if (!G.daily) {
+    const cast = r => Object.entries(G.habit).reduce((n, [k, c1]) => n + (c1 * (k.split(r).length - 1)) / k.length, 0);
+    l.sort((a, b) => cast(b) - cast(a));
+    l.push(...mix(l.splice(1)));
+  }
+  return l.slice(0, Math.max(1, Math.min(FOES[t].shy, l.length - 2)));
+}
 function layNight(n, way) {
   const ev = [],
     e0 = dread(n),
@@ -761,6 +774,8 @@ function layNight(n, way) {
     rm = seedR(G.seed + n * 104729),
     rs = seedR(G.seed + n * 15485863),
     rp = seedR(G.seed + n * 32452843),
+    rx = seedR(G.seed + n * 49979687),
+    foggy = way === 'fog',
     mark = k => {
       const was = R;
       R = rm;
@@ -791,7 +806,12 @@ function layNight(n, way) {
               (!only || (only === 'air') === !!f.air),
           );
   const over = overused(n),
-    odds = new Map(kinds.map(([k, f]) => [k, f.w * (f.from === n && n > 1 ? 2.5 : 1) * lured(k, over)]));
+    odds = new Map(
+      kinds.map(([k, f]) => [
+        k,
+        f.w * (f.from === n && n > 1 ? 2.5 : 1) * lured(k, over) * (foggy && f.stand ? TUNE.far.fog : 1),
+      ]),
+    );
   /* a gathering keeps count as the night is laid out, so its group holds its share whatever comes in rows */
   const group = host && !only ? kinds.filter(([k]) => isOf(k, host)) : [],
     others = kinds.filter(q => !group.includes(q)),
@@ -827,7 +847,7 @@ function layNight(n, way) {
     const many = ROWS.has(k),
       num = many
         ? 2 + Math.min(4, Math.floor(e0 * 0.28 + R() * 1.7))
-        : FOES[k].with
+        : FOES[k].with || FOES[k].lone
           ? 1
           : 1 + Math.min(2, Math.floor(R() * 1.15 + e0 * 0.1));
     /* a wave shares one or two weaknesses, so one spell can answer all of it */
@@ -869,10 +889,10 @@ function layNight(n, way) {
       mate < clamp(0.1 + 0.035 * e0 + 0.045 * (G.winter - 1), 0, 0.65) * (host ? TUNE.host.mates : 1)
     ) {
       const mates = ev.length,
-        l = kinds.filter(([q]) => !!FOES[q].air !== !!FOES[k].air).map(q => q[0]),
+        l = kinds.filter(([q, f]) => !!f.air !== !!FOES[k].air && !(foggy && f.stand)).map(q => q[0]),
         q = l[(who * l.length) | 0];
       if (q)
-        for (let j = 0; j < (n > 5 ? 2 : 1); j++)
+        for (let j = 0; j < (n > 5 && !FOES[q].lone ? 2 : 1); j++)
           ev.push({
             t: t + 0.9 + j * 0.5,
             k: q,
@@ -915,6 +935,19 @@ function layNight(n, way) {
     dark = only ? 0 : Math.ceil(glare * TUNE.wary.sunless);
   for (let j = 0; j < dark; j++)
     ev.push({ t: (len * (j + 0.6)) / dark, k: 'sunless', u: 0.15 + R() * 0.7, weak: mark('sunless'), seal: 0 });
+  /* a few foes that wear runes to keep away, likelier once one spell is cast too much */
+  if (!boss && !only)
+    for (const [k, f] of Object.entries(FOES)) {
+      if (!f.shy || f.from > n || f.winter > winterNow()) continue;
+      const far = Math.min(1, 2 * (over[0]?.[1] || 0));
+      for (const [odds, at] of [
+        [lerp(...TUNE.shy.odds, far), 0.15],
+        [far * TUNE.shy.again, 0.6],
+      ]) {
+        const [come, when, u] = [rx(), rx(), rx()];
+        if (come < odds) ev.push({ t: len * (at + when * 0.35), k, u: 0.2 + u * 0.6, weak: '', seal: 0 });
+      }
+    }
   if (boss) {
     ev.push({ t: len + 1.5, boss: bossAt(n) });
     if (WI(8))
@@ -1142,9 +1175,10 @@ function spawn(k, x, y, o = {}) {
     boss: d.boss || 0,
     ...o,
   };
-  if (k === 'spore' || k === 'mote') f.hp = f.mhp = d.hp * Math.min(h, 3);
+  if (d.shy) f.shy = shunned(k);
+  if (d.bit) f.hp = f.mhp = d.hp * Math.min(h, 3);
   if (hosted(k)) f.weak = null;
-  else if (!f.seal.length && f.weak === null && !f.boss && k !== 'mote') f.weak = markFor(k);
+  else if (!f.seal.length && f.weak === null && !f.boss && !d.bit) f.weak = markFor(k);
   if (WI(6) && !f.boss && f.weak && R() < RULE.shift() && !f.deep) f.shift = 1;
   G.foes.push(f);
   return f;
@@ -1305,6 +1339,36 @@ function blow(f, q) {
   f.slideY = 0;
   bits(f.x, f.y, 5, land.p.foe);
 }
+/* whether a spell holds a rune that a foe wears crossed */
+const shies = (f, k) => !!f.shy && f.shy.some(r => k.includes(r));
+/* soot shaken out of a pot, once a cast, until there is none left */
+function spill(f, q) {
+  const c = Math.floor(q.c);
+  if (f.spilt === c || f.spills >= TUNE.shy.spills) return;
+  f.spilt = c;
+  f.spills = (f.spills || 0) + 1;
+  f.nope = 1;
+  for (let i = 0; i < TUNE.shy.motes; i++)
+    spawn('mote', clamp(f.x + (i - (TUNE.shy.motes - 1) / 2) * 56, 20, W - 20), f.y, { born: 0.2 });
+  bits(f.x, f.y - f.r, 6, DARK);
+  tone(196, 0.03, 0.15, 'triangle');
+}
+/* how far down the field a foe that shoots stops */
+const standAt = t => H * (G.path === 'fog' ? Math.max(TUNE.far.near, FOES[t].stand) : FOES[t].stand);
+/* whether a Nightjar is taking aim, and how far along it is, from 0 to 1 */
+const aiming = f => (FOES[f.type].shot && f.y > standAt(f.type) ? clamp(1 - f.gun / TUNE.far.aim, 0, 1) : 0);
+/* a foe that stays back lets go of what it throws */
+function shoot(f) {
+  const { sends, shot, every } = FOES[f.type];
+  f.gun = every;
+  if (sends) spawn(sends, f.x, f.y + 12, { born: 0.2 });
+  else {
+    const { flight } = TUNE.far;
+    fx('spit', f.x, f.y, { l: flight });
+    G.later.push({ t: flight, f: () => hurt(shot * (f.daze > 0 ? 0.5 : 1), f) });
+  }
+  tone(311, 0.03, 0.3, 'triangle');
+}
 /* Dusk deepens each winter, as pairs do */
 const duskHarm = () => lerp(TUNE.moon.harm, TUNE.moon.dusk, pairing());
 /* ---------- pairs ---------- */
@@ -1448,6 +1512,18 @@ function hit(f, n, q, o = {}, echo) {
       if (once('quick')) say('A quick foe', 'It slips large spells. Use one or two runes', 3.4, 56);
     } else if (once('heavy')) say('A heavy foe', 'It shrugs off short spells. Use three or more', 3.4, 56);
   }
+  if (shies(f, q.k)) {
+    if (FOES[f.type].spill) spill(f, q);
+    else {
+      m *= TUNE.shy.keep;
+      if (o.share) o = { ...o, share: o.share * TUNE.shy.keep };
+      if (f.nope <= 0) {
+        f.nope = 1;
+        fx('dull', f.x, f.y, { r: f.r, l: 0.3 });
+        thud(24);
+      }
+    }
+  }
   /* what lingers from an earlier spell. A boss behind its seal feels none of it */
   let id = f.seal.length || echo ? null : q.felt.get(f);
   if (id === undefined && (id = pairOf(f, q.k))) n += react(f, id, q);
@@ -1530,13 +1606,14 @@ function harm(f, n, q) {
   if (q) f.by = q; /* a burn finishes what this spell began */
   f.hp -= n;
   f.hit = 1;
+  if (n > 0 && aiming(f)) f.gun = FOES[f.type].every; /* its shot is spoiled */
   if (G.test?.nums && n >= 0.5)
     fx('num', f.x + (R() - 0.5) * 22, f.y - f.r - 4, { s: n < 10 ? n.toFixed(1) : Math.round(n), l: 0.7 });
   if (!f.dead && (f.hp <= 0 || (pk.cull && !f.boss && f.type !== 'elder' && f.hp < f.mhp * pp('cull')))) {
     if (f.hp > 0) rung('cull');
     else if (q && relic('wyrm')) bite(f, Math.min(-f.hp, f.mhp) * relic('wyrm'));
     fell(f, q);
-    if (n > f.mhp * TUNE.overkill && f.type !== 'mote' && f.type !== 'spore')
+    if (n > f.mhp * TUNE.overkill && !FOES[f.type].bit)
       fx('boom', f.x, f.y - f.r - 14, { r: clamp(f.r * 0.8, 15, 26), l: 0.9 });
   }
 }
@@ -1662,7 +1739,7 @@ function fell(f, q) {
       rung('pass');
     }
   }
-  if (WI(7) && !f.boss && f.type !== 'mote' && f.type !== 'spore' && R() < RULE.mote()) spawn('mote', f.x, f.y);
+  if (WI(7) && !f.boss && !d.bit && R() < RULE.mote()) spawn('mote', f.x, f.y);
   if (f.type === 'elder') {
     G.elderDown = 1;
     say('The elder falls', 'It leaves you a second gift', 2.6);
@@ -2915,7 +2992,7 @@ const drummed = f =>
   f.type !== 'toad' &&
   G.foes.some(g => g.type === 'toad' && !g.dead && g.stun <= 0 && hyp(g.x - f.x, g.y - f.y) < TUNE.drum.reach);
 /* how far to each side a foe drifts as it walks, where it is not the usual 5. An owl goes by the width of the field */
-const SWAY = { moth: 34, wisp: 9, mote: 12, spore: 10, hound: 0 };
+const SWAY = { moth: 34, wisp: 9, mote: 12, spore: 10, hound: 0, boulder: 0, nightjar: 46 };
 function moveFoe(f, dt) {
   f.age += dt;
   f.born = Math.min(1, f.born + dt * 1.8);
@@ -3010,17 +3087,14 @@ function moveFoe(f, dt) {
   if (t === 'hound' && v) v *= Math.sin(f.age * 2.2 + f.ph) > 0.15 ? 2.7 : 0.12;
   if (t === 'owl' && !f.flip && f.y > H * 0.46) v *= 2.5;
   if (t === 'wraith') f.fade = clamp(0.5 + Math.sin(f.age * 1.5 + f.ph) * 1.1, 0, 1);
-  if (t === 'hexer' && f.y > H * 0.42 && !f.hold && !late) {
+  if (FOES[t].stand && f.y > standAt(t) && !f.hold && !late) {
     v = 0;
     if (f.stun <= 0) {
       f.gun -= dt * (G.still > 0 ? 0.35 : 1) * (1 - 0.5 * f.chill);
-      if (f.gun <= 0) {
-        f.gun = 3.6;
-        spawn('mote', f.x, f.y + 12, { born: 0.2 });
-        tone(311, 0.03, 0.3, 'triangle');
-      }
+      if (f.gun <= 0) shoot(f);
     }
   }
+  if (t === 'boulder' && held) return fell(f);
   if (!held) f.y += v * dt;
   /* sway, and lean in toward the flame near the end */
   const amp = f.flip ? 5 : t === 'owl' ? (f.y > H * 0.46 ? 0 : W * 0.27) : (SWAY[t] ?? 5),
@@ -3205,7 +3279,8 @@ function hurt(n, f) {
   }
   G.flame -= n;
   G.hurt[f.type] = (G.hurt[f.type] || 0) + n;
-  if (n > 0) G.blows.push({ k: f.type, n, weak: f.weak, seal: f.seal, lock: f.lock, pure: f.pure, deep: f.deep });
+  if (n > 0)
+    G.blows.push({ k: f.type, n, weak: f.weak, seal: f.seal, lock: f.lock, pure: f.pure, deep: f.deep, shy: f.shy });
   G.harmony = pk.cresc && n ? 1 : Math.max(1, 1 + (G.harmony - 1) * (1 - 0.32 * (1 - pp('keep'))));
   if (pk.wind && !G.windy && G.flame > 0 && G.flame < G.max * 0.3) {
     G.windy = 1;
@@ -3248,7 +3323,9 @@ function answerTo(blows) {
       known = up.filter(r => G.runes.includes(r));
     return { how, runes: known.length ? known : up, learn: !known.length };
   }
-  const bite = r => l.reduce((n, b) => n + b.n * markMul(b.weak, r) * runeOn(b.k, r), 0) / harmOf(l),
+  const bite = r =>
+      l.reduce((n, b) => n + b.n * markMul(b.weak, r) * runeOn(b.k, r) * (shies(b, r) ? TUNE.shy.keep : 1), 0) /
+      harmOf(l),
     best = G.runes.map(r => [r, bite(r)]).sort((a, b) => b[1] - a[1]);
   return {
     how,

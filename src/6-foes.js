@@ -37,6 +37,7 @@ const BODY = {
     'M-.5-.3C-1.050 .1-1.180 .7-1.150 1.080Q-.85 1.260-.58 1.080Q-.3 1.300 0 1.140Q.3 1.300 .58 1.080Q.85 1.260 1.150 1.080C1.180 .7 1.050 .1 .5-.3z',
   ),
   hood: P2('M0-1.300C.62-1.300 .95-.85 .9-.4C.86 .1 .4 .32 0 .32S-.86 .1-.9-.4C-.95-.85-.62-1.300 0-1.300z'),
+  rock: P2('M-.5-.9L.3-1L.9-.5L1 .2L.6 .85L-.2 1L-.85 .6L-1-.2z'),
   seed: P2('M-1.150 0A1.150 1.150 0 1 1 1.150 0A1.150 1.150 0 1 1-1.150 0z'),
 };
 /* device pixels to one unit of the foe being drawn, so a kept part is always sharp */
@@ -641,6 +642,168 @@ const ART = {
     c.fillStyle = '#ffe1cf';
     oval(1.01, -0.69 + w * 0.05, 0.06 + u * 0.05);
   },
+  badger(p, f, k, w) {
+    part('badger', p, 1.6, () => {
+      c.fillStyle = p.foeL;
+      pair(() => oval(0.52, 1, 0.34, 0.18));
+      c.save();
+      c.translate(0, 0.16);
+      c.scale(1.02, 0.92);
+      shape(BODY.ball, p, p.foeM, p.foeL);
+      c.restore();
+      /* a pale head with two dark stripes */
+      c.fillStyle = p.foeM;
+      pair(() => oval(0.6, -0.98, 0.2));
+      c.save();
+      c.translate(0, -0.42);
+      c.scale(0.82, 0.7);
+      shape(BODY.ball, p);
+      c.restore();
+      c.fillStyle = p.foeD;
+      pair(() => oval(0.34, -0.5, 0.17, 0.46, 0.22));
+      c.fillStyle = DARK;
+      oval(0, -0.04, 0.13, 0.09);
+    });
+    eyes(f, 0.32, -0.44, 0.1, LAMP, 1.2, '#fff0d8');
+    /* the next stone grows in its paws as the throw comes near */
+    const u = f ? clamp(1 - f.gun / 2.5, 0, 1) : 1;
+    if (u > 0) {
+      c.save();
+      c.translate(0, 0.62 + w * 0.04);
+      c.scale(0.5 * u, 0.5 * u);
+      ART.boulder(p);
+      c.restore();
+    }
+    c.fillStyle = p.foe;
+    pair(() => oval(0.62, 0.5 + w * 0.05, 0.2, 0.15));
+  },
+  boulder(p, f) {
+    c.save();
+    if (f) c.rotate(f.age * 4);
+    part('boulder', p, 1.4, () => {
+      const rock = blend(p.foeL, '#8d8378', 0.5);
+      shape(BODY.rock, p, rock, blend(rock, p.foeD, 0.35));
+      c.strokeStyle = blend(rock, p.foeD, 0.7);
+      c.lineWidth = 0.1;
+      lines([-0.5, -0.4, -0.1, -0.1], [-0.1, -0.1, -0.2, 0.4], [0.35, 0.3, 0.6, 0.05]);
+    });
+    c.restore();
+  },
+  nightjar(p, f, k) {
+    const u = f ? aiming(f) : 0.6,
+      w = Math.sin(k * 7 + (f?.ph || 0));
+    pair(() => {
+      c.scale(0.66 + 0.1 * w, 1);
+      c.rotate(-w * 0.22 - u * 0.25);
+      part('nightjar wing', p, 2.4, () => {
+        shape(BODY.owing, p, p.foeM, p.foeL, 1.3);
+        c.fillStyle = p.lit;
+        oval(1.45, -0.18, 0.16, 0.09, 0.4);
+      });
+    });
+    part('nightjar', p, 1.6, () => {
+      c.fillStyle = p.foeL;
+      c.beginPath();
+      c.moveTo(-0.2, 0.5);
+      c.lineTo(-0.42, 1.45);
+      c.lineTo(0, 1.15);
+      c.lineTo(0.42, 1.45);
+      c.lineTo(0.2, 0.5);
+      c.fill();
+      c.save();
+      c.scale(0.74, 0.94);
+      shape(BODY.ball, p);
+      c.restore();
+      cheeks(p, 0.5, -0.12, 0.12);
+    });
+    eyes(f, 0.3, -0.42, 0.15, DARK, 1.15);
+    /* its wide mouth opens, and fire gathers in it */
+    c.fillStyle = DARK;
+    oval(0, 0.1, 0.34, 0.06 + u * 0.24);
+    if (u > 0) {
+      glow(0, 0.12, 0.5 + u * 0.9, EMBER, 0.35 + u * 0.5);
+      c.fillStyle = EMBER;
+      oval(0, 0.12, u * 0.24);
+      c.fillStyle = '#fff0d8';
+      oval(0, 0.12, u * 0.11);
+    }
+  },
+  pot(p, f, k, w) {
+    const left = f ? 1 - (f.spills || 0) / TUNE.shy.spills : 1;
+    /* soot puffs out from under the lid, less of it as it empties */
+    c.fillStyle = DARK;
+    const was = c.globalAlpha;
+    for (let i = 0; i < 3 * left; i++) {
+      const u = (k * 0.5 + i / 3) % 1;
+      c.globalAlpha = was * (1 - u) * 0.6;
+      oval(Math.sin(i * 2.4 + k) * 0.35, -1 - u * 0.75, 0.12 + u * 0.14);
+    }
+    c.globalAlpha = was;
+    part('pot', p, 1.6, () => {
+      const iron = blend(p.foeL, p.foeD, 0.35);
+      c.fillStyle = p.foeD;
+      pair(() => oval(0.5, 1.02, 0.24, 0.16));
+      c.strokeStyle = iron;
+      c.lineWidth = 0.14;
+      pair(() => {
+        c.beginPath();
+        c.arc(1.02, 0.05, 0.22, -1.6, 1.6);
+        c.stroke();
+      });
+      c.save();
+      c.translate(0, 0.16);
+      c.scale(1.04, 0.86);
+      shape(BODY.ball, p);
+      c.restore();
+      c.fillStyle = iron;
+      c.beginPath();
+      c.roundRect(-0.82, -0.72, 1.64, 0.22, 0.1);
+      c.fill();
+    });
+    eyes(f, 0.34, -0.22, 0.12, DARK, 1.25);
+    c.save();
+    c.translate(0, -0.76 - Math.abs(w) * 0.07 - (f?.nope || 0) * 0.3);
+    part('pot lid', p, 1.2, () => {
+      c.fillStyle = p.foeM;
+      c.beginPath();
+      c.ellipse(0, 0, 0.74, 0.3, 0, Math.PI, TAU);
+      c.fill();
+      c.fillStyle = p.foeD;
+      oval(0, -0.34, 0.13);
+    });
+    c.restore();
+  },
+  snail(p, f, k, w) {
+    c.save();
+    c.translate(0, w * 0.02);
+    part('snail', p, 1.8, () => {
+      /* the foot, then the head with its two stalks, low in front of the shell */
+      c.fillStyle = p.foeM;
+      oval(0, 0.92, 1.16, 0.24);
+      c.save();
+      c.translate(0, -0.14);
+      c.scale(1.1, 1);
+      shape(BODY.ball, p, p.foeL, blend(p.foeL, p.foeD, 0.4));
+      c.restore();
+      c.strokeStyle = blend(p.foeL, p.foeD, 0.55);
+      c.lineWidth = 0.09;
+      c.beginPath();
+      for (let i = 0; i <= 40; i++) {
+        const g = i / 40;
+        c.lineTo(Math.cos(g * 13) * g * 0.95, -0.14 + Math.sin(g * 13) * g * 0.86);
+      }
+      c.stroke();
+      c.strokeStyle = p.foe;
+      c.lineWidth = 0.13;
+      lines([-0.2, 0.75, -0.34, 0.36], [0.2, 0.75, 0.34, 0.36]);
+      c.fillStyle = p.foe;
+      oval(0, 0.86, 0.46, 0.28);
+      pair(() => oval(0.34, 0.34, 0.15));
+      cheeks(p, 0.3, 0.9, 0.09);
+    });
+    eyes(f, 0.34, 0.33, 0.08, DARK, 1.2);
+    c.restore();
+  },
   hound(p, f, k, w) {
     pair(s => {
       c.translate(0.72, -0.66);
@@ -1076,6 +1239,10 @@ const RUNE_AT = {
   thistle: 0.5,
   door: 0.42,
   toad: 0.72,
+  badger: 0.1,
+  nightjar: 0.66,
+  pot: 0.36,
+  snail: -0.42,
   stag: 0.42,
   bell: 0.36,
   mask: -0.64,
@@ -1179,6 +1346,22 @@ function drumDraw(f, a) {
   disc(f.x, f.y, lerp(f.r, reach, u));
   c.stroke();
 }
+/* where a Nightjar's shot will go, clearer as it takes aim */
+function aimDraw(f, a) {
+  const u = aiming(f);
+  if (!u || f.stun > 0) return;
+  c.strokeStyle = EMBER;
+  c.globalAlpha = a * (0.25 + 0.6 * u);
+  c.lineWidth = 1.5 + 2 * u;
+  c.setLineDash([6, 8]);
+  c.lineDashOffset = -T * 40;
+  c.beginPath();
+  c.moveTo(f.x, f.y);
+  c.lineTo(W / 2, G.y - 40);
+  c.stroke();
+  c.setLineDash([]);
+  c.globalAlpha = 1;
+}
 function foeDraw(f, dt) {
   const p = land.p,
     s = depth(f.y),
@@ -1190,6 +1373,7 @@ function foeDraw(f, dt) {
   if (a <= 0.02) return;
   if (f.deep) return deepDraw(f, r, a);
   if (t === 'toad' && f.stun <= 0) drumDraw(f, a);
+  if (t === 'nightjar') aimDraw(f, a);
   c.save();
   c.translate(f.x, f.y);
   c.globalAlpha = a;
@@ -1353,6 +1537,7 @@ function foeDraw(f, dt) {
   if (f.weak && !f.seal.length && (!f.shut || f.lit || f.due)) {
     fissure(0, my, t === 'spore' ? 4.5 : f.boss === 1 ? 8.5 : 6, f.weak, hand.includes(f.weak), a, FOES[t].r <= 20);
   }
+  f.shy?.forEach((k, i, l) => keepOff((i - (l.length - 1) / 2) * 24, my, 10, k, hand.includes(k), a));
   if (f.shut && t !== 'lamp') {
     c.strokeStyle = p.foe;
     c.lineWidth = 3;

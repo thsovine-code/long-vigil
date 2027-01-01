@@ -747,7 +747,10 @@ const nameOf = k =>
 
 /* ---------- foes ----------
    from: the first night a foe can come. winter: the first winter it can come in, or for a boss, close. w: how common it is, and 0 for those that need a reason.
-   with: who walks ahead of it, and how many. tip: what is said the first time one comes */
+   with: who walks ahead of it, and how many. lone: it never comes in a group of its own kind. tip: what is said the first time one comes
+   stand: how far down the field it stops to shoot, every so many seconds. sends: the foe it sends, or else shot: the harm its shot does to the wall
+   shy: how many runes it wears that should not touch it, see shunned. A night brings only a few of these, by TUNE.shy. spill: those runes shake motes out of it. Without it, it shrugs them off
+   bit: a small thing that another foe lets loose */
 const FOES = {
   wisp: {
     name: 'Wisp',
@@ -823,6 +826,9 @@ const FOES = {
     light: 9,
     from: 4,
     w: 3,
+    stand: 0.42,
+    every: 3.6,
+    sends: 'mote',
     text: 'Stops halfway and sends motes at you.',
   },
   owl: {
@@ -924,7 +930,87 @@ const FOES = {
     tip: ['A Drum toad', 'Foes inside its ring march faster'],
     text: 'Foes inside its ring march faster. Fell it first, or freeze it to stop the drum.',
   },
-  spore: { name: 'Spore', air: 1, body: 'wood', hp: 6, r: 9, v: 40, leak: 2, light: 1, w: 0 },
+  badger: {
+    name: 'Boulder badger',
+    body: 'beast',
+    hp: 32,
+    r: 22,
+    v: 24,
+    leak: 9,
+    light: 11,
+    from: 4,
+    winter: 5,
+    w: 3,
+    lone: 1,
+    stand: 0.36,
+    every: 6,
+    sends: 'boulder',
+    tip: ['A Boulder badger', 'It stays back and rolls stones. A wall breaks them'],
+    text: 'Stays far back and rolls boulders at the wall. Fell it, strike each boulder, or raise a wall to break them on.',
+  },
+  nightjar: {
+    name: 'Nightjar',
+    build: 'quick',
+    air: 1,
+    body: 'beast',
+    hp: 26,
+    r: 20,
+    v: 30,
+    leak: 8,
+    light: 11,
+    from: 4,
+    winter: 7,
+    w: 3,
+    lone: 1,
+    stand: 0.34,
+    every: 6.5,
+    shot: 6,
+    tip: ['A Nightjar', 'Any hit while it takes aim spoils its shot'],
+    text: 'Stays far back and spits fire at the wall. Nothing stops the shot, but any hit while it takes aim spoils it, even a tap.',
+  },
+  pot: {
+    name: 'Soot pot',
+    body: 'armor',
+    hp: 68,
+    r: 22,
+    v: 21,
+    leak: 11,
+    light: 20,
+    from: 3,
+    winter: 6,
+    w: 0,
+    shy: 1,
+    spill: 1,
+    tip: ['A Soot pot', 'The crossed rune shakes motes out of it'],
+    text: 'A spell that holds its crossed rune shakes motes out of it. It wears the rune you have cast most.',
+  },
+  snail: {
+    name: 'Rune snail',
+    body: 'beast',
+    hp: 90,
+    r: 24,
+    v: 18,
+    leak: 13,
+    light: 24,
+    from: 5,
+    winter: 6,
+    w: 0,
+    shy: 2,
+    tip: ['A Rune snail', 'Its shell shrugs off the crossed runes'],
+    text: 'Its shell shrugs off any spell that holds a crossed rune. One of them is the rune you have cast most.',
+  },
+  spore: { name: 'Spore', air: 1, body: 'wood', hp: 6, r: 9, v: 40, leak: 2, light: 1, w: 0, bit: 1 },
+  boulder: {
+    name: 'Boulder',
+    hp: 8,
+    r: 13,
+    v: 50,
+    leak: 7,
+    light: 1,
+    w: 0,
+    bit: 1,
+    text: 'Rolled by a Boulder badger. A spell breaks it, and so does any wall in its way.',
+  },
   mote: {
     name: 'Mote',
     air: 1,
@@ -934,6 +1020,7 @@ const FOES = {
     leak: 3,
     light: 1,
     w: 0,
+    bit: 1,
     text: 'Small, dark and quick. Any spell breaks one, and so does a tap with no rune.',
   },
   moonless: {
@@ -1090,9 +1177,11 @@ const bodyMul = (t, k, air) => {
 };
 /* whether a kind of foe is untouched by any spell that holds a certain rune */
 const barred = (t, k) => !!FOES[t].bars && k.includes(FOES[t].bars);
-/* how much of a spell a kind of foe slips past, from 0 to 1: by its body, by its build, by the spell's niche, by flying over, by fading, or by tunneling under */
+/* how much of a spell a kind of foe slips past, from 0 to 1: by its body, by its build, by the spell's niche, by flying over, by fading, or by tunneling under.
+   Only asked of spells cast too much, whose runes a shell is sure to wear */
 const slips = (t, k) => {
   if ((t === 'mole' && !digs(k)) || barred(t, k)) return 1;
+  if (FOES[t].shy) return FOES[t].spill ? 0 : 1 - TUNE.shy.keep;
   const parts = resolve(k),
     each = parts.reduce((n, s) => n + (FOES[t].air && LANDS.has(s) ? 0 : nicheOf(s, t)), 0) / parts.length,
     fade = t === 'wraith' && !k.includes('O') ? TUNE.wary.fade : 0;
@@ -1100,6 +1189,7 @@ const slips = (t, k) => {
 };
 /* marks keep to the night's runes. They never ask for one the body shrugs off while any known rune suits it, and lean toward one that bites */
 const markFor = t => {
+  if (FOES[t].shy) return ''; /* the runes it wears are those to keep away */
   const suits = known => known.filter(r => runeOn(t, r) >= 1),
     tonight = suits(nightRunes()),
     l = tonight.length ? tonight : suits(G.runes);
@@ -2125,6 +2215,12 @@ const TUNE = {
   drum: { reach: 115, haste: 1.4, beat: 1.1 },
   /* the Doorkeeper. stop: how much of a spell the door lets through. lip: how far above its middle a spell has to land to clear the door, in its own size */
   door: { stop: 0.25, lip: 0.3 },
+  /* foes that wear runes to keep away. odds: the chance of each kind on a night, and again once one spell is cast too much, which counts for twice what it does in TUNE.wary. again: the chance of a second one then.
+     keep: how much of a shunned spell a shell lets through. motes: how many a cast shakes loose, and spills: how many casts can */
+  shy: { odds: [0.4, 1], again: 0.8, keep: 0.12, motes: 3, spills: 3 },
+  /* foes that stay back and shoot. aim: seconds a Nightjar takes aim. flight: seconds its shot takes.
+     fog: in fog, how common they all are beside other nights, and how far down the field they come, so they can be seen */
+  far: { aim: 1.8, flight: 0.4, fog: 0.15, near: 0.5 },
   blown: 70 /* how far aside a hit blows a Thistledown */,
   wallEnd: 1.5 /* a conjured wall fades for this many seconds. Until then, casting its spell again only moves it */,
   /* the standing stones of Menhir. hear: how near a spell has to land for them to echo it. part: how strong the echo is. after: seconds until it comes */

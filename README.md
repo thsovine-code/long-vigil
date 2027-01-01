@@ -20,6 +20,8 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - A small explosion over a fallen foe means the last hit did more than twice its whole health, so a smaller spell would have done.
 - Change spells from cast to cast and they hit a little harder, reach farther and last longer.
 - Lean on one spell too much and the foes it barely hurts come more often, until the winter ends. A spell with Sun in it draws the Sunless, which it cannot touch at all.
+- From winter 6, a few foes wear crossed runes. Keep those off them: they shake motes out of a Soot pot and do next to nothing to a Rune snail. One of them is always the rune you have cast most, and the more you lean on one spell, the more of these foes come.
+- Some foes stay back and shoot. Hedge witches send motes, from winter 5 Boulder badgers roll stones that a wall will break, and from winter 7 any hit spoils a Nightjar's shot while it takes aim. In fog they are rare and come closer.
 - Watch for rare night events, such as a blizzard or a full moon, that make two runes stronger.
 - From winter 2, watch for nights when one group gathers, such as walkers, flyers or foes in armor. The evening before tells you which. From winter 5 the group wears no marks, and the right pair of runes, cast one after the other, fells it far faster than anything else.
 - Foes are fewer but sturdy, so slowing, burning or holding them pays. The larger one is than the rest of its kind, the more health it has and the slower it goes.

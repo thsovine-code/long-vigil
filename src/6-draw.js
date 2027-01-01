@@ -146,6 +146,24 @@ function fissure(x, y, r, k, on, a, slight) {
   c.globalAlpha = 1;
 }
 
+/* a rune to keep away from a foe: on its stone, and struck through. It turns red and swells while the chain holds it */
+function keepOff(x, y, r, k, on, a) {
+  if (on) r *= 1.15 + 0.08 * Math.sin(T * 8);
+  stone(x, y, r, k, false, a);
+  c.globalAlpha = a;
+  c.strokeStyle = on ? '#ff5a48' : '#ff9a8c';
+  c.lineWidth = on ? 3.5 : 2.5;
+  c.lineCap = 'round';
+  disc(x, y, r);
+  c.moveTo(x - r * 0.7, y + r * 0.7);
+  c.lineTo(x + r * 0.7, y - r * 0.7);
+  c.stroke();
+  /* the rune again, over the stroke, so it stays easy to read */
+  glyph(x, y, r * 0.5, k, DARK, 5);
+  glyph(x, y, r * 0.5, k, RUNES[k].c, 2.5);
+  c.globalAlpha = a;
+}
+
 /* ---------- the land: painted once a night, then only the sky moves behind it ---------- */
 const land = { now: null, was: null, skyWas: null, grass: [], f: 1, kind: 'moor', event: '', n: 1, p: PAL[0] };
 const BLENDS = new Map(); /* mixed colors, since a frame asks for the same few hundred over and over */
@@ -1832,6 +1850,21 @@ function fxDraw(e) {
     }
   }
   if (e.k === 'boom') boomDraw(e, u);
+  if (e.k === 'spit') {
+    /* a Nightjar's shot, on its way to the lantern */
+    const at = v => [lerp(e.x, W / 2, v), lerp(e.y, G.y - 40, v)];
+    c.globalAlpha = 1;
+    c.strokeStyle = '#ff7d6b';
+    c.lineWidth = 7;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(...at(Math.max(0, u - 0.16)));
+    c.lineTo(...at(u));
+    c.stroke();
+    c.fillStyle = '#fff0d8';
+    disc(...at(u), 5);
+    c.fill();
+  }
   if (e.k === 'fang') {
     /* what is left of a blow leaps to the next foe, and two rows of teeth close on it */
     const v = Math.min(1, u * 3),
