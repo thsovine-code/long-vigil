@@ -1,6 +1,17 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, and 53 to 62 on 31 December.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, and 63 on 1 January 2027.
+
+## 63. A mage of your own
+
+- Winning winter 10 brings a mage you make yourself. Anyone who has already won it has them at once. Choose them, then **Name, runes and spells**.
+- Give them a name of up to 12 letters. It shows on the title, the picker and your best vigils. It is never sent to the daily board or with where vigils end.
+- Choose any three of the seven runes to begin with. More can be learned in a vigil, as with the others.
+- Slot up to three **variations**. Each casts one spell of one or two runes in another way, such as Lens, all five beams of Prism as one, or Ice dam, a Glacier half as wide that stands twice as long. There are 35, one for each such spell, and you can vary the ones your three runes make and that are in your grimoire.
+- A variation trades reach, shape or time for something else. Its runes, and the foes it suits, stay the same. It counts as the spell it stands in for in goals, requests and the grimoire. Runes thrown from the hand or by stones are not varied.
+- The daily stays as it was, and never picks this mage. Name, runes and variations travel with your progress code.
+
+Wins in winter 8 for a strong simulated player with 40 settlers, 120 vigils each: this mage 58% to 78% over twelve sets of runes and variations. Beside them Yarrow 44%, Hazel 72%, Trae 78%, Rook 80%, Bram 91% and Sorrel 92%. The margin is about 9 points. With a variation as half of all casts in winter 6, none was clearly stronger than the spell it stands in for, and Beacon was far weaker than Ward for a player who only needs the shield. 18 seeded vigils with the other six mages end exactly as in version 62.
 
 ## 62. A clean-up
 

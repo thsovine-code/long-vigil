@@ -2,7 +2,10 @@ window.BOT = o => {
   const V = window.V,
     R = Math.random;
   V.save.seen.lesson = V.save.seen.trae = 1;
-  V.save.keeper = o.keeper || 'hazel';
+  /* made+EFO+EE+O is the player's own mage, with those runes and those spells varied */
+  const [id, runes, ...slots] = (o.keeper || 'hazel').split('+');
+  V.save.keeper = id;
+  if (runes) V.save.made = { name: '', runes, slots: slots.map(V.keyOf), t: 1 };
   /* nothing carries over from the vigil before, not even one cut short */
   V.save.watch = {};
   V.save.cp = null;

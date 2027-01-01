@@ -71,6 +71,7 @@ function sift(d) {
     relic: relicOf(d.relic),
     bought: boughtOf(obj(d.bought)),
     looks: looksOf(obj(d.looks)),
+    made: madeOf(obj(d.made)),
     seen: Object.fromEntries(
       Object.keys(obj(d.seen))
         .filter(k => /^\w{1,12}$/.test(k))

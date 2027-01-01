@@ -30,6 +30,12 @@ let save = {
   relics: {} /* the level of each relic a boss has left, by boss */,
   relic: '' /* the one vigils begin with */,
   bought: {} /* the pieces of outfits that are owned */,
+  made: {
+    name: '',
+    runes: 'EFS',
+    slots: [],
+    t: 0,
+  } /* the player's own mage: name, runes, the spells they vary, and when that was last changed */,
   looks: {} /* what each keeper wears, by slot, and when that was last changed (t) */,
   drill: {} /* the last few practice strokes of each rune, out of 100 */,
   beat: 0,
@@ -78,7 +84,7 @@ const once = k => {
   return true;
 };
 /* in a test every spell is known by name. Practice against a boss keeps unfound ones a surprise */
-const knows = k => !!((G?.test && !G.test.solo) || save.book[k]);
+const knows = k => !!((G?.test && !G.test.solo) || save.book[k] || G?.slots.includes(k));
 /* a secret keeper is found once, and kept with the hints already seen, so it travels with their progress */
 const hidden = id => !!KEEPERS[id].secret && !save.seen[id],
   locked = id => hidden(id) || (KEEPERS[id].need > save.beat && !save.seen[id]),
@@ -117,6 +123,7 @@ const progress = () => ({
   relic: save.relic,
   bought: save.bought,
   looks: save.looks,
+  made: save.made,
   beat: save.beat | 0,
   wins: save.wins,
   seen: save.seen,
@@ -172,6 +179,32 @@ const looksOf = (a, b) =>
         },
       ]),
   );
+/* a name for the player's own mage. It is shown inside the page, so it holds only letters, numbers and a few signs */
+const nameFrom = t =>
+  [
+    ...String(t ?? '')
+      .replace(/[^\p{L}\p{M}\p{N} '\u2019-]/gu, '')
+      .replace(/ +/g, ' ')
+      .trimStart(),
+  ]
+    .slice(0, TUNE.made.name)
+    .join('');
+/* the spells these runes can vary */
+const variable = runes => Object.keys(VARIANTS).filter(k => [...k].every(r => runes.includes(r)));
+/* the player's own mage out of two saves, whichever was changed last. A code can come from anyone, so only what is known gets through */
+const madeOf = (a, b) => {
+  const [q = {}] = [a, b].filter(q => q && typeof q === 'object').sort((x, y) => (+y.t || 0) - (+x.t || 0)),
+    own = [...new Set(String(q.runes))].filter(r => ORDER.includes(r)).join(''),
+    runes = own.length === TUNE.made.runes ? own : 'EFS';
+  return {
+    name: nameFrom(q.name),
+    runes,
+    slots: variable(runes)
+      .filter(k => Array.isArray(q.slots) && q.slots.includes(k))
+      .slice(0, TUNE.made.slots),
+    t: clamp(Math.floor(+q.t || 0), 0, 1e14),
+  };
+};
 /* who has won each winter, in all of these saves together. A code can come from anyone, so only what is known gets through */
 const winsOf = (...l) =>
   Object.fromEntries(
@@ -198,6 +231,7 @@ function join(d) {
   save.relic = relicOf(save.relic) || relicOf(d.relic);
   save.bought = { ...save.bought, ...boughtOf(d.bought) };
   save.looks = looksOf(save.looks, d.looks);
+  save.made = madeOf(save.made, d.made);
   save.beat = Math.max(save.beat || 0, +d.beat || 0);
   save.wins = winsOf(save.wins, d.wins);
   save.seen = { ...seenOf(d), ...save.seen };
@@ -217,6 +251,7 @@ function tidy() {
   save.build = clamp(save.build | 0, 0, 2);
   save.winter = Number.isFinite(save.winter) ? clamp(save.winter | 0, 0, topWinter()) : 1;
   save.relic = relicOf(save.relic);
+  save.made = madeOf(save.made);
   recallBosses();
   if (!KEEPERS[save.keeper] || locked(save.keeper)) save.keeper = 'hazel';
 }
@@ -351,7 +386,7 @@ const lightMul = () =>
 /* a daily is the same for everyone: who keeps watch, the winter, one gift, the town, and everything each night brings */
 const dayKit = date => {
   const r = seedR(hashOf(date + ' kit')),
-    k = Object.keys(KEEPERS).filter(q => !KEEPERS[q].secret),
+    k = Object.keys(KEEPERS).filter(q => !KEEPERS[q].secret && !KEEPERS[q].made),
     who = k[(r() * k.length) | 0],
     g = Object.keys(GIFTS).filter(q => !GIFTS[q].rare && !GIFTS[q].ok && helps(q, KEEPERS[who]));
   const winter = TUNE.daily.from + ((r() * TUNE.daily.span) | 0),
@@ -454,6 +489,7 @@ function fresh(cp, test, daily) {
       flame: 999,
       max: 100,
       runes: [...k.runes],
+      slots: k.made ? [...save.made.slots] : [] /* the spells cast as their variations */,
       lv: {},
       gifts: Object.fromEntries((k.start || []).map(g => [g, 1])),
       etch: {},
@@ -595,6 +631,7 @@ const CP = [
   'flame',
   'max',
   'runes',
+  'slots',
   'lv',
   'gifts',
   'etch',
@@ -2377,7 +2414,7 @@ function castAt(x, y, self) {
       G.found.push(s);
       keep();
       if (s.length > 1) {
-        fx('page', W / 2, 0, { l: 2.6, s: SPELLS[s][0] });
+        fx('page', W / 2, 0, { l: 2.6, s: spellOf(s)[0] });
         gain(12 * s.length);
         G.later.push({ t: 0.2, f: () => chime(5, 7, 8) });
       }
@@ -2417,11 +2454,11 @@ function sparkAt(x, y) {
 function loose(k, parts, x, y, p, w = 1, again = 0, push = 1, c = G.casts, felt = new Map()) {
   for (const s of parts) {
     const m = (1 + TUNE.etch * (1 + pp('etchM')) * (G.etch[s] || 0)) * (parts.length > 1 ? 1.1 : 1);
-    SPELLS[s][2]({ x, y, p: p * m, k, s, w, again, push, c, varied: G.varied, dig: digs(k, s), felt });
+    spellOf(s)[2]({ x, y, p: p * m, k, s, w, again, push, c, varied: G.varied, dig: digs(k, s), felt });
   }
   if (pk.chorus && k.length > 1 && !again)
     for (const s of new Set(k))
-      SPELLS[s][2]({
+      spellOf(s)[2]({
         x,
         y,
         p: p * pp('chorus'),

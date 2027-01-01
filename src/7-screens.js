@@ -124,6 +124,7 @@ const SHEETS = [
   'runs',
   'keepers',
   'looks',
+  'made',
   'lab',
   'book',
   'feats',
@@ -182,12 +183,21 @@ for (const s of SHEETS)
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
     $('#' + s + ' .sheet').prepend(b);
   }
+/* a long name makes the title smaller, so it stays on the screen */
+function fitTitle() {
+  const h = $('#title h1'),
+    room = innerWidth - h.offsetLeft * 2;
+  h.style.fontSize = '';
+  if (h.scrollWidth > room) h.style.fontSize = (parseFloat(getComputedStyle(h).fontSize) * room) / h.scrollWidth + 'px';
+}
 function showTitle() {
   const k = KEEPERS[save.keeper],
     b = save.runs[0];
   $('#bKeep').innerHTML =
     `<img src="${keeperPic(save.keeper)}" alt=""><b style="font:600 23px/1 var(--head)">${k.name}</b><span>${winterName(save.winter)}${save.winter ? '' : ', zen'}</span>`;
+  $('#bKeep').classList.toggle('long', k.name.length > 6);
   $('#title h1').innerHTML = `${save.seen.mage || save.keeper !== 'hazel' ? k.name + '\u2019s' : 'Long'}<br>Vigil`;
+  fitTitle();
   $('#best').textContent = b
     ? `Best ${fmt(b.d)} light, ${b.n} ${b.n === 1 ? 'night' : 'nights'}`
     : 'Draw runes. Hold the wall.';
@@ -345,7 +355,7 @@ function pauseRun() {
     ...Object.entries(G.relics).map(([k, n]) => `<span>${icon(RELICS[k].d)}${RELICS[k].name} ${n}</span>`),
     ...G.runes.map(k => `<span>${glyphSvg(k)}${RUNES[k].name}${G.lv[k] ? ' ' + (G.lv[k] + 1) : ''}</span>`),
     ...Object.entries(G.gifts).map(([k, n]) => `<span>${GIFTS[k].name}${n > 1 ? ' ×' + n : ''}</span>`),
-    ...Object.entries(G.etch).map(([k, n]) => `<span>${SPELLS[k][0]}, etched${n > 1 ? ' ×' + n : ''}</span>`),
+    ...Object.entries(G.etch).map(([k, n]) => `<span>${spellOf(k)[0]}, etched${n > 1 ? ' ×' + n : ''}</span>`),
   ];
   $('#pL').innerHTML = l.join('');
   $('#bSkip').hidden = !G.lesson;
@@ -427,7 +437,7 @@ function offerCard(o, i) {
     lift = EVENTS[eventOf(G.night + 1)]?.runes.includes(o.k) ? '<em class="b">Stronger tomorrow night</em>' : '';
   if (o.t === 'rune') {
     const r = RUNES[o.k],
-      w = G.runes.map(k => SPELLS[keyOf([k, o.k])][0]);
+      w = G.runes.map(k => spellOf(keyOf([k, o.k]))[0]);
     return `<button class="card${n}" data-i="${i}"><i class="ic">${glyphSvg(o.k)}</i><div><b>Learn ${r.name}</b><span>Drawn as ${r.how}. ${r.text}</span><em>Every spell 8% stronger. Opens ${w.slice(0, 3).join(', ')}${w.length > 3 ? ' and more' : ''}</em>${bite}${lift}</div></button>`;
   }
   if (o.t === 'master') {
@@ -436,7 +446,7 @@ function offerCard(o, i) {
     return `<button class="card${n}" data-i="${i}"><i class="ic">${glyphSvg(o.k)}</i><div><b>${r.name} ${lv + 2}</b><span>Every ${r.name} in a spell makes it 16% stronger${lv ? `, on top of ${lv * 16}%` : ''}</span>${bite}${lift}</div></button>`;
   }
   if (o.t === 'etch') {
-    const s = SPELLS[o.k],
+    const s = spellOf(o.k),
       lv = G.etch[o.k] || 0;
     return `<button class="card${n}" data-i="${i}"><i class="ic" style="font:600 25px var(--head);font-style:normal">${o.k.length}</i><div><b>${lv ? 'Etch ' + s[0] + ' deeper' : 'Etch ' + s[0]}</b><span>${s[0]} is 50% stronger for this vigil</span><em>${[...o.k].map(k => RUNES[k].name).join(' + ')}</em></div></button>`;
   }
@@ -776,7 +786,7 @@ function finish() {
         ? `<h3>Harm to the wall</h3><div class="chips">${l.map(([k, n]) => `<span>${FOES[k].name} ${Math.round(n)}</span>`).join('')}</div>`
         : '') +
       (G.casts && u.length
-        ? `<h3>Most cast</h3><div class="chips">${u.map(([k, n]) => `<span>${SPELLS[k][0]} ${n}</span>`).join('')}</div>`
+        ? `<h3>Most cast</h3><div class="chips">${u.map(([k, n]) => `<span>${spellOf(k)[0]} ${n}</span>`).join('')}</div>`
         : '');
     return show('over');
   }
@@ -1019,7 +1029,7 @@ function openBook() {
         have
           .map(
             k =>
-              `<div class="sp">${runesRow(k)}<div><b>${SPELLS[k][0]}</b><span>${SPELLS[k][1]}</span>${suits(k)}${JOINS[k] ? `<span class="join">${glyphSvg(k)}In one stroke, ${JOINS[k].how}</span>` : ''}</div></div>`,
+              `<div class="sp">${runesRow(k)}<div><b>${SPELLS[k][0]}</b><span>${SPELLS[k][1]}</span>${suits(k)}${JOINS[k] ? `<span class="join">${glyphSvg(k)}In one stroke, ${JOINS[k].how}</span>` : ''}${mine && G.slots.includes(k) ? `<span class="join">You cast it as ${VARIANTS[k][0]}. ${VARIANTS[k][1]}</span>` : ''}</div></div>`,
           )
           .join('') +
         (lost.length
@@ -1456,6 +1466,11 @@ const staleNote = k =>
     ? `${KEEPERS[k].name} kept the last vigil, so the next brings ${pct(staleOf(k))} less light. A vigil with anyone else brings it all back.`
     : '';
 const staleLine = k => (staleOf(k) ? `<p style="padding:10px 4px 0;color:var(--dim)">${staleNote(k)}</p>` : '');
+/* what the player's own mage knows and varies */
+const madeText = () => {
+  const { runes, slots } = save.made;
+  return `Knows ${listed([...runes].map(r => RUNES[r].name))}.${slots.length ? ` Casts ${listed(slots.map(k => `${VARIANTS[k][0]} for ${SPELLS[k][0]}`))}.` : ''}`;
+};
 function openKeepers() {
   $('#kL').innerHTML = keepersKnown()
     .map(([id, k]) => {
@@ -1464,7 +1479,8 @@ function openKeepers() {
     })
     .join('');
   const k = KEEPERS[save.keeper];
-  $('#kT').innerHTML = `<b>${k.name}</b>${k.text} ${staleNote(save.keeper)}`;
+  $('#kT').innerHTML = `<b>${k.name}</b>${k.made ? madeText() : k.text} ${staleNote(save.keeper)}`;
+  $('#bMade').hidden = !k.made;
   /* with no other plan to change to, there is nothing to choose */
   $('#kP').hidden = !save.builds.some((b, i) => i !== save.build && idsOf(b.r).length);
   $('#kB').innerHTML = buildRow();
@@ -1483,6 +1499,66 @@ function openKeepers() {
     .join('');
   tellW(save.winter);
 }
+/* ---------- the player's own mage ---------- */
+let inMaking = []; /* the runes chosen so far. They are kept once there are enough */
+/* changes the player's own mage */
+function make(part) {
+  save.made = madeOf({ ...save.made, ...part, t: Date.now() });
+  push();
+}
+function openMade() {
+  inMaking = [...save.made.runes];
+  $('#mdN').value = save.made.name;
+  tellMade();
+}
+function tellMade() {
+  const { runes: most, slots } = TUNE.made,
+    left = most - inMaking.length,
+    on = k => save.made.slots.includes(k),
+    n = save.made.slots.length;
+  $('#mdR').innerHTML = [...ORDER]
+    .map(
+      r =>
+        `<button data-r="${r}" aria-pressed="${inMaking.includes(r)}" ${!left && !inMaking.includes(r) ? 'disabled' : ''}>${glyphSvg(r)}${RUNES[r].name}</button>`,
+    )
+    .join('');
+  $('#mdT').textContent = left
+    ? `Choose ${left === 1 ? 'one more' : `${left} more`}.`
+    : 'Tap one to take it off and choose another. More can be learned in a vigil, as ever.';
+  $('#mdH').textContent = `Variations, ${n} of ${slots}`;
+  $('#mdL').innerHTML = left
+    ? ''
+    : variable(inMaking)
+        .map(k =>
+          save.book[k]
+            ? `<button class="g" data-k="${k}" aria-pressed="${on(k)}" ${n >= slots && !on(k) ? 'disabled' : ''}>${runesRow(k)}<span><b>${VARIANTS[k][0]}</b><span>${VARIANTS[k][1]}</span><em>${on(k) ? 'Cast in' : 'In'} place of ${SPELLS[k][0]}</em></span></button>`
+            : `<div class="g">${runesRow(k)}<div><b>Not found yet</b><span>Cast the spell of these runes once to vary it.</span></div></div>`,
+        )
+        .join('');
+}
+$('#mdN').oninput = e => {
+  const name = nameFrom(e.target.value);
+  if (e.target.value !== name) e.target.value = name;
+  save.made = { ...save.made, name, t: Date.now() };
+  keep();
+};
+$('#mdN').onchange = push;
+$('#mdR').onclick = e => {
+  const r = e.target.closest('[data-r]')?.dataset.r;
+  if (!r) return;
+  inMaking = inMaking.includes(r) ? inMaking.filter(q => q !== r) : [...inMaking, r];
+  if (inMaking.length === TUNE.made.runes) make({ runes: inMaking.join('') });
+  tone(RUNES[r].note, 0.05, 0.4, 'triangle');
+  tellMade();
+};
+$('#mdL').onclick = e => {
+  const k = e.target.closest('[data-k]')?.dataset.k;
+  if (!k) return;
+  const l = save.made.slots;
+  make({ slots: l.includes(k) ? l.filter(q => q !== k) : [...l, k] });
+  tone(SCALE[4], 0.07, 0.7, 'triangle');
+  tellMade();
+};
 /* ---------- outfits ---------- */
 let slotNow = 'cut',
   dressing = 'hazel' /* whose outfit is open. Looking at one does not choose them for the vigil */,
@@ -2187,6 +2263,7 @@ const dress = () => {
   dressing = save.keeper;
   openLooks();
 };
+go('#bMade', openMade, 'made');
 go('#bLooks', dress, 'looks');
 go('#bLooks2', dress, 'looks');
 $('#bTree').onclick = () => {

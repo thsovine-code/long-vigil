@@ -435,6 +435,31 @@ button:active:not(:disabled) {
   height: 50px;
   object-fit: contain;
 }
+/* a name the player gave can be long */
+#bKeep b,
+#kL button,
+#kT b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#kT b {
+  margin-right: 90px;
+}
+/* under a long name, the winter goes on a line of its own */
+#bKeep.long {
+  row-gap: 0;
+}
+#bKeep.long img {
+  grid-row: span 2;
+}
+#bKeep.long b {
+  align-self: end;
+}
+#bKeep.long span {
+  grid-column: 2;
+  align-self: start;
+}
 #bKeep span {
   font-weight: 400;
   color: var(--dim);
@@ -1033,6 +1058,14 @@ claude-share {
 #kL .won {
   background: #a3752f;
 }
+/* with everyone there, two even rows */
+#kL:has(:nth-child(7)) {
+  grid-template-columns: repeat(4, 1fr);
+}
+#bMade {
+  width: 100%;
+  margin-top: 8px;
+}
 #bLab {
   display: block;
   margin: 8px auto 0;
@@ -1137,6 +1170,7 @@ claude-share {
 <div class="scrim" id="keepers" hidden><section class="sheet" tabindex="-1" aria-labelledby="kH">
   <h2 id="kH">Who keeps watch</h2><p>Fell the boss of night 8 to open the next winter.</p>
   <div id="kL"></div><div id="kW"><div class="tell" id="kT" aria-live="polite"></div><button class="text" id="bLooks2">Customize</button></div>
+  <button class="pill tonal" id="bMade" hidden>Name, runes and spells</button>
   <div id="wR"><h3>Winter</h3><label id="dpL" hidden>Deep winter<input type="checkbox" role="switch" id="dpI"></label></div><div id="wL"></div><div class="tell" id="wT" aria-live="polite"></div>
   <div id="kR" hidden><h3>Relics</h3><button class="slots" id="bRelics"></button></div>
   <div id="kP"><h3>Town plan</h3><div class="builds" id="kB"></div></div>
@@ -1168,7 +1202,8 @@ claude-share {
   display: none;
 }
 #lkW button {
-  width: 48px;
+  flex: 0 1 48px;
+  min-width: 0;
   height: 52px;
   border-radius: 14px;
   background: var(--s2);
@@ -1264,6 +1299,49 @@ claude-share {
   <div id="lkP"><canvas id="lkI" width="300" height="336" aria-hidden="true"></canvas><div><div class="tell" id="lkT" aria-live="polite"></div><button class="pill" id="bBuy"></button></div></div>
   <div id="lkS"></div><div id="lkL"></div>
   <div class="stack"><button class="text" id="bPlain">Back to their own clothes</button><button class="pill tonal" data-close>Done</button></div>
+</section></div>
+
+<style>
+#mdR {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+#mdR button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 0 8px;
+  border-radius: 14px;
+  background: var(--s2);
+  border: 2px solid transparent;
+  font-size: 14px;
+}
+#mdR svg {
+  width: 26px;
+  height: 26px;
+}
+#mdR [aria-pressed='true'] {
+  border-color: var(--gold);
+  background: var(--s3);
+}
+#mdR :disabled {
+  opacity: 0.5;
+}
+#mdL .g {
+  grid-template-columns: 60px 1fr;
+}
+#mdT {
+  padding-top: 6px;
+}
+</style>
+<div class="scrim" id="made" hidden><section class="sheet" tabindex="-1" aria-labelledby="mdA">
+  <h2 id="mdA">Your own mage</h2>
+  <label class="nick" for="mdN">Name<input id="mdN" maxlength="12" autocomplete="off" placeholder="Wanderer"></label>
+  <h3>Three runes to begin with</h3><div id="mdR"></div><p class="tiny" id="mdT" aria-live="polite"></p>
+  <h3 id="mdH"></h3><p class="tiny">Each casts one spell in another way, for a price. The runes stay the same, and so do the foes it suits.</p>
+  <div id="mdL"></div>
+  <div class="stack"><button class="pill tonal" data-close>Done</button></div>
 </section></div>
 
 <style>
@@ -1462,15 +1540,18 @@ claude-share {
   object-fit: contain;
 }
 #rlL .g,
+#mdL .g,
 #kpL .g {
   width: 100%;
   text-align: left;
   border-radius: 14px;
 }
-#rlL .g {
+#rlL .g,
+#mdL .g {
   margin-top: 6px;
 }
 #rlL .g[aria-pressed='true'],
+#mdL .g[aria-pressed='true'],
 #kpL .g[aria-pressed='true'] {
   background: var(--s2);
 }
@@ -1507,6 +1588,7 @@ claude-share {
   margin: 6px 0;
 }
 #rlL .g:disabled,
+#mdL .g:disabled,
 #kpL .g:disabled {
   opacity: 0.5;
 }
@@ -1981,7 +2063,7 @@ claude-share {
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 62;
+const EDITION = 63;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -3058,6 +3140,189 @@ for (const [r, rune, spell] of THROWN) {
       q => watch(q, r),
     ];
 }
+/* ---------- variations: one for each spell of one or two runes, for the mage the player makes ----------
+   In a vigil with its spell in G.slots, a variation is cast in its place, also inside a larger chain. What a rune in hand or a stone throws stays plain.
+   Each keeps what its spell is for, and trades its shape, reach or time for another. So it suits the same foes, and keeps to the lists below:
+   only spells in THROWS throw foes back, those in GUARDS are never echoed, and those in LANDS pass beneath flyers */
+const VARIANTS = {
+  E: [
+    'Fire lance',
+    'A thin line of fire from your lantern. Burns longer, strikes softer.',
+    q => beam(q, 0, 7, 7, { burn: 7 }),
+  ],
+  F: [
+    'Frost patch',
+    'A small patch of cold that stays for 5 seconds.',
+    q => zone(q, 'snow', q.x, q.y, 36, 5, 3, { chill: 0.5 }),
+  ],
+  S: [
+    'Scree',
+    'Three small stones side by side. Each strikes softer.',
+    q => {
+      for (let i = -1; i < 2; i++) drop(q, q.x + i * 42, q.y, 0.12, 20, 11);
+    },
+  ],
+  G: [
+    'Breath',
+    'A wide, short breath of wind. Throws flyers back, walkers stand firm.',
+    q => gust(q, 0.5, 230, 7, { kb: 110 }),
+  ],
+  Z: ['Needle', 'All of the bolt in one foe. It does not jump.', q => arc(q, q.x, q.y, 19, 0, 95, { stun: 0.3 })],
+  M: [
+    'Nightfall',
+    'Darkens a wider place for 4 seconds, and draws nothing in.',
+    q => blast(q, q.x, q.y, 112, 6, { hush: 4, dark: 1 }),
+  ],
+  O: [
+    'Glint',
+    'A flash where you tap, in place of a beam. Dazzles longer.',
+    q => blast(q, q.x, q.y, 36, 13, { daze: 10 }),
+  ],
+  EE: [
+    'Ember bed',
+    'The fire stays for 5 seconds and burns what comes through. Less all at once.',
+    q => zone(q, 'ash', q.x, q.y, 54, 5, 7, { burn: 6 }),
+  ],
+  EF: ['Scald', 'All the steam at once. Nothing is left hanging.', q => blast(q, q.x, q.y, 58, 31, { chill: 0.35 })],
+  ES: [
+    'Hot springs',
+    'Three small pools side by side, with gaps between. Flyers pass over.',
+    q => {
+      for (let i = -1; i < 2; i++) zone(q, 'lava', q.x + i * 76, q.y, 28, 6, 12, { burn: 4, land: 1 });
+    },
+  ],
+  EG: ['Firebreath', 'A cone of fire from your lantern. Short, and hot.', q => gust(q, 0.34, 270, 20, { burn: 11 })],
+  EZ: [
+    'Falling star',
+    'One burning star, slow to land. No lightning.',
+    q => drop(q, q.x, q.y, 0.75, 58, 32, { burn: 6, fire: 1 }),
+  ],
+  EM: ['Twin flames', 'Two great flames in place of six.', q => darts(q, 2, 27, { burn: 6 })],
+  EO: [
+    'Dawn fan',
+    'Three thin beams in place of one.',
+    q => {
+      for (let i = -1; i < 2; i++) beam(q, i * 0.2, 8, 14, { burn: 6, daze: 6 });
+    },
+  ],
+  FF: [
+    'Ice coffin',
+    'A small, hard frost. Holds for twice as long.',
+    q => blast(q, q.x, q.y, 32, 20, { stun: 4, chill: 1 }),
+  ],
+  FS: [
+    'Ice dam',
+    'Half as wide, and stands twice as long. It too ends in shards.',
+    q => wall(q, 'ice', q.y, 10, 6, { chill: 0.5, slick: TUNE.ice.slick }, 44),
+  ],
+  FG: ['Snowdrift', 'Blows the snow up a lane, once.', q => wave(q, 'snow', 24, { chill: 0.7 }, 62)],
+  FZ: [
+    'Ice pick',
+    'Only two foes, and far harder. Chilled foes take double.',
+    q => arc(q, q.x, q.y, 25, 1, 105, { crack: 2, chill: 0.5 }),
+  ],
+  FM: [
+    'Long hush',
+    'A smaller stillness that lasts for 9 seconds.',
+    q => blast(q, q.x, q.y, 62, 14, { chill: 0.6, lag: 9 }),
+  ],
+  FO: ['Lens', 'All five beams as one. Slows and dazzles.', q => beam(q, 0, 13, 29, { chill: 0.5, daze: 6 })],
+  SS: [
+    'Twin crags',
+    'Two stones side by side, each smaller than the one.',
+    q => {
+      for (const i of [-1, 1]) drop(q, q.x + i * 38, q.y, 0.35, 32, 32, { stun: 0.5 });
+    },
+  ],
+  SG: [
+    'Rockslide',
+    'The seven stones fall one after another, up the field from where you tap.',
+    q => {
+      for (let i = 0; i < 7; i++) drop(q, q.x, q.y - i * 26, 0.12 + i * 0.12, 32, 20);
+    },
+  ],
+  SZ: [
+    'Aftershocks',
+    'Three smaller shakes. Only the first loosens seals.',
+    q => {
+      for (let i = 0; i < 3; i++)
+        G.later.push({
+          t: 0.02 + i * 0.7,
+          f: () => blast(q, q.x, q.y, 74, 7.5, { stun: 0.4, land: 1, loosen: !i }),
+        });
+    },
+  ],
+  SM: [
+    'Cairn',
+    'Falls on all that stand together, and takes no share of what is left.',
+    q => drop(q, q.x, q.y, 0.25, 54, 31, { stun: 1 }),
+  ],
+  SO: [
+    'Beacon',
+    'The shell bursts as light where you tap. It guards nothing.',
+    q => blast(q, q.x, q.y, 64, 30, { daze: 8 }),
+  ],
+  GG: [
+    'Long wind',
+    'A thin wind that reaches the far edge. Throws flyers back, walkers stand firm.',
+    q => gust(q, 0.15, 900, 12, { kb: 170 }),
+  ],
+  GZ: [
+    'Stormfront',
+    'The cloud drifts up the field as it strikes.',
+    q => zone(q, 'cloud', q.x, q.y, 64, 6, 0, { bolt: 14, vy: -20 }),
+  ],
+  GM: [
+    'Eddy',
+    'The wind stays where it is, and holds what it catches.',
+    q => zone(q, 'whirl', q.x, q.y, 54, 4, 6, { pull: 90 }),
+  ],
+  GO: [
+    'Bright gale',
+    'A long, narrow breath. Throws back and dazzles.',
+    q => gust(q, 0.24, 520, 17, { kb: 110, daze: 8 }),
+  ],
+  ZZ: [
+    'Thunderclap',
+    'Bursts where you tap, and holds a moment longer.',
+    q => blast(q, q.x, q.y, 58, 20, { stun: 0.8 }),
+  ],
+  ZM: ['Binding', 'Links fewer foes, for 13 seconds. Cast it first.', q => blast(q, q.x, q.y, 62, 11, { hex: 13 })],
+  ZO: [
+    'Twin lights',
+    'Light falls on the two strongest foes near, softer on each.',
+    q => {
+      const l = G.foes
+        .filter(f => bared(f) && hyp(f.x - q.x, f.y - q.y) < 110)
+        .sort((a, b) => b.hp - a.hp)
+        .slice(0, 2);
+      if (!l.length) smite(q, q.x, q.y, 38);
+      for (const f of l) smite(q, f.x, f.y, 38, f);
+    },
+  ],
+  MM: [
+    'Undertow',
+    'Draws from far wider, and grinds softer.',
+    q => zone(q, 'well', q.x, q.y, 104, 3, 6, { pull: 100 }),
+  ],
+  MO: [
+    'Eclipse',
+    'Darkens where you tap, not around your lantern. Foes take more harm, and do less.',
+    q => blast(q, q.x, q.y, 88, 24, { hush: 5, daze: 8 }),
+  ],
+  OO: [
+    'Sunlit ground',
+    'The light stays for 5 seconds. Less all at once.',
+    q => zone(q, 'aurora', q.x, q.y, 0, 5, 9, { h: 36, half: 62, daze: 8 }),
+  ],
+};
+for (const k of Object.keys(VARIANTS)) {
+  const v = VARIANTS[k];
+  delete VARIANTS[k];
+  VARIANTS[keyOf(k)] = v;
+}
+/* a spell as it is cast in this vigil: itself, or its variation */
+const spellOf = s => (G?.slots.includes(s) ? VARIANTS[s] : SPELLS[s]);
 const SHARED_KEYS = Object.keys(SPELLS).sort((a, b) => a.length - b.length);
 Object.assign(SPELLS, ORDERED);
 /* the spell a chain makes, from its runes as they were drawn */
@@ -3143,7 +3408,7 @@ function resolve(k) {
 }
 const nameOf = k =>
   resolve(k)
-    .map(s => SPELLS[s][0])
+    .map(s => spellOf(s)[0])
     .join(' + ');
 
 /* ---------- foes ----------
@@ -3900,6 +4165,7 @@ const winterSum = w => {
      fade: seconds until a rune in the chain burns out. strict: only clean runes join, and how much of the usual cleanness is enough. find: the first rune is found, not drawn.
      rest: runes are tapped, never drawn, and after each one the whole row rests this many seconds
    spark: how much harder a tap with no rune hits for them
+   made: the player gives the name, the runes and the variations of spells, kept in save.made. Out of the daily, which is the same for everyone
    cap: what the chain holds at first. most: what it can ever hold. brim: how much stronger spells of that many runes get for each growth it turns down */
 const KEEPERS = {
   hazel: {
@@ -3976,6 +4242,20 @@ const KEEPERS = {
     b: '#e2602f',
     trim: '#a85fc0',
   },
+  made: {
+    get name() {
+      return save.made.name.trim() || 'Wanderer';
+    },
+    need: 10,
+    made: 1,
+    get runes() {
+      return save.made.runes;
+    },
+    text: 'A mage of your own. You choose their name, the three runes they know, and up to three spells to cast in another way.',
+    a: '#a3ddd3',
+    b: '#6aa9a4',
+    trim: '#ffb3c4',
+  },
 };
 const CHAIN_MOST = 5,
   chainMost = k => k.most || CHAIN_MOST;
@@ -3983,7 +4263,7 @@ const CHAIN_MOST = 5,
 /* ---------- one goal a night, for a little more light. Never needed, and most of them ask for a mix ----------
    need: how many times. w: how often it comes up. ok: whether it makes sense tonight. see = what is known to be coming */
 const GOALS = {
-  spell: { w: 3, need: () => 2, text: g => `Cast ${SPELLS[g.k][0]} twice`, ok: () => goalSpells().length },
+  spell: { w: 3, need: () => 2, text: g => `Cast ${spellOf(g.k)[0]} twice`, ok: () => goalSpells().length },
   mixes: {
     w: 2,
     need: n => Math.min(9, (bossNight(n) ? 3 : 5) + ((n / 4) | 0)),
@@ -4444,6 +4724,11 @@ const OUTFIT = {
 
 /* ---------- numbers to tune ---------- */
 const TUNE = {
+  made: {
+    runes: 3,
+    slots: 3,
+    name: 12,
+  } /* what the player's own mage knows at first, how many spells can be varied, and the longest name */,
   hp: 1.17,
   hpAdd: 0.1,
   late: 1.17,
@@ -5499,6 +5784,12 @@ let save = {
   relics: {} /* the level of each relic a boss has left, by boss */,
   relic: '' /* the one vigils begin with */,
   bought: {} /* the pieces of outfits that are owned */,
+  made: {
+    name: '',
+    runes: 'EFS',
+    slots: [],
+    t: 0,
+  } /* the player's own mage: name, runes, the spells they vary, and when that was last changed */,
   looks: {} /* what each keeper wears, by slot, and when that was last changed (t) */,
   drill: {} /* the last few practice strokes of each rune, out of 100 */,
   beat: 0,
@@ -5547,7 +5838,7 @@ const once = k => {
   return true;
 };
 /* in a test every spell is known by name. Practice against a boss keeps unfound ones a surprise */
-const knows = k => !!((G?.test && !G.test.solo) || save.book[k]);
+const knows = k => !!((G?.test && !G.test.solo) || save.book[k] || G?.slots.includes(k));
 /* a secret keeper is found once, and kept with the hints already seen, so it travels with their progress */
 const hidden = id => !!KEEPERS[id].secret && !save.seen[id],
   locked = id => hidden(id) || (KEEPERS[id].need > save.beat && !save.seen[id]),
@@ -5586,6 +5877,7 @@ const progress = () => ({
   relic: save.relic,
   bought: save.bought,
   looks: save.looks,
+  made: save.made,
   beat: save.beat | 0,
   wins: save.wins,
   seen: save.seen,
@@ -5641,6 +5933,32 @@ const looksOf = (a, b) =>
         },
       ]),
   );
+/* a name for the player's own mage. It is shown inside the page, so it holds only letters, numbers and a few signs */
+const nameFrom = t =>
+  [
+    ...String(t ?? '')
+      .replace(/[^\p{L}\p{M}\p{N} '\u2019-]/gu, '')
+      .replace(/ +/g, ' ')
+      .trimStart(),
+  ]
+    .slice(0, TUNE.made.name)
+    .join('');
+/* the spells these runes can vary */
+const variable = runes => Object.keys(VARIANTS).filter(k => [...k].every(r => runes.includes(r)));
+/* the player's own mage out of two saves, whichever was changed last. A code can come from anyone, so only what is known gets through */
+const madeOf = (a, b) => {
+  const [q = {}] = [a, b].filter(q => q && typeof q === 'object').sort((x, y) => (+y.t || 0) - (+x.t || 0)),
+    own = [...new Set(String(q.runes))].filter(r => ORDER.includes(r)).join(''),
+    runes = own.length === TUNE.made.runes ? own : 'EFS';
+  return {
+    name: nameFrom(q.name),
+    runes,
+    slots: variable(runes)
+      .filter(k => Array.isArray(q.slots) && q.slots.includes(k))
+      .slice(0, TUNE.made.slots),
+    t: clamp(Math.floor(+q.t || 0), 0, 1e14),
+  };
+};
 /* who has won each winter, in all of these saves together. A code can come from anyone, so only what is known gets through */
 const winsOf = (...l) =>
   Object.fromEntries(
@@ -5667,6 +5985,7 @@ function join(d) {
   save.relic = relicOf(save.relic) || relicOf(d.relic);
   save.bought = { ...save.bought, ...boughtOf(d.bought) };
   save.looks = looksOf(save.looks, d.looks);
+  save.made = madeOf(save.made, d.made);
   save.beat = Math.max(save.beat || 0, +d.beat || 0);
   save.wins = winsOf(save.wins, d.wins);
   save.seen = { ...seenOf(d), ...save.seen };
@@ -5686,6 +6005,7 @@ function tidy() {
   save.build = clamp(save.build | 0, 0, 2);
   save.winter = Number.isFinite(save.winter) ? clamp(save.winter | 0, 0, topWinter()) : 1;
   save.relic = relicOf(save.relic);
+  save.made = madeOf(save.made);
   recallBosses();
   if (!KEEPERS[save.keeper] || locked(save.keeper)) save.keeper = 'hazel';
 }
@@ -5820,7 +6140,7 @@ const lightMul = () =>
 /* a daily is the same for everyone: who keeps watch, the winter, one gift, the town, and everything each night brings */
 const dayKit = date => {
   const r = seedR(hashOf(date + ' kit')),
-    k = Object.keys(KEEPERS).filter(q => !KEEPERS[q].secret),
+    k = Object.keys(KEEPERS).filter(q => !KEEPERS[q].secret && !KEEPERS[q].made),
     who = k[(r() * k.length) | 0],
     g = Object.keys(GIFTS).filter(q => !GIFTS[q].rare && !GIFTS[q].ok && helps(q, KEEPERS[who]));
   const winter = TUNE.daily.from + ((r() * TUNE.daily.span) | 0),
@@ -5923,6 +6243,7 @@ function fresh(cp, test, daily) {
       flame: 999,
       max: 100,
       runes: [...k.runes],
+      slots: k.made ? [...save.made.slots] : [] /* the spells cast as their variations */,
       lv: {},
       gifts: Object.fromEntries((k.start || []).map(g => [g, 1])),
       etch: {},
@@ -6064,6 +6385,7 @@ const CP = [
   'flame',
   'max',
   'runes',
+  'slots',
   'lv',
   'gifts',
   'etch',
@@ -7846,7 +8168,7 @@ function castAt(x, y, self) {
       G.found.push(s);
       keep();
       if (s.length > 1) {
-        fx('page', W / 2, 0, { l: 2.6, s: SPELLS[s][0] });
+        fx('page', W / 2, 0, { l: 2.6, s: spellOf(s)[0] });
         gain(12 * s.length);
         G.later.push({ t: 0.2, f: () => chime(5, 7, 8) });
       }
@@ -7886,11 +8208,11 @@ function sparkAt(x, y) {
 function loose(k, parts, x, y, p, w = 1, again = 0, push = 1, c = G.casts, felt = new Map()) {
   for (const s of parts) {
     const m = (1 + TUNE.etch * (1 + pp('etchM')) * (G.etch[s] || 0)) * (parts.length > 1 ? 1.1 : 1);
-    SPELLS[s][2]({ x, y, p: p * m, k, s, w, again, push, c, varied: G.varied, dig: digs(k, s), felt });
+    spellOf(s)[2]({ x, y, p: p * m, k, s, w, again, push, c, varied: G.varied, dig: digs(k, s), felt });
   }
   if (pk.chorus && k.length > 1 && !again)
     for (const s of new Set(k))
-      SPELLS[s][2]({
+      spellOf(s)[2]({
         x,
         y,
         p: p * pp('chorus'),
@@ -8757,6 +9079,7 @@ function sift(d) {
     relic: relicOf(d.relic),
     bought: boughtOf(obj(d.bought)),
     looks: looksOf(obj(d.looks)),
+    made: madeOf(obj(d.made)),
     seen: Object.fromEntries(
       Object.keys(obj(d.seen))
         .filter(k => /^\w{1,12}$/.test(k))
@@ -15119,7 +15442,7 @@ function shelfDraw() {
     c.font = `500 13px ${FB}`;
     c.fillStyle = INK;
     c.globalAlpha = next ? (own ? 1 : 0.6) : 0.75;
-    const s = !next ? RUNES[k].name : !own ? RUNES[k].name : knows(next) ? SPELLS[next][0] : 'new';
+    const s = !next ? RUNES[k].name : !own ? RUNES[k].name : knows(next) ? spellOf(next)[0] : 'new';
     if (s === 'new') {
       c.globalAlpha = 1;
       c.fillStyle = '#ffe08a';
@@ -18410,6 +18733,7 @@ const SHEETS = [
   'runs',
   'keepers',
   'looks',
+  'made',
   'lab',
   'book',
   'feats',
@@ -18468,12 +18792,21 @@ for (const s of SHEETS)
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
     $('#' + s + ' .sheet').prepend(b);
   }
+/* a long name makes the title smaller, so it stays on the screen */
+function fitTitle() {
+  const h = $('#title h1'),
+    room = innerWidth - h.offsetLeft * 2;
+  h.style.fontSize = '';
+  if (h.scrollWidth > room) h.style.fontSize = (parseFloat(getComputedStyle(h).fontSize) * room) / h.scrollWidth + 'px';
+}
 function showTitle() {
   const k = KEEPERS[save.keeper],
     b = save.runs[0];
   $('#bKeep').innerHTML =
     `<img src="${keeperPic(save.keeper)}" alt=""><b style="font:600 23px/1 var(--head)">${k.name}</b><span>${winterName(save.winter)}${save.winter ? '' : ', zen'}</span>`;
+  $('#bKeep').classList.toggle('long', k.name.length > 6);
   $('#title h1').innerHTML = `${save.seen.mage || save.keeper !== 'hazel' ? k.name + '\u2019s' : 'Long'}<br>Vigil`;
+  fitTitle();
   $('#best').textContent = b
     ? `Best ${fmt(b.d)} light, ${b.n} ${b.n === 1 ? 'night' : 'nights'}`
     : 'Draw runes. Hold the wall.';
@@ -18631,7 +18964,7 @@ function pauseRun() {
     ...Object.entries(G.relics).map(([k, n]) => `<span>${icon(RELICS[k].d)}${RELICS[k].name} ${n}</span>`),
     ...G.runes.map(k => `<span>${glyphSvg(k)}${RUNES[k].name}${G.lv[k] ? ' ' + (G.lv[k] + 1) : ''}</span>`),
     ...Object.entries(G.gifts).map(([k, n]) => `<span>${GIFTS[k].name}${n > 1 ? ' ×' + n : ''}</span>`),
-    ...Object.entries(G.etch).map(([k, n]) => `<span>${SPELLS[k][0]}, etched${n > 1 ? ' ×' + n : ''}</span>`),
+    ...Object.entries(G.etch).map(([k, n]) => `<span>${spellOf(k)[0]}, etched${n > 1 ? ' ×' + n : ''}</span>`),
   ];
   $('#pL').innerHTML = l.join('');
   $('#bSkip').hidden = !G.lesson;
@@ -18713,7 +19046,7 @@ function offerCard(o, i) {
     lift = EVENTS[eventOf(G.night + 1)]?.runes.includes(o.k) ? '<em class="b">Stronger tomorrow night</em>' : '';
   if (o.t === 'rune') {
     const r = RUNES[o.k],
-      w = G.runes.map(k => SPELLS[keyOf([k, o.k])][0]);
+      w = G.runes.map(k => spellOf(keyOf([k, o.k]))[0]);
     return `<button class="card${n}" data-i="${i}"><i class="ic">${glyphSvg(o.k)}</i><div><b>Learn ${r.name}</b><span>Drawn as ${r.how}. ${r.text}</span><em>Every spell 8% stronger. Opens ${w.slice(0, 3).join(', ')}${w.length > 3 ? ' and more' : ''}</em>${bite}${lift}</div></button>`;
   }
   if (o.t === 'master') {
@@ -18722,7 +19055,7 @@ function offerCard(o, i) {
     return `<button class="card${n}" data-i="${i}"><i class="ic">${glyphSvg(o.k)}</i><div><b>${r.name} ${lv + 2}</b><span>Every ${r.name} in a spell makes it 16% stronger${lv ? `, on top of ${lv * 16}%` : ''}</span>${bite}${lift}</div></button>`;
   }
   if (o.t === 'etch') {
-    const s = SPELLS[o.k],
+    const s = spellOf(o.k),
       lv = G.etch[o.k] || 0;
     return `<button class="card${n}" data-i="${i}"><i class="ic" style="font:600 25px var(--head);font-style:normal">${o.k.length}</i><div><b>${lv ? 'Etch ' + s[0] + ' deeper' : 'Etch ' + s[0]}</b><span>${s[0]} is 50% stronger for this vigil</span><em>${[...o.k].map(k => RUNES[k].name).join(' + ')}</em></div></button>`;
   }
@@ -19062,7 +19395,7 @@ function finish() {
         ? `<h3>Harm to the wall</h3><div class="chips">${l.map(([k, n]) => `<span>${FOES[k].name} ${Math.round(n)}</span>`).join('')}</div>`
         : '') +
       (G.casts && u.length
-        ? `<h3>Most cast</h3><div class="chips">${u.map(([k, n]) => `<span>${SPELLS[k][0]} ${n}</span>`).join('')}</div>`
+        ? `<h3>Most cast</h3><div class="chips">${u.map(([k, n]) => `<span>${spellOf(k)[0]} ${n}</span>`).join('')}</div>`
         : '');
     return show('over');
   }
@@ -19305,7 +19638,7 @@ function openBook() {
         have
           .map(
             k =>
-              `<div class="sp">${runesRow(k)}<div><b>${SPELLS[k][0]}</b><span>${SPELLS[k][1]}</span>${suits(k)}${JOINS[k] ? `<span class="join">${glyphSvg(k)}In one stroke, ${JOINS[k].how}</span>` : ''}</div></div>`,
+              `<div class="sp">${runesRow(k)}<div><b>${SPELLS[k][0]}</b><span>${SPELLS[k][1]}</span>${suits(k)}${JOINS[k] ? `<span class="join">${glyphSvg(k)}In one stroke, ${JOINS[k].how}</span>` : ''}${mine && G.slots.includes(k) ? `<span class="join">You cast it as ${VARIANTS[k][0]}. ${VARIANTS[k][1]}</span>` : ''}</div></div>`,
           )
           .join('') +
         (lost.length
@@ -19742,6 +20075,11 @@ const staleNote = k =>
     ? `${KEEPERS[k].name} kept the last vigil, so the next brings ${pct(staleOf(k))} less light. A vigil with anyone else brings it all back.`
     : '';
 const staleLine = k => (staleOf(k) ? `<p style="padding:10px 4px 0;color:var(--dim)">${staleNote(k)}</p>` : '');
+/* what the player's own mage knows and varies */
+const madeText = () => {
+  const { runes, slots } = save.made;
+  return `Knows ${listed([...runes].map(r => RUNES[r].name))}.${slots.length ? ` Casts ${listed(slots.map(k => `${VARIANTS[k][0]} for ${SPELLS[k][0]}`))}.` : ''}`;
+};
 function openKeepers() {
   $('#kL').innerHTML = keepersKnown()
     .map(([id, k]) => {
@@ -19750,7 +20088,8 @@ function openKeepers() {
     })
     .join('');
   const k = KEEPERS[save.keeper];
-  $('#kT').innerHTML = `<b>${k.name}</b>${k.text} ${staleNote(save.keeper)}`;
+  $('#kT').innerHTML = `<b>${k.name}</b>${k.made ? madeText() : k.text} ${staleNote(save.keeper)}`;
+  $('#bMade').hidden = !k.made;
   /* with no other plan to change to, there is nothing to choose */
   $('#kP').hidden = !save.builds.some((b, i) => i !== save.build && idsOf(b.r).length);
   $('#kB').innerHTML = buildRow();
@@ -19769,6 +20108,66 @@ function openKeepers() {
     .join('');
   tellW(save.winter);
 }
+/* ---------- the player's own mage ---------- */
+let inMaking = []; /* the runes chosen so far. They are kept once there are enough */
+/* changes the player's own mage */
+function make(part) {
+  save.made = madeOf({ ...save.made, ...part, t: Date.now() });
+  push();
+}
+function openMade() {
+  inMaking = [...save.made.runes];
+  $('#mdN').value = save.made.name;
+  tellMade();
+}
+function tellMade() {
+  const { runes: most, slots } = TUNE.made,
+    left = most - inMaking.length,
+    on = k => save.made.slots.includes(k),
+    n = save.made.slots.length;
+  $('#mdR').innerHTML = [...ORDER]
+    .map(
+      r =>
+        `<button data-r="${r}" aria-pressed="${inMaking.includes(r)}" ${!left && !inMaking.includes(r) ? 'disabled' : ''}>${glyphSvg(r)}${RUNES[r].name}</button>`,
+    )
+    .join('');
+  $('#mdT').textContent = left
+    ? `Choose ${left === 1 ? 'one more' : `${left} more`}.`
+    : 'Tap one to take it off and choose another. More can be learned in a vigil, as ever.';
+  $('#mdH').textContent = `Variations, ${n} of ${slots}`;
+  $('#mdL').innerHTML = left
+    ? ''
+    : variable(inMaking)
+        .map(k =>
+          save.book[k]
+            ? `<button class="g" data-k="${k}" aria-pressed="${on(k)}" ${n >= slots && !on(k) ? 'disabled' : ''}>${runesRow(k)}<span><b>${VARIANTS[k][0]}</b><span>${VARIANTS[k][1]}</span><em>${on(k) ? 'Cast in' : 'In'} place of ${SPELLS[k][0]}</em></span></button>`
+            : `<div class="g">${runesRow(k)}<div><b>Not found yet</b><span>Cast the spell of these runes once to vary it.</span></div></div>`,
+        )
+        .join('');
+}
+$('#mdN').oninput = e => {
+  const name = nameFrom(e.target.value);
+  if (e.target.value !== name) e.target.value = name;
+  save.made = { ...save.made, name, t: Date.now() };
+  keep();
+};
+$('#mdN').onchange = push;
+$('#mdR').onclick = e => {
+  const r = e.target.closest('[data-r]')?.dataset.r;
+  if (!r) return;
+  inMaking = inMaking.includes(r) ? inMaking.filter(q => q !== r) : [...inMaking, r];
+  if (inMaking.length === TUNE.made.runes) make({ runes: inMaking.join('') });
+  tone(RUNES[r].note, 0.05, 0.4, 'triangle');
+  tellMade();
+};
+$('#mdL').onclick = e => {
+  const k = e.target.closest('[data-k]')?.dataset.k;
+  if (!k) return;
+  const l = save.made.slots;
+  make({ slots: l.includes(k) ? l.filter(q => q !== k) : [...l, k] });
+  tone(SCALE[4], 0.07, 0.7, 'triangle');
+  tellMade();
+};
 /* ---------- outfits ---------- */
 let slotNow = 'cut',
   dressing = 'hazel' /* whose outfit is open. Looking at one does not choose them for the vigil */,
@@ -20473,6 +20872,7 @@ const dress = () => {
   dressing = save.keeper;
   openLooks();
 };
+go('#bMade', openMade, 'made');
 go('#bLooks', dress, 'looks');
 go('#bLooks2', dress, 'looks');
 $('#bTree').onclick = () => {

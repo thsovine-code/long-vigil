@@ -470,6 +470,189 @@ for (const [r, rune, spell] of THROWN) {
       q => watch(q, r),
     ];
 }
+/* ---------- variations: one for each spell of one or two runes, for the mage the player makes ----------
+   In a vigil with its spell in G.slots, a variation is cast in its place, also inside a larger chain. What a rune in hand or a stone throws stays plain.
+   Each keeps what its spell is for, and trades its shape, reach or time for another. So it suits the same foes, and keeps to the lists below:
+   only spells in THROWS throw foes back, those in GUARDS are never echoed, and those in LANDS pass beneath flyers */
+const VARIANTS = {
+  E: [
+    'Fire lance',
+    'A thin line of fire from your lantern. Burns longer, strikes softer.',
+    q => beam(q, 0, 7, 7, { burn: 7 }),
+  ],
+  F: [
+    'Frost patch',
+    'A small patch of cold that stays for 5 seconds.',
+    q => zone(q, 'snow', q.x, q.y, 36, 5, 3, { chill: 0.5 }),
+  ],
+  S: [
+    'Scree',
+    'Three small stones side by side. Each strikes softer.',
+    q => {
+      for (let i = -1; i < 2; i++) drop(q, q.x + i * 42, q.y, 0.12, 20, 11);
+    },
+  ],
+  G: [
+    'Breath',
+    'A wide, short breath of wind. Throws flyers back, walkers stand firm.',
+    q => gust(q, 0.5, 230, 7, { kb: 110 }),
+  ],
+  Z: ['Needle', 'All of the bolt in one foe. It does not jump.', q => arc(q, q.x, q.y, 19, 0, 95, { stun: 0.3 })],
+  M: [
+    'Nightfall',
+    'Darkens a wider place for 4 seconds, and draws nothing in.',
+    q => blast(q, q.x, q.y, 112, 6, { hush: 4, dark: 1 }),
+  ],
+  O: [
+    'Glint',
+    'A flash where you tap, in place of a beam. Dazzles longer.',
+    q => blast(q, q.x, q.y, 36, 13, { daze: 10 }),
+  ],
+  EE: [
+    'Ember bed',
+    'The fire stays for 5 seconds and burns what comes through. Less all at once.',
+    q => zone(q, 'ash', q.x, q.y, 54, 5, 7, { burn: 6 }),
+  ],
+  EF: ['Scald', 'All the steam at once. Nothing is left hanging.', q => blast(q, q.x, q.y, 58, 31, { chill: 0.35 })],
+  ES: [
+    'Hot springs',
+    'Three small pools side by side, with gaps between. Flyers pass over.',
+    q => {
+      for (let i = -1; i < 2; i++) zone(q, 'lava', q.x + i * 76, q.y, 28, 6, 12, { burn: 4, land: 1 });
+    },
+  ],
+  EG: ['Firebreath', 'A cone of fire from your lantern. Short, and hot.', q => gust(q, 0.34, 270, 20, { burn: 11 })],
+  EZ: [
+    'Falling star',
+    'One burning star, slow to land. No lightning.',
+    q => drop(q, q.x, q.y, 0.75, 58, 32, { burn: 6, fire: 1 }),
+  ],
+  EM: ['Twin flames', 'Two great flames in place of six.', q => darts(q, 2, 27, { burn: 6 })],
+  EO: [
+    'Dawn fan',
+    'Three thin beams in place of one.',
+    q => {
+      for (let i = -1; i < 2; i++) beam(q, i * 0.2, 8, 14, { burn: 6, daze: 6 });
+    },
+  ],
+  FF: [
+    'Ice coffin',
+    'A small, hard frost. Holds for twice as long.',
+    q => blast(q, q.x, q.y, 32, 20, { stun: 4, chill: 1 }),
+  ],
+  FS: [
+    'Ice dam',
+    'Half as wide, and stands twice as long. It too ends in shards.',
+    q => wall(q, 'ice', q.y, 10, 6, { chill: 0.5, slick: TUNE.ice.slick }, 44),
+  ],
+  FG: ['Snowdrift', 'Blows the snow up a lane, once.', q => wave(q, 'snow', 24, { chill: 0.7 }, 62)],
+  FZ: [
+    'Ice pick',
+    'Only two foes, and far harder. Chilled foes take double.',
+    q => arc(q, q.x, q.y, 25, 1, 105, { crack: 2, chill: 0.5 }),
+  ],
+  FM: [
+    'Long hush',
+    'A smaller stillness that lasts for 9 seconds.',
+    q => blast(q, q.x, q.y, 62, 14, { chill: 0.6, lag: 9 }),
+  ],
+  FO: ['Lens', 'All five beams as one. Slows and dazzles.', q => beam(q, 0, 13, 29, { chill: 0.5, daze: 6 })],
+  SS: [
+    'Twin crags',
+    'Two stones side by side, each smaller than the one.',
+    q => {
+      for (const i of [-1, 1]) drop(q, q.x + i * 38, q.y, 0.35, 32, 32, { stun: 0.5 });
+    },
+  ],
+  SG: [
+    'Rockslide',
+    'The seven stones fall one after another, up the field from where you tap.',
+    q => {
+      for (let i = 0; i < 7; i++) drop(q, q.x, q.y - i * 26, 0.12 + i * 0.12, 32, 20);
+    },
+  ],
+  SZ: [
+    'Aftershocks',
+    'Three smaller shakes. Only the first loosens seals.',
+    q => {
+      for (let i = 0; i < 3; i++)
+        G.later.push({
+          t: 0.02 + i * 0.7,
+          f: () => blast(q, q.x, q.y, 74, 7.5, { stun: 0.4, land: 1, loosen: !i }),
+        });
+    },
+  ],
+  SM: [
+    'Cairn',
+    'Falls on all that stand together, and takes no share of what is left.',
+    q => drop(q, q.x, q.y, 0.25, 54, 31, { stun: 1 }),
+  ],
+  SO: [
+    'Beacon',
+    'The shell bursts as light where you tap. It guards nothing.',
+    q => blast(q, q.x, q.y, 64, 30, { daze: 8 }),
+  ],
+  GG: [
+    'Long wind',
+    'A thin wind that reaches the far edge. Throws flyers back, walkers stand firm.',
+    q => gust(q, 0.15, 900, 12, { kb: 170 }),
+  ],
+  GZ: [
+    'Stormfront',
+    'The cloud drifts up the field as it strikes.',
+    q => zone(q, 'cloud', q.x, q.y, 64, 6, 0, { bolt: 14, vy: -20 }),
+  ],
+  GM: [
+    'Eddy',
+    'The wind stays where it is, and holds what it catches.',
+    q => zone(q, 'whirl', q.x, q.y, 54, 4, 6, { pull: 90 }),
+  ],
+  GO: [
+    'Bright gale',
+    'A long, narrow breath. Throws back and dazzles.',
+    q => gust(q, 0.24, 520, 17, { kb: 110, daze: 8 }),
+  ],
+  ZZ: [
+    'Thunderclap',
+    'Bursts where you tap, and holds a moment longer.',
+    q => blast(q, q.x, q.y, 58, 20, { stun: 0.8 }),
+  ],
+  ZM: ['Binding', 'Links fewer foes, for 13 seconds. Cast it first.', q => blast(q, q.x, q.y, 62, 11, { hex: 13 })],
+  ZO: [
+    'Twin lights',
+    'Light falls on the two strongest foes near, softer on each.',
+    q => {
+      const l = G.foes
+        .filter(f => bared(f) && hyp(f.x - q.x, f.y - q.y) < 110)
+        .sort((a, b) => b.hp - a.hp)
+        .slice(0, 2);
+      if (!l.length) smite(q, q.x, q.y, 38);
+      for (const f of l) smite(q, f.x, f.y, 38, f);
+    },
+  ],
+  MM: [
+    'Undertow',
+    'Draws from far wider, and grinds softer.',
+    q => zone(q, 'well', q.x, q.y, 104, 3, 6, { pull: 100 }),
+  ],
+  MO: [
+    'Eclipse',
+    'Darkens where you tap, not around your lantern. Foes take more harm, and do less.',
+    q => blast(q, q.x, q.y, 88, 24, { hush: 5, daze: 8 }),
+  ],
+  OO: [
+    'Sunlit ground',
+    'The light stays for 5 seconds. Less all at once.',
+    q => zone(q, 'aurora', q.x, q.y, 0, 5, 9, { h: 36, half: 62, daze: 8 }),
+  ],
+};
+for (const k of Object.keys(VARIANTS)) {
+  const v = VARIANTS[k];
+  delete VARIANTS[k];
+  VARIANTS[keyOf(k)] = v;
+}
+/* a spell as it is cast in this vigil: itself, or its variation */
+const spellOf = s => (G?.slots.includes(s) ? VARIANTS[s] : SPELLS[s]);
 const SHARED_KEYS = Object.keys(SPELLS).sort((a, b) => a.length - b.length);
 Object.assign(SPELLS, ORDERED);
 /* the spell a chain makes, from its runes as they were drawn */
@@ -555,7 +738,7 @@ function resolve(k) {
 }
 const nameOf = k =>
   resolve(k)
-    .map(s => SPELLS[s][0])
+    .map(s => spellOf(s)[0])
     .join(' + ');
 
 /* ---------- foes ----------
@@ -1312,6 +1495,7 @@ const winterSum = w => {
      fade: seconds until a rune in the chain burns out. strict: only clean runes join, and how much of the usual cleanness is enough. find: the first rune is found, not drawn.
      rest: runes are tapped, never drawn, and after each one the whole row rests this many seconds
    spark: how much harder a tap with no rune hits for them
+   made: the player gives the name, the runes and the variations of spells, kept in save.made. Out of the daily, which is the same for everyone
    cap: what the chain holds at first. most: what it can ever hold. brim: how much stronger spells of that many runes get for each growth it turns down */
 const KEEPERS = {
   hazel: {
@@ -1388,6 +1572,20 @@ const KEEPERS = {
     b: '#e2602f',
     trim: '#a85fc0',
   },
+  made: {
+    get name() {
+      return save.made.name.trim() || 'Wanderer';
+    },
+    need: 10,
+    made: 1,
+    get runes() {
+      return save.made.runes;
+    },
+    text: 'A mage of your own. You choose their name, the three runes they know, and up to three spells to cast in another way.',
+    a: '#a3ddd3',
+    b: '#6aa9a4',
+    trim: '#ffb3c4',
+  },
 };
 const CHAIN_MOST = 5,
   chainMost = k => k.most || CHAIN_MOST;
@@ -1395,7 +1593,7 @@ const CHAIN_MOST = 5,
 /* ---------- one goal a night, for a little more light. Never needed, and most of them ask for a mix ----------
    need: how many times. w: how often it comes up. ok: whether it makes sense tonight. see = what is known to be coming */
 const GOALS = {
-  spell: { w: 3, need: () => 2, text: g => `Cast ${SPELLS[g.k][0]} twice`, ok: () => goalSpells().length },
+  spell: { w: 3, need: () => 2, text: g => `Cast ${spellOf(g.k)[0]} twice`, ok: () => goalSpells().length },
   mixes: {
     w: 2,
     need: n => Math.min(9, (bossNight(n) ? 3 : 5) + ((n / 4) | 0)),
@@ -1856,6 +2054,11 @@ const OUTFIT = {
 
 /* ---------- numbers to tune ---------- */
 const TUNE = {
+  made: {
+    runes: 3,
+    slots: 3,
+    name: 12,
+  } /* what the player's own mage knows at first, how many spells can be varied, and the longest name */,
   hp: 1.17,
   hpAdd: 0.1,
   late: 1.17,

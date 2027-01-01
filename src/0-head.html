@@ -435,6 +435,31 @@ button:active:not(:disabled) {
   height: 50px;
   object-fit: contain;
 }
+/* a name the player gave can be long */
+#bKeep b,
+#kL button,
+#kT b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#kT b {
+  margin-right: 90px;
+}
+/* under a long name, the winter goes on a line of its own */
+#bKeep.long {
+  row-gap: 0;
+}
+#bKeep.long img {
+  grid-row: span 2;
+}
+#bKeep.long b {
+  align-self: end;
+}
+#bKeep.long span {
+  grid-column: 2;
+  align-self: start;
+}
 #bKeep span {
   font-weight: 400;
   color: var(--dim);
@@ -1033,6 +1058,14 @@ claude-share {
 #kL .won {
   background: #a3752f;
 }
+/* with everyone there, two even rows */
+#kL:has(:nth-child(7)) {
+  grid-template-columns: repeat(4, 1fr);
+}
+#bMade {
+  width: 100%;
+  margin-top: 8px;
+}
 #bLab {
   display: block;
   margin: 8px auto 0;
@@ -1137,6 +1170,7 @@ claude-share {
 <div class="scrim" id="keepers" hidden><section class="sheet" tabindex="-1" aria-labelledby="kH">
   <h2 id="kH">Who keeps watch</h2><p>Fell the boss of night 8 to open the next winter.</p>
   <div id="kL"></div><div id="kW"><div class="tell" id="kT" aria-live="polite"></div><button class="text" id="bLooks2">Customize</button></div>
+  <button class="pill tonal" id="bMade" hidden>Name, runes and spells</button>
   <div id="wR"><h3>Winter</h3><label id="dpL" hidden>Deep winter<input type="checkbox" role="switch" id="dpI"></label></div><div id="wL"></div><div class="tell" id="wT" aria-live="polite"></div>
   <div id="kR" hidden><h3>Relics</h3><button class="slots" id="bRelics"></button></div>
   <div id="kP"><h3>Town plan</h3><div class="builds" id="kB"></div></div>
@@ -1168,7 +1202,8 @@ claude-share {
   display: none;
 }
 #lkW button {
-  width: 48px;
+  flex: 0 1 48px;
+  min-width: 0;
   height: 52px;
   border-radius: 14px;
   background: var(--s2);
@@ -1264,6 +1299,49 @@ claude-share {
   <div id="lkP"><canvas id="lkI" width="300" height="336" aria-hidden="true"></canvas><div><div class="tell" id="lkT" aria-live="polite"></div><button class="pill" id="bBuy"></button></div></div>
   <div id="lkS"></div><div id="lkL"></div>
   <div class="stack"><button class="text" id="bPlain">Back to their own clothes</button><button class="pill tonal" data-close>Done</button></div>
+</section></div>
+
+<style>
+#mdR {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+#mdR button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 0 8px;
+  border-radius: 14px;
+  background: var(--s2);
+  border: 2px solid transparent;
+  font-size: 14px;
+}
+#mdR svg {
+  width: 26px;
+  height: 26px;
+}
+#mdR [aria-pressed='true'] {
+  border-color: var(--gold);
+  background: var(--s3);
+}
+#mdR :disabled {
+  opacity: 0.5;
+}
+#mdL .g {
+  grid-template-columns: 60px 1fr;
+}
+#mdT {
+  padding-top: 6px;
+}
+</style>
+<div class="scrim" id="made" hidden><section class="sheet" tabindex="-1" aria-labelledby="mdA">
+  <h2 id="mdA">Your own mage</h2>
+  <label class="nick" for="mdN">Name<input id="mdN" maxlength="12" autocomplete="off" placeholder="Wanderer"></label>
+  <h3>Three runes to begin with</h3><div id="mdR"></div><p class="tiny" id="mdT" aria-live="polite"></p>
+  <h3 id="mdH"></h3><p class="tiny">Each casts one spell in another way, for a price. The runes stay the same, and so do the foes it suits.</p>
+  <div id="mdL"></div>
+  <div class="stack"><button class="pill tonal" data-close>Done</button></div>
 </section></div>
 
 <style>
@@ -1462,15 +1540,18 @@ claude-share {
   object-fit: contain;
 }
 #rlL .g,
+#mdL .g,
 #kpL .g {
   width: 100%;
   text-align: left;
   border-radius: 14px;
 }
-#rlL .g {
+#rlL .g,
+#mdL .g {
   margin-top: 6px;
 }
 #rlL .g[aria-pressed='true'],
+#mdL .g[aria-pressed='true'],
 #kpL .g[aria-pressed='true'] {
   background: var(--s2);
 }
@@ -1507,6 +1588,7 @@ claude-share {
   margin: 6px 0;
 }
 #rlL .g:disabled,
+#mdL .g:disabled,
 #kpL .g:disabled {
   opacity: 0.5;
 }

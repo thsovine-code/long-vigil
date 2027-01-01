@@ -12,6 +12,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - Tap where the spell should land. Most are small, so aim matters.
 - With no rune drawn, a tap is a spark: a little harm to the one foe under your finger, whatever its mark. It breaks a mote and is good for finishing a foe off, and hurried taps do next to nothing.
 - Each mage after Hazel has a rule of their own. Rook's runes burn out, Bram starts every spell with a rune found by chance, Yarrow taps runes in place of drawing, and Sorrel only takes clean ones.
+- Win winter 10 to make a mage of your own: their name, the three runes they begin with, and up to three spells to cast in another way.
 - Every spell is stronger on one kind of foe and weaker on another. The grimoire shows both.
 - Quick foes slip large spells and fall to short ones, unless you slow them first. Heavy foes shrug off short spells and need large ones.
 - Winters 2 to 4 each bring a new foe with a trick of its own: one that drifts when struck, one behind a door, and one whose drum hurries the rest.
@@ -78,7 +79,7 @@ sh tools/build.sh
 | --- | --- |
 | `0-head.html` | Styles and the markup of every sheet |
 | `1-base.js`, `2-runes.js` | Helpers, palettes, reading a drawn rune |
-| `3-content.js` | Spells, foes, gifts, paths, night events, gatherings, winters, keepers, goals, relics, feats, requests, outfits and the numbers to tune |
+| `3-content.js` | Spells and their variations, foes, gifts, paths, night events, gatherings, winters, keepers, goals, relics, feats, requests, outfits and the numbers to tune |
 | `3-tree.js` | The town's buildings and what each one does |
 | `4-state.js` | Saves and the rules of a night |
 | `4-share.js` | Progress codes, and talking to the score server |
@@ -125,6 +126,12 @@ To have that player begin with a relic, name its boss and end with the level:
 
 ```sh
 node tools/simulate.js 40 ace:8:hazel:40::::::stag:2
+```
+
+To play your own mage, give their runes and then the spells to vary:
+
+```sh
+node tools/simulate.js 40 ace:8:made+FMO+FO+OO:40
 ```
 
 To compare a round of endless with the same winter begun fresh:

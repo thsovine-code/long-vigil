@@ -1233,7 +1233,7 @@ function shelfDraw() {
     c.font = `500 13px ${FB}`;
     c.fillStyle = INK;
     c.globalAlpha = next ? (own ? 1 : 0.6) : 0.75;
-    const s = !next ? RUNES[k].name : !own ? RUNES[k].name : knows(next) ? SPELLS[next][0] : 'new';
+    const s = !next ? RUNES[k].name : !own ? RUNES[k].name : knows(next) ? spellOf(next)[0] : 'new';
     if (s === 'new') {
       c.globalAlpha = 1;
       c.fillStyle = '#ffe08a';
