@@ -717,6 +717,13 @@ const nicheOf = (s, t, air) => {
 };
 /* how much of its harm a chain does to a kind of foe for being short or large */
 const buildOf = (k, t) => (FOES[t].build ? TUNE.build[FOES[t].build][k.length > TUNE.build.short ? 1 : 0] : 1);
+/* what the hour does to a spell of Sun alone or Moon alone, in words. Nothing for any other */
+const hourText = k =>
+  /^O+$/.test(k)
+    ? 'Strong at dusk and dawn, weak at midnight'
+    : /^M+$/.test(k)
+      ? 'Strong at midnight, weak at dusk and dawn'
+      : '';
 /* how a chain without its own page comes apart: the largest spell inside it, then the rest */
 const holds = (big, small) => {
   let b = big;
@@ -2293,6 +2300,8 @@ const TUNE = {
   round: { from: 4.8, step: 0.6, more: 1.4 },
   /* night events. from: the first night one can come. odds: the chance of one on any night after that. lift: how much stronger its runes are */
   event: { from: 2, odds: 0.16, lift: 0.3 },
+  /* Spells of Sun alone are this much stronger at dusk and dawn and this much weaker at midnight. Spells of Moon alone are the other way round */
+  tide: 0.3,
   /* waves that wear no marks, on any night. odds: how much of the waves. ease: how much of that a vigil's first nights have, from the first.
      hp: how much of the usual health they have, since no rune hurts them twice as much */
   plain: { odds: 0.5, ease: [0, 0.5], hp: 0.7 },

@@ -1197,13 +1197,14 @@ function chainDraw(dt) {
   if (n) {
     const tired = Math.round((1 - wearOf(hand)) * 100),
       push = Math.round(pushOf(hand) * 100),
+      sky = Math.round((skyOf(hand) - 1) * 100),
       found = !ownRunes().length,
       known = found || resolve(hand).every(knows),
       s =
         (found ? `Found ${RUNES[hand].name}` : nameOf(hand)) +
         (known && tired >= 8 ? `, ${tired}% worn` : '') +
         (known && push < 95 ? (push < 5 ? ', no push' : `, ${push}% push`) : '') +
-        (known && lifted(hand) ? `, +${Math.round(TUNE.event.lift * 100)}%` : '');
+        (known && Math.abs(sky) >= 5 ? `, ${sky > 0 ? '+' : '\u2212'}${Math.abs(sky)}%` : '');
     c.font = `600 19px ${FD}`;
     c.textAlign = 'center';
     const y = G.y - 138,
@@ -1214,7 +1215,7 @@ function chainDraw(dt) {
     c.roundRect(W / 2 - w / 2, y - 14, w, 27, 13.5);
     c.fill();
     c.globalAlpha = 1;
-    c.fillStyle = !known ? '#ffe08a' : tired >= 8 || push < 95 ? '#ffb49a' : INK;
+    c.fillStyle = !known ? '#ffe08a' : tired >= 8 || push < 95 || sky <= -5 ? '#ffb49a' : INK;
     c.fillText(known ? s : 'A new spell', W / 2, y + 1, W - 44);
   }
 }

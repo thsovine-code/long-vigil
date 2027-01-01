@@ -1,19 +1,28 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, and 63 to 65 on 1 January 2027.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, and 63 to 66 on 1 January 2027.
 
-## 65. Foes that answer spamming, and more that shoot
+## 66. Foes that answer spamming, and more that shoot
 
 - From winter 6, a few foes wear **crossed runes**, which should be kept off them. They turn red while the chain holds one. One of them is always the rune you have cast most that winter, and two runes you know are always left to fell them with. In the daily they are the same for everyone.
   - **Soot pot** (from night 3): a spell with its crossed rune shakes three motes out of it, up to three times.
   - **Rune snail** (from night 5): a spell with either of its two crossed runes does 12% of its harm.
-- On most nights each comes two times in five. The more you lean on one spell, the likelier they are, up to two of each a night.
+- Each comes on about two nights in five. The more you lean on one spell, the likelier they are, up to two of each a night.
 - Two foes stay far back and shoot, as the Hedge witch does, and never come in groups of their own kind.
   - **Boulder badger** (winter 5, from night 4): rolls boulders at the wall. A spell breaks one, and so does a wall in its way.
   - **Nightjar** (winter 7, from night 4): spits fire that nothing stops. A line shows its aim, and any hit meanwhile spoils the shot, even a tap.
 - In fog, foes that shoot are far rarer, Hedge witches too, about one night in fifteen for each. They also come closer, to where they can be seen.
 
-Wins before and after for a strong simulated player with Hazel and 40 settlers. With varied spells: 97% to 98% in winter 6, 92% to 94% in winter 7 (180 vigils each) and 65% to 66% in winter 8 (240 each). With Inferno as half of all casts: 45% to 37% in winter 6 and 29% to 17% in winter 7. With Dawnlight as half: 54% to 56% and 36% to 34%, so it is no weaker than before. The margin is up to about 10 points.
+Wins before and after for a strong simulated player with Hazel and 40 settlers. With varied spells: 97% to 98% in winter 6, 92% to 94% in winter 7 (180 vigils each) and 65% to 66% in winter 8 (240 each). With Inferno as half of all casts: 45% to 37% in winter 6 and 29% to 17% in winter 7. With Dawnlight as half: 54% to 56% and 36% to 34%, so it is no weaker than before. The margin is up to about 10 points. Those were measured against version 64. Against version 65, varied spells go from 92% to 93% in winter 7 and stay at 68% in winter 8 (180 vigils each), and Inferno as half of all casts from 30% to 21% in winter 7 (120 each).
+
+## 65. Sun and Moon keep the hours
+
+- A spell of **Sun alone** does up to 30% more harm at dusk and dawn and up to 30% less at midnight. A spell of **Moon alone** is the other way round. Between them it changes smoothly, and evens out over a night.
+- The moon in the sky is the clock: low at either side, highest at midnight. The name of the spell in hand shows how much it gains or loses right now, together with any night event.
+- Only harm changes. How long and how far a spell pulls, darkens or dazzles stays the same, and so do spells that mix in any other rune.
+- On boss nights the moon stands still, and neither changes.
+
+Wins for simulated players before and after, 400 vigils each. Casting varied spells: average player winter 1 96% to 96%, winter 2 99% to 99%; strong player winter 5 98% to 97%, winter 7 96% to 95%, winter 8 69% to 69% with Hazel and 94% to 97% with Sorrel. Half of all casts one spell, winter 7 with Sorrel: Dawnlight 47% to 45%, Sunrise 43% to 46%, Well 68% to 58%. Dawnlight early and late and Well around midnight: winter 7 79% to 82%, winter 9 23% to 27%. The margin is about 7 points at most.
 
 ## 64. Wren the trapper
 
