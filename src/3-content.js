@@ -989,7 +989,7 @@ const FOES = {
     shy: 1,
     spill: 1,
     tip: ['A Soot pot', 'The crossed rune shakes motes out of it'],
-    text: 'A spell that holds its crossed rune shakes motes out of it. It wears the rune you have cast most.',
+    text: 'A spell that holds its crossed rune shakes motes out of it.',
   },
   snail: {
     name: 'Rune snail',
@@ -1004,7 +1004,7 @@ const FOES = {
     w: 0,
     shy: 2,
     tip: ['A Rune snail', 'Its shell shrugs off the crossed runes'],
-    text: 'Its shell shrugs off any spell that holds a crossed rune. One of them is the rune you have cast most.',
+    text: 'Its shell shrugs off any spell that holds a crossed rune.',
   },
   spore: { name: 'Spore', air: 1, body: 'wood', hp: 6, r: 9, v: 40, leak: 2, light: 1, w: 0, bit: 1 },
   boulder: {
@@ -2176,8 +2176,6 @@ const TUNE = {
   hpAdd: 0.1,
   late: 1.17,
   deepLight: 0.5 /* each deep winter adds this much to light */,
-  /* the same keeper vigil after vigil: how much less light each one in a row brings, and the most it can cost */
-  again: { step: 0.05, top: 0.15 },
   /* the winters a daily can fall in, from the first and how many. Later ones than its town would need by itself, as that town is fully built */
   daily: { from: 4, span: 4 },
   speed: 0.022,
@@ -2212,9 +2210,9 @@ const TUNE = {
      Counted in runes, so a great spell weighs as much as the small ones it stands in for. least: runes cast in the winter before it counts.
      share: how much of them can go into one spell before it draws any foes, and where it draws the most.
      pull: how much likelier a foe becomes that slips at least the part of the spell in full. fade: how much of a spell a wraith misses while faded.
-     tell: how much of the spell a foe has to slip before the gift screen names it.
-     sunless: how many of them a night can bring, when the spell has Sun in it */
-  wary: { from: 3, least: 30, share: [0.3, 0.6], pull: 3, full: 0.5, fade: 0.2, tell: 0.15, sunless: 4 },
+     sunless: how many of them a night can bring, when the spell has Sun in it.
+     grow: how much of pull, sunless and the draw on foes with crossed runes winter 1 has, and how much each winter adds, until winter 10 */
+  wary: { from: 3, least: 30, share: [0.3, 0.6], pull: 3, full: 0.5, fade: 0.2, sunless: 4, grow: [0.4, 0.15] },
   /* varied casting pays, quietly. of: how many of the last spells are looked at. With every one of them different, and none the spell being cast,
      it has this much more damage, reach and length of effect. The first few different ones count for little, so two spells in turn earn next to nothing */
   varied: { of: 5, power: 0.08, reach: 0.06, effect: 0.1 },

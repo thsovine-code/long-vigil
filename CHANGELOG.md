@@ -1,6 +1,16 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, and 63 to 66 on 1 January 2027.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, and 63 to 67 on 1 January 2027.
+
+## 67. Less to keep track of
+
+- Playing the same mage vigil after vigil no longer brings less light.
+- Requests, keepsakes and feats share one page, **Requests and feats**, in Town, under Runs and when paused. Keepsakes and feats are folded there, each with how many you have.
+- The Guide opens on six basics. The rest is folded under headings: runes, fighting better, runes cast one after another, joined strokes, the town and its rewards, and the foes. Entries that said much the same are merged.
+- Foes that answer a spell you lean on are rarer in the first winters than before and more common in the last: 40% of the old pull in winter 1, the same as before in winter 5, and 75% more in winter 10 and beyond. That goes for the Sunless too, at most two a night in winter 1, four in winter 5 and seven in winter 10.
+- The gift screen no longer says which foes are wise to your spells. It still tells you when the Sunless are coming, and why.
+
+Wins for simulated players with Hazel before and after, 200 vigils each, with a margin of up to about 10 points between two. Varied spells in winter 8: 69% to 68%. Aurora as half of all casts: 97% to 97% in winter 5 and 61% to 58% in winter 8. Inferno as half: 18% to 21% for a middling player in winter 2 and 17% to 21% for a strong one in winter 7.
 
 ## 66. Foes that answer spamming, and more that shoot
 

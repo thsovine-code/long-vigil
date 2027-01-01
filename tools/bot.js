@@ -7,7 +7,6 @@ window.BOT = o => {
   V.save.keeper = id;
   if (runes) V.save.made = { name: '', runes, slots: slots.map(V.keyOf), t: 1 };
   /* nothing carries over from the vigil before, not even one cut short */
-  V.save.watch = {};
   V.save.cp = null;
   V.save.winter = o.winter ?? 1;
   V.save.beat = 19;

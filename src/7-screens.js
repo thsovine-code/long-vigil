@@ -109,6 +109,8 @@ const foePic = t =>
   });
 const icon = d =>
   `<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="${d}"/></svg>`;
+/* a part of a sheet that opens when its heading is tapped */
+const folded = (title, html) => `<details><summary>${title}</summary>${html}</details>`;
 const runesRow = k => `<div class="gl">${[...k].map(x => `<i>${x === '?' ? '?' : glyphSvg(x)}</i>`).join('')}</div>`;
 
 /* what a night's goal brings. A test brings no ribbon */
@@ -127,7 +129,6 @@ const SHEETS = [
   'made',
   'lab',
   'book',
-  'feats',
   'asks',
   'keep',
   'relics',
@@ -255,7 +256,6 @@ function bank(q) {
   if (d <= had) return;
   const n = q.at === 'hearth' || q.at === 'won' ? q.night : q.night - 1;
   save.total = (save.total || 0) + d - had;
-  countWatch(q, n);
   if (q.daily) scoreDaily(q.daily, d, n, q.time);
   else if (n > 0 && q.winter > 0)
     save.runs = topRuns([
@@ -280,7 +280,6 @@ function settle(n) {
     save.wins = winsOf(save.wins, winsIn(run));
   }
   save.total = (save.total || 0) + run.d - G.banked;
-  countWatch(G, n);
   G.banked = run.d;
   /* a short private note on each vigil, for tuning from real play */
   if (G.casts > 3)
@@ -472,20 +471,15 @@ function openHearth(kept) {
 const ODD = ['mole', 'sunless', 'pot', 'snail'];
 /* names in a row: a, b and c */
 const listed = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0]);
-/* when spells are cast so much that foes answer them: which spells, and which of those coming slip past them best */
-function waryNote(n, see) {
-  const over = overused(n);
-  if (!over.length) return '';
-  const best = k => Math.max(...over.map(q => slips(k, q[0]))),
-    who = Object.keys(see.kinds)
-      .filter(k => (FOES[k].w || ODD.includes(k)) && best(k) >= TUNE.wary.tell)
-      .sort((a, b) => ODD.indexOf(b) - ODD.indexOf(a) || best(b) - best(a))
-      .slice(0, 3)
-      .map(k => FOES[k].many || FOES[k].name + 's'),
-    them = over.length > 1 ? 'them' : 'it';
-  if (!who.length) return '';
-  return `<p class="event"><b>Wise to ${over.map(q => nameOf(q[0])).join(' and ')}</b>You cast ${them} so often that foes ${over.length > 1 ? 'they barely hurt' : 'it barely hurts'} are likelier to come: ${listed(who)}. Cast other spells to lose them.</p>`;
-}
+/* Spells cast too much draw foes that answer them, and only the Sunless are told of, since no spell with Sun in it does anything to them */
+const sunlessNote = (n, see) =>
+  see.kinds.sunless
+    ? `<p class="event"><b>The Sunless are coming</b>No spell with Sun in it can touch them. You cast ${listed(
+        overused(n)
+          .filter(q => barred('sunless', q[0]))
+          .map(q => nameOf(q[0])),
+      )} so often that it draws them. Cast other spells to lose them.</p>`
+    : '';
 function hearth() {
   const nx = G.night + 1,
     boss = bossNight(nx);
@@ -513,7 +507,7 @@ function hearth() {
     event = eventOf(nx),
     host = hostOf(nx);
   $('#ahead').innerHTML =
-    `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p>${event ? `<p class="event"><b>${EVENTS[event].name}</b>${eventText(event)}.</p>` : ''}${host ? `<p class="event"><b>${HOSTS[host].name}</b>${hostText(host)}.${unmarked(host) ? ' They wear no marks.' : ''}</p>` : ''}${waryNote(nx, see)}<div class="who">${(boss
+    `<b>${b ? `Ahead: ${b.name}` : `Night ${nx}: ${sum.toLowerCase()}`}</b><p>${b ? b.hint + '. First' : PATHS[G.next].text.replace(/\.$/, '') + '.'} ${see.fly} fly, ${see.walk} walk${see.sealed ? `, ${see.sealed} wear seals` : ''}${see.kinds.mole ? `, ${see.kinds.mole} tunnel${see.kinds.mole > 1 ? '' : 's'}` : ''}.</p>${event ? `<p class="event"><b>${EVENTS[event].name}</b>${eventText(event)}.</p>` : ''}${host ? `<p class="event"><b>${HOSTS[host].name}</b>${hostText(host)}.${unmarked(host) ? ' They wear no marks.' : ''}</p>` : ''}${sunlessNote(nx, see)}<div class="who">${(boss
       ? [[bossAt(nx), 0], ...who]
       : who
     )
@@ -660,7 +654,7 @@ function victory(kept) {
     `${NUM[G.won] || G.won * 8} nights kept, and the town still stands.` +
     (T0 ? ' This is a test, so nothing is saved.' : '');
   $('#wN').innerHTML =
-    (open || friend
+    open || friend
       ? `<div class="note">${
           open
             ? `<b>${winterName(save.beat + 1)} is open</b>${winterRule(save.beat + 1)
@@ -668,7 +662,7 @@ function victory(kept) {
                 .join(' ')}`
             : ''
         }${friend ? `<b${open ? ' style="margin-top:8px"' : ''}>${friend.name} joins you</b>${friend.text}` : ''}</div>`
-      : '') + (T0 || G.daily ? '' : staleLine(G.keeper));
+      : '';
   $('#wF').innerHTML = relicNote() + tonightNote();
   $('#wT0').hidden = T0;
   $('#wT0').innerHTML = barTo() + `<button class="pill${n > 0 ? '' : ' tonal'}" data-tree>${townCall()}</button>`;
@@ -836,8 +830,7 @@ function finish() {
     (nw.length
       ? `<h3>${nw.length} new in your grimoire</h3><div class="chips">${nw.map(k => `<span>${[...k].map(x => glyphSvg(x)).join('')}${SPELLS[k][0]}</span>`).join('')}</div>`
       : '') +
-    (by ? `<p style="padding:10px 4px 0;color:var(--dim)">Most harm to the wall: ${FOES[by[0]].name}.</p>` : '') +
-    (date ? '' : staleLine(G.keeper));
+    (by ? `<p style="padding:10px 4px 0;color:var(--dim)">Most harm to the wall: ${FOES[by[0]].name}.</p>` : '');
   $('#oT').innerHTML = barTo() + `<button class="pill tonal" data-tree>${townCall()}</button>`;
   $('#oRh').textContent = date ? dayName(date) : 'Best vigils';
   if (date) board($('#oR'), date);
@@ -1052,10 +1045,9 @@ const featNote = l =>
     ? `<h3>${l.length > 1 ? 'Feats' : 'Feat'} earned</h3><div class="chips">${l.map(q => `<span class="feat">${featIcon(q.id)}${FEATS[q.id].name}</span>`).join('')}</div>`
     : '';
 const featCount = () => `${Object.keys(save.feats).length} of ${Object.keys(FEATS).length}`;
-function openFeats() {
-  $('#ftT').textContent =
-    `${featCount()} earned. Each keeps the highest winter you have done it in. Winter 0, boss practice and tests do not count.`;
-  $('#ftL').innerHTML = Object.entries({ night: 'In one night', boss: 'Against a boss', winter: 'Over a whole winter' })
+const featList = () =>
+  '<p class="tiny">Lasting badges for playing well. Each keeps the highest winter you have done it in. Winter 0, boss practice and tests do not count.</p>' +
+  Object.entries({ night: 'In one night', boss: 'Against a boss', winter: 'Over a whole winter' })
     .map(
       ([when, title]) =>
         `<h3>${title}</h3>` +
@@ -1068,7 +1060,6 @@ function openFeats() {
           .join(''),
     )
     .join('');
-}
 /* ---------- requests ---------- */
 const villagerPic = id => picture('v' + id, 52, 52, () => person(c, 26, 49, 3.9, ASKS[id].b, 1, 0, false));
 const keepsakePic = id =>
@@ -1119,6 +1110,7 @@ const askAhead = see =>
     .join('');
 /* those that strengthen speak in percent, the others in plain numbers */
 const aidText = id => aidBy(id).text(+(powerOfAid(id) * (aidBy(id).on ? 100 : 1)).toFixed(4));
+/* all there is to work toward: the open requests, then the keepsakes and feats they and good play have brought, folded */
 function openAskList() {
   const met = keepsakes();
   $('#asT').textContent =
@@ -1131,9 +1123,13 @@ function openAskList() {
         return `<div class="g"><img src="${villagerPic(id)}" alt=""><div><b>${a.who}${k ? `, level ${k + 1}` : ''}</b><span>\u201c${a.says}\u201d</span><em>${askText(id, k + 1)}</em><div class="bar"><i style="width:${(n / need) * 100}%"></i></div><span class="num">${n} of ${need}, for ${manyRibbons(askPay(k + 1))}</span></div></div>`;
       })
       .join('') +
-    (met.length
-      ? `<h3>Keepsakes, ${askCount()}</h3><p class="tiny">In Town, choose a building and set one beside it. Each keepsake has a power of its own, and only suits some buildings. Each town has room for ${TUNE.aid.out} beside its buildings. A higher level helps more, up to level ${TUNE.aid.top}.</p>${met.map(id => `<div class="g"><img src="${keepsakePic(id)}" alt=""><div><b>${ASKS[id].gift}, level ${askLevel(id)}</b><span>${aidText(id)}.</span></div></div>`).join('')}`
-      : '<h3>Each one met leaves a keepsake with a power that helps your buildings.</h3>');
+    folded(
+      `Keepsakes, ${askCount()}`,
+      met.length
+        ? `<p class="tiny">In Town, choose a building and set one beside it. Each keepsake has a power of its own, and only suits some buildings. Each town has room for ${TUNE.aid.out} beside its buildings. A higher level helps more, up to level ${TUNE.aid.top}.</p>${met.map(id => `<div class="g"><img src="${keepsakePic(id)}" alt=""><div><b>${ASKS[id].gift}, level ${askLevel(id)}</b><span>${aidText(id)}.</span></div></div>`).join('')}`
+        : '<p class="tiny">Each request met leaves a keepsake with a power that helps your buildings.</p>',
+    ) +
+    folded(`Feats, ${featCount()}`, featList());
 }
 /* ---------- relics ---------- */
 const relicText = (k, lv) => RELICS[k].text(TUNE.relic[k].by[lv - 1]);
@@ -1277,7 +1273,7 @@ const pairRow = ([k, p]) =>
   `<div class="g pair">${glyphSvg(k[0])}${glyphSvg(k[1])}<div><b>${p.name}${p.bad ? ', costs you' : ''}</b><span>${p.text}${p.on ? ` Best on ${HOSTS[p.on].who}.` : ''}</span></div></div>`;
 /* every pair, by the rune cast first */
 const pairList = () =>
-  `<h3>One rune after another</h3><p class="tiny">The rune on the left is cast first.</p>${Object.entries(PAIRS)
+  `<p class="tiny">The rune on the left is cast first.</p>${Object.entries(PAIRS)
     .sort((a, b) => ORDER.indexOf(a[0][0]) - ORDER.indexOf(b[0][0]))
     .map(pairRow)
     .join('')}`;
@@ -1289,107 +1285,42 @@ const newFoes = w =>
 function openHow() {
   const s = p =>
     `<svg viewBox="0 0 48 48" fill="none" stroke="#fbf1de" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-  const rows = [
-    [
-      s('<path d="M24 6v36M18 12l6-6 6 6M18 36l6 6 6-6M6 24h36M12 18l-6 6 6 6M36 18l6 6-6 6"/>'),
-      'Choose by swiping',
-      'On the title screen, swipe left or right to change your mage, and up or down for a harder or calmer winter. Tap the mage\u2019s name to see them all.',
-    ],
+  const list = l => l.map(([i, b, t]) => `<div class="g">${i}<div><b>${b}</b><span>${t}</span></div></div>`).join('');
+  const basics = [
     [
       s('<path d="M8 36 24 10l16 26"/><circle cx="40" cy="36" r="4" fill="#ffe08a" stroke="none"/>'),
       'Draw a rune',
-      'One stroke, any size, anywhere. Time slows while you draw. It joins the chain above your keeper.',
+      'One stroke, any size, anywhere. Time slows while you draw. It joins the chain above your keeper. Tap a rune in the chain, or your keeper, to take it back, and one in the bottom row to see how it is drawn.',
     ],
     [
       s('<circle cx="24" cy="24" r="5" fill="#ffe08a" stroke="none"/><circle cx="24" cy="24" r="16"/>'),
       'Tap to cast',
-      'The whole chain goes at once, where you tap. Order seldom matters. More runes make much bigger spells. Any mix works, and many mixes have a spell of their own. A tap with no rune is only a spark. It does a little harm to the one foe under your finger, whatever its mark, and opens no seals. Let it gather for a moment between taps, since a hurried one does next to nothing.',
-    ],
-    [
-      s(
-        '<path d="M14 40l3-24 7-6 7 6 3 24z"/><path d="M20 30l4-8 4 8" stroke="#ff9670"/><path d="M39 10l4 4M42 22h5M5 10l4 4"/>',
-      ),
-      'Draw some in order',
-      `A few spells of three or four runes need them drawn in one order, and the same runes in another order cast something else. A rune on both sides of Moon, such as Ember, Moon, Ember, stays in your hand: the next ${TUNE.hold.shots} taps with no rune drawn throw it. A rune on both sides of Stone raises a stone that throws it at what comes near, so mind where it stands. Three can stand at once, one of each rune. Gale, Stone, Moon makes flyers walk, and Moon, Stone, Gale makes walkers fly, for ${TUNE.flip.last} seconds. A Moongate, Moon, Storm, Storm, Moon, takes a second tap to say where it leads, and carries ${TUNE.gate.most} foes. Bosses and elders are too heavy to be moved so. The name above your keeper shows what the chain will cast.`,
+      'The whole chain goes at once, where you tap. Any mix works, and more runes make much bigger spells. Most spells are small, and bursts and stones hit twice as hard at the middle. A tap with no rune is a spark, a little harm to one foe. Let it gather for a moment between taps.',
     ],
     [
       s('<circle cx="24" cy="24" r="17"/><path d="M16 31l8-14 8 14" stroke="#ff9670"/>'),
       'Match the mark',
-      'The rune on a foe is what hurts it: twice as much. It lights up when your chain holds it. Some waves wear no mark. They have less health, and no rune hurts them twice as much, so go by what their kind minds most.',
+      'The rune on a foe is what hurts it: twice as much. It lights up when your chain holds it. Some waves wear no mark and have less health. Go by what their kind minds most.',
     ],
     [
       s(
         '<rect x="5" y="14" width="38" height="20" rx="10"/><path d="M12 27l4-7 4 7" stroke="#ff9670"/><path d="M28 20l4 7 4-7" stroke="#8fd8f7"/>',
       ),
       'Break the seal',
-      'A row of runes is a seal. Only one spell that holds all of them opens it. Plates stacked behind it each take a spell of their own.',
+      'A row of runes is a seal. Only one spell that holds all of them opens it. Plates stacked behind it each take a spell of their own. A square gold frame wants those runes and nothing more.',
     ],
     [
-      s(
-        '<rect x="6" y="13" width="36" height="22" rx="3" stroke="#ffd659"/><path d="M12 28l4-7 4 7" stroke="#ff9670"/><path d="M28 21l4 7 4-7" stroke="#8fd8f7"/>',
-      ),
-      'Keep it pure',
-      'A square gold frame wants those runes and nothing more. It turns red when your chain holds too much. Tap a rune in the chain to let it go.',
+      s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),
+      'Mix your runes',
+      'Different runes in one spell make it stronger. Changing spells from cast to cast helps too, and the same one again and again wears out. Each change also builds harmony, which multiplies your light until the wall is hurt.',
     ],
     [
-      s(
-        '<circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="9"/><circle cx="24" cy="24" r="2.500" fill="#ffe08a" stroke="none"/>',
-      ),
-      'Aim well',
-      'Spells land where you tap, and most are small. Bursts and stones hit twice as hard at the middle as at the edge. Winds and beams fly from your lantern toward your finger.',
+      s('<path d="M10 40V14l5 4 4-6 5 6 5-6 4 6 5-4v26z"/><path d="M10 33h28"/>'),
+      'Win at night 8',
+      'Every fourth night brings a boss. Fell the one of night 8 and the winter is won. Then go on into endless, where every eight nights is another winter, or begin the next one.',
     ],
-    [
-      s('<path d="M14 14l20 20M34 14 14 34"/>'),
-      'Take one back',
-      'Tap a rune in the chain, or your keeper, to let it go. Tap one in the bottom row to see how it is drawn.',
-    ],
-    [
-      s(
-        '<circle cx="24" cy="24" r="17" stroke="#ff9a8c"/><path d="M16 31l8-14 8 14"/><path d="M12 36 36 12" stroke="#ff9a8c"/>',
-      ),
-      'Keep off the crossed rune',
-      'From winter 6 a few foes wear runes struck through. Leave those out of the spell: they shake motes out of a Soot pot, and a Rune snail shrugs the whole spell off. They turn red while your chain holds one. One is the rune you have cast most, so varied casting keeps your favorites useful.',
-    ],
-    [
-      s('<path d="M31 9a17 17 0 1 0 8 23A14 14 0 0 1 31 9z"/><path d="M38 8v8M34 12h8"/>'),
-      'Watch the sky',
-      'Now and then a night brings an event, such as a blizzard or a full moon. It makes spells that hold either of two runes stronger, and those runes glow in the bottom row. The gift screen tells you the day before. The hour matters too: a spell of Sun alone is strongest as the moon rises and sets and weakest when it is highest, and a spell of Moon alone is the other way round. On a boss night the moon stands still and neither changes.',
-    ],
-    [
-      s('<path d="M18 34V12l18-4v22"/><circle cx="13" cy="34" r="5"/><circle cx="31" cy="30" r="5"/>'),
-      'Build harmony',
-      'Change spells and harmony climbs. It multiplies your light. Damage to the wall breaks it.',
-    ],
-    [
-      s('<path d="M12 42V8M12 10h22l-6 8 6 8H12"/>'),
-      'Meet the goal',
-      'Each night has one small goal, under the wall\u2019s bar. Meeting it brings extra light and a ribbon, missing it costs nothing. The gift screen shows the next one, and who is coming.',
-    ],
-    [
-      s('<path d="M7 10h34v22H24l-9 8v-8H7z"/><path d="M15 18h18M15 25h11"/>'),
-      'Answer requests',
-      'Three people in the town each have a small favor to ask, such as felling an owl with Frost. Take as many nights as you like. Each thanks you with a keepsake, then asks again for a little more, and the keepsake grows stronger. In Town, set one beside a building to help it and others like it. Find requests in Town, or when paused.',
-    ],
-    [
-      s('<path d="M24 6 38 20 24 42 10 20z"/><path d="M10 20h28M18 20l6 22 6-22"/>'),
-      'Wear relics',
-      `Every boss you fell leaves a relic with an effect of its own, and a stronger one the later the night: level 1 on night 4, up to level ${TUNE.relic.top} on night ${TUNE.relic.top * TUNE.relic.every} of endless. A vigil begins with one relic of all you have ever won, chosen where you choose your mage. The others you win again on the way, and you can wear ${TUNE.relic.slots} at once. Right after a boss you can change them.`,
-    ],
-    [
-      s('<path d="M24 20 9 11v20l15-8 15 8V11z"/><path d="M22 25l-7 17M26 25l7 17"/>'),
-      'Dress your mage',
-      'Nightly goals and town requests bring ribbons. Spend them on robes, scarves, hats, lights and small friends under Outfits, in Town. They change only how a mage looks.',
-    ],
-    [
-      s('<circle cx="24" cy="18" r="11"/><path d="M17 27l-4 15 11-5 11 5-4-15"/>'),
-      'Earn feats',
-      'Feats are lasting badges for playing well, such as keeping a night with only clean runes. Find them under Runs, or when paused. They change nothing in a vigil.',
-    ],
-    [
-      s('<path d="M8 38V24l10-9 10 9v14zM28 38V28l7-6 7 6v10zM16 38v-7h4v7"/>'),
-      'Build the town',
-      'The light you keep draws settlers. They build, and every building helps each vigil after. Any keeper but Hazel brings a little less light for each vigil in a row. A cross street joins each two neighboring districts, with a building where the ways meet. The town wall moves out to take each one in. In a vigil that wall is what you hold: it crumbles as foes reach it, and stands taller as you strengthen it.',
-    ],
+  ];
+  const fight = [
     [
       s('<path d="M24 8v32M12 40h24M10 14h28"/><path d="M10 14 4 28h12zM38 14l-6 14h12z"/>'),
       'Pick the right spell',
@@ -1401,14 +1332,11 @@ function openHow() {
       `Quick foes, such as moths and hounds, slip most of a large spell, but one or two runes hit them ${TUNE.build.quick[0]} times as hard. Chill or freeze them and they slip nothing. Heavy foes, such as Husks and Gargoyles, shrug off half of a short spell and take ${pct(TUNE.build.heavy[1] - 1)} more from three runes or more. Against a crowd, large spells reach the most. A sturdy foe larger than its kind has more health, goes slower and leaves more light.`,
     ],
     [
-      s('<circle cx="15" cy="24" r="9"/><circle cx="33" cy="24" r="9"/><path d="M24 6v5M24 37v5"/>'),
-      'Follow one rune with another',
-      `A rune lingers on a foe for ${TUNE.pair.last} seconds and changes what the next spell does. Some pairs help and some cost you. The rune a spell holds most of is the one that counts, and an even mix makes no pairs at all. Your mage shows the two runes, joined when they helped and knocked apart when they did not. Each good pair does ${pct(TUNE.pair.suit - 1)} more to one kind of foe, and from winter ${TUNE.host.bare} on, when that kind gathers for a night it wears no marks, and the right pair is what fells it. Pairs grow stronger every winter.`,
-    ],
-    [
-      s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),
-      'Mix your runes',
-      'Every different rune in a spell makes it stronger, and so does changing spells from cast to cast: they hit harder, reach farther and last longer. The same spell again and again wears out, down to 40%, and comes back as you cast others. Lean on one spell for much of a winter and the foes it barely hurts come more often, until you change your ways or the winter ends. The gift screen tells you when.',
+      s(
+        '<circle cx="24" cy="24" r="17" stroke="#ff9a8c"/><path d="M16 31l8-14 8 14"/><path d="M12 36 36 12" stroke="#ff9a8c"/>',
+      ),
+      'Keep off the crossed rune',
+      'From winter 6 a few foes wear runes struck through. Leave those out of the spell: they shake motes out of a Soot pot, and a Rune snail shrugs the whole spell off. They turn red while your chain holds one.',
     ],
     [
       s('<path d="M6 18h26a6 6 0 1 0-6-6M6 26h34M6 34h20a5 5 0 1 1-5 5"/>'),
@@ -1416,38 +1344,82 @@ function openHow() {
       'Spells that throw foes back share one strength. The second in a row throws half as far, the third not at all, until you cast something else or wait a few seconds. A foe thrown far enough digs in for good. Foes that walk ignore spells made only of Gale.',
     ],
     [
-      s('<path d="M10 40V14l5 4 4-6 5 6 5-6 4 6 5-4v26z"/><path d="M10 33h28"/>'),
-      'Win at night 8',
-      'Fell the boss of night 8 and the winter is won. Build with what you earned, then go on into endless or begin the next winter. In endless every eight nights is another winter, a little harder than begun fresh, and winning one opens the next. Past winter 10 lies the deep winter, where every winter\u2019s rule counts twice, then once more each time you win.',
+      s(
+        '<path d="M14 40l3-24 7-6 7 6 3 24z"/><path d="M20 30l4-8 4 8" stroke="#ff9670"/><path d="M39 10l4 4M42 22h5M5 10l4 4"/>',
+      ),
+      'Draw some in order',
+      `A few spells of three or four runes need them drawn in one order, and the same runes in another order cast something else. A rune on both sides of Moon, such as Ember, Moon, Ember, stays in your hand: the next ${TUNE.hold.shots} taps with no rune drawn throw it. A rune on both sides of Stone raises a stone that throws it at what comes near, so mind where it stands. Three can stand at once, one of each rune. Gale, Stone, Moon makes flyers walk, and Moon, Stone, Gale makes walkers fly, for ${TUNE.flip.last} seconds. A Moongate, Moon, Storm, Storm, Moon, takes a second tap to say where it leads, and carries ${TUNE.gate.most} foes. Bosses and elders are too heavy to be moved so. The name above your keeper shows what the chain will cast.`,
     ],
     [
-      s('<path d="M8 40V20h6v5h6v-5h8v5h6v-5h6v20zM18 40v-8h12v8"/><path d="M24 14V4M19 9h10"/>'),
-      'Mend by day',
-      'Nothing mends the wall during a night. The masons work between nights, so what you lose stays lost until morning.',
+      s('<path d="M31 9a17 17 0 1 0 8 23A14 14 0 0 1 31 9z"/><path d="M38 8v8M34 12h8"/>'),
+      'Watch the sky',
+      'Now and then a night brings an event, such as a blizzard or a full moon. It makes spells that hold either of two runes stronger, and those runes glow in the bottom row. The gift screen tells you the day before. The hour matters too: a spell of Sun alone is strongest as the moon rises and sets and weakest when it is highest, and a spell of Moon alone is the other way round. On a boss night the moon stands still and neither changes.',
     ],
   ];
+  const pairs = [
+    [
+      s('<circle cx="15" cy="24" r="9"/><circle cx="33" cy="24" r="9"/><path d="M24 6v5M24 37v5"/>'),
+      'Follow one rune with another',
+      `A rune lingers on a foe for ${TUNE.pair.last} seconds and changes what the next spell does. Some pairs help and some cost you. The rune a spell holds most of is the one that counts, and an even mix makes no pairs at all. Your mage shows the two runes, joined when they helped and knocked apart when they did not. Each good pair does ${pct(TUNE.pair.suit - 1)} more to one kind of foe, and from winter ${TUNE.host.bare} on, when that kind gathers for a night it wears no marks, and the right pair is what fells it. Pairs grow stronger every winter.`,
+    ],
+  ];
+  const town = [
+    [
+      s('<path d="M24 6v36M18 12l6-6 6 6M18 36l6 6 6-6M6 24h36M12 18l-6 6 6 6M36 18l6 6-6 6"/>'),
+      'Choose by swiping',
+      'On the title screen, swipe left or right to change your mage, and up or down for a harder or calmer winter. Tap the mage\u2019s name to see them all.',
+    ],
+    [
+      s('<path d="M8 38V24l10-9 10 9v14zM28 38V28l7-6 7 6v10zM16 38v-7h4v7"/>'),
+      'Build the town',
+      'The light you keep draws settlers. They build, and every building helps each vigil after. A cross street joins each two neighboring districts, with a building where the ways meet. The wall you hold in a vigil is the town\u2019s own. Nothing mends it during a night. The masons work between nights.',
+    ],
+    [
+      s('<path d="M12 42V8M12 10h22l-6 8 6 8H12"/>'),
+      'Meet the goal',
+      'Each night has one small goal, under the wall\u2019s bar. Meeting it brings extra light and a ribbon, missing it costs nothing. The gift screen shows the next one, and who is coming.',
+    ],
+    [
+      s('<path d="M7 10h34v22H24l-9 8v-8H7z"/><path d="M15 18h18M15 25h11"/>'),
+      'Requests and feats',
+      'Three people in the town each have a small favor to ask. Each thanks you with a keepsake and ribbons, then asks for a little more. In Town, set a keepsake beside a building to help it. Feats, on the same page, are lasting badges for playing well. Find both in Town, under Runs, or when paused.',
+    ],
+    [
+      s('<path d="M24 6 38 20 24 42 10 20z"/><path d="M10 20h28M18 20l6 22 6-22"/>'),
+      'Wear relics',
+      `Every boss you fell leaves a relic with an effect of its own, and a stronger one the later the night: level 1 on night 4, up to level ${TUNE.relic.top} on night ${TUNE.relic.top * TUNE.relic.every} of endless. A vigil begins with one relic of all you have ever won, chosen where you choose your mage. The others you win again on the way, and you can wear ${TUNE.relic.slots} at once. Right after a boss you can change them.`,
+    ],
+    [
+      s('<path d="M24 20 9 11v20l15-8 15 8V11z"/><path d="M22 25l-7 17M26 25l7 17"/>'),
+      'Dress your mage',
+      'Nightly goals and town requests bring ribbons. Spend them on robes, scarves, hats, lights and small friends under Outfits, in Town. They change only how a mage looks.',
+    ],
+  ];
+  const foes = l => l.map(foeRow).join('');
   $('#hL').innerHTML =
-    rows.map(([i, b, t]) => `<div class="g">${i}<div><b>${b}</b><span>${t}</span></div></div>`).join('') +
-    '<h3>Runes</h3>' +
-    [...ORDER].map(k => strokeRow(k, RUNES[k].text)).join('') +
-    '<h3>Two runes in one stroke</h3><p class="tiny">Quicker once practiced, and just as strong. Draw a rune twice without lifting, or add a loop for Sun. You need to know both runes.</p>' +
-    Object.keys(JOINS)
-      .map(k => strokeRow(k, `${[...k].map(x => RUNES[x].name).join(' and ')}.`))
-      .join('') +
-    pairList() +
-    `<h3>Foes that fly</h3><p class="tiny">They pass over walls, pools and quakes. Only a wall of light stops them. ${bites('GZ', 'S')}</p>` +
-    FOE_LIST.filter(k => FOES[k].air)
-      .map(foeRow)
-      .join('') +
-    '<h3>Foes that walk</h3><p class="tiny">Walls hold them, and pools and quakes hurt them. Cast a wall again while it stands and it moves to where you tap, with the time it has left. Once it fades, the spell raises a new one.</p>' +
-    FOE_LIST.filter(k => !FOES[k].air)
-      .map(foeRow)
-      .join('') +
-    '<h3>Bosses, every fourth night</h3>' +
-    Object.keys(FOES)
-      .filter(k => FOES[k].boss === 1)
-      .map(foeRow)
-      .join('');
+    list(basics) +
+    folded('Runes', [...ORDER].map(k => strokeRow(k, RUNES[k].text)).join('')) +
+    folded('Fight better', list(fight)) +
+    folded('One rune after another', list(pairs) + pairList()) +
+    folded(
+      'Two runes in one stroke',
+      '<p class="tiny">Quicker once practiced, and just as strong. Draw a rune twice without lifting, or add a loop for Sun. You need to know both runes.</p>' +
+        Object.keys(JOINS)
+          .map(k => strokeRow(k, `${[...k].map(x => RUNES[x].name).join(' and ')}.`))
+          .join(''),
+    ) +
+    folded('Town and rewards', list(town)) +
+    folded(
+      'Foes that fly',
+      `<p class="tiny">They pass over walls, pools and quakes. Only a wall of light stops them. ${bites('GZ', 'S')}</p>` +
+        foes(FOE_LIST.filter(k => FOES[k].air)),
+    ) +
+    folded(
+      'Foes that walk',
+      '<p class="tiny">Walls hold them, and pools and quakes hurt them. Cast a wall again while it stands and it moves to where you tap, with the time it has left. Once it fades, the spell raises a new one.</p>' +
+        foes(FOE_LIST.filter(k => !FOES[k].air)),
+    ) +
+    folded('Bosses', foes(Object.keys(FOES).filter(k => FOES[k].boss === 1)));
 }
 /* the title carries the name of whoever was chosen */
 function choose(id) {
@@ -1472,12 +1444,6 @@ $('#title h1').onclick = () => {
   if (!met) $('#best').textContent = 'Trae the Salvator joins you';
   chime(2, 4, 6, 8);
 };
-/* said before the next vigil begins, so less light is never a surprise */
-const staleNote = k =>
-  staleOf(k)
-    ? `${KEEPERS[k].name} kept the last vigil, so the next brings ${pct(staleOf(k))} less light. A vigil with anyone else brings it all back.`
-    : '';
-const staleLine = k => (staleOf(k) ? `<p style="padding:10px 4px 0;color:var(--dim)">${staleNote(k)}</p>` : '');
 /* what the player's own mage knows and varies */
 const madeText = () => {
   const { runes, slots } = save.made;
@@ -1491,7 +1457,7 @@ function openKeepers() {
     })
     .join('');
   const k = KEEPERS[save.keeper];
-  $('#kT').innerHTML = `<b>${k.name}</b>${k.made ? madeText() : k.text} ${staleNote(save.keeper)}`;
+  $('#kT').innerHTML = `<b>${k.name}</b>${k.made ? madeText() : k.text}`;
   $('#bMade').hidden = !k.made;
   /* with no other plan to change to, there is nothing to choose */
   $('#kP').hidden = !save.builds.some((b, i) => i !== save.build && idsOf(b.r).length);
@@ -2260,8 +2226,7 @@ const go = (id, fn, to) =>
 go('#bRelics', openRelics, 'relics');
 go('#bBook', openBook, 'book');
 go('#bBook2', openBook, 'book');
-go('#bFeats', openFeats, 'feats');
-go('#bFeats2', openFeats, 'feats');
+go('#bAsks3', openAskList, 'asks');
 go('#bAsks', openAskList, 'asks');
 go('#bAsks2', openAskList, 'asks');
 go('#bHow', openHow, 'how');
@@ -2308,7 +2273,6 @@ $('#nick').onchange = () => {
 go(
   '#bRuns',
   () => {
-    $('#bFeats').textContent = `Feats, ${featCount()}`;
     $('#rL').innerHTML = save.runs.length
       ? save.runs.map(r => runRow(r)).join('')
       : '<p style="padding:4px;color:var(--dim)">Your vigils will be kept here.</p>';

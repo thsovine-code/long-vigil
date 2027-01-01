@@ -42,7 +42,6 @@ let save = {
   wins: {} /* who has won each winter */,
   winter: 1,
   keeper: 'hazel',
-  watch: {} /* who kept the last vigil, and how many in a row */,
   mute: false,
   seen: {},
   cp: null,
@@ -369,17 +368,8 @@ const rung = id => {
 /* what a winter does to light */
 const winterMul = (w = winterNow()) =>
   w ? 1 + 0.1 * (Math.min(w, 10) - 1) + TUNE.deepLight * Math.max(0, w - 10) : TUNE.zen.light;
-/* how much less light a keeper brings for having kept the last vigils too. Never Hazel, who everyone starts with */
-const staleOf = k =>
-  k !== 'hazel' && save.watch.k === k ? Math.min(TUNE.again.top, TUNE.again.step * save.watch.n) : 0;
-/* counts a vigil toward that, once, and only if a night was kept. The daily picks its own keeper, so it stays out */
-const countWatch = (q, nights) => {
-  if (q.daily || nights < 1 || save.watch.id === q.rid) return;
-  save.watch = { id: q.rid, k: q.keeper, n: save.watch.k === q.keeper ? save.watch.n + 1 : 1 };
-};
 const lightMul = () =>
   winterMul() *
-  (1 - G.stale) *
   ({ glade: 0.6, ruins: 2.5, gale: 2 }[G.path] || 1) *
   (1 + pp('far')) *
   (G.path === 'glade' ? 1 : 1 + pp('wayL'));
@@ -478,7 +468,6 @@ function fresh(cp, test, daily) {
       clean: 0,
       drawn: 0,
       keeper: who,
-      stale: cp || test || day ? 0 : staleOf(who),
       winter: test ? test.winter : day ? day.winter : save.winter,
       test: test || 0,
       daily: daily || '',
@@ -629,7 +618,6 @@ const CP = [
   'clean',
   'drawn',
   'keeper',
-  'stale',
   'winter',
   'flame',
   'max',
@@ -755,9 +743,11 @@ function overused(n) {
     .filter(q => q[1] > 0)
     .sort((a, b) => b[1] - a[1]);
 }
+/* how strongly foes answer a spell cast too much: a little more each winter */
+const wise = () => TUNE.wary.grow[0] + TUNE.wary.grow[1] * (Math.min(winterNow(), 10) - 1);
 /* how much likelier a kind of foe is, for slipping past the spells cast too much */
 const lured = (t, over) =>
-  1 + TUNE.wary.pull * over.reduce((s, [k, far]) => s + far * Math.min(1, slips(t, k) / TUNE.wary.full), 0);
+  1 + TUNE.wary.pull * wise() * over.reduce((s, [k, far]) => s + far * Math.min(1, slips(t, k) / TUNE.wary.full), 0);
 /* how often a wave comes without marks */
 const plainOdds = n => TUNE.plain.odds * (TUNE.plain.ease[n - 1] ?? 1);
 /* the runes a foe wears that should not touch it. The first is the one most cast this winter, and two known runes are always left to fell it with.
@@ -940,14 +930,14 @@ function layNight(n, way) {
   }
   /* a spell with Sun in it, cast too much, draws foes it cannot touch, spread over the night */
   const glare = Math.max(0, ...over.map(([k, far]) => (barred('sunless', k) ? far : 0))),
-    dark = only ? 0 : Math.ceil(glare * TUNE.wary.sunless);
+    dark = only ? 0 : Math.ceil(glare * TUNE.wary.sunless * wise());
   for (let j = 0; j < dark; j++)
     ev.push({ t: (len * (j + 0.6)) / dark, k: 'sunless', u: 0.15 + R() * 0.7, weak: mark('sunless'), seal: 0 });
   /* a few foes that wear runes to keep away, likelier once one spell is cast too much */
   if (!boss && !only)
     for (const [k, f] of Object.entries(FOES)) {
       if (!f.shy || f.from > n || f.winter > winterNow()) continue;
-      const far = Math.min(1, 2 * (over[0]?.[1] || 0));
+      const far = Math.min(1, 2 * wise() * (over[0]?.[1] || 0));
       for (const [odds, at] of [
         [lerp(...TUNE.shy.odds, far), 0.15],
         [far * TUNE.shy.again, 0.6],
@@ -1019,7 +1009,7 @@ function makeGoal(n, ways) {
       n: 0,
       k: s.length ? s[(R() * Math.min(4, s.length)) | 0] : '',
       need: GOALS[id].need(n, see),
-      pay: Math.round(((10 + 62 * dread(n)) * (1 + 0.1 * (dread(n) - 1)) * winterMul() * (1 - G.stale)) / 5) * 5,
+      pay: Math.round(((10 + 62 * dread(n)) * (1 + 0.1 * (dread(n) - 1)) * winterMul()) / 5) * 5,
     };
   });
 }

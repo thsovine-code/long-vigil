@@ -153,7 +153,6 @@ function turnKeeper(by) {
   choose(id);
   keep();
   showTitle();
-  if (staleOf(id)) tellTitle(`${pct(staleOf(id))} less light, having kept the last vigil`);
   return true;
 }
 function turnWinter(by) {
