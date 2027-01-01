@@ -720,6 +720,14 @@ const lifted = k => {
   const e = eventOf();
   return !!e && [...EVENTS[e].runes].some(r => k.includes(r));
 };
+/* How much the hour adds to a spell of Sun alone, or takes from it, and the other way round for Moon alone. It goes by the moon's way across the sky,
+   so it evens out over a night. On boss nights the moon stands still, and neither changes */
+const tideOf = k =>
+  !hourText(k) || bossNight(G.night)
+    ? 0
+    : TUNE.tide * Math.cos(TAU * clamp(G.clock / G.len, 0, 1)) * (k[0] === 'O' ? 1 : -1);
+/* how much of its usual strength a spell has under tonight's sky, from the event and the hour */
+const skyOf = k => (lifted(k) ? 1 + TUNE.event.lift : 1) * (1 + tideOf(k));
 /* The group of foes that gathers on a night, if any. Like an event it comes from the seed alone, and never shares a night with one */
 function hostOf(n = G.night) {
   if (G.test?.host) return HOSTS[G.test.host] && !bossNight(n) ? G.test.host : '';
@@ -2285,7 +2293,7 @@ function powerOf(k, clean = 0) {
   for (const c of k) r += (G.lv[c] || 0) * TUNE.rune * (1 + pp('raise'));
   p *= 1 + r;
   if (ORDERED[k]) p *= TUNE.ordered;
-  if (lifted(k)) p *= 1 + TUNE.event.lift;
+  p *= skyOf(k);
   p *= 1 + TUNE.varied.power * varietyOf(k);
   p *= 1 + (TUNE.clean * (1 + has('chisel')) + pp('clean')) * clean;
   if (kinds < n) p *= 1 + 0.35 * has('kindred') + pp('dup');
@@ -2505,6 +2513,7 @@ function castAt(x, y, self) {
   if (n > 2) bell(73.4 * (n > 3 ? 0.75 : 1), 0.1 + 0.05 * n, 1.4);
   if (n > TUNE.build.short) buzz(BUZZ.large);
   if (G.lesson) lessonCast(k);
+  else if (tideOf(k) && once('hour' + k[0])) say(`${RUNES[k[0]].name} by itself`, hourText(k), 3.4, 50);
   return true;
 }
 /* seconds until a tap has gathered, and how much harder than usual it hits */

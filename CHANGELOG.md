@@ -2,6 +2,15 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, and 63 and 64 on 1 January 2027.
 
+## Not released yet. Sun and Moon keep the hours
+
+- A spell of **Sun alone** does up to 30% more harm at dusk and dawn and up to 30% less at midnight. A spell of **Moon alone** is the other way round. Between them it changes smoothly, and evens out over a night.
+- The moon in the sky is the clock: low at either side, highest at midnight. The name of the spell in hand shows how much it gains or loses right now, together with any night event.
+- Only harm changes. How long and how far a spell pulls, darkens or dazzles stays the same, and so do spells that mix in any other rune.
+- On boss nights the moon stands still, and neither changes.
+
+Wins for simulated players before and after, 400 vigils each. Casting varied spells: average player winter 1 96% to 96%, winter 2 99% to 99%; strong player winter 5 98% to 97%, winter 7 96% to 95%, winter 8 69% to 69% with Hazel and 94% to 97% with Sorrel. Half of all casts one spell, winter 7 with Sorrel: Dawnlight 47% to 45%, Sunrise 43% to 46%, Well 68% to 58%. Dawnlight early and late and Well around midnight: winter 7 79% to 82%, winter 9 23% to 27%. The margin is about 7 points at most.
+
 ## 64. Wren the trapper
 
 - Winning winter 9 brings **Wren**, who knows Moon, Gale and Stone. Anyone who has already won it has Wren at once. The mage of your own still comes at winter 10, and now stands last in the picker.

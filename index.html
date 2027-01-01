@@ -3387,6 +3387,13 @@ const nicheOf = (s, t, air) => {
 };
 /* how much of its harm a chain does to a kind of foe for being short or large */
 const buildOf = (k, t) => (FOES[t].build ? TUNE.build[FOES[t].build][k.length > TUNE.build.short ? 1 : 0] : 1);
+/* what the hour does to a spell of Sun alone or Moon alone, in words. Nothing for any other */
+const hourText = k =>
+  /^O+$/.test(k)
+    ? 'Strong at dusk and dawn, weak at midnight'
+    : /^M+$/.test(k)
+      ? 'Strong at midnight, weak at dusk and dawn'
+      : '';
 /* how a chain without its own page comes apart: the largest spell inside it, then the rest */
 const holds = (big, small) => {
   let b = big;
@@ -4867,6 +4874,8 @@ const TUNE = {
   round: { from: 4.8, step: 0.6, more: 1.4 },
   /* night events. from: the first night one can come. odds: the chance of one on any night after that. lift: how much stronger its runes are */
   event: { from: 2, odds: 0.16, lift: 0.3 },
+  /* Spells of Sun alone are this much stronger at dusk and dawn and this much weaker at midnight. Spells of Moon alone are the other way round */
+  tide: 0.3,
   /* waves that wear no marks, on any night. odds: how much of the waves. ease: how much of that a vigil's first nights have, from the first.
      hp: how much of the usual health they have, since no rune hurts them twice as much */
   plain: { odds: 0.5, ease: [0, 0.5], hp: 0.7 },
@@ -6495,6 +6504,14 @@ const lifted = k => {
   const e = eventOf();
   return !!e && [...EVENTS[e].runes].some(r => k.includes(r));
 };
+/* How much the hour adds to a spell of Sun alone, or takes from it, and the other way round for Moon alone. It goes by the moon's way across the sky,
+   so it evens out over a night. On boss nights the moon stands still, and neither changes */
+const tideOf = k =>
+  !hourText(k) || bossNight(G.night)
+    ? 0
+    : TUNE.tide * Math.cos(TAU * clamp(G.clock / G.len, 0, 1)) * (k[0] === 'O' ? 1 : -1);
+/* how much of its usual strength a spell has under tonight's sky, from the event and the hour */
+const skyOf = k => (lifted(k) ? 1 + TUNE.event.lift : 1) * (1 + tideOf(k));
 /* The group of foes that gathers on a night, if any. Like an event it comes from the seed alone, and never shares a night with one */
 function hostOf(n = G.night) {
   if (G.test?.host) return HOSTS[G.test.host] && !bossNight(n) ? G.test.host : '';
@@ -8060,7 +8077,7 @@ function powerOf(k, clean = 0) {
   for (const c of k) r += (G.lv[c] || 0) * TUNE.rune * (1 + pp('raise'));
   p *= 1 + r;
   if (ORDERED[k]) p *= TUNE.ordered;
-  if (lifted(k)) p *= 1 + TUNE.event.lift;
+  p *= skyOf(k);
   p *= 1 + TUNE.varied.power * varietyOf(k);
   p *= 1 + (TUNE.clean * (1 + has('chisel')) + pp('clean')) * clean;
   if (kinds < n) p *= 1 + 0.35 * has('kindred') + pp('dup');
@@ -8280,6 +8297,7 @@ function castAt(x, y, self) {
   if (n > 2) bell(73.4 * (n > 3 ? 0.75 : 1), 0.1 + 0.05 * n, 1.4);
   if (n > TUNE.build.short) buzz(BUZZ.large);
   if (G.lesson) lessonCast(k);
+  else if (tideOf(k) && once('hour' + k[0])) say(`${RUNES[k[0]].name} by itself`, hourText(k), 3.4, 50);
   return true;
 }
 /* seconds until a tap has gathered, and how much harder than usual it hits */
@@ -15492,13 +15510,14 @@ function chainDraw(dt) {
   if (n) {
     const tired = Math.round((1 - wearOf(hand)) * 100),
       push = Math.round(pushOf(hand) * 100),
+      sky = Math.round((skyOf(hand) - 1) * 100),
       found = !ownRunes().length,
       known = found || resolve(hand).every(knows),
       s =
         (found ? `Found ${RUNES[hand].name}` : nameOf(hand)) +
         (known && tired >= 8 ? `, ${tired}% worn` : '') +
         (known && push < 95 ? (push < 5 ? ', no push' : `, ${push}% push`) : '') +
-        (known && lifted(hand) ? `, +${Math.round(TUNE.event.lift * 100)}%` : '');
+        (known && Math.abs(sky) >= 5 ? `, ${sky > 0 ? '+' : '\u2212'}${Math.abs(sky)}%` : '');
     c.font = `600 19px ${FD}`;
     c.textAlign = 'center';
     const y = G.y - 138,
@@ -15509,7 +15528,7 @@ function chainDraw(dt) {
     c.roundRect(W / 2 - w / 2, y - 14, w, 27, 13.5);
     c.fill();
     c.globalAlpha = 1;
-    c.fillStyle = !known ? '#ffe08a' : tired >= 8 || push < 95 ? '#ffb49a' : INK;
+    c.fillStyle = !known ? '#ffe08a' : tired >= 8 || push < 95 || sky <= -5 ? '#ffb49a' : INK;
     c.fillText(known ? s : 'A new spell', W / 2, y + 1, W - 44);
   }
 }
@@ -19766,7 +19785,7 @@ function openBook() {
         have
           .map(
             k =>
-              `<div class="sp">${runesRow(k)}<div><b>${SPELLS[k][0]}</b><span>${SPELLS[k][1]}</span>${suits(k)}${JOINS[k] ? `<span class="join">${glyphSvg(k)}In one stroke, ${JOINS[k].how}</span>` : ''}${mine && G.slots.includes(k) ? `<span class="join">You cast it as ${VARIANTS[k][0]}. ${VARIANTS[k][1]}</span>` : ''}</div></div>`,
+              `<div class="sp">${runesRow(k)}<div><b>${SPELLS[k][0]}</b><span>${SPELLS[k][1]}</span>${suits(k)}${hourText(k) ? `<span class="join">${hourText(k)}</span>` : ''}${JOINS[k] ? `<span class="join">${glyphSvg(k)}In one stroke, ${JOINS[k].how}</span>` : ''}${mine && G.slots.includes(k) ? `<span class="join">You cast it as ${VARIANTS[k][0]}. ${VARIANTS[k][1]}</span>` : ''}</div></div>`,
           )
           .join('') +
         (lost.length
@@ -20078,7 +20097,7 @@ function openHow() {
     [
       s('<path d="M31 9a17 17 0 1 0 8 23A14 14 0 0 1 31 9z"/><path d="M38 8v8M34 12h8"/>'),
       'Watch the sky',
-      'Now and then a night brings an event, such as a blizzard or a full moon. It makes spells that hold either of two runes stronger, and those runes glow in the bottom row. The gift screen tells you the day before.',
+      'Now and then a night brings an event, such as a blizzard or a full moon. It makes spells that hold either of two runes stronger, and those runes glow in the bottom row. The gift screen tells you the day before. The hour matters too: a spell of Sun alone is strongest as the moon rises and sets and weakest when it is highest, and a spell of Moon alone is the other way round. On a boss night the moon stands still and neither changes.',
     ],
     [
       s('<path d="M18 34V12l18-4v22"/><circle cx="13" cy="34" r="5"/><circle cx="31" cy="30" r="5"/>'),
