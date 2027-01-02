@@ -1,6 +1,14 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, 63 to 68 on 1 January 2027, and 69 to 72 on 2 January.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, 63 to 68 on 1 January 2027, and 69 to 73 on 2 January.
+
+## 73. Cast light
+
+- Every light fades evenly from its middle, in place of three flat steps. Foes, buildings and the land keep their flat colors.
+- Foes are lit on the side that faces the nearest lights, in the color of that light, and dim on the other. Spells, motes, torches, the lantern, the moon and the low sun all count.
+- Foes, stones and golems throw a shadow away from the light, longer when the light is strong. No shadow falls over a foe.
+- The field draws only the parts of the sky and the dark that can be seen, to make up for some of the new work.
+- Nothing about the fights has changed. Nine simulated vigils from the same seeds came out identical to version 72.
 
 ## 72. Night falls
 

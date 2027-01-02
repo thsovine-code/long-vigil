@@ -1,6 +1,6 @@
 /* ---------- pictures kept: anything detailed that holds still is drawn once and then only copied, so detail costs a frame nothing ---------- */
 const KEPT = new Map(),
-  KEPT_MOST = 420;
+  KEPT_MOST = 800;
 /* w and h in device pixels. fn draws with c, as everything else does */
 function kept(key, w, h, fn) {
   const had = KEPT.get(key);
@@ -25,25 +25,33 @@ function kept(key, w, h, fn) {
   KEPT.set(key, q);
   return q;
 }
-/* a round light in three flat steps, from the outside in: how wide each is, and how strong */
-const LIGHT = [
-  [0.86, 0.16],
-  [0.56, 0.22],
-  [0.3, 0.36],
-];
+/* light that fades evenly from its middle: how strong it is at each step outward. Drawn once for each color, then only copied */
+const FADE = {
+  glow: [0.6, 0.47, 0.32, 0.19, 0.08, 0],
+  hole: [0.95, 0.9, 0.74, 0.5, 0.22, 0],
+  tint: [0.55, 0.46, 0.33, 0.2, 0.08, 0],
+};
+const faded = (kind, col) =>
+  kept(`${kind}${col}`, 96, 96, () => {
+    const g = c.createRadialGradient(48, 48, 0, 48, 48, 48);
+    FADE[kind].forEach((a, i, l) =>
+      g.addColorStop(
+        i / (l.length - 1),
+        col +
+          Math.round(a * 255)
+            .toString(16)
+            .padStart(2, '0'),
+      ),
+    );
+    c.fillStyle = g;
+    c.fillRect(0, 0, 96, 96);
+  });
 function glow(x, y, r, col, a = 1) {
   lightUp(x, y, r * 1.6, col, a);
-  const was = c.globalAlpha,
-    ink = c.fillStyle;
-  c.fillStyle = col;
-  for (const [z, v] of LIGHT) {
-    c.globalAlpha = was * a * v;
-    c.beginPath();
-    c.arc(x, y, r * z, 0, TAU);
-    c.fill();
-  }
+  const was = c.globalAlpha;
+  c.globalAlpha = Math.min(1, was * a);
+  c.drawImage(faded('glow', col), x - r, y - r, r * 2, r * 2);
   c.globalAlpha = was;
-  c.fillStyle = ink;
 }
 /* a shape springs a little past its size and settles */
 const spring = u => {

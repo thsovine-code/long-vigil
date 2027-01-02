@@ -1,5 +1,5 @@
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 72;
+const EDITION = 73;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),

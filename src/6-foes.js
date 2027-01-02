@@ -77,17 +77,14 @@ function boxOf(key, e, fn) {
 function part(key, p, e, fn) {
   const k = Math.ceil(fine / 8) * 8,
     [x, y, w, h] = BOX[key] || boxOf(key, e, fn);
-  c.drawImage(
-    kept(`${key} ${p.foe} ${k}`, w * k, h * k, () => {
+  const id = `${key} ${p.foe} ${k}`,
+    pic = kept(id, w * k, h * k, () => {
       c.scale(k, k);
       c.translate(-x, -y);
       fn();
-    }),
-    x,
-    y,
-    w,
-    h,
-  );
+    });
+  c.drawImage(pic, x, y, w, h);
+  if (litBy) edgeDraw(id, pic, x, y, w, h);
 }
 /* the night's foe colors, and the same foe struck, chilled or frozen */
 const TINTS = {};
@@ -1365,19 +1362,31 @@ function aimDraw(f, a) {
   c.setLineDash([]);
   c.globalAlpha = 1;
 }
+/* how solid a foe looks: less while it arrives, fades or is still in fog */
+const solid = f =>
+  f.born *
+  (f.type === 'wraith' ? 1 - 0.72 * f.fade : 1) *
+  (G.path === 'fog' && !f.boss ? clamp((f.y - H * 0.36) / (H * 0.16), 0, 1) : 1);
+/* before any foe, so that no shadow falls over one. A flyer's starts well below it */
+function foeCast(f, dt) {
+  if (f.deep) return;
+  const r = f.r * depth(f.y),
+    air = f.air && !f.boss,
+    l = lightOn(f, f.x, f.y, r, dt);
+  castDraw(l, f.x, f.y + (air ? r * 1.25 + 15 : r * 1.08), air ? r * 0.7 : r, solid(f) * (air ? 0.7 : 1));
+}
 function foeDraw(f, dt) {
   const p = land.p,
     s = depth(f.y),
     r = f.r * s,
     t = f.type,
-    fogged = G.path === 'fog' && !f.boss ? clamp((f.y - H * 0.36) / (H * 0.16), 0.0, 1) : 1;
-  const born = f.born,
-    a = born * (t === 'wraith' ? 1 - 0.72 * f.fade : 1) * fogged;
+    born = f.born,
+    a = solid(f);
   if (a <= 0.02) return;
   if (f.deep) return deepDraw(f, r, a);
   if (t === 'toad' && f.stun <= 0) drumDraw(f, a);
   if (t === 'nightjar') aimDraw(f, a);
-  lightUp(f.x, f.y + r * 0.2, r * 2.3, p.foe, a * 0.5, a * 0.3 * nightness());
+  lightUp(f.x, f.y + r * 0.2, r * 2.6, p.foe, a * 0.5, a * 0.3 * nightness(), false);
   c.save();
   c.translate(f.x, f.y);
   c.globalAlpha = a;
@@ -1431,7 +1440,10 @@ function foeDraw(f, dt) {
   c.scale(size * (1 + sit), size * (1 - sit));
   c.translate(0, -1);
   fine = f.r * 1.08 * S;
+  const l = CASTING.of.get(f);
+  litBy = l?.k > CAST.edge && f.hit <= 0.35 ? l : null;
   foeArt(t, f, foeColors(p, f.hit > 0.35 ? (soft() ? 'soft' : 'hit') : held ? 'ice' : f.chill > 0.15 ? 'chill' : ''));
+  litBy = null;
   c.restore();
   if (f.stun > 0 || f.burn > 0.5 || f.hush > 0 || f.hex > 0 || f.daze > 0) {
     if (f.stun > 0) {
