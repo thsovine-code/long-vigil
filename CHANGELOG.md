@@ -1,6 +1,16 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, 63 to 68 on 1 January 2027, and 69 to 71 on 2 January.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, 63 to 68 on 1 January 2027, and 69 to 72 on 2 January.
+
+## 72. Night falls
+
+- Each night of a vigil begins at sunset, grows darker until about two thirds of the way through, and pales again before the sun comes up. On a boss night the sun waits until the boss has fallen.
+- The moon wanes over eight nights, from full on the first to none on the eighth, and the nights get darker with it. Endless starts over with a full moon. The night event Full moon keeps its own.
+- Lights cut through the dark: the lantern, torches, windows, motes, and a pool of light under every foe. Spells light the land in the color of their runes, and the largest light up the whole field for a moment. With **Softer flashes** on, that is much fainter.
+- Foes and spells are drawn over the dark, so they never dim. **Lighter nights**, in Settings, keeps the field from growing very dark.
+- The town's map is now by night. Windows glow, some go dark and others light up as the evening passes, and neighbors, and a few cats, stand in them. Some people carry lanterns.
+- Trees, bushes, ferns, flowers, stones and a few ponds grow between the houses, and the ground of each district has softer edges.
+- Nothing about the fights has changed. Ten simulated vigils from the same seeds came out identical to version 71.
 
 ## 71. Kindled Vigil
 
