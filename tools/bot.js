@@ -330,7 +330,7 @@ window.BUILD = (pts, rims, like) => {
       bs = 0;
     for (const id in V.NODE) {
       const n = V.NODE[id];
-      if (id === 'twin' || n.kit !== undefined || (m[id] || 0) >= n.max || (n.tier === 4 && !m[id])) continue;
+      if (id === 'twin' || n.menu || (m[id] || 0) >= n.max || (n.tier === 4 && !m[id])) continue;
       if (!m[id] && n.tier && !n.to.some(t => m[t] && V.NODE[t].tier !== 4)) continue;
       const c = cost(id, (m[id] || 0) + 1);
       if (c > left) continue;

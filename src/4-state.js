@@ -166,10 +166,10 @@ const PIECES = Object.entries(OUTFIT).flatMap(([slot, s]) =>
     Object.entries(s.l).map(([id, p]) => ({ ...p, id, slot })),
   ),
   boughtOf = d => Object.fromEntries(PIECES.filter(p => d?.[p.id]).map(p => [p.id, 1]));
-/* what each keeper wears in two saves together, whichever was changed last. A code can come from anyone, so only what is known gets through */
+/* what each keeper, and each friend, wears in two saves together, whichever was changed last. A code can come from anyone, so only what is known gets through */
 const looksOf = (a, b) =>
   Object.fromEntries(
-    Object.keys(KEEPERS)
+    [...Object.keys(KEEPERS), ...Object.keys(OUTFIT.pal.l)]
       .map(id => [
         id,
         [a?.[id], b?.[id]].filter(q => q && typeof q === 'object').sort((x, y) => (+y.t || 0) - (+x.t || 0))[0],
@@ -611,8 +611,7 @@ function fresh(cp, test, daily) {
       const l = openRunes().filter(q => !G.runes.includes(q));
       if (l.length) G.runes.push(fair('tutor', () => pick(l)));
     }
-    const q = daily ? null : build().kit;
-    if (q && pk[q]) KITS[NODE[q].kit][3]();
+    if (!daily && pk.depot) kitOf(build().kit)?.[3]();
     if (pk.ember) G.ward = 3;
   }
   if (test) outfit(test);
@@ -1129,7 +1128,7 @@ const askPay = k => TUNE.ribbon.ask[0] + TUNE.ribbon.ask[1] * (k - 1),
     for (const p of PIECES) if (save.bought[p.id]) n -= OUTFIT[p.slot].price;
     return Math.max(0, n);
   };
-/* what a keeper wears, leaving out anything not owned */
+/* what a keeper or a friend wears, leaving out anything not owned */
 const wornBy = id =>
   Object.fromEntries(Object.entries(save.looks[id] || {}).filter(([s, p]) => OUTFIT[s]?.l[p] && save.bought[p]));
 /* a goal brings its ribbon as the night ends, so a night left and begun again brings only one */
@@ -1169,6 +1168,7 @@ function spawn(k, x, y, o = {}) {
     h =
       hpAt(e0) *
       bulk *
+      (inPlay('tags') ? 1 : TUNE.untagged) *
       (o.weak === '' || (hosted(k) && !o.seal?.length) ? TUNE.plain.hp : 1) *
       (d.boss === 1
         ? (1 + 0.35 * Math.max(0, e0 / 4 - 1)) *

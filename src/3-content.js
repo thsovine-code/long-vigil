@@ -1621,7 +1621,7 @@ const OPENS = {
   asks: {
     after: 3,
     name: 'The town has requests',
-    text: 'Three people each ask a small favor. They thank you with keepsakes and ribbons, and nightly goals bring ribbons too. Ribbons dress your mage.',
+    text: 'Three people each ask a small favor. They thank you with keepsakes and ribbons, and nightly goals bring ribbons too. Spend ribbons at the Tailor in The Market and the Pet house in Song Green.',
   },
   daily: { after: 3, name: 'The daily is open', text: 'Each day brings one vigil that is the same for everyone.' },
   order: {
@@ -2429,10 +2429,12 @@ const ASKS = {
 };
 
 /* ---------- outfits: how a keeper looks, and nothing else. Bought with ribbons, which come from quests ----------
-   Each keeper wears one piece from every slot, or their own. price: what any piece of the slot costs. A piece is known by its name in l alone, so no two slots may share one.
+   Each keeper wears one piece from every slot, or their own. tab: where the slot is in the customization menu.
+   pet: worn by a friend, each of whom has clothes of its own, and not by the keeper. price: what any piece of the slot costs. A piece is known by its name in l alone, so no two slots may share one.
    c: the color, or the two colors of a robe or a flame. What a piece without one looks like is in 6-outfit.js, under the same name */
 const OUTFIT = {
   cut: {
+    tab: 'mage',
     name: 'Robe',
     price: 20,
     own: 'Plain robe',
@@ -2449,6 +2451,7 @@ const OUTFIT = {
     },
   },
   dye: {
+    tab: 'mage',
     name: 'Color',
     price: 8,
     own: 'Own color',
@@ -2467,6 +2470,7 @@ const OUTFIT = {
     },
   },
   trim: {
+    tab: 'mage',
     name: 'Scarf',
     price: 5,
     own: 'Own scarf',
@@ -2483,6 +2487,7 @@ const OUTFIT = {
     },
   },
   hat: {
+    tab: 'mage',
     name: 'Hat',
     price: 12,
     own: 'Hood only',
@@ -2501,6 +2506,7 @@ const OUTFIT = {
     },
   },
   lamp: {
+    tab: 'mage',
     name: 'Light',
     price: 15,
     own: 'Own light',
@@ -2514,6 +2520,7 @@ const OUTFIT = {
     },
   },
   pal: {
+    tab: 'pet',
     name: 'Friend',
     price: 40,
     own: 'No one',
@@ -2526,6 +2533,31 @@ const OUTFIT = {
       hog: { name: 'Hedgehog' },
       duck: { name: 'Duckling' },
       snail: { name: 'Snail' },
+    },
+  },
+  petHat: {
+    tab: 'pet',
+    pet: 1,
+    name: 'Hat',
+    price: 10,
+    own: 'Bare head',
+    l: {
+      wizard: { name: 'Wizard hat' },
+      daisies: { name: 'Daisy crown' },
+      bobble: { name: 'Bobble hat' },
+      party: { name: 'Party hat' },
+    },
+  },
+  petNeck: {
+    tab: 'pet',
+    pet: 1,
+    name: 'Neck',
+    price: 10,
+    own: 'Nothing',
+    l: {
+      bow: { name: 'Bow' },
+      shawl: { name: 'Scarf' },
+      bell: { name: 'Bell' },
     },
   },
 };
@@ -2762,6 +2794,7 @@ const TUNE = {
   event: { from: 2, odds: 0.16, lift: 0.3 },
   /* Spells of Sun alone are this much stronger at dusk and dawn and this much weaker at midnight. Spells of Moon alone are the other way round */
   tide: 0.3,
+  untagged: 0.94 /* how much of their usual health foes have for a player whose tags and relics have not opened yet */,
   /* waves that wear no marks, on any night. odds: how much of the waves. ease: how much of that a vigil's first nights have, from the first.
      hp: how much of the usual health they have, since no rune hurts them twice as much */
   plain: { odds: 0.5, ease: [0, 0.5], hp: 0.7 },
@@ -2803,6 +2836,8 @@ const TUNE = {
   /* requests. open: how many at once. more: how much each level adds to the count, as a share of the first */
   asks: { open: 3, more: 1 },
   /* ribbons, which buy outfits. goal: for a night's goal. ask: for a request at level 1, and how many more for each level after */
+  /* the town. depot: settlers for its Storehouse. grown: how many levels a district needs before its Tailor or Pet house can open */
+  town: { depot: 4, grown: 6 },
   ribbon: { goal: 1, ask: [3, 1] },
   /* keepsakes beside buildings: what each kind in AIDS gives at its first level, and for each one after up to level top.
      out: how many can stand beside buildings at once in one town. most: the most that those which strengthen add to one building.

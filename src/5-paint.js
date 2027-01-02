@@ -67,6 +67,17 @@ const moment = (gap, len, ph = 0) => {
 };
 /* a quick shake that dies away, for u from 0 to 1 */
 const flick = (u, n = 2) => Math.sin(u * TAU * n) * (1 - u);
+/* a run of curves from a first point, and the same filled */
+const run = (...a) => {
+    c.beginPath();
+    c.moveTo(a[0], a[1]);
+    for (let i = 2; i < a.length; i += 4) c.quadraticCurveTo(a[i], a[i + 1], a[i + 2], a[i + 3]);
+  },
+  filled = (col, ...a) => {
+    run(...a);
+    c.fillStyle = col;
+    c.fill();
+  };
 /* draws fn turned by a about x, y */
 const turned = (x, y, a, fn) => {
   c.save();

@@ -17,6 +17,8 @@ const tg = k => GIFTS[k].d,
     book: 'M4 4h7v16H4zM13 4h7v16h-7zM5.500 7h4v1.500h-4zM14.500 7h4v1.500h-4z',
     dots: 'M5 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
     roll: 'M12 5a7 7 0 0 1 6.300 4H15v2.500h7V4.500h-2.500v2.700A9.500 9.500 0 1 0 21.500 13H19a7 7 0 1 1-7-8z',
+    shirt: 'M8 4l4 2 4-2 5.500 4-2.500 4-2-1v10H7V11l-2 1-2.500-4z',
+    paw: 'M12 11.500c3 0 5.500 3 5.500 5.500 0 2-1.500 3-3 3-1 0-1.500-.500-2.500-.500s-1.500.500-2.500.500c-1.500 0-3-1-3-3 0-2.500 2.500-5.500 5.500-5.500zM5 8a2 2.500 0 1 0 0 5 2 2.500 0 0 0 0-5zM9 3.500a2 2.700 0 1 0 0 5.400 2 2.700 0 0 0 0-5.400zM15 3.500a2 2.700 0 1 0 0 5.400 2 2.700 0 0 0 0-5.400zM19 8a2 2.500 0 1 0 0 5 2 2.500 0 0 0 0-5z',
     bag: 'M8 8V6a4 4 0 0 1 8 0v2h4v12H4V8zM10 8h4V6a2 2 0 0 0-4 0z',
     moon: 'M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z',
     peak: 'M12 3l10 18h-5L12 11 7 21H2z',
@@ -248,7 +250,7 @@ const BRANCH = [
     ],
   },
 ];
-/* a storehouse sits between two districts and joins them. One is open at a time */
+/* what the Storehouse can hold. A town's vigils begin with the one chosen: id, name, text, what it does, icon */
 const KITS = [
   [
     'k0',
@@ -258,6 +260,7 @@ const KITS = [
       const k = keeper().runes[0];
       G.lv[k] = (G.lv[k] || 0) + 2;
     },
+    ti.up,
   ],
   [
     'k1',
@@ -270,6 +273,7 @@ const KITS = [
         G.runes.push('Z');
       }
     },
+    ti.bolt,
   ],
   [
     'k2',
@@ -283,6 +287,7 @@ const KITS = [
         if (s) G.etch[s] = 1;
       }
     },
+    ti.book,
   ],
   [
     'k3',
@@ -292,6 +297,7 @@ const KITS = [
       G.gifts.wick = has('wick') + 1;
       G.gifts.mending = has('mending') + 1;
     },
+    ti.plate,
   ],
   [
     'k4',
@@ -301,6 +307,7 @@ const KITS = [
       G.ward = Math.min(3, G.ward + 2);
       G.gifts.burst = has('burst') + 1;
     },
+    ti.ring,
   ],
   [
     'k5',
@@ -310,9 +317,40 @@ const KITS = [
       const g = pick(['key', 'save']);
       G.gifts[g] = 1;
     },
+    ti.crown,
   ],
 ];
-/* a cross street runs between two neighboring districts and on to their storehouse, with one building where the ways meet.
+const kitOf = id => KITS.find(k => k[0] === id);
+/* Buildings in the middle of a district that open a part of the customization menu: its tab there. needs: what has to have opened first, in OPENS.
+   free: takes no settlers, but the district has to have grown first. Once it has been opened, it can be built in any plan */
+const MENUS = {
+  tailor: {
+    name: 'Tailor',
+    b: 5,
+    tab: 'mage',
+    d: ti.shirt,
+    text: 'Robes, hats, scarves and lights for your mages, bought with ribbons',
+    needs: 'asks',
+    free: 1,
+  },
+  pets: {
+    name: 'Pet house',
+    b: 3,
+    tab: 'pet',
+    d: ti.paw,
+    text: 'Small friends for your mages, and hats and bows for each friend, bought with ribbons',
+    needs: 'asks',
+    free: 1,
+  },
+  depot: {
+    name: 'Storehouse',
+    b: 4,
+    tab: 'kit',
+    d: ti.bag,
+    text: 'Choose one thing that every vigil from this town begins with',
+  },
+};
+/* a cross street runs between two neighboring districts, with one building where the ways meet.
    In the order of the districts, each between one and the next: id, name, street, levels, text, icon */
 const CROSS = [
   ['aim', 'Surveyor', 'Plumb Lane', 3, 'A spell you tap right on a foe hits that foe {9}% harder', ti.aim],
@@ -320,8 +358,8 @@ const CROSS = [
   ['mate', 'Matchmaker', 'Couplet Lane', 3, 'Reactions between tags reach {15}% farther or last {15}% longer', ti.two],
   [
     'fits',
-    'Tailor',
-    'Thimble Lane',
+    'Weigh house',
+    'Scale Lane',
     3,
     'Short spells hit quick foes {14}% harder, and large spells hit heavy foes {14}% harder',
     ti.sizes,
@@ -341,7 +379,15 @@ const NODE = {},
   TWIN = { at: 120 };
 const rankCost = (id, k) => {
   const n = NODE[id];
-  return n.kit !== undefined ? 4 : id === 'known' || id === 'fourth' ? 4 : n.tier === 4 && k > 1 ? 5 : TIERS[n.tier];
+  return n.menu
+    ? MENUS[id].free
+      ? 0
+      : TUNE.town.depot
+    : id === 'known' || id === 'fourth'
+      ? 4
+      : n.tier === 4 && k > 1
+        ? 5
+        : TIERS[n.tier];
 };
 {
   const put = (a, d) => ({ x: Math.cos((a * Math.PI) / 180) * d * 1.42, y: Math.sin((a * Math.PI) / 180) * d * 1.42 }),
@@ -392,23 +438,23 @@ const rankCost = (id, k) => {
       };
     }),
   );
-  KITS.forEach(
-    ([id, name, text], i) =>
-      (NODE[id] = {
-        id,
-        name,
-        max: 1,
-        text,
-        vals: [],
-        d: ti.bag,
-        b: i,
-        kit: i,
-        tier: 2,
-        c: '#f5bfa8',
-        to: [],
-        ...put(-60 + i * 60, 232),
-      }),
-  );
+  for (const id in MENUS) {
+    const { name, b, text, tab, d } = MENUS[id];
+    NODE[id] = {
+      id,
+      name,
+      max: 1,
+      text,
+      vals: [],
+      d,
+      b,
+      menu: tab,
+      tier: 2,
+      c: '#f5bfa8',
+      to: [],
+      ...put(-90 + b * 60, 97),
+    };
+  }
   CROSS.forEach(
     ([id, name, street, max, text, d], i) =>
       (NODE[id] = {
@@ -453,10 +499,11 @@ const rankCost = (id, k) => {
       [12, 14],
     ])
       join(n[p], n[q]);
-    join(n[9], 'k' + i);
-    join('k' + i, BRANCH[(i + 1) % 6].n[6][0]);
-    for (const t of [n[5], BRANCH[(i + 1) % 6].n[3][0], 'k' + i]) join(CROSS[i][0], t);
+    const next = BRANCH[(i + 1) % 6].n;
+    join(n[9], next[6][0]);
+    for (const t of [n[5], n[9], next[3][0], next[6][0]]) join(CROSS[i][0], t);
   });
+  for (const id in MENUS) join(id, BRANCH[MENUS[id].b].n[0][0]);
   NODE.twin = {
     id: 'twin',
     name: 'Great square',
@@ -527,16 +574,16 @@ const AIDS = {
   },
   thrift: {
     text: n => `Each level of the building it stands by costs 1 settler less, up to ${n} in all`,
-    fits: id => id !== 'twin' && NODE[id].kit === undefined && rankCost(id, 1) > 1,
+    fits: id => id !== 'twin' && !NODE[id].menu && rankCost(id, 1) > 1,
     here: (id, n) => `saves up to ${Math.min(n, NODE[id].max)}`,
   },
   light: gives('Gives a little light', n => `${n} light, times harmony,`),
   mend: gives('Adds to what the wall mends at dawn', n => `the wall mends ${n} more at dawn`),
   tune: gives('Builds harmony', n => `${n} harmony`),
 };
-/* landmarks and storehouses grow no stronger, and neither do buildings that count in whole things, such as wards */
+/* landmarks and the buildings in MENUS grow no stronger, and neither do buildings that count in whole things, such as wards */
 const WHOLE = ['wards', 'bolt', 'roll', 'known', 'fourth'],
-  aidable = id => NODE[id].b >= 0 && NODE[id].kit === undefined && !rim(id) && !WHOLE.includes(id),
+  aidable = id => NODE[id].b >= 0 && !NODE[id].menu && !rim(id) && !WHOLE.includes(id),
   powerOfAid = (ask, k = askLevel(ask)) => {
     const p = ASKS[ask].aid,
       [a, b] = TUNE.aid[p],
@@ -588,7 +635,7 @@ const pointAt = n => Math.round(1200 * n + 95 * n * (n - 1) + 0.6 * n * (n - 1) 
     while (pointAt(n + 1) <= t) n++;
     return n;
   };
-/* a build is a map of node to rank, the storehouse that is open, and the keepsakes beside buildings */
+/* a build is a map of node to rank, what its storehouse holds, and the keepsakes beside buildings */
 const build = () => save.builds[save.build] || save.builds[0],
   costAt = (id, k) => {
     let n = 0;
@@ -597,6 +644,18 @@ const build = () => save.builds[save.build] || save.builds[0],
   },
   idsOf = m => Object.keys(m || {}),
   priceOf = m => idsOf(m).reduce((n, id) => n + (NODE[id] ? costAt(id, m[id]) : 0), 0);
+/* how many levels a district has in a plan */
+const grownIn = (i, m = build().r) =>
+    idsOf(m).reduce((n, id) => n + (NODE[id]?.b === i && !NODE[id].menu ? m[id] : 0), 0),
+  /* whether a part of the customization menu can be used: the Storehouse in a town that has one, the others for good once opened,
+     or once anything they sell is owned */
+  menuOpen = id =>
+    MENUS[id].free
+      ? !!save.seen[id] || PIECES.some(p => save.bought[p.id] && OUTFIT[p.slot].tab === MENUS[id].tab)
+      : !!build().r[id],
+  /* whether such a building could be put up now, settlers aside */
+  menuDue = id =>
+    !MENUS[id].free || menuOpen(id) || (opened(MENUS[id].needs) && grownIn(MENUS[id].b) >= TUNE.town.grown);
 const purse = (b = build()) => points(save.total || 0) - costOf(b),
   twinOpen = () => points(save.total || 0) >= TWIN.at;
 /* keep only what still hangs together from the center */
@@ -643,7 +702,7 @@ function pathTo(id, m = build().r) {
 const fullTown = end =>
   Object.fromEntries(
     Object.values(NODE)
-      .filter(n => n.id === end || (n.b === NODE[end].b && n.kit === undefined && ![4, 7].includes(n.tier)))
+      .filter(n => n.id === end || (n.b === NODE[end].b && !n.menu && ![4, 7].includes(n.tier)))
       .map(n => [n.id, n.max]),
   );
 const rimsOf = m => idsOf(m).filter(id => NODE[id] && rim(id));
@@ -652,9 +711,7 @@ const buildName = b => {
   if (q.length) return q.map(s => s.replace(/^The /, '')).join(' + ');
   const l = idsOf(b.r);
   if (!l.length) return 'Empty field';
-  const n = BRANCH.map((_, i) =>
-    l.reduce((t, id) => t + (NODE[id].b === i && NODE[id].kit === undefined ? costAt(id, b.r[id]) : 0), 0),
-  );
+  const n = BRANCH.map((_, i) => l.reduce((t, id) => t + (NODE[id].b === i ? costAt(id, b.r[id]) : 0), 0));
   return BRANCH[n.indexOf(Math.max(...n))].name;
 };
 /* never more than the points allow: ranks come off from the last one learned */
@@ -677,6 +734,8 @@ const cleanBuilds = l =>
     if (b?.r)
       for (const [id, k] of Object.entries(b.r))
         if (NODE[id] && k > 0) m[id] = Math.min(maxOf(id, { r: b.r, by }), k | 0);
+    /* a plan from when each of these stood in a storehouse of its own gets the one that holds them all */
+    if (idsOf(b?.r).some(kitOf)) m[BRANCH[MENUS.depot.b].n[0][0]] ||= m.depot = 1;
     m = rooted(m);
     for (let g = 0; costOf({ r: m, by }) > have && g < 400; g++) {
       const l = idsOf(m),
@@ -684,5 +743,5 @@ const cleanBuilds = l =>
       m[q] > 1 ? m[q]-- : delete m[q];
       m = rooted(m);
     }
-    return { r: m, kit: m[b?.kit] ? b.kit : null, by };
+    return { r: m, kit: m.depot && kitOf(b.kit) ? b.kit : null, by };
   });

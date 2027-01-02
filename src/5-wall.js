@@ -109,7 +109,6 @@ const girth = (id, m, got) => {
   const q = NODE[id];
   return (
     [1.08, 1.04, 1.03, 1, 0.94, 1, 1.04, 1.04][q.tier] *
-    (q.kit !== undefined ? 0.95 : 1) *
     (0.84 + (0.2 * Math.min(m[id], q.max)) / q.max) *
     (1 + 0.0032 * got[q.b])
   );
@@ -123,9 +122,7 @@ function mapPlan(m = build().r) {
     oldH = MAP.hw;
   MAP.key = key;
   MAP.m = { ...m };
-  const got = (MAP.got = BRANCH.map((_, i) =>
-    idsOf(m).reduce((n, id) => n + (NODE[id]?.b === i && NODE[id].kit === undefined ? m[id] : 0), 0),
-  ));
+  const got = (MAP.got = BRANCH.map((_, i) => grownIn(i, m)));
   const on = TOWN.roads.filter(r => done1(m, r.a) && done1(m, r.b)),
     off = TOWN.roads.filter(r => !on.includes(r));
   MAP.roads = {

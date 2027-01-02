@@ -443,7 +443,30 @@ const PLACE = {
       flag(o, 0, 0, 20);
     }
   },
-  kit(o) {
+  /* a shop with a wide striped awning, and cloth hung out beside it */
+  tailor(o) {
+    house(o, 5, 0, 0, 18, 12, 13, { fl: 2 });
+    for (const [x, k] of [
+      [-15, 'r'],
+      [-11.5, 't'],
+      [-8, 'm'],
+    ])
+      o.push([k, p3([x, 13, 3], [x + 3, 13, 3], [x + 3, 13, 10], [x, 13, 10])]);
+    for (const x of [-16, -4.6]) onL(o, x, 13, 0, 0.9, 11.5, 'k');
+    onL(o, -10.3, 13, 10.4, 12.4, 0.8, 'k');
+  },
+  /* a round cottage, with a kennel and a low fence */
+  pets(o) {
+    drum(o, -3, -2, 0, 7.5, 9, null);
+    archL(o, -3, 5, 0, 4, 6);
+    cone(o, -3, -2, 9, 9.6, 11);
+    block(o, 11, 5, 0, 7, 7, 4.5, null);
+    archL(o, 11, 8.5, 0, 3.4, 4);
+    gabled(o, 11, 5, 4.5, 7, 7, 4.5, 1);
+    for (let i = 0; i < 6; i++) onL(o, -13 + i * 3.4, 13, 0, 1.1, 4, 'k');
+    onL(o, -4.5, 13, 2, 18, 0.9, 'k');
+  },
+  depot(o) {
     block(o, 0, 0, 0, 20, 14, 8, null, 'k', 'q');
     archL(o, 0, 7, 0, 8, 7.5);
     onR(o, 10, 0, 3, 3, 3);
@@ -791,7 +814,7 @@ function art(id, lv = 1) {
     const [X, Y] = P3(0, 0);
     o.push(['d', `M${X - 24} ${Y + 1}a29 15 0 1 0 58 0a29 15 0 1 0-58 0z`]);
     MARK[id](o, s);
-  } else PLACE[n ? (n.kit !== undefined ? 'kit' : n.tier) : 1]?.(o, s, n ? Math.max(0, n.b) : 0, v);
+  } else PLACE[n ? (n.menu ? id : n.tier) : 1]?.(o, s, n ? Math.max(0, n.b) : 0, v);
   return (artS[key] = o.map(([k, d]) => [k, new Path2D(d)]));
 }
 /* scaffolding around a building that is not finished yet */
@@ -1505,7 +1528,7 @@ const paint = (g, l, col, eve = 0) => {
   });
 };
 /* Old Gate's own upgrades, and whatever makes the wall hold more, make it taller */
-const gateRanks = m => idsOf(m).reduce((n, id) => n + (NODE[id]?.b === 4 && NODE[id].kit === undefined ? m[id] : 0), 0);
+const gateRanks = m => grownIn(4, m);
 const planMax = m =>
   m.ember
     ? 100
@@ -1531,7 +1554,7 @@ const TOWN = (() => {
       mid = -90 + n.b * 60,
       off = ((a0 - mid + 540) % 360) - 180,
       far = q / 407,
-      between = n.kit !== undefined || n.tier === 7;
+      between = n.tier === 7;
     const a =
         ((mid + lean[n.b] * (between ? 0.4 : 1) + off * (1 + (r() - 0.5) * 0.14) + 17 * far ** 1.3) * Math.PI) / 180,
       d = (q * (between ? 1 : size[n.b]) + (r() - 0.5) * (n.tier ? 20 : 6)) * 1.13;
@@ -1702,11 +1725,11 @@ const TOWN = (() => {
         want.push([NODE[q], NODE[t], MAIN.includes([Math.min(k, j), Math.max(k, j)].join()) ? 1 : 0, i]);
       }
     });
-    const k = 'k' + i,
-      x = CROSS[i][0];
-    for (const t of NODE[k].to) if (t !== x) want.push([NODE[k], NODE[t], 1, NODE[t].b]);
+    const x = CROSS[i][0];
+    want.push([NODE[id[9]], NODE[BRANCH[(i + 1) % 6].n[6][0]], 1, i]);
     for (const t of NODE[x].to) want.push([NODE[x], NODE[t], 1, NODE[t].b]);
   });
+  for (const id in MENUS) for (const t of NODE[id].to) want.push([NODE[id], NODE[t], 0, NODE[id].b]);
   for (const [a, b, main, i] of want.sort((p, q) => q[2] - p[2])) {
     const l = way(a.door, b.door);
     for (const [x, y] of l) worn[cell(x, y)] = 0.55;

@@ -2,7 +2,23 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, 63 to 68 on 1 January 2027, and 69 to 74 on 2 January.
 
-## Next. Three of each relic, and runes on top of gifts
+## Next. Three of each relic, a gentler start, and a menu in town
+
+### The game opens up winter by winter
+
+- New players meet about one new thing each winter, and the victory screen tells of it. Winter 1 has runes, marks, seals and the town. Relics and tags come once winter 1 is won, Plant, night events and gatherings after winter 2, requests, ribbons and the daily after winter 3, Metal after winter 4, and spells that mind the order of their runes after winter 5. What has not come yet stays out of the menus and the Guide.
+- Foes have 6% less health until tags have come, since tags and relics help against them.
+- Anyone who has played before keeps everything they had. Plant and Metal open as they did.
+
+### Customize from the town
+
+- **Three new buildings**, each in the middle of a district: the **Tailor** in The Market for outfits, the **Pet house** in Song Green for friends, and the **Storehouse** in Old Gate for what your vigils begin with. Tap one that stands to go in. They share one menu with the tabs Outfits, Pets and Loadout.
+- The Tailor and the Pet house cost no settlers. They can open once their district has 6 levels of buildings, and stay open for good. Customize, where you choose your mage, comes with the first building you open. If you own outfit pieces or a friend already, their tab is open from the start.
+- The Storehouse takes the place of the six storehouses between the districts. It costs 4 settlers, as one of them did, and you choose one of the same six bonuses in its menu. A plan with one of the old ones gets the new one with the same bonus, and the other settlers come back.
+- **Friends wear hats and bows**: four hats and three things for the neck, 10 ribbons each. Each friend keeps its own clothes, whoever it stands with.
+- The old Tailor, which strengthens spells of the right size, is now the Weigh house on Scale Lane. The Outfits button in town is gone.
+
+### Three of each relic, and runes on top of gifts
 
 - **Relics have three versions.** When you fell a boss you pick one of three versions of its relic, in place of that night's gift. All three wait for the same thing, such as five different spells in a row, and answer it in their own way. After night 8 you pick it on the victory screen.
 - **Picking a relic you have makes it stronger.** The five levels are as before, but they now come from picks and not from how late the night is. The further a relic is behind your best one, the faster it rises, and picks in later rounds of endless count for more. Relics you have already won keep their level.

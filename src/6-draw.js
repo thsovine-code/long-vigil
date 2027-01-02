@@ -992,7 +992,8 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0, look 
   const k = dressed(id, look),
     b = sway(1.6) * 0.8,
     lift = cast * 7,
-    lean = sway(0.8) * 0.012 - cast * 0.03;
+    lean = sway(0.8) * 0.012 - cast * 0.03,
+    fold = filled;
   c.save();
   c.translate(x, y);
   c.scale(s, s);
@@ -1020,18 +1021,7 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0, look 
         -74 - up,
         80,
         100,
-      ),
-    /* a run of curves from a first point */
-    run = (...a) => {
-      c.beginPath();
-      c.moveTo(a[0], a[1]);
-      for (let i = 2; i < a.length; i += 4) c.quadraticCurveTo(a[i], a[i + 1], a[i + 2], a[i + 3]);
-    },
-    fold = (col, ...a) => {
-      run(...a);
-      c.fillStyle = col;
-      c.fill();
-    };
+      );
   /* staff and lantern */
   c.lineCap = c.lineJoin = 'round';
   for (const [w, col, dx] of [
@@ -1151,6 +1141,7 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0, look 
       b,
       fold,
       calm ? 0 : Math.max(4 * cast * (1 - cast), mood > 0 ? Math.abs(Math.sin(T * 8)) * 0.8 : 0),
+      { ...wornBy(look.pal), ...look },
     );
   c.restore();
 }

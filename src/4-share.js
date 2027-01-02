@@ -87,10 +87,10 @@ function sift(d) {
     builds: (Array.isArray(d.builds) ? d.builds : []).slice(0, 3).map(b => ({
       r: Object.fromEntries(
         Object.entries(obj(b?.r))
-          .filter(([k]) => Object.hasOwn(NODE, k))
+          .filter(([k]) => Object.hasOwn(NODE, k) || kitOf(k))
           .map(([k, v]) => [k, n(v, 0, 9)]),
       ),
-      kit: typeof b?.kit === 'string' && Object.hasOwn(NODE, b.kit) ? b.kit : null,
+      kit: kitOf(b?.kit) ? b.kit : null,
       by: Object.fromEntries(
         Object.entries(obj(b?.by)).filter(([k, v]) => Object.hasOwn(NODE, k) && typeof v === 'string'),
       ),

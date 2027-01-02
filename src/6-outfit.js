@@ -722,16 +722,57 @@ const peep = (x, y, gap, r = 0.9, col = DARK) => {
   const shut = Math.sin(T * 1.7 + 2) > 0.985 ? 0.2 : 1;
   for (const d of [-1, 1]) blot(col, x + d * gap, y, r, r * shut);
 };
-/* friends. ground: stands on the wall, not on the keeper's shoulder. hop: how high, gap: how often in seconds, len: how long.
+/* what a friend can wear. Hats sit on 0, 0 and rise from there, and the rest hangs from there. About ten across, for the largest of them */
+const PET_WEAR = {
+  wizard(fold) {
+    blot('#5b4a86', 0, 0, 6.4, 1.7);
+    fold('#7561ab', -4.2, -0.4, -1.6, -5, 1.6, -11.5, 3, -5, 4.2, -0.4, 0, 1, -4.2, -0.4);
+    fold('#ffd25e', -3.8, -1.6, 0, -0.4, 3.8, -1.6, 3.9, -2.4, 3.3, -3.2, 0, -2, -3.3, -3.2, -3.9, -2.4, -3.8, -1.6);
+  },
+  daisies() {
+    for (let i = -2; i <= 2; i++) {
+      const x = i * 2.5,
+        y = -0.6 + i * i * 0.3;
+      for (let p = 0; p < 5; p++) blot('#fff6df', x + Math.cos(p * 1.257) * 1.15, y + Math.sin(p * 1.257) * 1.15, 0.85);
+      blot('#ffb45e', x, y, 0.75);
+    }
+  },
+  bobble(fold) {
+    fold('#d9614f', -5, 0, -5.2, -6.6, 0, -6.6, 5.2, -6.6, 5, 0, 0, 1, -5, 0);
+    fold('#fff0d6', -5.4, 0.8, 0, 2, 5.4, 0.8, 5.8, -0.6, 5.2, -1.4, 0, -0.4, -5.2, -1.4, -5.8, -0.6, -5.4, 0.8);
+    blot('#fff0d6', 0, -7, 2);
+  },
+  party(fold) {
+    fold('#59b8a8', -3.6, 0.4, -1.8, -4, 0, -10, 1.8, -4, 3.6, 0.4, 0, 1.6, -3.6, 0.4);
+    fold('#ffe08a', -2.7, -2.4, 0, -1.2, 2.7, -2.4, 2.5, -3.2, 2.1, -4, 0, -2.8, -2.1, -4, -2.5, -3.2, -2.7, -2.4);
+    blot('#ff8f7a', 0, -10, 1.7);
+  },
+  bow(fold) {
+    for (const d of [-1, 1])
+      fold('#e0566b', 0, 0, d * 3, -3.6, d * 5.4, -2.4, d * 6, 0, d * 5.4, 2.4, d * 3, 3.4, 0, 0);
+    blot('#a83a52', 0, 0, 1.5);
+  },
+  shawl(fold) {
+    fold('#4f8fc9', 1.6, 0.6, 3, 4, 2.6, 7.5, 4.6, 7.6, 6, 6.8, 5.4, 3, 4, 0, 2.6, 0, 1.6, 0.6);
+    fold('#6fb0e6', -5.4, -1.4, 0, 1.4, 5.4, -1.4, 6, 0.4, 5, 1.6, 0, 4, -5, 1.6, -6, 0.4, -5.4, -1.4);
+  },
+  bell(fold) {
+    fold('#a8567a', -5, -1.6, 0, 1.4, 5, -1.6, 5.2, -0.6, 4.6, 0, 0, 2.6, -4.6, 0, -5.2, -0.6, -5, -1.6);
+    blot('#ffd25e', 0, 2.8, 2.1);
+    blot('#8a5a2c', 0, 3.6, 0.7);
+  },
+};
+/* friends. ground: stands on the wall, not on the keeper's shoulder. mid: the middle of one that does not. hop: how high, gap: how often in seconds, len: how long.
    once: one long rise in place of two short hops. They also hop when a spell leaves and when a reaction helps.
-   draw: h is how far off the ground they are, from 0 to 1. On the wall their feet are at 14 */
+   draw: h is how far off the ground they are, from 0 to 1. put: dresses them there, with what they have on for a slot, at a size. On the wall their feet are at 14 */
 const PALS = {
   owl: {
+    mid: [-15, -35],
     hop: 3.5,
     gap: 7,
     len: 1.3,
     once: 1,
-    draw(fold, h) {
+    draw(fold, h, put) {
       /* wings open to flap, and lie folded otherwise */
       const f = h ? 0.5 + 0.5 * Math.sin(T * 24) : 0;
       if (h)
@@ -757,6 +798,7 @@ const PALS = {
           );
       blot('#7a553d', -15, -29.5, 6, 8);
       blot('#a87b55', -16, -29, 4, 6);
+      put('petNeck', -15, -28, 0.8);
       /* the head tips to one side, as if to hear better */
       turned(-15, -31, Math.sin(moment(5.3, 1.4, 2) * Math.PI) * 0.4, () => {
         blot('#7a553d', -15, -34, 5.8, 4.6);
@@ -782,11 +824,13 @@ const PALS = {
         }
         peep(-15, -33, 2.5, 1.2);
         fold('#ffb45e', -16, -31.5, -15, -31.9, -14, -31.5, -14.5, -30, -15, -29, -15.5, -30, -16, -31.5);
+        put('petHat', -15, -37.6, 0.9);
       });
     },
   },
   bees: {
-    draw() {
+    mid: [-27, -42],
+    draw(fold, h, put) {
       for (const i of [0, 1]) {
         const u = (calm ? 1 : T * (1.1 + i * 0.35)) + i * 2.6,
           x = -27 + Math.cos(u) * 6 + i * 3,
@@ -798,6 +842,8 @@ const PALS = {
         c.fillStyle = DARK;
         c.fillRect(x - 1.5, y - 2.4, 1.2, 4.8);
         c.fillRect(x + 0.8, y - 2.2, 1.2, 4.4);
+        put('petHat', x - 2.2, y - 2, 0.5);
+        put('petNeck', x - 1.6, y + 1.8, 0.45);
       }
     },
   },
@@ -806,7 +852,7 @@ const PALS = {
     hop: 5,
     gap: 5,
     len: 0.95,
-    draw(fold, h) {
+    draw(fold, h, put) {
       const y = 8;
       c.fillStyle = '#4b3a3a';
       /* legs tuck out as it leaps */
@@ -829,9 +875,11 @@ const PALS = {
         ear = 0.4 + h * 0.7 + flick(moment(3.7, 0.5, 2)) * 0.5;
       blot('#4b3a3a', -36, n - 0.5, 2.4, 1.3, -ear + 0.8);
       blot('#4b3a3a', -27.5, n - 0.5, 2.4, 1.3, ear - 0.8);
+      put('petNeck', -30.6, n + 5.4, 0.75);
       blot('#5f4a48', -31.8, n + 1, 3.6, 4.4);
       blot(WOOL, -31.8, n - 3, 3.2, 2.2);
       peep(-31.8, n + 0.8, 1.5, 0.9, '#fff6df');
+      put('petHat', -31.8, n - 4, 0.75);
     },
   },
   cat: {
@@ -839,7 +887,7 @@ const PALS = {
     hop: 4,
     gap: 8,
     len: 0.9,
-    draw(fold) {
+    draw(fold, h, put) {
       const y = 14,
         w = sway(1.5) * 3.5,
         tip = sway(3.1, 1) * 1.6;
@@ -851,6 +899,7 @@ const PALS = {
       c.stroke();
       fold('#e8955a', -27, y - 13, -34, y - 4, -32, y + 1.5, -26, y + 3, -20.5, y + 1.5, -20, y - 6, -27, y - 13);
       blot('#ffe3c4', -27.5, y - 3.5, 2.6, 4);
+      put('petNeck', -27.5, y - 8, 0.85);
       turned(-27.5, y - 11, Math.sin(moment(6.3, 1.6, 2.5) * Math.PI) * -0.22, () => {
         for (const [d, u] of [
           [-1, moment(3.3, 0.45, 1)],
@@ -879,6 +928,7 @@ const PALS = {
         blot('#ffe3c4', -27.5, y - 11.8, 2.8, 1.9);
         peep(-27.5, y - 14.5, 2.6);
         blot('#d9614f', -27.5, y - 12.6, 0.8, 0.6);
+        put('petHat', -27.5, y - 17.8, 0.85);
       });
     },
   },
@@ -888,7 +938,7 @@ const PALS = {
     gap: 6,
     len: 1.8,
     once: 1,
-    draw(fold, h) {
+    draw(fold, h, put) {
       const y = 14,
         f = h ? Math.sin(T * 21) * 6 + 1 : sway(2) * 1.5;
       for (const d of [-1, 1]) {
@@ -940,6 +990,8 @@ const PALS = {
       c.fillStyle = '#fff6df';
       c.fillRect(-29.2, y - 10.2, 1.2, 1.8);
       c.fillRect(-26, y - 10.2, 1.2, 1.8);
+      put('petHat', -27, y - 16.2, 0.85);
+      put('petNeck', -27, y - 6.8, 0.8);
     },
   },
   hog: {
@@ -947,7 +999,7 @@ const PALS = {
     hop: 2.5,
     gap: 7,
     len: 0.8,
-    draw(fold, h) {
+    draw(fold, h, put) {
       const y = 14,
         sniff = sway(13) * 0.6 * (moment(3.4, 1, 1) ? 1 : 0),
         n = sway(1.3) * 0.5 + sniff,
@@ -970,6 +1022,8 @@ const PALS = {
       blot('#e6bf98', -28, y - 6.2, 1.7);
       blot(DARK, -37 + n, y - 1.7 - sniff * 0.6, 1.2);
       peep(-32.5, y - 3.6, 0);
+      put('petHat', -30.6, y - 6.6, 0.7, -0.35);
+      put('petNeck', -30.4, y - 0.4, 0.6);
       for (const x of [-31, -21]) blot('#e6bf98', x, y + 0.8, 1.8, 1);
     },
   },
@@ -978,7 +1032,7 @@ const PALS = {
     hop: 4.5,
     gap: 5,
     len: 1,
-    draw(fold, h) {
+    draw(fold, h, put) {
       const y = 14,
         n = sway(1.8) * 0.7,
         quack = Math.max(0, Math.sin(moment(4.1, 0.7, 2) * TAU * 2)) * 1.6,
@@ -1024,6 +1078,7 @@ const PALS = {
             -32.5,
             y - 8.5 + n,
           );
+        put('petNeck', -28.6, y - 6.4 + n, 0.75);
         blot('#ffd25e', -29.5, y - 11 + n, 5);
         fold(
           '#ff9d4a',
@@ -1043,12 +1098,13 @@ const PALS = {
           y - 11.5 + n,
         );
         peep(-31.5, y - 12.3 + n, 0);
+        put('petHat', -29.3, y - 15.2 + n, 0.8);
       });
     },
   },
   snail: {
     ground: 1,
-    draw(fold) {
+    draw(fold, h, put) {
       const y = 15,
         /* it stretches out and draws in as it creeps, and now and then pulls in its eyes */
         n = sway(0.9) * 1.2,
@@ -1095,12 +1151,15 @@ const PALS = {
           c.lineTo(-24.6 + Math.cos(g) * r, y - 7.8 + Math.sin(g) * r);
         }
         c.stroke();
+        put('petHat', -24.5, y - 14, 0.85);
       });
+      put('petNeck', -32 - n * 0.7, y - 3, 0.6);
     },
   },
 };
-/* bob: how far the keeper's shoulders have moved, which a friend on the wall does not follow. cheer: a hop for a spell or a good reaction, from 0 to 1 */
-function palDraw(p, bob, fold, cheer) {
+/* bob: how far the keeper's shoulders have moved, which a friend on the wall does not follow. cheer: a hop for a spell or a good reaction, from 0 to 1.
+   worn: what it wears, by slot */
+function palDraw(p, bob, fold, cheer, worn) {
   const u = p.hop ? moment(p.gap, p.len, 1.5) : 0,
     h = p.hop ? Math.max(cheer, p.once ? Math.sin(u * Math.PI) : Math.abs(Math.sin(u * TAU)) * (1 - 0.4 * u)) : 0;
   c.save();
@@ -1116,6 +1175,14 @@ function palDraw(p, bob, fold, cheer) {
     c.scale(2 - q, q);
     c.translate(26, -y);
   }
-  p.draw(fold, h > 0.01 ? h : 0);
+  p.draw(fold, h > 0.01 ? h : 0, (slot, x, y, k, a = 0) => {
+    if (!worn[slot]) return;
+    c.save();
+    c.translate(x, y);
+    c.rotate(a);
+    c.scale(k, k);
+    PET_WEAR[worn[slot]](fold);
+    c.restore();
+  });
   c.restore();
 }

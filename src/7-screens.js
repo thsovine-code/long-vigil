@@ -96,6 +96,22 @@ const keeperPic = (id, look = wornBy(id)) =>
     keeperDraw(33, 62, 0.8, id, 0.6, 0, 0, 0, look);
     T = was;
   });
+/* where to draw a keeper k times as large for their friend to be in the middle, at x, y */
+const nearPal = (id, x, y, k) => {
+  const [a, b] = PALS[id].mid || [-26, -1];
+  return [x - a * k, y - b * k, k];
+};
+/* a friend alone, near enough to see what it wears */
+const petPic = (id, look = wornBy(id)) =>
+  picture('p' + id + Object.values(look).join(), 64, 76, () => {
+    const was = T;
+    T = 0;
+    const [x, y, k] = nearPal(id, 33, 38, 2.1);
+    c.translate(x, y);
+    c.scale(k, k);
+    palDraw(PALS[id], 0, filled, 0, look);
+    T = was;
+  });
 /* how large a foe is drawn there, where it is not the usual 19 */
 const FOE_PIC = {
   elder: 15,
@@ -1577,9 +1593,15 @@ function openHow() {
       'relics',
     ],
     [
+      s('<path d="M6 20 24 8l18 12v22H6z"/><path d="M15 42V26h18v16M15 33h18"/>'),
+      'Choose a loadout',
+      `The Storehouse in ${BRANCH[MENUS.depot.b].name} holds six things, such as a raised rune or two wards. Every vigil from that town begins with the one you choose.`,
+    ],
+    [
       s('<path d="M24 20 9 11v20l15-8 15 8V11z"/><path d="M22 25l-7 17M26 25l7 17"/>'),
       'Dress your mage',
-      'Nightly goals and town requests bring ribbons. Spend them on robes, scarves, hats, lights and small friends under Outfits, in Town. They change only how a mage looks.',
+      `Nightly goals and town requests bring ribbons. Spend them on robes, scarves, hats and lights at the Tailor in ${BRANCH[MENUS.tailor.b].name}, and on small friends and their clothes at the Pet house in ${BRANCH[MENUS.pets.b].name}. Once one has opened, Customize, where you choose your mage, leads there too. They change only looks.`,
+      'asks',
     ],
   ];
   const foes = l => l.map(foeRow).join('');
@@ -1654,6 +1676,7 @@ function openKeepers() {
   const k = KEEPERS[save.keeper];
   $('#kT').innerHTML = `<b>${k.name}</b>${k.made ? madeText() : k.text}`;
   $('#bMade').hidden = !k.made;
+  $('#bLooks').hidden = !Object.keys(MENUS).some(menuOpen);
   $('#kA').hidden = !k.packs;
   $('#kAL').innerHTML = [...ORDER]
     .map(
@@ -1749,44 +1772,91 @@ $('#mdL').onclick = e => {
   tone(SCALE[4], 0.07, 0.7, 'triangle');
   tellMade();
 };
-/* ---------- outfits ---------- */
-let slotNow = 'cut',
+/* ---------- customization: outfits, friends and what the Storehouse holds, a tab for each building in MENUS ---------- */
+const TABS = { mage: 'Outfits', pet: 'Pets', kit: 'Loadout' },
+  menuOf = tab => Object.keys(MENUS).find(id => MENUS[id].tab === tab),
+  slotsOf = tab => Object.keys(OUTFIT).filter(s => OUTFIT[s].tab === tab);
+let tabNow = 'mage',
+  slotNow = 'cut',
   dressing = 'hazel' /* whose outfit is open. Looking at one does not choose them for the vigil */,
   shown = null; /* that mage, and the outfit to draw them in */
-/* the mage on the outfit screen moves as they do on the wall */
+/* who wears the pieces of a slot: the mage, or their friend, if they have one */
+const wearer = (slot = slotNow) => (OUTFIT[slot].pet ? wornBy(dressing).pal : dressing);
+/* the mage on the outfit screen moves as they do on the wall. The pets tab looks closer at their friend */
 function lookDraw() {
-  if (open() !== 'looks' || !shown) return;
-  const was = c;
+  if (open() !== 'looks' || tabNow === 'kit' || !shown) return;
+  const was = c,
+    pal = tabNow === 'pet' && shown[1].pal;
   c = $('#lkI').getContext('2d');
   c.setTransform(2, 0, 0, 2, 0, 0);
   c.clearRect(0, 0, 150, 168);
   try {
-    keeperDraw(76, 137, 1.4, shown[0], 1, 0, 0, 0, shown[1]);
+    keeperDraw(...(pal ? nearPal(pal, 70, 95, 2.6) : [76, 137, 1.4]), shown[0], 1, 0, 0, 0, shown[1]);
   } finally {
     c = was;
   }
 }
+/* why a tab cannot be used yet, and the way to its building */
+const shutTab = id => {
+  const { name, b, needs } = MENUS[id];
+  return `<div class="note"><b>${name}, ${BRANCH[b].name}</b>${needs && !opened(needs) ? `Comes once winter ${OPENS[needs].after} is won.` : `This opens with the ${name}, in the middle of ${BRANCH[b].name}.`}<button class="text" data-see="${id}">Show it in town</button></div>`;
+};
 /* tried: a piece looked at but not owned, shown on the keeper and only worn once it is bought */
 function openLooks(tried) {
-  const id = dressing,
-    worn = wornBy(id),
+  const id = menuOf(tabNow),
+    shut = !menuOpen(id);
+  $('#lkM').innerHTML = Object.entries(TABS)
+    .map(
+      ([k, name]) =>
+        `<button data-t="${k}" class="${k === tabNow ? 'sel' : ''}" aria-pressed="${k === tabNow}">${name}</button>`,
+    )
+    .join('');
+  $('#lkB').hidden = shut || tabNow === 'kit';
+  $('#lkR').hidden = tabNow === 'kit';
+  $('#lkR').innerHTML = `${ribbonPic}${manyRibbons(ribbons())}`;
+  $('#lkK').innerHTML = shut ? shutTab(id) : tabNow === 'kit' ? kitList() : '';
+  $('#lkH').textContent =
+    tabNow === 'kit' ? 'Loadout' : `${KEEPERS[dressing].name}\u2019s ${tabNow === 'pet' ? 'friend' : 'outfit'}`;
+  $('#bPlain').hidden = true;
+  if (!$('#lkB').hidden) dressList(tried);
+}
+/* what the Storehouse can hold, to choose one */
+const kitList = () =>
+  '<p>Every vigil from this town begins with the one you choose. Change it whenever you like between vigils.</p>' +
+  KITS.map(
+    ([id, name, text, , d]) =>
+      `<button class="card${build().kit === id ? ' sel' : ''}" data-kit="${id}" aria-pressed="${build().kit === id}"><i class="ic">${icon(d)}</i><div><b>${name}</b><span>${text}</span></div></button>`,
+  ).join('');
+function dressList(tried) {
+  const mage = dressing,
+    worn = wornBy(mage),
+    { pal } = worn,
+    on = wearer(),
+    has = (on && wornBy(on)[slotNow]) || '',
     s = OUTFIT[slotNow],
     have = ribbons(),
+    pic = p =>
+      slotNow === 'pal' && p
+        ? petPic(p)
+        : s.pet
+          ? petPic(on, { ...wornBy(on), [slotNow]: p })
+          : keeperPic(mage, p ? { [slotNow]: p } : {}),
     at = (p, name, off) =>
-      `<button data-p="${p}" class="${(worn[slotNow] || '') === p ? 'sel' : ''}${off ? ' off' : ''}${tried?.id === p ? ' try' : ''}" aria-label="${name}${off ? `, ${manyRibbons(s.price)}` : ''}" aria-pressed="${(worn[slotNow] || '') === p}"><img src="${keeperPic(id, p ? { [slotNow]: p } : {})}" alt="">${name}${off ? `<i>${ribbonPic}<b class="num">${s.price}</b></i>` : ''}</button>`;
-  $('#lkH').textContent = `${KEEPERS[id].name}\u2019s outfit`;
-  $('#lkR').innerHTML = `${ribbonPic}${manyRibbons(have)}`;
+      `<button data-p="${p}" class="${has === p ? 'sel' : ''}${off ? ' off' : ''}${tried?.id === p ? ' try' : ''}" aria-label="${name}${off ? `, ${manyRibbons(s.price)}` : ''}" aria-pressed="${has === p}"><img src="${pic(p)}" alt="">${name}${off ? `<i>${ribbonPic}<b class="num">${s.price}</b></i>` : ''}</button>`;
   $('#lkW').innerHTML = keepersKnown()
     .filter(([k]) => !locked(k))
     .map(
       ([k, q]) =>
-        `<button data-k="${k}" class="${k === id ? 'sel' : ''}" aria-pressed="${k === id}" aria-label="${q.name}"><img src="${keeperPic(k)}" alt=""></button>`,
+        `<button data-k="${k}" class="${k === mage ? 'sel' : ''}" aria-pressed="${k === mage}" aria-label="${q.name}"><img src="${keeperPic(k)}" alt=""></button>`,
     )
     .join('');
-  shown = [id, tried ? { ...worn, [tried.slot]: tried.id } : worn];
+  $('#lkI').classList.toggle('near', tabNow === 'pet' && !!(tried?.slot === 'pal' || pal));
+  shown = [mage, tried ? { ...worn, [tried.slot]: tried.id } : worn];
   $('#lkT').innerHTML = tried
-    ? `<b>${tried.name}</b>${have < s.price ? `Costs ${manyRibbons(s.price)}. You need ${s.price - have} more.` : 'Once bought, any mage can wear it.'}`
-    : `<b>${s.l[worn[slotNow]]?.name || s.own}</b>${PIECES.every(p => save.bought[p.id]) ? 'You have every piece there is.' : 'Ribbons come from nightly goals and town requests.'}`;
+    ? `<b>${tried.name}</b>${have < s.price ? `Costs ${manyRibbons(s.price)}. You need ${s.price - have} more.` : `Once bought, any ${s.pet ? 'friend' : 'mage'} can ${slotNow === 'pal' ? 'have' : 'wear'} it.`}`
+    : !on
+      ? '<b>No friend yet</b>Choose one first, and then dress them.'
+      : `<b>${s.l[has]?.name || s.own}</b>${PIECES.every(p => save.bought[p.id]) ? 'You have every piece there is.' : s.pet ? `${OUTFIT.pal.l[pal].name} keeps this on, whoever they stand with.` : 'Ribbons come from nightly goals and town requests.'}`;
   $('#bBuy').hidden = !tried || have < s.price;
   $('#bBuy').textContent = `Buy for ${s.price}`;
   $('#bBuy').onclick = () => {
@@ -1794,27 +1864,51 @@ function openLooks(tried) {
     chime(4, 6, 8);
     wear({ [tried.slot]: tried.id });
   };
-  $('#lkS').innerHTML = Object.entries(OUTFIT)
+  $('#lkS').innerHTML = slotsOf(tabNow)
     .map(
-      ([k, q]) =>
-        `<button data-s="${k}" class="${k === slotNow ? 'sel' : ''}" aria-pressed="${k === slotNow}">${q.name}</button>`,
+      k =>
+        `<button data-s="${k}" class="${k === slotNow ? 'sel' : ''}" aria-pressed="${k === slotNow}">${OUTFIT[k].name}</button>`,
     )
     .join('');
-  $('#lkL').innerHTML =
-    at('', s.own) +
-    Object.entries(s.l)
-      .map(([p, q]) => at(p, q.name, !save.bought[p]))
-      .join('');
-  $('#bPlain').hidden = !Object.keys(worn).length;
+  $('#lkL').innerHTML = on
+    ? at('', s.own) +
+      Object.entries(s.l)
+        .map(([p, q]) => at(p, q.name, !save.bought[p]))
+        .join('')
+    : '';
+  $('#bPlain').hidden = tabNow !== 'mage' || !slotsOf('mage').some(q => worn[q]);
 }
-/* changes what the keeper wears: look holds the slots to change, with nothing in a slot for their own */
+/* changes what the mage or their friend wears: look holds the slots to change, with nothing in a slot for their own */
 function wear(look) {
-  const { t, ...was } = save.looks[dressing] || {},
+  const id = wearer(Object.keys(look)[0]),
+    { t, ...was } = save.looks[id] || {},
     now = Object.entries({ ...was, ...look }).filter(q => q[1]);
-  save.looks[dressing] = { t: Date.now(), ...Object.fromEntries(now) };
+  save.looks[id] = { t: Date.now(), ...Object.fromEntries(now) };
   push();
   openLooks();
 }
+function openTab(tab) {
+  tabNow = tab;
+  if (tab !== 'kit' && OUTFIT[slotNow].tab !== tab) slotNow = slotsOf(tab)[0];
+  openLooks();
+}
+$('#lkM').onclick = e => {
+  const b = e.target.closest('[data-t]');
+  if (b) openTab(b.dataset.t);
+};
+$('#lkK').onclick = e => {
+  const k = e.target.closest('[data-kit]')?.dataset.kit,
+    see = e.target.closest('[data-see]')?.dataset.see;
+  if (see) {
+    star = see;
+    return openTree(stackS.includes('tree') ? under : null);
+  }
+  if (!k) return;
+  build().kit = k;
+  saveTree();
+  chime(2, 4);
+  openLooks();
+};
 $('#lkW').onclick = e => {
   const b = e.target.closest('[data-k]');
   if (!b) return;
@@ -1839,7 +1933,7 @@ $('#lkL').onclick = e => {
   }
   wear({ [slotNow]: b.dataset.p });
 };
-$('#bPlain').onclick = () => wear(Object.fromEntries(Object.keys(OUTFIT).map(s => [s, ''])));
+$('#bPlain').onclick = () => wear(Object.fromEntries(slotsOf('mage').map(s => [s, ''])));
 /* what a winter does to light, against winter 1 */
 const lightLine = w =>
   w < 1 ? `${pct(1 - TUNE.zen.light)} less light.` : w > 1 ? `${pct(winterMul(w) - 1)} more light.` : '';
@@ -2190,7 +2284,7 @@ function tree() {
   $('#tS').innerHTML = lab + Object.values(NODE).map(node).join('');
   $('#tZ').innerHTML = `<svg viewBox="-480 -480 960 960" aria-hidden="true">${BRANCH.map((q, i) => {
     const a = ((-90 + i * 60) * Math.PI) / 180,
-      n = Object.values(NODE).filter(t => t.b === i && t.kit === undefined),
+      n = Object.values(NODE).filter(t => t.b === i && !t.menu),
       k = n.reduce((m, t) => m + (b.r[t.id] || 0), 0) / n.reduce((m, t) => m + t.max, 0);
     return `<circle cx="${(Math.cos(a) * 245).toFixed(0)}" cy="${(Math.sin(a) * 245).toFixed(0)}" r="112" fill="${q.c}" opacity="${(0.3 + 0.7 * Math.min(1, k * 1.8)).toFixed(2)}"/>`;
   }).join(
@@ -2199,8 +2293,8 @@ function tree() {
   const kind =
       star === 'twin'
         ? 'Town center'
-        : n.kit !== undefined
-          ? 'Storehouse'
+        : n.menu
+          ? BRANCH[n.b].name
           : n.street
             ? `${n.street}, cross street`
             : `${BRANCH[n.b].name}, ${KIND[n.tier].toLowerCase()}`,
@@ -2217,21 +2311,38 @@ function tree() {
       k && keepsakes().some(id => fitsAt(id, star, b.r))
         ? `<button id="bSpot" aria-label="${by ? `${ASKS[by].gift} stands here. Change it` : 'Set a keepsake here'}">${by ? `<img src="${keepsakePic(by)}" alt="">` : '<b>+</b>'}Keepsake</button>`
         : '';
+  const due = !n.menu || menuDue(star),
+    into = n.menu && menuOpen(star) ? '<button class="pill" data-act="menu">Open</button>' : '';
+  if (star === 'mate' && !opened('tags')) why = ` Tags come once winter ${OPENS.tags.after} is won.`;
+  if (star === 'depot' && k) why = ` Now: ${kitOf(b.kit)?.[1] || 'nothing chosen'}.`;
   if (k) {
-    if (n.kit !== undefined && b.kit !== star) act = '<button class="pill" data-act="kit">Open this one</button>';
+    if (n.menu) act = into;
     else if (k < max)
       act = `<button class="pill" data-act="up" ${next > p ? 'disabled' : ''}>Raise for ${next}</button>`;
     else if (n.max > 1) act = '<button class="pill" disabled>Finished</button>';
-    act += `<button class="pill tonal" data-act="off">${lose > 0 ? `Take down ${lose + 1}` : 'Take down'}</button>`;
+    if (!n.menu || rankCost(star, 1))
+      act += `<button class="pill tonal" data-act="off">${lose > 0 ? `Take down ${lose + 1}` : 'Take down'}</button>`;
   } else if (star === 'twin' && !twinOpen()) {
     why = ` Opens with ${TWIN.at} settlers, at ${fmt(pointAt(TWIN.at))} light kept.`;
     act = '<button class="pill" disabled>Not open yet</button>';
+  } else if (!due) {
+    const { needs } = MENUS[star];
+    why = opened(needs)
+      ? ` Opens for free once ${BRANCH[n.b].name} has ${TUNE.town.grown} levels. It has ${grownIn(n.b)}.`
+      : ` Comes once winter ${OPENS[needs].after} is won.`;
+    act = '<button class="pill" disabled>Not open yet</button>';
   } else
-    act = `<button class="pill" data-act="on" ${d.cost > p ? 'disabled' : ''}>${d.drop.length ? 'Replace landmark' : d.way.length > 1 ? `Build ${d.way.length} places` : 'Build'} for ${d.cost}</button>`;
+    act = `${into}<button class="pill${into ? ' tonal' : ''}" data-act="on" ${d.cost > p ? 'disabled' : ''}>${d.drop.length ? 'Replace landmark' : d.way.length > 1 ? `Build ${d.way.length} places` : 'Build'} for ${d.cost || 'free'}</button>`;
   $('#tN').innerHTML =
-    `<strong>${n.name}</strong> <span class="kind">${kind}${n.max > 1 ? `, level ${k} of ${max}` : k ? ', built' : ''}${b.kit === star ? ', open' : ''}</span><div class="what"><p>${tell(n, k, true)}.${aid ? ` <i>${+(aid * 100).toFixed(1)}% stronger from keepsakes.</i>` : ''}${bell ? ` <i>Keepsake: ${aidBy(b.by[star]).here(star, powerOfAid(b.by[star]))}.</i>` : ''}${why}${n.tier === 4 && !k ? ' ' + (d.drop.length ? `It would replace ${NODE[d.drop[0]].name}.` : b.r.twin ? 'This town has room for two landmarks, from different districts.' : 'A town has room for one landmark.') : ''}</p>${spot}</div>
+    `<strong>${n.name}</strong> <span class="kind">${kind}${n.max > 1 ? `, level ${k} of ${max}` : k ? ', built' : ''}</span><div class="what"><p>${tell(n, k, true)}.${aid ? ` <i>${+(aid * 100).toFixed(1)}% stronger from keepsakes.</i>` : ''}${bell ? ` <i>Keepsake: ${aidBy(b.by[star]).here(star, powerOfAid(b.by[star]))}.</i>` : ''}${why}${n.tier === 4 && !k ? ' ' + (d.drop.length ? `It would replace ${NODE[d.drop[0]].name}.` : b.r.twin ? 'This town has room for two landmarks, from different districts.' : 'A town has room for one landmark.') : ''}</p>${spot}</div>
     <div class="row">${act}</div>`;
   lookT();
+}
+/* into a building that opens a part of the customization menu */
+function enter(id) {
+  dressing = save.keeper;
+  openTab(MENUS[id].tab);
+  show('looks', 'tree');
 }
 const saveTree = () => {
   save.treeT = Date.now();
@@ -2246,13 +2357,15 @@ $('#tN').onclick = $('#tP').onclick = e => {
   if (!a || a.disabled) return;
   const b = build(),
     k = a.dataset.act;
+  if (k === 'menu') return enter(star);
   if (k === 'on') {
     const d = deal2(star);
     if (d.cost > purse()) return;
     for (const q of d.drop) delete b.r[q];
     for (const q of d.way) b.r[q] = 1;
     popped = star;
-    if (NODE[star].kit !== undefined) b.kit = star;
+    if (MENUS[star]?.free) save.seen[star] = 1;
+    if (b.r.depot) b.kit ||= KITS[0][0];
     saveTree();
     wake();
     chime(...(rim(star) ? [1, 3, 5, 8] : [2, 4, 6]));
@@ -2269,15 +2382,9 @@ $('#tN').onclick = $('#tP').onclick = e => {
   if (k === 'off') {
     b.r = less(b.r, star);
     for (let l = rimsOf(b.r); l.length > (b.r.twin ? 2 : 1); l = rimsOf(b.r)) delete b.r[l[l.length - 1]];
-    if (!b.r[b.kit]) b.kit = null;
+    if (!b.r.depot) b.kit = null;
     saveTree();
     tone(330, 0.05, 0.4, 'triangle');
-  }
-  if (k === 'kit') {
-    b.kit = star;
-    saveTree();
-    wake();
-    chime(2, 4);
   }
   if (k === 'wipe') {
     if (wipe) {
@@ -2392,6 +2499,7 @@ $('#tZ').onclick = () => (isFar() ? goTo(NODE[star]) : glide(0, 0, 1));
       wipe = false;
       tree();
       far0 ? goTo(b) : nudge(b);
+      if (!far0 && b.menu && build().r[b.id]) enter(b.id);
     }
   };
   for (const t of ['pointerup', 'pointercancel']) e.addEventListener(t, end);
@@ -2451,13 +2559,15 @@ go('#bOpt', openOpts, 'opts');
 go('#bOpt2', openOpts, 'opts');
 go('#bMove', openMove, 'move');
 go('#bKeep', openKeepers, 'keepers');
-const dress = () => {
-  dressing = save.keeper;
-  openLooks();
-};
 go('#bMade', openMade, 'made');
-go('#bLooks', dress, 'looks');
-go('#bLooks2', dress, 'looks');
+go(
+  '#bLooks',
+  () => {
+    dressing = save.keeper;
+    openTab(menuOpen(menuOf(tabNow)) ? tabNow : Object.values(MENUS).find(m => menuOpen(menuOf(m.tab))).tab);
+  },
+  'looks',
+);
 $('#bTree').onclick = () => {
   wake();
   openTree(null);
