@@ -1,4 +1,4 @@
-# The Kindled Vigil
+# Kindled Vigil
 
 A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap to cast them together, and hold the town wall until the moon sets.
 

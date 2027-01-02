@@ -199,8 +199,7 @@ function showTitle() {
   $('#bKeep').innerHTML =
     `<img src="${keeperPic(save.keeper)}" alt=""><b style="font:600 23px/1 var(--head)">${k.name}</b><span>${winterName(save.winter)}${save.winter ? '' : ', zen'}</span>`;
   $('#bKeep').classList.toggle('long', k.name.length > 6);
-  $('#title h1').innerHTML =
-    `${save.seen.mage || save.keeper !== 'hazel' ? k.name + '\u2019s' : 'The Kindled'}<br>Vigil`;
+  $('#title h1').innerHTML = `${save.seen.mage || save.keeper !== 'hazel' ? k.name + '\u2019s' : 'Kindled'}<br>Vigil`;
   fitTitle();
   $('#best').textContent = b
     ? `Best ${fmt(b.d)} light, ${b.n} ${b.n === 1 ? 'night' : 'nights'}`
@@ -1792,7 +1791,7 @@ $('#bCopy').onclick = async () => {
   }
   if (ok) backedUp();
   $('#mvS').textContent = ok
-    ? 'Copied. Open The Kindled Vigil where you want to play, go to this screen, and paste it.'
+    ? 'Copied. Open Kindled Vigil where you want to play, go to this screen, and paste it.'
     : 'Press and hold the code, select all of it, and copy.';
 };
 $('#bSend').onclick = async () => {
