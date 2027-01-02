@@ -23,6 +23,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - From winter 6, a few foes wear crossed runes. Keep those off them: they shake motes out of a Soot pot and do next to nothing to a Rune snail.
 - Some foes stay back and shoot. Hedge witches send motes, from winter 5 Boulder badgers roll stones that a wall will break, and from winter 7 any hit spoils a Nightjar's shot while it takes aim. In fog they are rare and come closer.
 - Watch for rare night events, such as a blizzard or a full moon, that make two runes stronger.
+- Each night starts at sunset, darkens and ends at sunrise, and the nights get darker as the moon wanes from full on night 1 to none on night 8. Foes and spells never dim, and Lighter nights in Settings keeps the field brighter.
 - Watch the moon. A spell of Sun alone is strongest at dusk and dawn and weakest at midnight, and a spell of Moon alone is the other way round.
 - From winter 2, watch for nights when one group gathers, such as walkers, flyers or foes in armor. The evening before tells you which. From winter 5 the group wears no marks and has less health, so choose by what its kind minds most. Varied spells hit it up to 20% harder, and one spell over and over up to 45% less.
 - Foes are fewer but sturdy, so slowing, burning or holding them pays. The larger one is than the rest of its kind, the more health it has and the slower it goes.
@@ -92,6 +93,7 @@ sh tools/build.sh
 | `5-paint.js` | Pictures drawn once and kept, light in flat steps, and small motions |
 | `5-sound.js`, `5-town.js`, `5-wall.js` | Sound and vibration, the town's art, layout, map and wall |
 | `6-spells.js` | What each rune's magic is made of: bursts, lightning, wind and falling stones |
+| `6-light.js` | The dark that falls each night, the sun, and how lights and spells cut through it |
 | `6-outfit.js` | What the pieces of an outfit look like on a mage, and how they move |
 | `6-draw.js`, `6-events.js` | The field, and spells that linger, and the look of night events |
 | `6-foes.js`, `6-fly.js` | The foes, and the opening flight |

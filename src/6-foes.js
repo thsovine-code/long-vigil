@@ -1269,6 +1269,7 @@ function deepDraw(f, r, a) {
     c.ellipse(x + Math.sin(f.age * 2 + i) * 3, y - i * 13, r * (0.62 - i * 0.05), r * 0.2, 0, 0, TAU);
     c.fill();
   }
+  lightUp(x, y, r * 2.6, lit ? '#ffe9a8' : soil, a);
   c.globalAlpha = a;
   c.fillStyle = dark;
   c.beginPath();
@@ -1376,6 +1377,7 @@ function foeDraw(f, dt) {
   if (f.deep) return deepDraw(f, r, a);
   if (t === 'toad' && f.stun <= 0) drumDraw(f, a);
   if (t === 'nightjar') aimDraw(f, a);
+  lightUp(f.x, f.y + r * 0.2, r * 2.3, p.foe, a * 0.5, a * 0.3 * nightness());
   c.save();
   c.translate(f.x, f.y);
   c.globalAlpha = a;
