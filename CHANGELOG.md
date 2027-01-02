@@ -1,8 +1,8 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, 63 to 68 on 1 January 2027, and 69 to 74 on 2 January.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, 63 to 68 on 1 January 2027, and 69 to 75 on 2 January.
 
-## Next. Three of each relic, a gentler start, and a menu in town
+## 75. Three of each relic, a gentler start, and a menu in town
 
 ### The game opens up winter by winter
 

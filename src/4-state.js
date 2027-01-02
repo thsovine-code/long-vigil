@@ -493,9 +493,11 @@ const atDusk = () => ({
   emberT: [],
 });
 function fresh(cp, test, daily) {
+  /* a vigil left under way may have buildings that have gone since. What they did for it is done */
+  if (cp) cp.nodes = Object.fromEntries(Object.entries(cp.nodes || {}).filter(([id]) => NODE[id]));
   const day = daily ? dayKit(daily) : null,
     plain = daily || (test && !test.town) /* nothing of the player's own comes along */,
-    nodes = cp ? cp.nodes || {} : day ? fullTown(day.end) : plain ? {} : { ...build().r };
+    nodes = cp ? cp.nodes : day ? fullTown(day.end) : plain ? {} : { ...build().r };
   if (test?.mark) {
     for (const id of rimsOf(nodes)) delete nodes[id];
     if (test.mark !== 'none') nodes[test.mark] = 3;
