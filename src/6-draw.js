@@ -619,14 +619,10 @@ function paintLand(kind, p, seed) {
           g.fillRect(x - 3, y - 88, u < 0.5 ? 24 : -24, 4);
           const q = x + (u < 0.5 ? 20 : -20);
           land.lamps.push([q, y - 72]);
-          g.fillStyle = p.moon;
-          for (const [z, a] of LIGHT) {
-            g.globalAlpha = a * 0.5;
-            g.beginPath();
-            g.arc(q, y - 72, z * 52, 0, TAU);
-            g.fill();
-          }
+          g.globalAlpha = 0.5;
+          g.drawImage(faded('glow', p.moon), q - 52, y - 124, 104, 104);
           g.globalAlpha = 1;
+          g.fillStyle = p.moon;
           g.beginPath();
           g.roundRect(q - 6, y - 82, 12, 16, 3);
           g.fill();
@@ -879,9 +875,10 @@ function sky(dt) {
     mixed = eased(land.f);
   const melting = land.f < 1 && land.was;
   if (melting) skyDraw(land.skyWas);
-  skyDraw(p, melting ? mixed : 1);
   const dark = nightness(),
     nightP = nightSky(p);
+  /* late at night the dark sky covers it */
+  if (dark < 0.8) skyDraw(p, melting ? mixed : 1);
   if (dark > 0.01) skyDraw(nightP, Math.min(1, dark * 1.25));
   sunDraw(p);
   /* few stars at sunset, and the most under no moon */
@@ -958,7 +955,10 @@ function sky(dt) {
     c.drawImage(land.was, 0, 0, cv.width, cv.height);
     c.globalAlpha = mixed;
   }
-  c.drawImage(land.now, 0, 0);
+  /* not the empty part above the treetops, once that is known */
+  const from = DARKNESS.of === land.now ? Math.floor((DARKNESS.top / NIGHTFALL.grain) * S) : 0,
+    high = land.now.height - from;
+  c.drawImage(land.now, 0, from, land.now.width, high, 0, from, land.now.width, high);
   c.restore();
   c.globalAlpha = 1;
   if (land.f >= 1) land.was = null;
@@ -996,7 +996,13 @@ function keeperDraw(x, y, s, id, flame = 1, cast = 0, light = 1, mood = 0, look 
   c.save();
   c.translate(x, y);
   c.scale(s, s);
-  if (light) glow(17, -56, 104 + sway(7) * 2, '#ffd68c', 0.3 * (0.4 + 0.6 * flame) + cast * 0.25);
+  if (light) {
+    const a = 0.3 * (0.4 + 0.6 * flame) + cast * 0.25;
+    /* on the field it goes with the other light on the ground, which costs less than a glow this wide */
+    c === stage && G
+      ? lightUp(17, -56, 190 + sway(7) * 2, '#ffd68c', a * 1.5)
+      : glow(17, -56, 104 + sway(7) * 2, '#ffd68c', a);
+  }
   c.fillStyle = '#00000038';
   c.beginPath();
   c.ellipse(6, 15, 30, 7, 0, 0, TAU);
@@ -1946,7 +1952,7 @@ function patchDraw(z, u) {
     c.lineWidth = 2;
     c.stroke();
   });
-  lightUp(x, y, r * 1.2, col, u * 0.5);
+  lightUp(x, y, r * 1.2, col, u * 0.5, u * 0.5, false);
   c.globalAlpha = u * 0.95;
   c.fillStyle = col;
   c.beginPath();
@@ -2604,6 +2610,9 @@ function fieldDraw(dt) {
     c.fill();
     c.globalAlpha = 1;
   }
+  for (const f of G.foes) foeCast(f, dt);
+  for (const s of [...G.works, ...(G.golem ? [G.golem] : [])])
+    castDraw(lightOn(s, s.x, s.y, 20, dt), s.x, s.y + (s === G.golem ? 25 : 3), s === G.golem ? 26 : 15, 1);
   const items = [
     /* flyers go over everything on the ground */
     ...G.foes.map(f => [f.y + (f.air ? 2000 : 0), () => foeDraw(f, dt)]),

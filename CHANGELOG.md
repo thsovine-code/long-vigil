@@ -1,6 +1,6 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, 63 to 68 on 1 January 2027, and 69 to 72 on 2 January.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, 63 to 68 on 1 January 2027, and 69 to 73 on 2 January.
 
 ## Next. Plant, Metal, and six runes a vigil
 
@@ -20,6 +20,14 @@ Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28
 - A vigil already under way with seven runes keeps them.
 
 Wins for simulated players before and after, with every rune open. 200 vigils each, a margin of about 10 points. Hazel: middling in winter 3, 66% to 60%. Strong in winter 5, 97% to 90%, and in winter 8, 40% to 36%. In winter 8, Yarrow 23% to 24% and Bram 80% to 73%. 100 each, a margin of about 14: Sorrel 73% to 80%, Wren 41% to 30%. The simulated player puts up constructs and brambles but does not plan what to cast on them, so it makes less of both runes than a person can. One new spell as half of all casts won winter 6 at most about 30% of the time, 40 to 80 vigils each, against 20% for Inferno and 80% or more for varied spells with the same runes, so none is worth casting over and over.
+
+## 73. Cast light
+
+- Every light fades evenly from its middle, in place of three flat steps. Foes, buildings and the land keep their flat colors.
+- Foes are lit on the side that faces the nearest lights, in the color of that light, and dim on the other. Spells, motes, torches, the lantern, the moon and the low sun all count.
+- Foes, stones and golems throw a shadow away from the light, longer when the light is strong. No shadow falls over a foe.
+- The field draws only the parts of the sky and the dark that can be seen, to make up for some of the new work.
+- Nothing about the fights has changed. Nine simulated vigils from the same seeds came out identical to version 72.
 
 ## 72. Night falls
 
