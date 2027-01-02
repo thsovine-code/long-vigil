@@ -2,6 +2,16 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, 63 to 68 on 1 January 2027, and 69 to 74 on 2 January.
 
+## Next. Three of each relic, and runes on top of gifts
+
+- **Relics have three versions.** When you fell a boss you pick one of three versions of its relic, in place of that night's gift. All three wait for the same thing, such as five different spells in a row, and answer it in their own way. After night 8 you pick it on the victory screen.
+- **Picking a relic you have makes it stronger.** The five levels are as before, but they now come from picks and not from how late the night is. The further a relic is behind your best one, the faster it rises, and picks in later rounds of endless count for more. Relics you have already won keep their level.
+- You can wear one version of each relic at once, and three relics in all.
+- **Runes come on top of gifts.** After nights 1, 3 and 5, and every other night until the vigil holds six, you learn one of two runes and still take your gift. Raising a rune stays among the gifts.
+- Yarrow knows six runes from the start, so after nights 1, 3 and 5 Yarrow raises one of two instead.
+- The rare gift that came after a boss now comes the night after.
+- Foes gain a little more health with each night, to match the extra gifts: none on night 1, and about 13% by night 8.
+
 ## 74. Plant, Metal, and six runes a vigil
 
 - **Plant** is a new rune, drawn as a leaf with a stem. It hardly harms. It holds foes that walk, or readies them and the ground for your next spell, and most of what it grows spreads for a few seconds. It can be learned once winter 2 is won.
