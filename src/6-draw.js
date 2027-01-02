@@ -1289,7 +1289,7 @@ function shelfDraw() {
   l.forEach((k, i) => {
     const [x, y, w] = shelfAt(i),
       full = G.chain.length >= G.cap,
-      next = G.chain.length && !full ? spellKey([...G.chain.map(r => r.k), k]) : '',
+      next = G.chain.length && !full ? keyIn([...G.chain.map(r => r.k), k]) : '',
       ps = next ? resolve(next) : [],
       own = ps.length === 1;
     if (EVENTS[land.event]?.runes.includes(k)) {
@@ -2565,12 +2565,13 @@ function fieldDraw(dt) {
   darken(dt);
   sky(dt);
   hand = chainKey();
-  acts = hand
-    ? actsAs(
-        hand,
-        G.chain.map(r => r.k),
-      )
-    : { meets: '', leaves: '' };
+  acts =
+    hand && inPlay('tags')
+      ? actsAs(
+          hand,
+          G.chain.map(r => r.k),
+        )
+      : { meets: '', leaves: '' };
   rampart(dt);
   townFront();
   darkDraw();

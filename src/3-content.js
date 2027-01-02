@@ -1600,6 +1600,36 @@ const PATHS = {
   },
 };
 
+/* What joins the game winter by winter, so that no winter teaches much at once. after: the winter that has to be won first.
+   name and text: how the victory screen tells of it. The runes that come later have an after of their own, in RUNES */
+const OPENS = {
+  relics: {
+    after: 1,
+    name: 'Bosses leave relics',
+    text: 'From now on, each boss you fell leaves a relic in place of that night\u2019s gift. Pick one of its three versions. It stays yours for later vigils.',
+  },
+  tags: {
+    after: 1,
+    name: 'Spells leave tags',
+    text: 'Your spells now leave a tag on foes they do not fell. Another element can set it off, so what you cast next matters more.',
+  },
+  events: {
+    after: 2,
+    name: 'Nights differ',
+    text: 'Some nights bring an event that lifts two runes, and on others one kind of foe gathers. The gift screen tells you the day before.',
+  },
+  asks: {
+    after: 3,
+    name: 'The town has requests',
+    text: 'Three people each ask a small favor. They thank you with keepsakes and ribbons, and nightly goals bring ribbons too. Ribbons dress your mage.',
+  },
+  daily: { after: 3, name: 'The daily is open', text: 'Each day brings one vigil that is the same for everyone.' },
+  order: {
+    after: 5,
+    name: 'Some spells mind their order',
+    text: 'A few chains of three or more runes now cast something else when drawn in one certain order. The grimoire has a page for them.',
+  },
+};
 /* ---------- night events: rare, and never on a boss night. Each has its own colors and weather, and lifts two runes ----------
    Every rune is lifted by two of them. runes: a spell that holds either is stronger. p: the night's palette, as in PAL. How they look is in 6-events.js */
 const EVENTS = {

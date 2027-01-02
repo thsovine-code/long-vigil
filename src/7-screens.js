@@ -124,7 +124,7 @@ const folded = (title, html) => `<details><summary>${title}</summary>${html}</de
 const runesRow = k => `<div class="gl">${[...k].map(x => `<i>${x === '?' ? '?' : glyphSvg(x)}</i>`).join('')}</div>`;
 
 /* what a night's goal brings. A test brings no ribbon */
-const goalPay = g => `${fmt(g.pay)} light${G.test ? '' : ' and a ribbon'}`;
+const goalPay = g => `${fmt(g.pay)} light${G.test || !opened('asks') ? '' : ' and a ribbon'}`;
 
 /* ---------- moving between screens ---------- */
 const SHEETS = [
@@ -226,6 +226,8 @@ function showTitle() {
     land.was = null;
   }
   $('#bTree').classList.toggle('due', n > 0);
+  $('#bAsks3').textContent = askCall();
+  $('#bDay').hidden = !opened('daily') && !save.cpD;
 }
 /* A tab left open keeps the game it was loaded with. On its own site the page asks now and then whether a newer one is out */
 let newer = false,
@@ -378,6 +380,7 @@ function pauseRun() {
     $('#labT [data-t=stop]').textContent = G.test.still ? 'Let foes walk' : 'Hold foes still';
     $('#labT [data-t=cap]').textContent = `Chain of ${nextCap()}`;
   }
+  $('#bAsks2').textContent = askCall();
   show('pause');
 }
 function unpause() {
@@ -727,6 +730,8 @@ function victory(kept) {
     friend = G.opened && Object.entries(KEEPERS).find(([id, k]) => k.need === save.beat && !save.seen[id])?.[1],
     /* a rune that can be learned from now on */
     rune = G.opened && Object.values(RUNES).find(r => r.after === save.beat),
+    /* and what else joins the game */
+    news = G.opened && !save.seen.all ? Object.values(OPENS).filter(o => o.after === save.beat) : [],
     n = purse();
   $('#wH').textContent = `${winterName(w)} is won`;
   $('#wD').innerHTML = `${fmt(G.light)}<small>light</small>`;
@@ -734,14 +739,14 @@ function victory(kept) {
     `${NUM[G.won] || G.won * 8} nights kept, and the town still stands.` +
     (T0 ? ' This is a test, so nothing is saved.' : '');
   $('#wN').innerHTML =
-    open || friend || rune
+    open || friend || rune || news.length
       ? `<div class="note">${
           open
             ? `<b>${winterName(save.beat + 1)} is open</b>${winterRule(save.beat + 1)
                 .slice(1)
                 .join(' ')}`
             : ''
-        }${friend ? `<b${open ? ' style="margin-top:8px"' : ''}>${friend.name} joins you</b>${friend.text}` : ''}${rune ? `<b style="margin-top:8px">${rune.name} can be learned</b>You can learn it on the way from now on. Drawn as ${rune.how}. ${rune.text}` : ''}</div>`
+        }${friend ? `<b${open ? ' style="margin-top:8px"' : ''}>${friend.name} joins you</b>${friend.text}` : ''}${rune ? `<b style="margin-top:8px">${rune.name} can be learned</b>You can learn it on the way from now on. Drawn as ${rune.how}. ${rune.text}` : ''}${news.map(o => `<b style="margin-top:8px">${o.name}</b>${o.text}`).join('')}</div>`
       : '';
   $('#wF').innerHTML = relicNote() + tonightNote();
   $('#wT0').hidden = T0;
@@ -1087,16 +1092,17 @@ const suits = k => {
     : '';
 };
 function openBook() {
-  const n = found(),
-    tot = SPELL_KEYS.length,
+  const pages = SPELL_KEYS.filter(k => opened('order') || !ORDERED[k]),
+    n = pages.filter(k => save.book[k]).length,
+    tot = pages.length,
     mine = G && phase !== 'title' ? G.runes : null,
     inHand = k => mine && [...k].every(x => mine.includes(x)) && k.length <= G.cap;
   $('#bkT').textContent =
     `${n} of ${tot} spells found.${mine ? ' Gold rings mark ones you could cast on this vigil.' : ' Cast a spell once to write it here.'}`;
   $('#bkP i').style.width = (n / tot) * 100 + '%';
-  $('#bkL').innerHTML = [1, 2, 3, 4, 5, 'In order']
+  $('#bkL').innerHTML = [1, 2, 3, 4, 5, ...(opened('order') ? ['In order'] : [])]
     .map(z => {
-      const all = SPELL_KEYS.filter(k => (ORDERED[k] ? z === 'In order' : k.length === z)),
+      const all = pages.filter(k => (ORDERED[k] ? z === 'In order' : k.length === z)),
         have = all.filter(k => save.book[k]),
         lost = all.filter(k => !save.book[k]);
       return (
@@ -1163,6 +1169,7 @@ const manyRibbons = n => `${fmt(n)} ${n === 1 ? 'ribbon' : 'ribbons'}`,
   ribbonPic = icon(
     'M12 9.500 4 4.500v10l8-3.500 8 3.500v-10zM10.500 12.800 7 21.500l3.200-1.200L12 16l1.800 4.300 3.200 1.200-3.500-8.700z',
   );
+const askCall = () => (opened('asks') ? 'Requests and feats' : 'Feats');
 const askCount = () => `${keepsakes().length} of ${Object.keys(ASKS).length}`;
 /* requests met on this vigil, each with its keepsake, or nothing */
 const askNote = l =>
@@ -1198,6 +1205,9 @@ const aidText = id => aidBy(id).text(+(powerOfAid(id) * (aidBy(id).on ? 100 : 1)
 /* all there is to work toward: the open requests, then the keepsakes and feats they and good play have brought, folded */
 function openAskList() {
   const met = keepsakes();
+  const asks = opened('asks');
+  $('#asH').textContent = askCall();
+  $('#asT').hidden = !asks;
   $('#asT').textContent =
     'Small favors for the people you guard. There is no hurry, and they count in every vigil. Each comes back asking a little more.';
   $('#asL').innerHTML =
@@ -1208,12 +1218,14 @@ function openAskList() {
         return `<div class="g"><img src="${villagerPic(id)}" alt=""><div><b>${a.who}${k ? `, level ${k + 1}` : ''}</b><span>\u201c${a.says}\u201d</span><em>${askText(id, k + 1)}</em><div class="bar"><i style="width:${(n / need) * 100}%"></i></div><span class="num">${n} of ${need}, for ${manyRibbons(askPay(k + 1))}</span></div></div>`;
       })
       .join('') +
-    folded(
-      `Keepsakes, ${askCount()}`,
-      met.length
-        ? `<p class="tiny">In Town, choose a building and set one beside it. Each keepsake has a power of its own, and only suits some buildings. Each town has room for ${TUNE.aid.out} beside its buildings. A higher level helps more, up to level ${TUNE.aid.top}.</p>${met.map(id => `<div class="g"><img src="${keepsakePic(id)}" alt=""><div><b>${ASKS[id].gift}, level ${askLevel(id)}</b><span>${aidText(id)}.</span></div></div>`).join('')}`
-        : '<p class="tiny">Each request met leaves a keepsake with a power that helps your buildings.</p>',
-    ) +
+    (asks
+      ? folded(
+          `Keepsakes, ${askCount()}`,
+          met.length
+            ? `<p class="tiny">In Town, choose a building and set one beside it. Each keepsake has a power of its own, and only suits some buildings. Each town has room for ${TUNE.aid.out} beside its buildings. A higher level helps more, up to level ${TUNE.aid.top}.</p>${met.map(id => `<div class="g"><img src="${keepsakePic(id)}" alt=""><div><b>${ASKS[id].gift}, level ${askLevel(id)}</b><span>${aidText(id)}.</span></div></div>`).join('')}`
+            : '<p class="tiny">Each request met leaves a keepsake with a power that helps your buildings.</p>',
+        )
+      : '') +
     folded(`Feats, ${featCount()}`, featList());
 }
 /* ---------- relics ---------- */
@@ -1394,6 +1406,7 @@ const strokeRow = (k, text) => {
 };
 /* what a spell does with tags, in words */
 const tagText = k => {
+  if (!opened('tags')) return '';
   const { meets, leaves } = actsAs(k),
     tags = [...leaves].filter(r => TAGS[r]);
   if (tags.length) return `${tags.map(tagSvg).join('')}Leaves foes ${tags.map(r => TAGS[r].name).join(' and ')}`;
@@ -1421,7 +1434,12 @@ const newFoes = w =>
 function openHow() {
   const s = p =>
     `<svg viewBox="0 0 48 48" fill="none" stroke="#fbf1de" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-  const list = l => l.map(([i, b, t]) => `<div class="g">${i}<div><b>${b}</b><span>${t}</span></div></div>`).join('');
+  /* needs: the part of the game it tells of, in OPENS, if that is not there from the start */
+  const list = l =>
+    l
+      .filter(([, , , needs]) => !needs || opened(needs))
+      .map(([i, b, t]) => `<div class="g">${i}<div><b>${b}</b><span>${t}</span></div></div>`)
+      .join('');
   const basics = [
     [
       s('<path d="M8 36 24 10l16 26"/><circle cx="40" cy="36" r="4" fill="#ffe08a" stroke="none"/>'),
@@ -1485,6 +1503,7 @@ function openHow() {
       ),
       'Draw some in order',
       `A few spells of three or four runes need them drawn in one order, and the same runes in another order cast something else. A rune on both sides of Moon, such as Ember, Moon, Ember, stays in your hand: the next ${TUNE.hold.shots} taps with no rune drawn throw it. A rune on both sides of Metal raises a turret that throws it at what comes near, so mind where it stands. Add a fourth rune, such as Ember, Moon, Ember, Frost, and both are thrown together, which breaks seals of two runes. Gale, Stone, Moon makes flyers walk, and Moon, Stone, Gale makes walkers fly, for ${TUNE.flip.last} seconds. A Moongate, Moon, Storm, Storm, Moon, takes a second tap to say where it leads, and carries ${TUNE.gate.most} foes. Bosses and elders are too heavy to be moved so. The name above your keeper shows what the chain will cast.`,
+      'order',
     ],
     [
       s('<path d="M14 42l3-26h14l3 26zM10 16h28M19 16l5-9 5 9"/>'),
@@ -1499,7 +1518,10 @@ function openHow() {
     [
       s('<path d="M31 9a17 17 0 1 0 8 23A14 14 0 0 1 31 9z"/><path d="M38 8v8M34 12h8"/>'),
       'Watch the sky',
-      'Now and then a night brings an event, such as a blizzard or a full moon. It makes spells that hold either of two runes stronger, and those runes glow in the bottom row. The gift screen tells you the day before. The hour matters too: a spell of Sun alone is strongest as the moon rises and sets and weakest when it is highest, and a spell of Moon alone is the other way round. On a boss night the moon stands still and neither changes.',
+      (opened('events')
+        ? 'Now and then a night brings an event, such as a blizzard or a full moon. It makes spells that hold either of two runes stronger, and those runes glow in the bottom row. The gift screen tells you the day before. '
+        : '') +
+        'The hour matters: a spell of Sun alone is strongest as the moon rises and sets and weakest when it is highest, and a spell of Moon alone is the other way round. On a boss night the moon stands still and neither changes.',
     ],
   ];
   const tags = [
@@ -1533,17 +1555,26 @@ function openHow() {
     [
       s('<path d="M12 42V8M12 10h22l-6 8 6 8H12"/>'),
       'Meet the goal',
-      'Each night has one small goal, under the wall\u2019s bar. Meeting it brings extra light and a ribbon, missing it costs nothing. The gift screen shows the next one, and who is coming.',
+      'Each night has one small goal, under the wall\u2019s bar. Meeting it brings extra light' +
+        (opened('asks') ? ' and a ribbon' : '') +
+        ', missing it costs nothing. The gift screen shows the next one, and who is coming.',
     ],
     [
       s('<path d="M7 10h34v22H24l-9 8v-8H7z"/><path d="M15 18h18M15 25h11"/>'),
-      'Requests and feats',
-      'Three people in the town each have a small favor to ask. Each thanks you with a keepsake and ribbons, then asks for a little more. In Town, set a keepsake beside a building to help it. Feats, on the same page, are lasting badges for playing well. Find both in Town, under Runs, or when paused.',
+      'Requests',
+      'Three people in the town each have a small favor to ask. Each thanks you with a keepsake and ribbons, then asks for a little more. In Town, set a keepsake beside a building to help it. Find them in Town, under Runs, or when paused.',
+      'asks',
+    ],
+    [
+      s('<circle cx="24" cy="18" r="11"/><path d="M17 27l-4 15 11-6 11 6-4-15"/>'),
+      'Feats',
+      'Lasting badges for playing well. Find them under Runs, or when paused.',
     ],
     [
       s('<path d="M24 6 38 20 24 42 10 20z"/><path d="M10 20h28M18 20l6 22 6-22"/>'),
       'Wear relics',
       `Every boss you fell leaves a relic in place of that night\u2019s gift, and you pick one of its three versions. They all wait for the same thing and answer it differently. Picking one you have makes it stronger, up to level ${TUNE.relic.top}, and faster the further it is behind your best. A vigil begins with one relic of all you have ever won, chosen where you choose your mage. You can wear ${TUNE.relic.slots} at once, one version of each, and change them right after a boss.`,
+      'relics',
     ],
     [
       s('<path d="M24 20 9 11v20l15-8 15 8V11z"/><path d="M22 25l-7 17M26 25l7 17"/>'),
@@ -1564,7 +1595,7 @@ function openHow() {
         `<p class="tiny">A vigil holds ${TUNE.runes} of them, and learns one of two after every other night until then.</p>`,
     ) +
     folded('Fight better', list(fight)) +
-    folded('Tags and reactions', list(tags) + tagList()) +
+    (opened('tags') ? folded('Tags and reactions', list(tags) + tagList()) : '') +
     folded(
       'Two runes in one stroke',
       '<p class="tiny">Quicker once practiced, and just as strong. Draw a rune twice without lifting, or add a loop for Sun. You need to know both runes.</p>' +
@@ -2397,6 +2428,7 @@ const openTree = from => {
   eyeT.x = NODE[star].x * 0.6;
   eyeT.y = NODE[star].y * 0.6;
   MAP.key = '';
+  $('#bAsks').hidden = !opened('asks');
   $('#bAsks').textContent = `Requests, ${askCount()}`;
   tree();
 };

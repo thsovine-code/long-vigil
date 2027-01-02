@@ -56,7 +56,14 @@ try {
 } catch {}
 save.opt = { ...OPT, ...(save.opt || {}) };
 /* the hints seen in a save. Sorrel once came at winter 3 and now comes last, so a save from before that keeps them. order: this has been looked at */
-const seenOf = ({ seen, beat }) => (seen?.order ? seen : { ...seen, ...(beat >= 3 && { sorrel: 1 }), order: 1 });
+const seenOf = ({ seen, beat, total, runs }) => ({
+  ...(!seen?.order && beat >= 3 && { sorrel: 1 }),
+  /* in a save from before things opened winter by winter, all of it was open from the start and stays so */
+  ...(!seen?.pace && (total > 0 || runs?.length) && { all: 1 }),
+  ...seen,
+  order: 1,
+  pace: 1,
+});
 save.seen = seenOf(save);
 const soft = () => calm || save.opt.soft;
 const keep = () => {
@@ -193,6 +200,10 @@ const nameFrom = t =>
 /* whether a rune can be learned yet. In the daily, where everyone is offered the same, and in a test vigil they all can */
 const isOpen = r => (save.beat || 0) >= (RUNES[r].after || 0),
   openRunes = () => [...ORDER].filter(r => G?.daily || G?.test || isOpen(r));
+/* whether a part of the game has opened for this player, see OPENS, and whether it is in play. The daily and a test vigil hold everything,
+   but practice against a boss goes by what its player knows */
+const opened = k => !!save.seen.all || (save.beat || 0) >= OPENS[k].after,
+  inPlay = k => !!G?.daily || !!(G?.test && !G.test.solo) || opened(k);
 /* the runes left behind by a mage who knows them all: as many as a vigil has no room for, whatever a save says. shut: those that cannot come along yet */
 const asideOf = (l, shut = [...ORDER].filter(r => !isOpen(r))) =>
   [...new Set([...shut, ...[...String(l)].filter(r => ORDER.includes(r)), ...'PIG', ...ORDER])].slice(
@@ -751,7 +762,7 @@ function planNight(n, way = G.path) {
 function eventOf(n = G.night) {
   if (bossNight(n)) return '';
   if (G.test?.event) return EVENTS[G.test.event] ? G.test.event : '';
-  if (n < TUNE.event.from) return '';
+  if (n < TUNE.event.from || !inPlay('events')) return '';
   return withSeed(G.seed ^ hashOf('event ' + n), () => (R() < TUNE.event.odds ? pick(Object.keys(EVENTS)) : ''));
 }
 /* whether tonight's event lifts a spell. Holding both of its runes does no more than holding one */
@@ -770,7 +781,8 @@ const skyOf = k => (lifted(k) ? 1 + TUNE.event.lift : 1) * (1 + tideOf(k));
 /* The group of foes that gathers on a night, if any. Like an event it comes from the seed alone, and never shares a night with one */
 function hostOf(n = G.night) {
   if (G.test?.host) return HOSTS[G.test.host] && !bossNight(n) ? G.test.host : '';
-  if (winterNow() < TUNE.host.winter || n < TUNE.host.from || bossNight(n) || G.test || eventOf(n)) return '';
+  if (!inPlay('events') || winterNow() < TUNE.host.winter || n < TUNE.host.from || bossNight(n) || G.test || eventOf(n))
+    return '';
   if (withSeed(G.seed ^ hashOf('host ' + n), () => R()) >= TUNE.host.odds) return '';
   /* one order for the whole vigil, so no group comes back until the rest have had a night */
   const order = withSeed(G.seed ^ hashOf('hosts'), () => mix(Object.keys(HOSTS)));
@@ -1104,7 +1116,7 @@ const askNeed = (id, k) => Math.round(ASKS[id].need * (1 + TUNE.asks.more * (k -
       .join(', '),
   /* those at the lowest level come first */
   openAsks = () =>
-    Object.keys(ASKS)
+    (opened('asks') ? Object.keys(ASKS) : [])
       .map(id => [id, askLevel(id)])
       .sort((a, b) => a[1] - b[1])
       .slice(0, TUNE.asks.open)
@@ -1122,7 +1134,7 @@ const wornBy = id =>
   Object.fromEntries(Object.entries(save.looks[id] || {}).filter(([s, p]) => OUTFIT[s]?.l[p] && save.bought[p]));
 /* a goal brings its ribbon as the night ends, so a night left and begun again brings only one */
 function goalRibbon() {
-  if (!G.goal?.done || G.goal.night !== G.night || G.goal.given || G.test) return;
+  if (!G.goal?.done || G.goal.night !== G.night || G.goal.given || G.test || !opened('asks')) return;
   G.goal.given = 1;
   save.met++;
   G.met.push(G.night);
@@ -1479,6 +1491,7 @@ function teach(id, name, text) {
 }
 /* gives a foe a tag, or one more stack of it if by is a spell that has not added to it yet */
 function mark(f, k, by) {
+  if (!inPlay('tags')) return;
   const g = TUNE.tag;
   let t = tagOf(f);
   if (t?.k !== k) t = f.tag = { k, n: 0, until: 0, by: [] };
@@ -2032,7 +2045,7 @@ const levelOf = k => Math.floor(save.relics[k] || 0),
    Not in winter 0, where any night can be reached, nor in the daily, which is played without them, nor for a keeper who could not use it */
 function leaveRelic(k) {
   G.trophy = null;
-  if (G.test || G.daily || zen() || (k === 'weaver' && keeper().rest)) return;
+  if (G.test || G.daily || zen() || !opened('relics') || (k === 'weaver' && keeper().rest)) return;
   const l = versions(k);
   G.trophy = { of: k, n: G.night, pick: l.find(q => G.relics[q]) || l.find(q => levelOf(q) < TUNE.relic.top) || l[0] };
 }
@@ -2946,7 +2959,8 @@ function quirk(dt) {
 const ownRunes = () => G.chain.filter(r => !r.found);
 /* the joined strokes whose two runes are both still in the chain */
 const jointsOf = l => l.filter((r, i) => r.pair && l.findIndex(q => q.pair === r.pair) < i).map(r => r.pair.k);
-const chainKey = () => spellKey(G.chain.map(r => r.k));
+const keyIn = l => (inPlay('order') ? spellKey(l) : keyOf(l.join(''))),
+  chainKey = () => keyIn(G.chain.map(r => r.k));
 /* how much of itself a spell has left: casting it again and again wears it out, casting others brings it back */
 const wearOf = k =>
   1 -

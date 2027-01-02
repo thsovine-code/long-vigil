@@ -9,7 +9,9 @@ window.BOT = o => {
   /* nothing carries over from the vigil before, not even one cut short */
   V.save.cp = null;
   V.save.winter = o.winter ?? 1;
-  V.save.beat = 19;
+  /* beat: the highest winter won, which decides what has opened */
+  V.save.beat = o.beat ?? 19;
+  V.save.seen.all = 0;
   V.save.total = o.pts ? V.pointAt(o.pts) + 1 : 0;
   V.save.builds = null;
   V.tidy();
