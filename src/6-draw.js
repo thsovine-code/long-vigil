@@ -1461,6 +1461,115 @@ function zoneDraw(z) {
     }
   c.globalAlpha = 1;
 }
+/* a split in the ground, with what fills it moving between its rims */
+function canyonDraw(w) {
+  const { deep } = TUNE.canyon,
+    /* one across the whole field has its ends out of sight */
+    part = w.half < 900,
+    mid = part ? w.x : W / 2,
+    half = part ? w.half : VW / 2 + 30,
+    n = part ? 14 : 28,
+    flecks = part ? 9 : 18,
+    open = outward(w.up * 2.5),
+    k = w.fill?.q.k[0],
+    /* the edge at step i, above for side -1 and below for 1, drawn in by so much */
+    rim = (i, side, by) => {
+      const u = i / n,
+        tall = Math.sin(Math.PI * u) ** 0.4 * (deep / 2) * (0.8 + 0.35 * speck(i + (side > 0 ? 31 : 7)));
+      return [
+        mid + (u * 2 - 1) * half * open * (1 - by * 0.06),
+        w.y + deep / 2 + side * Math.max(0, tall * open - by * 4),
+      ];
+    },
+    shape = (by, drop = 0) => {
+      c.beginPath();
+      for (let i = 0; i <= n; i++) c.lineTo(rim(i, -1, by)[0], rim(i, -1, by)[1] + drop);
+      for (let i = n; i >= 0; i--) c.lineTo(...rim(i, 1, by));
+      c.fill();
+    };
+  c.globalAlpha = Math.min(1, (w.l - w.t) / TUNE.wallEnd);
+  c.fillStyle = blend(land.p.mid, land.p.foe, 0.45);
+  shape(-0.8);
+  c.fillStyle = '#0b0510';
+  shape(0);
+  if (k) {
+    const { tones, piece: bit } = MATTER[k];
+    c.fillStyle = tones[0];
+    shape(0.5, 5);
+    c.fillStyle = tones[1];
+    shape(1.5, 7);
+    glow(mid, w.y + deep / 2, half * 0.9, RUNES[k].c, 0.35);
+    c.fillStyle = bit;
+    c.beginPath();
+    for (let i = 0; i < flecks; i++) {
+      const u = (T * 0.7 + speck(i)) % 1;
+      piece(
+        k,
+        mid + (((i + 0.5) / flecks) * 2 - 1) * half * 0.85,
+        w.y + deep / 2 - u * 16,
+        i + T * (k === 'S' ? 0 : 1.5),
+        6 * (1 - u),
+      );
+    }
+    c.fill();
+  }
+  c.globalAlpha = 1;
+}
+/* slabs of stone that stand up and walk, with a lantern's light between them */
+function golemDraw(g) {
+  const up = spring(Math.min(1, g.t * 2)),
+    a = Math.min(1, g.l - g.t),
+    step = g.walks ? Math.sin(g.t * 8) : 0,
+    [face, side] = [blend(land.p.mid, '#d8b98e', 0.9), blend(land.p.mid, '#8a6a50', 0.9)],
+    slab = (x, y, w, h, tilt) => {
+      c.save();
+      c.translate(x, y);
+      c.rotate(tilt);
+      for (const [d, col] of [
+        [0, side],
+        [-w * 0.14, face],
+      ]) {
+        c.fillStyle = col;
+        c.beginPath();
+        c.moveTo(-w / 2, -h * 0.42);
+        c.lineTo(-w * 0.3, -h / 2);
+        c.lineTo(w * 0.4 + d, -h * 0.46);
+        c.lineTo(w / 2 + d, h * 0.4);
+        c.lineTo(w * 0.2 + d, h / 2);
+        c.lineTo(-w * 0.45, h * 0.44);
+        c.fill();
+      }
+      c.restore();
+    };
+  c.save();
+  c.translate(g.x, g.y);
+  c.globalAlpha = a * 0.8;
+  laid(0, 18, () => timeRing(0, 18, 24, 1 - g.t / g.l, RUNES.S.c));
+  c.globalAlpha = a;
+  c.fillStyle = '#00000038';
+  c.beginPath();
+  c.ellipse(3, 25, 27, 8, 0, 0, TAU);
+  c.fill();
+  c.scale(g.side * up, up);
+  slab(-9, 16 - Math.max(0, step) * 4, 13, 18, 0);
+  slab(9, 16 - Math.max(0, -step) * 4, 13, 18, 0);
+  slab(-22, -4, 12, 30, 0.2 + step * 0.15);
+  slab(0, -7 - Math.abs(step) * 2, 36, 32, 0.03);
+  /* the arm that strikes goes up, then down */
+  const blow = Math.sin(g.swing * Math.PI);
+  slab(23 + blow * 7, -5 - blow * 16, 15, 32, -0.2 - blow * 1.5);
+  slab(2, -31 - Math.abs(step) * 2, 20, 17, -0.05);
+  c.fillStyle = RUNES.O.c;
+  disc(0, -31, 2.4);
+  c.fill();
+  disc(8, -31, 2.4);
+  c.fill();
+  c.restore();
+  c.globalAlpha = a;
+  glow(g.x, g.y - 7, 26, RUNES.O.c, 0.5);
+  glyph(g.x, g.y - 7, 7, 'S', '#fff6df', 3);
+  c.globalAlpha = 1;
+}
 function wallDraw(w) {
   const o = Math.min(1, (w.l - w.t) / TUNE.wallEnd),
     part = w.half < 900,
@@ -1520,7 +1629,7 @@ function wallDraw(w) {
   }
   c.globalAlpha = 1;
 }
-/* a stone that watches, with the rune it throws. The ring at its foot is the time it has left */
+/* a stone that watches, with the rune or two it throws. The ring at its foot is the time it has left */
 function watchDraw(s) {
   const up = spring(Math.min(1, s.t * 2.5)),
     o = Math.min(1, s.l - s.t),
@@ -1529,7 +1638,7 @@ function watchDraw(s) {
     lit = s.lit > T,
     [face, side] = [blend(land.p.mid, land.p.foe, 0.55), blend(land.p.mid, land.p.foe, 0.3)];
   c.globalAlpha = o * 0.8;
-  laid(x, y, () => timeRing(x, y, 19, 1 - s.t / s.l, RUNES[s.r].c));
+  laid(x, y, () => timeRing(x, y, 19, 1 - s.t / s.l, RUNES[s.r[0]].c));
   c.globalAlpha = o;
   for (const [a, col] of [
     [0, face],
@@ -1544,8 +1653,11 @@ function watchDraw(s) {
     c.lineTo(x + 13, y + 4);
     c.fill();
   }
-  glow(x, y - h * 0.5, lit ? 34 : 20, RUNES[s.r].c, lit ? 0.9 : 0.4);
-  glyph(x, y - h * 0.5, 6.5 * up, s.r, lit ? '#fff6df' : RUNES[s.r].c, 2.8);
+  glow(x, y - h * 0.5, lit ? 34 : 20, RUNES[s.r[0]].c, lit ? 0.9 : 0.4);
+  const two = s.r.length > 1;
+  [...s.r].forEach((k, i) =>
+    glyph(x, y - h * (two ? 0.68 - i * 0.38 : 0.5), (two ? 5 : 6.5) * up, k, lit ? '#fff6df' : RUNES[k].c, 2.8),
+  );
   c.globalAlpha = 1;
 }
 /* one mouth of a Moongate, a dark round with light turning at its rim */
@@ -1621,10 +1733,11 @@ function inHandDraw() {
   if (!h) return;
   const x = W / 2 + 50,
     y = G.y - 30 + Math.sin(T * 3) * 2,
-    col = RUNES[h.r].c;
+    col = RUNES[h.r[0]].c,
+    two = h.r.length > 1;
   glow(x, y, 32, col, 0.6);
-  stone(x, y, 13, h.r, true);
-  timeRing(x, y, 18, 1 - h.t / h.l, col);
+  [...h.r].forEach((k, i) => stone(x + (two ? i * 15 - 7.5 : 0), y, two ? 10 : 13, k, true));
+  timeRing(x, y, two ? 21 : 18, 1 - h.t / h.l, col);
   c.fillStyle = INK;
   for (let i = 0; i < h.n; i++) {
     disc(x + (i - (h.n - 1) / 2) * 7, y + 25, 2.3);
@@ -2165,6 +2278,7 @@ function fieldDraw(dt) {
   }
   for (const e of G.fx) if (e.k === 'mark') laid(e.x, e.y, () => markDraw(e));
   for (const z of G.zones) if (z.k !== 'cloud') zoneDraw(z);
+  for (const w of G.walls) if (w.k === 'canyon') canyonDraw(w);
   for (const g of G.gates) gateDraw(g);
   G.snares.forEach((s, i) => snareDraw(s, !i && G.snares.length === TUNE.snare.most));
   for (const e of G.fx) if (e.k === 'burst') burstUnder(e);
@@ -2180,7 +2294,8 @@ function fieldDraw(dt) {
   const items = [
     /* flyers go over everything on the ground */
     ...G.foes.map(f => [f.y + (f.air ? 2000 : 0), () => foeDraw(f, dt)]),
-    ...G.walls.map(w => [w.y, () => wallDraw(w)]),
+    ...G.walls.filter(w => w.k !== 'canyon').map(w => [w.y, () => wallDraw(w)]),
+    ...(G.golem ? [[G.golem.y, () => golemDraw(G.golem)]] : []),
     ...G.stones.map(s => [s.y, () => watchDraw(s)]),
   ].sort((a, b) => a[0] - b[0]);
   for (const i of items) i[1]();

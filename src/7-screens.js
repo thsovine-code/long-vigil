@@ -831,7 +831,7 @@ function finish() {
     askNote(G.asks) +
     ribbonNote(G.asks, G.met.length) +
     (nw.length
-      ? `<h3>${nw.length} new in your grimoire</h3><div class="chips">${nw.map(k => `<span>${[...k].map(x => glyphSvg(x)).join('')}${SPELLS[k][0]}</span>`).join('')}</div>`
+      ? `<h3>${nw.length} new in your grimoire</h3><div class="chips">${nw.map(k => `<span>${[...k].map(x => glyphSvg(x)).join('')}${pageText(k)[0]}</span>`).join('')}</div>`
       : '') +
     (by ? `<p style="padding:10px 4px 0;color:var(--dim)">Most harm to the wall: ${FOES[by[0]].name}.</p>` : '');
   $('#oT').innerHTML = barTo() + `<button class="pill tonal" data-tree>${townCall()}</button>`;
@@ -1025,7 +1025,7 @@ function openBook() {
         have
           .map(
             k =>
-              `<div class="sp">${runesRow(k)}<div><b>${SPELLS[k][0]}</b><span>${SPELLS[k][1]}</span>${suits(k)}${tagText(k) ? `<span class="join">${tagText(k)}</span>` : ''}${hourText(k) ? `<span class="join">${hourText(k)}</span>` : ''}${JOINS[k] ? `<span class="join">${glyphSvg(k)}In one stroke, ${JOINS[k].how}</span>` : ''}${mine && G.slots.includes(k) ? `<span class="join">You cast it as ${VARIANTS[k][0]}. ${VARIANTS[k][1]}</span>` : ''}</div></div>`,
+              `<div class="sp">${runesRow(k)}<div><b>${pageText(k)[0]}</b><span>${pageText(k)[1]}</span>${suits(k)}${!PAGES[k] && tagText(k) ? `<span class="join">${tagText(k)}</span>` : ''}${hourText(k) ? `<span class="join">${hourText(k)}</span>` : ''}${JOINS[k] ? `<span class="join">${glyphSvg(k)}In one stroke, ${JOINS[k].how}</span>` : ''}${mine && G.slots.includes(k) ? `<span class="join">You cast it as ${VARIANTS[k][0]}. ${VARIANTS[k][1]}</span>` : ''}</div></div>`,
           )
           .join('') +
         (lost.length
@@ -1364,7 +1364,7 @@ function openHow() {
         '<path d="M14 40l3-24 7-6 7 6 3 24z"/><path d="M20 30l4-8 4 8" stroke="#ff9670"/><path d="M39 10l4 4M42 22h5M5 10l4 4"/>',
       ),
       'Draw some in order',
-      `A few spells of three or four runes need them drawn in one order, and the same runes in another order cast something else. A rune on both sides of Moon, such as Ember, Moon, Ember, stays in your hand: the next ${TUNE.hold.shots} taps with no rune drawn throw it. A rune on both sides of Stone raises a stone that throws it at what comes near, so mind where it stands. Three can stand at once, one of each rune. Gale, Stone, Moon makes flyers walk, and Moon, Stone, Gale makes walkers fly, for ${TUNE.flip.last} seconds. A Moongate, Moon, Storm, Storm, Moon, takes a second tap to say where it leads, and carries ${TUNE.gate.most} foes. Bosses and elders are too heavy to be moved so. The name above your keeper shows what the chain will cast.`,
+      `A few spells of three or four runes need them drawn in one order, and the same runes in another order cast something else. A rune on both sides of Moon, such as Ember, Moon, Ember, stays in your hand: the next ${TUNE.hold.shots} taps with no rune drawn throw it. A rune on both sides of Stone raises a stone that throws it at what comes near, so mind where it stands. Three can stand at once, one of each rune. Add a fourth rune, such as Ember, Moon, Ember, Frost, and both are thrown together, which breaks seals of two runes. Gale, Stone, Moon makes flyers walk, and Moon, Stone, Gale makes walkers fly, for ${TUNE.flip.last} seconds. A Moongate, Moon, Storm, Storm, Moon, takes a second tap to say where it leads, and carries ${TUNE.gate.most} foes. Bosses and elders are too heavy to be moved so. The name above your keeper shows what the chain will cast.`,
     ],
     [
       s('<path d="M31 9a17 17 0 1 0 8 23A14 14 0 0 1 31 9z"/><path d="M38 8v8M34 12h8"/>'),
@@ -1442,7 +1442,7 @@ function openHow() {
     ) +
     folded(
       'Foes that walk',
-      '<p class="tiny">Walls hold them, and pools and quakes hurt them. Cast a wall again while it stands and it moves to where you tap, with the time it has left. Once it fades, the spell raises a new one.</p>' +
+      '<p class="tiny">Walls hold them, and pools and quakes hurt them. Cast a wall again while it stands and it moves to where you tap, with the time it has left. Once it fades, the spell raises a new one. A Canyon only holds them until they leap, but it stops Delvers, and a spell of one rune alone cast into it fills it with that element.</p>' +
         foes(FOE_LIST.filter(k => !FOES[k].air)),
     ) +
     folded('Bosses', foes(Object.keys(FOES).filter(k => FOES[k].boss === 1)));
