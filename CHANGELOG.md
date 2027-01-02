@@ -1,6 +1,12 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, 63 to 68 on 1 January 2027, and 69 and 70 on 2 January.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, 63 to 68 on 1 January 2027, and 69 to 71 on 2 January.
+
+## 71. Kindled Vigil
+
+- The game has a new name: Kindled Vigil, in place of Long Vigil. Once you choose a mage the title still carries their name, as in Hazel's Vigil.
+- The web address is the same, so links, saves, progress codes, home screen copies and the daily board carry on as they were. A copy already on a home screen may keep the old name under its icon.
+- On a phone held sideways, a long title gets smaller so that it stays clear of the mage.
 
 ## 70. Canyons, a Golem, an Hourglass, and throws of two runes
 

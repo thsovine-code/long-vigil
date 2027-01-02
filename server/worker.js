@@ -1,4 +1,4 @@
-/* The score server for copies of Long Vigil played outside claude.ai: a Cloudflare Worker with two D1 tables.
+/* The score server for copies of Kindled Vigil played outside claude.ai: a Cloudflare Worker with two D1 tables.
    For the daily board it keeps a day, a hash of a random key made on the player's device, the name they chose,
    and their light, nights and seconds. No addresses, no accounts, nothing else.
 

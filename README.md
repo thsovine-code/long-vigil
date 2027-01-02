@@ -1,4 +1,4 @@
-# Long Vigil
+# Kindled Vigil
 
 A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap to cast them together, and hold the town wall until the moon sets.
 
@@ -102,6 +102,8 @@ sh tools/build.sh
 Anything detailed that holds still, such as a foe's body or the stones of the wall, goes through `kept` in `5-paint.js`: it is drawn once and then copied each frame. Only what moves is drawn live.
 
 Three things sit beside the page and are not built: `manifest.webmanifest` and `icons/` describe the installed game, and `sw.js` keeps a copy of the page for playing offline. The page is always fetched from the network first, so a release needs no change to `sw.js`.
+
+The game was called Long Vigil until version 71. The web address, the save key in `4-state.js`, the cache in `sw.js`, the `id` in the manifest and the score server keep the old name on purpose: changing any of them would break links, lose saves or split installs and boards.
 
 The code is laid out by [Prettier](https://prettier.io), with its settings in `.prettierrc`. Run it before you build:
 

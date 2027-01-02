@@ -248,6 +248,7 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('resize', () => {
   fit();
+  fitTitle();
   if (open() === 'tree') lookT();
 });
 

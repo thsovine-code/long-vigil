@@ -61,7 +61,7 @@ function toInstall() {
               ]
             : []),
           'Tap your browser’s Share button, then Add to Home Screen. In Safari, Share may be under the three dots.',
-          ...(hasSave() ? ['Open Long Vigil from your home screen, tap Bring in your progress, and paste.'] : []),
+          ...(hasSave() ? ['Open Kindled Vigil from your home screen, tap Bring in your progress, and paste.'] : []),
         ]
       : ['Open your browser’s menu and choose Install or Add to Home screen. Your progress comes with it.']
   )
