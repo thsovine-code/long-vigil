@@ -31,7 +31,7 @@ function hud() {
       ? 'First night'
       : (G.test?.solo ? 'Practice' : `${G.test ? 'Test, night' : G.daily ? 'Daily, night' : 'Night'} ${G.night}`) +
           (G.winter > 1 ? `, ${winterName(G.winter + G.past).toLowerCase()}` : '') +
-          (zen() ? ', zen' : `, wall ${Math.max(0, Math.ceil(G.flame))}`),
+          (zen() ? ', zen' : `, wall ${Math.max(0, Math.ceil(G.flame))}${G.cover ? ` + ${Math.ceil(G.cover)}` : ''}`),
   );
   put('#harN', '×' + G.harmony.toFixed(1));
   if (G.harmony > harWas + 0.09) {
@@ -57,8 +57,18 @@ function hud() {
   changed('goalDone', !!g?.done, v => $('#goal').classList.toggle('done', v));
   const u = G.flame / G.max;
   changed('wall', u, () => ($('#flame i').style.transform = `scaleX(${u})`));
+  const over = G.cover / G.max;
+  changed(
+    'cover',
+    `translateX(${Math.min(u, 1 - over) * 100}%) scaleX(${over})`,
+    v => ($('#flame b').style.transform = v),
+  );
   changed('low', u < 0.3, low => ($('#flame i').style.background = low ? '#ff8a62' : '#f0dcc0'));
-  changed('wallText', `Town wall ${Math.ceil(G.flame)} of ${G.max}`, t => $('#flame').setAttribute('aria-label', t));
+  changed(
+    'wallText',
+    `Town wall ${Math.ceil(G.flame)} of ${G.max}${G.cover ? `, and ${Math.ceil(G.cover)} until dawn` : ''}`,
+    t => $('#flame').setAttribute('aria-label', t),
+  );
 }
 
 /* ---------- small pictures for the sheets, drawn by the same code as the game ---------- */

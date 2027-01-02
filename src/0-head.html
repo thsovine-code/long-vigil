@@ -231,6 +231,16 @@ button:active:not(:disabled) {
   background: #0006;
   overflow: hidden;
   margin-top: 8px;
+  position: relative;
+}
+#flame b {
+  position: absolute;
+  inset: 2px;
+  border-radius: 4px;
+  background: #6fd06a;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s var(--ease);
 }
 #flame i {
   display: block;
@@ -291,7 +301,7 @@ button:active:not(:disabled) {
   <div id="sub"></div>
   <div id="har"><b class="num" id="harN">×1.0</b><span>harmony</span></div>
   <button id="bPause" class="round" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="2"/><rect x="14" y="4" width="5" height="16" rx="2"/></svg></button>
-  <div id="flame" role="img" aria-label="Town wall"><i></i></div>
+  <div id="flame" role="img" aria-label="Town wall"><i></i><b></b></div>
   <div id="goal" class="gone"></div>
 </div>
 <div id="say" aria-live="polite"><b></b><span></span></div>

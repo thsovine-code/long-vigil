@@ -1904,7 +1904,7 @@ function workDraw(s) {
   }
   c.globalAlpha = 1;
 }
-/* a fruit by the wall. It hangs green until it is ripe, then glows, and fades as it is lost */
+/* a fruit by the wall. It hangs green until it is ripe, then glows, orange if it mends and green if it only shields, and fades as it is lost */
 function fruitDraw(f) {
   const { ripe, last } = TUNE.fruit,
     u = Math.min(1, f.t / ripe),
@@ -1917,8 +1917,10 @@ function fruitDraw(f) {
   c.moveTo(f.x, f.y + 26);
   c.quadraticCurveTo(f.x - 8, f.y + 4, f.x, f.y - r);
   c.stroke();
-  if (done) glow(f.x, f.y, 30 + sway(5) * 4, RUNES.O.c, 0.8);
-  c.fillStyle = blend(RUNES.P.c, '#ff8f5a', done ? 1 : u * 0.4);
+  if (done) glow(f.x, f.y, 30 + sway(5) * 4, RUNES[f.brief ? 'P' : 'O'].c, 0.8);
+  c.fillStyle = f.brief
+    ? blend(RUNES.P.c, '#ffffff', done ? 0.45 : 0)
+    : blend(RUNES.P.c, '#ff8f5a', done ? 1 : u * 0.4);
   disc(f.x, f.y, r);
   c.fill();
   c.fillStyle = MATTER.P.piece;

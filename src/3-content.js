@@ -435,7 +435,7 @@ const SPELLS = {
   ],
   OOP: [
     'Harvest',
-    'Fruit grows along the wall. Tap each one when it glows to mend the wall a little. A night has only so much.',
+    'Fruit grows along the wall. Tap each one when it glows. The first harvest of a night mends the wall, and later ones shield it until dawn.',
     q => sow(q),
   ],
   SSP: [
@@ -2548,7 +2548,7 @@ const TUNE = {
   grow: 0.35 /* how much of its full size a patch that spreads begins with */,
   /* Hedge. wear: how much of itself it loses in a second to each foe that pushes, and heavy: how many foes a heavy one counts as. back: how much grows back in a second with none */
   hedge: { wear: 0.09, heavy: 3, back: 0.12 },
-  /* Harvest. at: where its fruit grows along the wall. ripe: seconds until it can be picked, and last: until it is gone. mend: what each gives. most: how many a night gives */
+  /* Harvest. at: where its fruit grows along the wall. ripe: seconds until it can be picked, and last: until it is gone. mend: what each gives. most: how much of a shield they can build up */
   fruit: { at: [0.1, 0.26, 0.74, 0.9], ripe: 3, last: 9, mend: 2, most: 8 },
   /* Moongate. wait: seconds to choose where it leads, before it opens up the field by itself. mouth: its size. far: how far it can lead, and lead alone.
      most: how many foes it carries. last: how long it stays open. more: how many an echo of the spell adds */

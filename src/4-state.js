@@ -360,7 +360,7 @@ let G = null,
   shake = 0;
 const has = k => G.gifts[k] || 0,
   keeper = () => KEEPERS[G?.keeper] || KEEPERS.hazel;
-/* only ever called between nights */
+/* mends the wall, between nights or with the first Harvest of one */
 const mend = n => {
   n *= (WI(3) ? RULE.mend() : 1) * (1 + pp('mendT'));
   G.flame = Math.min(G.max, G.flame + n);
@@ -428,7 +428,8 @@ const atDusk = () => ({
   anvil: 0 /* whether the next one will stand longer */,
   spun: 0 /* seconds left of a Dynamo */,
   fruit: [] /* what grows along the wall */,
-  sown: 0 /* how many have grown tonight */,
+  sown: 0 /* whether the harvest that mends the wall has been sown tonight */,
+  cover: 0 /* what the wall can take before it is harmed, until dawn */,
   gates: [],
   snares: [] /* spells that wait for a foe, the oldest first */,
   crowd: 0 /* how much of a crowd is on the field, for the snares, from 0 to 1 */,
@@ -2496,26 +2497,28 @@ function moveWork(s, dt) {
   s.n++;
   if (s.kind !== 'lodestone') s.lit = T + 0.3;
 }
-/* Harvest: fruit along the wall, as much as the night still has to give */
+/* Harvest: fruit along the wall. The first of a night mends it, and the rest only cover it until dawn */
 function sow(q) {
-  const { at, most } = TUNE.fruit;
-  for (const u of q.again ? [] : at) {
-    const x = u * W;
-    if (G.sown >= most || G.fruit.some(f => f.x === x)) continue;
-    G.sown++;
-    G.fruit.push({ x, y: G.y - 34, t: 0 });
-  }
   burst(q.x, q.y, 30, 0.5, 'PO');
-  if (G.sown >= most && once('sown')) say('The last fruit', 'No more will grow tonight', 3, 56);
+  if (q.again) return;
+  for (const u of TUNE.fruit.at) {
+    const x = u * W;
+    if (!G.fruit.some(f => f.x === x)) G.fruit.push({ x, y: G.y - 34, t: 0, brief: G.sown });
+  }
+  if (G.sown && once('sown')) say('A later harvest', 'Its fruit shields the wall until dawn', 3, 56);
+  G.sown = 1;
 }
 /* picks a ripe fruit under a tap. Gives back whether there was one */
 function pluckFruit(x, y) {
-  const { ripe, mend: n } = TUNE.fruit,
+  const { ripe, mend: n, most } = TUNE.fruit,
     f = G.fruit.find(f => f.t > ripe && hyp(f.x - x, f.y - y) < 30);
   if (!f) return false;
   G.fruit = G.fruit.filter(g => g !== f);
-  mend(n);
-  ring(f.x, f.y, 6, 34, 0.4, RUNES.O.c);
+  if (f.brief) {
+    G.cover = Math.min(most, G.cover + n);
+    fx('text', f.x, f.y - 20, { s: '+' + n, c: RUNES.P.c, l: 0.9 });
+  } else mend(n);
+  ring(f.x, f.y, 6, 34, 0.4, RUNES[f.brief ? 'P' : 'O'].c);
   bits(f.x, f.y, 8, RUNES.P.c, 'P');
   chime(4, 6);
   return true;
@@ -3873,6 +3876,15 @@ function hurt(n, f) {
   }
   if (G.lesson) n = 0;
   n *= 1 - pp('brace');
+  if (G.cover && n) {
+    const held = Math.min(G.cover, n);
+    G.cover -= held;
+    n -= held;
+    fx('text', W / 2 + 50, G.y - 78, { s: '−' + Math.round(held), c: RUNES.P.c, l: 0.8 });
+    ring(W / 2, G.y - 20, 30, 90, 0.5, RUNES.P.c);
+    tone(330, 0.1, 0.7, 'triangle');
+    if (!n) return;
+  }
   if (pk.back) for (const g of G.foes) g.kb = Math.max(g.kb, pv('back') * (g.boss ? 0.3 : 1));
   if (pk.bonfire) {
     disc2(W / 2, G.y - 30, H * 0.45, 0.7, RUNES.E.c);
@@ -3951,6 +3963,7 @@ function endNight() {
   G.walls = [];
   G.works = [];
   G.fruit = [];
+  G.cover = 0;
   G.golem = null;
   G.gates = [];
   G.snares = [];
