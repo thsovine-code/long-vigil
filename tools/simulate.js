@@ -2,7 +2,7 @@
    node tools/simulate.js 40 mid:1:hazel:25 ace:5:sorrel:33
    Each player is skill:winter:keeper:settlers:landmarks:districts:spell:lean:keep:relic:level. Skill is new, mid, ace or god. Naming a spell makes it cast little else,
    or only that share of the time if lean is given, such as 0.5. keep is the level of every keepsake, the best few set beside buildings.
-   relic is the boss whose relic the vigil begins with, such as stag, and level is how strong it is. A spell of tap plays with sparks alone, and draws nothing */
+   relic is the one the vigil begins with by its name in RELICS, such as stag2, and level is how strong it is. A spell of tap plays with sparks alone, and draws nothing */
 const P = require('./harness.js');
 const n = +process.argv[2];
 for (const t of process.argv.slice(3)) {

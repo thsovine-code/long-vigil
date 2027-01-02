@@ -17,7 +17,9 @@ window.BOT = o => {
   V.save.asks = { ...o.asks };
   if (o.keep) SETTLE(o.keep, o.only);
   V.save.relic = o.relic || '';
-  V.save.relics = o.relic ? { [o.relic]: o.relicLv || 1 } : {};
+  /* relics: the level every relic is at already, for a player who has won many */
+  V.save.relics = Object.fromEntries(Object.keys(V.RELICS).map(k => [k, o.relics || 0]));
+  if (o.relic) V.save.relics[o.relic] = o.relicLv || o.relics || 1;
   if (o.book === 0) V.save.book = {};
   V.begin();
   const G = () => V.G,
@@ -175,24 +177,16 @@ window.BOT = o => {
       log.push([g.night, Math.round(g.flame), Math.round(g.light), +g.harmony.toFixed(1)]);
       const os = V.offers,
         want = os
-          .map((x, i) => [
-            x.t === 'rune'
-              ? g.runes.length < 6
-                ? 9
-                : 4
-              : x.t === 'master'
-                ? 5 + R() * 3
-                : x.t === 'gift'
-                  ? 4 + R() * 4
-                  : 5 + R() * 2,
-            i,
-          ])
+          .map((x, i) => [x.t === 'master' ? 5 + R() * 3 : x.t === 'gift' ? 4 + R() * 4 : 5 + R() * 2, i])
           .sort((a, b) => b[0] - a[0])
-          /* of two runes, only one can be learned */
-          .filter((q, n, l) => os[q[1]].t !== 'rune' || n === l.findIndex(p => os[p[1]].t === 'rune'))
           .slice(0, V.picks)
           .map(q => q[1]);
       V.chosen = want;
+      if (V.learns.length) V.learned = 0;
+      if (g.trophy?.pick) {
+        const l = V.versions(g.trophy.of);
+        g.trophy.pick = l.find(k => k === o.relic) || l[(R() * l.length) | 0];
+      }
       V.hearth();
       const ws = g.offers.ways;
       g.next =

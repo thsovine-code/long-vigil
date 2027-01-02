@@ -66,7 +66,7 @@ function sift(d) {
     relics: Object.fromEntries(
       Object.keys(RELICS)
         .filter(k => obj(d.relics)[k] > 0)
-        .map(k => [k, n(d.relics[k], 1, TUNE.relic.top)]),
+        .map(k => [k, clamp(+d.relics[k] || 1, 1, TUNE.relic.top)]),
     ),
     relic: relicOf(d.relic),
     bought: boughtOf(obj(d.bought)),

@@ -2007,45 +2007,136 @@ const goalSpells = () => {
   ).sort((a, b) => (cast[a] || 0) - (cast[b] || 0));
 };
 
-/* ---------- relics: what each boss leaves behind, by boss ----------
-   Every one won is kept at its highest level, and a vigil begins with one of them. The others worn are won from bosses on the way. Each rewards one way of playing well.
-   text: what it does, given its strength at a level. Numbers are in TUNE.relic */
-const RELICS = {
+/* ---------- relics: what bosses leave behind ----------
+   Each boss leaves one of three versions, which the player picks. They wait for the same thing, one way of playing well, and answer it each in their own way.
+   Every version is kept at its highest level, and a vigil begins with one relic. when: what all three wait for, given the numbers of that boss's relic. Numbers are in TUNE.relic */
+const RELIC_OF = {
   stag: {
-    name: 'Hollow antler',
-    text: n =>
-      `Cast ${TUNE.relic.stag.row} different spells in a row and a pale stag charges up the field where the last one landed. It carries that spell\u2019s runes, throws foes back and hits with a strength of ${n}.`,
+    name: 'Antler',
+    when: q => `Cast ${q.row} different spells in a row.`,
     d: 'M11 22v-6L6 13 3 8V3h2.500v4.300L8 10.500V5h2.500v7L12 13l1.500-1V5H16v5.500l2.500-3.200V3H21v5l-3 5-5 3v6z',
   },
   bell: {
-    name: 'Cracked bell',
-    text: n =>
-      `A spell that fills your chain tolls, and every foe above ground stands still for ${n} second${n === 1 ? '' : 's'}. Then it rests for ${TUNE.relic.bell.rest} seconds.`,
+    name: 'Bell',
+    when: q => `Fill your chain with one spell. It rests for ${q.rest} seconds after.`,
     d: 'M10.500 2h3v2c3 1 4.500 4 4.500 8v4l2 2.500h-7l1.500-4-3-2 1.500-4-3.500 5 3 2-1.500 3H4L6 16v-4c0-4 1.500-7 4.500-8zM9.500 20h5a2.500 2.500 0 0 1-5 0z',
   },
   wyrm: {
-    name: 'Moon-Eater\u2019s fang',
-    text: n =>
-      `When a spell does more harm than a foe has health left, ${pct(n)} of the rest bites the nearest foe with no seal.`,
+    name: 'Fang',
+    when: () => 'Fell a foe with a spell.',
     d: 'M4 3h16c0 3-1.500 5-4 6 0 6-2 10-6.500 13C10 17 9.500 13 8 9 5.500 8 4 6 4 3z',
   },
   mask: {
-    name: 'Split mask',
-    text: n =>
-      `A spell of two different runes lands again at ${pct(n)} strength on the other side of the field, as in a mirror. Walls do not.`,
+    name: 'Mask',
+    when: () => 'Cast a spell of two different runes.',
     d: 'M11 2v20C6 20 3 15.500 3 10V4c3 0 5.500-.7 8-2zM5.500 9.500h4c-.3-1.700-3-2-4 0zM13 2c2.500 1.300 5 2 8 2v6c0 5.500-3 10-8 12zM14.500 9.500h4c-1-2-3.700-1.700-4 0z',
   },
   thief: {
-    name: 'Stolen lantern',
-    text: n =>
-      `Every ${TUNE.relic.thief.wait} seconds its light settles on a foe for ${TUNE.relic.thief.last} seconds. The next spell to strike that foe hits it ${pct(n)} harder.`,
+    name: 'Lantern',
+    when: q => `Every ${q.wait} seconds its light settles on a foe for ${q.last} seconds.`,
     d: 'M9 2h6v2.500h-1.500V6H17l1.500 3v10L17 22H7l-1.500-3V9L7 6h3.500V4.500H9zM12 9c-2 2.500-3 4-3 5.500a3 3 0 0 0 6 0C15 13 14 11.500 12 9z',
   },
   weaver: {
-    name: 'Loose thread',
-    text: n =>
-      `Foes struck by a spell with two runes drawn in one stroke are tied together for ${n} seconds, and each feels part of the harm done to the others.`,
+    name: 'Thread',
+    when: () => 'Cast a spell with two runes drawn in one stroke.',
     d: 'M7.500 5a5.500 5.500 0 0 1 4.500 2.300A5.500 5.500 0 1 1 12 15.700 5.500 5.500 0 1 1 7.500 5zm0 2.800a2.700 2.700 0 1 0 2.700 3.700 2.700 2.700 0 0 0-2.700-3.700zm9 0a2.700 2.700 0 1 0 2.700 2.700 2.700 2.700 0 0 0-2.700-2.700zM3 18h18v2.500H3z',
+  },
+};
+/* of: the boss that leaves it. text: what it does, given its strength at a level */
+const secs = n => `${n} second${n === 1 ? '' : 's'}`;
+const RELICS = {
+  stag: {
+    of: 'stag',
+    name: 'Hollow antler',
+    text: n =>
+      `A pale stag charges where the last one landed. It carries that spell’s runes, throws foes back and hits with a strength of ${n}.`,
+  },
+  stag2: {
+    of: 'stag',
+    name: 'Forked antler',
+    text: n => `The last one lands again at ${pct(n)} strength, on the foe nearest the wall. Walls do not.`,
+  },
+  stag3: {
+    of: 'stag',
+    name: 'Mossy antler',
+    text: n => `The wall gains ${n} health until dawn, and can hold ${TUNE.cover} of it at once.`,
+  },
+  bell: {
+    of: 'bell',
+    name: 'Cracked bell',
+    text: n => `Every foe above ground stands still for ${secs(n)}.`,
+  },
+  bell2: {
+    of: 'bell',
+    name: 'Bronze bell',
+    text: n => `Every foe above ground is thrown back with a force of ${n}, and bosses a little.`,
+  },
+  bell3: {
+    of: 'bell',
+    name: 'Silver bell',
+    text: n => `For ${TUNE.relic.bell.rings} seconds, spells hit every foe ${pct(n)} harder.`,
+  },
+  wyrm: {
+    of: 'wyrm',
+    name: 'Moon-Eater’s fang',
+    text: n => `${pct(n)} of the harm the foe had no health left for bites the nearest one with no seal.`,
+  },
+  wyrm2: {
+    of: 'wyrm',
+    name: 'Wide fang',
+    text: n => `${pct(n)} of the harm the foe had no health left for bites every one close by with no seal.`,
+  },
+  wyrm3: {
+    of: 'wyrm',
+    name: 'Patient fang',
+    text: n =>
+      `If you waste little harm, under ${pct(TUNE.relic.wyrm.waste)} of the foe’s full health, your next spell hits ${pct(n)} harder.`,
+  },
+  mask: {
+    of: 'mask',
+    name: 'Split mask',
+    text: n => `It lands again at ${pct(n)} strength on the other side of the field, as in a mirror. Walls do not.`,
+  },
+  mask2: {
+    of: 'mask',
+    name: 'Laughing mask',
+    text: n => `It reaches ${pct(n)} farther.`,
+  },
+  mask3: {
+    of: 'mask',
+    name: 'Weeping mask',
+    text: n => `It hits ${pct(n)} harder if the spell before it had neither of those runes.`,
+  },
+  thief: {
+    of: 'thief',
+    name: 'Stolen lantern',
+    text: n => `The next spell to strike that foe hits it ${pct(n)} harder.`,
+  },
+  thief2: {
+    of: 'thief',
+    name: 'Ghost lantern',
+    text: n =>
+      `The next spell to strike that foe does ${pct(n)} of the same harm to all others of its kind with no seal.`,
+  },
+  thief3: {
+    of: 'thief',
+    name: 'Dim lantern',
+    text: n => `Fell that foe while the light is on it, and every foe slows to a third of its pace for ${secs(n)}.`,
+  },
+  weaver: {
+    of: 'weaver',
+    name: 'Loose thread',
+    text: n => `Foes it strikes are tied together for ${secs(n)}, and each feels part of the harm done to the others.`,
+  },
+  weaver2: {
+    of: 'weaver',
+    name: 'Taut thread',
+    text: n => `Foes it strikes stand still for ${secs(n)}.`,
+  },
+  weaver3: {
+    of: 'weaver',
+    name: 'Golden thread',
+    text: n => `It hits ${pct(n)} harder.`,
   },
 };
 
@@ -2548,8 +2639,9 @@ const TUNE = {
   grow: 0.35 /* how much of its full size a patch that spreads begins with */,
   /* Hedge. wear: how much of itself it loses in a second to each foe that pushes, and heavy: how many foes a heavy one counts as. back: how much grows back in a second with none */
   hedge: { wear: 0.09, heavy: 3, back: 0.12 },
-  /* Harvest. at: where its fruit grows along the wall. ripe: seconds until it can be picked, and last: until it is gone. mend: what each gives. most: how much of a shield they can build up */
-  fruit: { at: [0.1, 0.26, 0.74, 0.9], ripe: 3, last: 9, mend: 2, most: 8 },
+  /* Harvest. at: where its fruit grows along the wall. ripe: seconds until it can be picked, and last: until it is gone. mend: what each gives */
+  fruit: { at: [0.1, 0.26, 0.74, 0.9], ripe: 3, last: 9, mend: 2 },
+  cover: 8 /* the most health the wall can be lent until dawn */,
   /* Moongate. wait: seconds to choose where it leads, before it opens up the field by itself. mouth: its size. far: how far it can lead, and lead alone.
      most: how many foes it carries. last: how long it stays open. more: how many an echo of the spell adds */
   gate: { wait: 3, mouth: 38, far: 240, alone: 160, most: 8, last: 8, harm: 36, more: 2 },
@@ -2618,6 +2710,8 @@ const TUNE = {
   rune: 0.16,
   find: { cast: 0.4, drop: 2.5 } /* seconds until Bram finds the next rune, after a cast and after throwing one away */,
   learn: 0.08,
+  /* a rune to learn comes with the first of every few nights, on top of its gift, until the vigil holds all it can. A keeper who knows them all from the start has one raised instead, for the first few times */
+  teach: { every: 2, raise: 3 },
   etch: 0.5,
   /* the Lantern Thief. burn: seconds one lantern stays lit, and the same once half its health is gone. warn: how long the next one flickers first.
      flinch: the share of its health that sends the light on early. spill: seconds between motes let out of dark lanterns */
@@ -2646,20 +2740,33 @@ const TUNE = {
      mates: how much rarer foes that come along with a wave are. bare: the first winter in which the group wears no marks. gap: how much further apart its waves come then.
      wits: how hard spells hit it then, from the same one over and over to all different */
   host: { winter: 2, from: 3, odds: 0.7, share: [0.72, 0.5], mates: 0.4, bare: 5, gap: 1.25, wits: [0.55, 1.2] },
-  /* relics, see RELICS. slots: how many can be worn in a vigil, which begins with one at most. every: a boss leaves one a level higher for each time this many nights have passed, up to level top.
-     by: what each relic gives at each level. row: spells in a row with no repeat that bring the stag, half: how far it reaches to each side, kb: how far it throws.
-     rest: seconds until the bell can toll again. far: how far a bite carries. after: seconds until the reflection comes.
-     wait: seconds between two marked foes, and last: how long the mark stays */
+  /* relics, see RELICS. slots: how many can be worn in a vigil, which begins with one at most. top: the highest level. by: what each relic gives at each level.
+     need: points from one level to the next. A pick is worth one, one more for each level the relic is behind the best, and one more for each round of eight nights before.
+     row: spells in a row with no repeat that wake an antler, half: how far the stag reaches to each side, kb: how far it throws, after: seconds until the last spell lands again.
+     rest: seconds until a bell can toll again, and rings: how long the silver one lasts. far: how far a bite carries, and waste: what a patient fang lets go to waste, as a share of a foe's health.
+     after: seconds until the reflection comes. wait: seconds between two marked foes, and last: how long the mark stays */
   relic: {
     slots: 3,
-    every: 4,
     top: 5,
-    stag: { by: [8, 10, 12, 14, 16], row: 5, half: 44, kb: 30 },
-    bell: { by: [0.6, 0.8, 1, 1.2, 1.4], rest: 12 },
-    wyrm: { by: [0.4, 0.5, 0.6, 0.7, 0.8], far: 130 },
+    need: [1, 2, 3, 4],
+    stag: { by: [8, 10, 12, 14, 16], row: 5, half: 44, kb: 30, after: 0.3 },
+    stag2: { by: [0.4, 0.5, 0.6, 0.7, 0.8] },
+    stag3: { by: [2, 3, 4, 5, 6] },
+    bell: { by: [0.6, 0.8, 1, 1.2, 1.4], rest: 12, rings: 4 },
+    bell2: { by: [30, 38, 46, 54, 62] },
+    bell3: { by: [0.12, 0.16, 0.2, 0.24, 0.28] },
+    wyrm: { by: [0.4, 0.5, 0.6, 0.7, 0.8], far: 130, waste: 0.25 },
+    wyrm2: { by: [0.15, 0.2, 0.25, 0.3, 0.35] },
+    wyrm3: { by: [0.15, 0.2, 0.25, 0.3, 0.35] },
     mask: { by: [0.25, 0.3, 0.35, 0.4, 0.45], after: 0.35 },
+    mask2: { by: [0.12, 0.16, 0.2, 0.24, 0.28] },
+    mask3: { by: [0.2, 0.26, 0.32, 0.38, 0.44] },
     thief: { by: [0.6, 0.75, 0.9, 1.05, 1.2], wait: 9, last: 6 },
+    thief2: { by: [0.25, 0.3, 0.35, 0.4, 0.45] },
+    thief3: { by: [1.5, 2, 2.5, 3, 3.5] },
     weaver: { by: [2, 2.5, 3, 3.5, 4] },
+    weaver2: { by: [0.3, 0.4, 0.5, 0.6, 0.7] },
+    weaver3: { by: [0.12, 0.16, 0.2, 0.24, 0.28] },
   },
   /* what the feats ask for. from: the first night that counts for those an early night would give away */
   feat: { from: 7, flock: 7, keys: 2, runes: 12, pairs: 8, few: 3 },

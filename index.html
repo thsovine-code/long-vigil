@@ -664,11 +664,33 @@ claude-share {
   border-radius: 22px;
   background: var(--deep);
 }
-.duo p {
+.duo p,
+.trio p {
   grid-column: 1/-1;
   font-size: 16px;
   line-height: 1.25;
   padding: 0 4px;
+}
+/* the versions of a relic, to take one of */
+.trio {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 22px;
+  background: var(--deep);
+  margin-top: 12px;
+}
+.trio p b {
+  display: block;
+  font: 600 21px/1.1 var(--head);
+  color: var(--ink);
+}
+.trio .ic svg {
+  fill: currentColor;
+  color: var(--gold);
+}
+.duo .card:only-of-type {
+  grid-column: 1/-1;
 }
 .duo .card {
   display: flex;
@@ -795,7 +817,8 @@ claude-share {
   <h2 id="heH"></h2><p id="heP"></p>
   <div id="heF"></div><div id="grew" hidden></div>
   <h3 id="wayH">The way on</h3><div id="ways"></div><div id="ahead" aria-live="polite"></div>
-  <h3>Gifts</h3><div id="offers"></div>
+  <div id="teach"></div>
+  <h3 id="giH">Gifts</h3><div id="offers"></div>
   <div class="foot"><button class="pill tonal" id="bRoll"></button><button class="pill" id="bGo">Walk on</button></div>
 </section></div>
 
@@ -1636,6 +1659,7 @@ claude-share {
   margin: 6px 0;
 }
 #rlL .g:disabled,
+#rlL .g.off,
 #mdL .g:disabled,
 #kpL .g:disabled {
   opacity: 0.5;
@@ -4818,45 +4842,136 @@ const goalSpells = () => {
   ).sort((a, b) => (cast[a] || 0) - (cast[b] || 0));
 };
 
-/* ---------- relics: what each boss leaves behind, by boss ----------
-   Every one won is kept at its highest level, and a vigil begins with one of them. The others worn are won from bosses on the way. Each rewards one way of playing well.
-   text: what it does, given its strength at a level. Numbers are in TUNE.relic */
-const RELICS = {
+/* ---------- relics: what bosses leave behind ----------
+   Each boss leaves one of three versions, which the player picks. They wait for the same thing, one way of playing well, and answer it each in their own way.
+   Every version is kept at its highest level, and a vigil begins with one relic. when: what all three wait for, given the numbers of that boss's relic. Numbers are in TUNE.relic */
+const RELIC_OF = {
   stag: {
-    name: 'Hollow antler',
-    text: n =>
-      `Cast ${TUNE.relic.stag.row} different spells in a row and a pale stag charges up the field where the last one landed. It carries that spell\u2019s runes, throws foes back and hits with a strength of ${n}.`,
+    name: 'Antler',
+    when: q => `Cast ${q.row} different spells in a row.`,
     d: 'M11 22v-6L6 13 3 8V3h2.500v4.300L8 10.500V5h2.500v7L12 13l1.500-1V5H16v5.500l2.500-3.200V3H21v5l-3 5-5 3v6z',
   },
   bell: {
-    name: 'Cracked bell',
-    text: n =>
-      `A spell that fills your chain tolls, and every foe above ground stands still for ${n} second${n === 1 ? '' : 's'}. Then it rests for ${TUNE.relic.bell.rest} seconds.`,
+    name: 'Bell',
+    when: q => `Fill your chain with one spell. It rests for ${q.rest} seconds after.`,
     d: 'M10.500 2h3v2c3 1 4.500 4 4.500 8v4l2 2.500h-7l1.500-4-3-2 1.500-4-3.500 5 3 2-1.500 3H4L6 16v-4c0-4 1.500-7 4.500-8zM9.500 20h5a2.500 2.500 0 0 1-5 0z',
   },
   wyrm: {
-    name: 'Moon-Eater\u2019s fang',
-    text: n =>
-      `When a spell does more harm than a foe has health left, ${pct(n)} of the rest bites the nearest foe with no seal.`,
+    name: 'Fang',
+    when: () => 'Fell a foe with a spell.',
     d: 'M4 3h16c0 3-1.500 5-4 6 0 6-2 10-6.500 13C10 17 9.500 13 8 9 5.500 8 4 6 4 3z',
   },
   mask: {
-    name: 'Split mask',
-    text: n =>
-      `A spell of two different runes lands again at ${pct(n)} strength on the other side of the field, as in a mirror. Walls do not.`,
+    name: 'Mask',
+    when: () => 'Cast a spell of two different runes.',
     d: 'M11 2v20C6 20 3 15.500 3 10V4c3 0 5.500-.7 8-2zM5.500 9.500h4c-.3-1.700-3-2-4 0zM13 2c2.500 1.300 5 2 8 2v6c0 5.500-3 10-8 12zM14.500 9.500h4c-1-2-3.700-1.700-4 0z',
   },
   thief: {
-    name: 'Stolen lantern',
-    text: n =>
-      `Every ${TUNE.relic.thief.wait} seconds its light settles on a foe for ${TUNE.relic.thief.last} seconds. The next spell to strike that foe hits it ${pct(n)} harder.`,
+    name: 'Lantern',
+    when: q => `Every ${q.wait} seconds its light settles on a foe for ${q.last} seconds.`,
     d: 'M9 2h6v2.500h-1.500V6H17l1.500 3v10L17 22H7l-1.500-3V9L7 6h3.500V4.500H9zM12 9c-2 2.500-3 4-3 5.500a3 3 0 0 0 6 0C15 13 14 11.500 12 9z',
   },
   weaver: {
-    name: 'Loose thread',
-    text: n =>
-      `Foes struck by a spell with two runes drawn in one stroke are tied together for ${n} seconds, and each feels part of the harm done to the others.`,
+    name: 'Thread',
+    when: () => 'Cast a spell with two runes drawn in one stroke.',
     d: 'M7.500 5a5.500 5.500 0 0 1 4.500 2.300A5.500 5.500 0 1 1 12 15.700 5.500 5.500 0 1 1 7.500 5zm0 2.800a2.700 2.700 0 1 0 2.700 3.700 2.700 2.700 0 0 0-2.700-3.700zm9 0a2.700 2.700 0 1 0 2.700 2.700 2.700 2.700 0 0 0-2.700-2.700zM3 18h18v2.500H3z',
+  },
+};
+/* of: the boss that leaves it. text: what it does, given its strength at a level */
+const secs = n => `${n} second${n === 1 ? '' : 's'}`;
+const RELICS = {
+  stag: {
+    of: 'stag',
+    name: 'Hollow antler',
+    text: n =>
+      `A pale stag charges where the last one landed. It carries that spell’s runes, throws foes back and hits with a strength of ${n}.`,
+  },
+  stag2: {
+    of: 'stag',
+    name: 'Forked antler',
+    text: n => `The last one lands again at ${pct(n)} strength, on the foe nearest the wall. Walls do not.`,
+  },
+  stag3: {
+    of: 'stag',
+    name: 'Mossy antler',
+    text: n => `The wall gains ${n} health until dawn, and can hold ${TUNE.cover} of it at once.`,
+  },
+  bell: {
+    of: 'bell',
+    name: 'Cracked bell',
+    text: n => `Every foe above ground stands still for ${secs(n)}.`,
+  },
+  bell2: {
+    of: 'bell',
+    name: 'Bronze bell',
+    text: n => `Every foe above ground is thrown back with a force of ${n}, and bosses a little.`,
+  },
+  bell3: {
+    of: 'bell',
+    name: 'Silver bell',
+    text: n => `For ${TUNE.relic.bell.rings} seconds, spells hit every foe ${pct(n)} harder.`,
+  },
+  wyrm: {
+    of: 'wyrm',
+    name: 'Moon-Eater’s fang',
+    text: n => `${pct(n)} of the harm the foe had no health left for bites the nearest one with no seal.`,
+  },
+  wyrm2: {
+    of: 'wyrm',
+    name: 'Wide fang',
+    text: n => `${pct(n)} of the harm the foe had no health left for bites every one close by with no seal.`,
+  },
+  wyrm3: {
+    of: 'wyrm',
+    name: 'Patient fang',
+    text: n =>
+      `If you waste little harm, under ${pct(TUNE.relic.wyrm.waste)} of the foe’s full health, your next spell hits ${pct(n)} harder.`,
+  },
+  mask: {
+    of: 'mask',
+    name: 'Split mask',
+    text: n => `It lands again at ${pct(n)} strength on the other side of the field, as in a mirror. Walls do not.`,
+  },
+  mask2: {
+    of: 'mask',
+    name: 'Laughing mask',
+    text: n => `It reaches ${pct(n)} farther.`,
+  },
+  mask3: {
+    of: 'mask',
+    name: 'Weeping mask',
+    text: n => `It hits ${pct(n)} harder if the spell before it had neither of those runes.`,
+  },
+  thief: {
+    of: 'thief',
+    name: 'Stolen lantern',
+    text: n => `The next spell to strike that foe hits it ${pct(n)} harder.`,
+  },
+  thief2: {
+    of: 'thief',
+    name: 'Ghost lantern',
+    text: n =>
+      `The next spell to strike that foe does ${pct(n)} of the same harm to all others of its kind with no seal.`,
+  },
+  thief3: {
+    of: 'thief',
+    name: 'Dim lantern',
+    text: n => `Fell that foe while the light is on it, and every foe slows to a third of its pace for ${secs(n)}.`,
+  },
+  weaver: {
+    of: 'weaver',
+    name: 'Loose thread',
+    text: n => `Foes it strikes are tied together for ${secs(n)}, and each feels part of the harm done to the others.`,
+  },
+  weaver2: {
+    of: 'weaver',
+    name: 'Taut thread',
+    text: n => `Foes it strikes stand still for ${secs(n)}.`,
+  },
+  weaver3: {
+    of: 'weaver',
+    name: 'Golden thread',
+    text: n => `It hits ${pct(n)} harder.`,
   },
 };
 
@@ -5359,8 +5474,9 @@ const TUNE = {
   grow: 0.35 /* how much of its full size a patch that spreads begins with */,
   /* Hedge. wear: how much of itself it loses in a second to each foe that pushes, and heavy: how many foes a heavy one counts as. back: how much grows back in a second with none */
   hedge: { wear: 0.09, heavy: 3, back: 0.12 },
-  /* Harvest. at: where its fruit grows along the wall. ripe: seconds until it can be picked, and last: until it is gone. mend: what each gives. most: how much of a shield they can build up */
-  fruit: { at: [0.1, 0.26, 0.74, 0.9], ripe: 3, last: 9, mend: 2, most: 8 },
+  /* Harvest. at: where its fruit grows along the wall. ripe: seconds until it can be picked, and last: until it is gone. mend: what each gives */
+  fruit: { at: [0.1, 0.26, 0.74, 0.9], ripe: 3, last: 9, mend: 2 },
+  cover: 8 /* the most health the wall can be lent until dawn */,
   /* Moongate. wait: seconds to choose where it leads, before it opens up the field by itself. mouth: its size. far: how far it can lead, and lead alone.
      most: how many foes it carries. last: how long it stays open. more: how many an echo of the spell adds */
   gate: { wait: 3, mouth: 38, far: 240, alone: 160, most: 8, last: 8, harm: 36, more: 2 },
@@ -5429,6 +5545,8 @@ const TUNE = {
   rune: 0.16,
   find: { cast: 0.4, drop: 2.5 } /* seconds until Bram finds the next rune, after a cast and after throwing one away */,
   learn: 0.08,
+  /* a rune to learn comes with the first of every few nights, on top of its gift, until the vigil holds all it can. A keeper who knows them all from the start has one raised instead, for the first few times */
+  teach: { every: 2, raise: 3 },
   etch: 0.5,
   /* the Lantern Thief. burn: seconds one lantern stays lit, and the same once half its health is gone. warn: how long the next one flickers first.
      flinch: the share of its health that sends the light on early. spill: seconds between motes let out of dark lanterns */
@@ -5457,20 +5575,33 @@ const TUNE = {
      mates: how much rarer foes that come along with a wave are. bare: the first winter in which the group wears no marks. gap: how much further apart its waves come then.
      wits: how hard spells hit it then, from the same one over and over to all different */
   host: { winter: 2, from: 3, odds: 0.7, share: [0.72, 0.5], mates: 0.4, bare: 5, gap: 1.25, wits: [0.55, 1.2] },
-  /* relics, see RELICS. slots: how many can be worn in a vigil, which begins with one at most. every: a boss leaves one a level higher for each time this many nights have passed, up to level top.
-     by: what each relic gives at each level. row: spells in a row with no repeat that bring the stag, half: how far it reaches to each side, kb: how far it throws.
-     rest: seconds until the bell can toll again. far: how far a bite carries. after: seconds until the reflection comes.
-     wait: seconds between two marked foes, and last: how long the mark stays */
+  /* relics, see RELICS. slots: how many can be worn in a vigil, which begins with one at most. top: the highest level. by: what each relic gives at each level.
+     need: points from one level to the next. A pick is worth one, one more for each level the relic is behind the best, and one more for each round of eight nights before.
+     row: spells in a row with no repeat that wake an antler, half: how far the stag reaches to each side, kb: how far it throws, after: seconds until the last spell lands again.
+     rest: seconds until a bell can toll again, and rings: how long the silver one lasts. far: how far a bite carries, and waste: what a patient fang lets go to waste, as a share of a foe's health.
+     after: seconds until the reflection comes. wait: seconds between two marked foes, and last: how long the mark stays */
   relic: {
     slots: 3,
-    every: 4,
     top: 5,
-    stag: { by: [8, 10, 12, 14, 16], row: 5, half: 44, kb: 30 },
-    bell: { by: [0.6, 0.8, 1, 1.2, 1.4], rest: 12 },
-    wyrm: { by: [0.4, 0.5, 0.6, 0.7, 0.8], far: 130 },
+    need: [1, 2, 3, 4],
+    stag: { by: [8, 10, 12, 14, 16], row: 5, half: 44, kb: 30, after: 0.3 },
+    stag2: { by: [0.4, 0.5, 0.6, 0.7, 0.8] },
+    stag3: { by: [2, 3, 4, 5, 6] },
+    bell: { by: [0.6, 0.8, 1, 1.2, 1.4], rest: 12, rings: 4 },
+    bell2: { by: [30, 38, 46, 54, 62] },
+    bell3: { by: [0.12, 0.16, 0.2, 0.24, 0.28] },
+    wyrm: { by: [0.4, 0.5, 0.6, 0.7, 0.8], far: 130, waste: 0.25 },
+    wyrm2: { by: [0.15, 0.2, 0.25, 0.3, 0.35] },
+    wyrm3: { by: [0.15, 0.2, 0.25, 0.3, 0.35] },
     mask: { by: [0.25, 0.3, 0.35, 0.4, 0.45], after: 0.35 },
+    mask2: { by: [0.12, 0.16, 0.2, 0.24, 0.28] },
+    mask3: { by: [0.2, 0.26, 0.32, 0.38, 0.44] },
     thief: { by: [0.6, 0.75, 0.9, 1.05, 1.2], wait: 9, last: 6 },
+    thief2: { by: [0.25, 0.3, 0.35, 0.4, 0.45] },
+    thief3: { by: [1.5, 2, 2.5, 3, 3.5] },
     weaver: { by: [2, 2.5, 3, 3.5, 4] },
+    weaver2: { by: [0.3, 0.4, 0.5, 0.6, 0.7] },
+    weaver3: { by: [0.12, 0.16, 0.2, 0.24, 0.28] },
   },
   /* what the feats ask for. from: the first night that counts for those an early night would give away */
   feat: { from: 7, flock: 7, keys: 2, runes: 12, pairs: 8, few: 3 },
@@ -6350,7 +6481,7 @@ let save = {
   feats: {} /* each feat done, and the highest winter it was done in */,
   asks: {} /* how far along each request is */,
   met: 0 /* how many nightly goals have been met */,
-  relics: {} /* the level of each relic a boss has left, by boss */,
+  relics: {} /* the level of each relic won. What comes after the point is the way gone toward the next */,
   relic: '' /* the one vigils begin with */,
   bought: {} /* the pieces of outfits that are owned */,
   made: {
@@ -6705,8 +6836,9 @@ const tune = n => {
     G.harmony + n * (1 + 0.4 * has('harmony') + pp('h1')) * (pk.cresc ? 2 : 1),
   );
 };
-/* how strong a relic is in this vigil, or 0 */
-const relic = k => TUNE.relic[k].by[G.relics[k] - 1] || 0;
+/* how strong a relic is in this vigil, or 0. wears: whether any version of a boss's relic is worn */
+const relic = k => TUNE.relic[k].by[G.relics[k] - 1] || 0,
+  wears = b => Object.keys(G.relics).some(k => RELICS[k].of === b);
 /* a building has done its work. A keepsake beside it may give something for that */
 const rung = id => {
   if (!pb[id]) return;
@@ -6795,8 +6927,9 @@ const atDusk = () => ({
   fullT: 0,
   castT: -9,
   sparkT: -9,
-  tollT: -99 /* when the Cracked bell last rang */,
-  lampT: TUNE.relic.thief.wait / 2 /* seconds until the Stolen lantern marks a foe */,
+  tollT: -99 /* when a bell last rang */,
+  keen: 0 /* whether a Patient fang has readied the next spell */,
+  lampT: TUNE.relic.thief.wait / 2 /* seconds until a lantern marks a foe */,
   door: 0,
   windy: 0,
   emberT: [],
@@ -6870,7 +7003,8 @@ function fresh(cp, test, daily) {
       town: null,
       relics: {} /* the relics worn, and their levels */,
       hoard: {} /* the same for every relic in hand this vigil: the one it began with, and those won since */,
-      trophy: null /* the relic the last boss left, and its level */,
+      trophy:
+        null /* what the last boss left: whose it is, the night, and the version marked to be taken, until it has been */,
       habit: {} /* how many runes went into each spell this winter */,
       trace: [],
       feats: [],
@@ -6895,6 +7029,7 @@ function fresh(cp, test, daily) {
   });
   for (const d of ['used', 'etch']) G[d] = nowKeys(G[d]);
   for (const o of G.offers?.offers || []) if (o.t === 'etch') o.k = nowKey(o.k);
+  if (!G.trophy?.of) G.trophy = null; /* from when a boss gave its relic by itself */
   /* a vigil saved before endless had rounds moves on to the winter its night belongs to */
   if (!G.first && !zen()) {
     G.first = G.winter;
@@ -6907,7 +7042,7 @@ function fresh(cp, test, daily) {
   if (day && !cp) G.gifts[day.gift] = (G.gifts[day.gift] || 0) + 1;
   if (!G.bosses) G.bosses = fair('bosses', () => ['stag', ...mix(['bell', 'wyrm', 'mask'])]);
   if (!cp && !plain && save.relics[save.relic]) {
-    G.hoard = { [save.relic]: save.relics[save.relic] };
+    G.hoard = { [save.relic]: levelOf(save.relic) };
     G.relics = { ...G.hoard };
   }
   if (!cp) {
@@ -6937,8 +7072,9 @@ function outfit(t) {
   if (t.runes === 'all') G.runes = [...ORDER];
   for (let q = 1; q < t.night; q++) {
     G.night = q;
-    const l = makeOffers();
-    take(l.find(o => o.t === 'rune') || pick(l));
+    learns = makeTeach();
+    if (learns.length) take(learns[0]);
+    take(pick(makeOffers()));
     if (bossNight(q)) growChain();
     for (const k of G.runes) G.used[k + k] = (G.used[k + k] || 0) + 1;
   }
@@ -7987,14 +8123,15 @@ function touch(f, q) {
 /* what the cross streets add to a spell's harm to one foe */
 function crossed(f, q) {
   const c = Math.floor(q.c);
-  if (f.lamp > T) f.lamp = -c;
+  if (f.lamp > T && !relic('thief3')) f.lamp = -c;
   if (f.touch < 0 && c >= -f.touch) f.touch = c; /* one cast since the tap, not one still going on from before */
   return (
     (f.aimed === c ? 1 + pp('aim') : 1) *
     (!f.weak && !f.seal.length && !f.bare && !f.boss ? 1 + pp('plain') : 1) *
     (buildOf(q.k, f.type) > 1 ? 1 + pp('fits') : 1) *
     (f.touch === c ? 1 + pp('touch') : 1) *
-    (f.lamp === -c ? 1 + relic('thief') : 1)
+    (f.lamp === -c ? 1 + relic('thief') : 1) *
+    (T - G.tollT < TUNE.relic.bell.rings ? 1 + relic('bell3') : 1)
   );
 }
 function hit(f, n, q, o = {}, echo) {
@@ -8136,8 +8273,15 @@ function hit(f, n, q, o = {}, echo) {
   if (f.type === 'thistle' && !f.dead && n > 0) blow(f, q);
   if (f.hex > 0 && !echo)
     for (const g of [...G.foes]) if (g !== f && g.hex > 0 && !g.dead && !g.seal.length && !g.shut) harm(g, n * 0.45, q);
-  /* a joined stroke ties what it strikes, for the harm that comes after */
-  if (relic('weaver') && G.joint.get(Math.floor(q.c))?.length) f.hex = Math.max(f.hex, relic('weaver'));
+  /* the light of a Ghost lantern falls on all of a kind */
+  if (relic('thief2') && f.lamp === -Math.floor(q.c))
+    for (const g of [...G.foes])
+      if (g !== f && g.type === f.type && !g.dead && !g.seal.length && !g.shut) harm(g, n * relic('thief2'), q);
+  /* a joined stroke ties what it strikes, for the harm that comes after, or holds it */
+  if (wears('weaver') && G.joint.get(Math.floor(q.c))?.length) {
+    f.hex = Math.max(f.hex, relic('weaver'));
+    f.stun = Math.max(f.stun, relic('weaver2') * (f.boss ? 0.4 : 1));
+  }
   return n;
 }
 /* how much farther a foe goes when thrown or pulled: more while it slides on ice, and less while it is Grounded */
@@ -8166,16 +8310,28 @@ function harm(f, n, q) {
     fx('num', f.x + (R() - 0.5) * 22, f.y - f.r - 4, { s: n < 10 ? n.toFixed(1) : Math.round(n), l: 0.7 });
   if (!f.dead && (f.hp <= 0 || (pk.cull && !f.boss && f.type !== 'elder' && f.hp < f.mhp * pp('cull')))) {
     if (f.hp > 0) rung('cull');
-    else if (q && relic('wyrm')) bite(f, Math.min(-f.hp, f.mhp) * relic('wyrm'));
+    else if (q && wears('wyrm')) sate(f, Math.min(-f.hp, f.mhp));
     fell(f, q);
     if (n > f.mhp * TUNE.overkill && !FOES[f.type].bit)
       fx('boom', f.x, f.y - f.r - 14, { r: clamp(f.r * 0.8, 15, 26), l: 0.9 });
   }
 }
-/* the Moon-Eater's fang: harm a fallen foe had no use for goes to the nearest one that can be hurt. A bite never bites again */
-function bite(f, n) {
-  const g = closest(f.x, f.y, TUNE.relic.wyrm.far, new Set(G.foes.filter(g => g === f || g.seal.length || g.shut)));
-  if (!g || n < 0.5) return;
+/* the fangs: n is the harm a fallen foe had no use for. It goes to the nearest one that can be hurt, or to all close by, or there was so little that the next spell is readied.
+   A bite never bites again */
+function sate(f, n) {
+  const { far, waste } = TUNE.relic.wyrm,
+    near = G.foes
+      .filter(g => g !== f && !g.dead && !g.deep && !g.seal.length && !g.shut && hyp(g.x - f.x, g.y - f.y) < far)
+      .sort((a, b) => hyp(a.x - f.x, a.y - f.y) - hyp(b.x - f.x, b.y - f.y));
+  if (relic('wyrm') && near[0]) bite(f, near[0], n * relic('wyrm'));
+  if (relic('wyrm2')) for (const g of near) bite(f, g, n * relic('wyrm2'));
+  if (relic('wyrm3') && !G.keen && n < f.mhp * waste) {
+    G.keen = 1;
+    fx('text', W / 2, G.y - 120, { s: `+${pct(relic('wyrm3'))}`, c: RUNES.O.c, l: 0.9 });
+  }
+}
+function bite(f, g, n) {
+  if (n < 0.5) return;
   fx('fang', g.x, g.y, { r: g.r, x0: f.x, y0: f.y, l: 0.35 });
   G.later.push({ t: 0.12, f: () => g.dead || harm(g, n) });
 }
@@ -8261,6 +8417,11 @@ function fell(f, q) {
   G.kills++;
   const d = FOES[f.type];
   askStep(f, q || f.by);
+  /* felled in the light of a Dim lantern */
+  if (f.lamp > T && relic('thief3')) {
+    for (const g of G.foes) if (!g.dead) g.lag = Math.max(g.lag, relic('thief3'));
+    ring(f.x, f.y, 20, 220, 0.7, '#fff0b4', 'floor');
+  }
   if (q) {
     q.took = (q.took || 0) + 1;
     if (q.took === 3) goalStep('flock');
@@ -8317,22 +8478,47 @@ function fell(f, q) {
   }
   if (f.boss === 1 && !G.foes.some(g => g.boss === 1 && !g.dead)) bossDown(f);
 }
-/* a boss leaves its relic, stronger the later the night. It goes into an empty slot by itself, and vigils after can begin with it.
-   Not in winter 0, where any night can be reached, nor in the daily, which is played without them */
+/* the whole levels a relic has */
+const levelOf = k => Math.floor(save.relics[k] || 0),
+  versions = b => Object.keys(RELICS).filter(k => RELICS[k].of === b);
+/* A boss leaves its relic in place of that night's gift, and the player picks which version. One is marked from the start, so nothing is lost by moving on.
+   Not in winter 0, where any night can be reached, nor in the daily, which is played without them, nor for a keeper who could not use it */
 function leaveRelic(k) {
   G.trophy = null;
-  if (G.test || G.daily || zen()) return;
-  const lv = Math.min(TUNE.relic.top, Math.floor(G.night / TUNE.relic.every));
-  if (lv > (G.hoard[k] || 0)) {
-    G.trophy = { k, lv };
-    G.hoard[k] = lv;
-    if (G.relics[k] || Object.keys(G.relics).length < TUNE.relic.slots) G.relics[k] = lv;
-  }
-  if (lv > (save.relics[k] || 0)) {
-    save.relics[k] = lv;
-    save.relic ||= k;
-    push();
-  }
+  if (G.test || G.daily || zen() || (k === 'weaver' && keeper().rest)) return;
+  const l = versions(k);
+  G.trophy = { of: k, n: G.night, pick: l.find(q => G.relics[q]) || l.find(q => levelOf(q) < TUNE.relic.top) || l[0] };
+}
+/* whether a relic stands in for the gift of the night just kept */
+const relicNight = () => bossNight(G.night) && !!G.trophy;
+/* where picking a relic on night n would bring it. The further behind the best it is, the more a pick is worth */
+function raised(k, n) {
+  const { need, top } = TUNE.relic,
+    best = Math.max(...Object.keys(RELICS).map(levelOf));
+  let lv = levelOf(k);
+  if (!lv) return 1;
+  let got = Math.round((save.relics[k] - lv) * (need[lv - 1] || 1)) + 1 + best - lv + Math.floor((n - 1) / 8);
+  while (lv < top && got >= need[lv - 1]) got -= need[lv++ - 1];
+  return lv < top ? lv + got / need[lv - 1] : top;
+}
+/* keeps the relic that is marked, for this save */
+function keepRelic({ n, pick: k }) {
+  save.relics[k] = raised(k, n);
+  save.relic ||= k;
+}
+/* and wears it in this vigil, in place of another version of the same one, or in an empty slot */
+function takeRelic() {
+  const k = G.trophy?.pick;
+  if (!k) return;
+  keepRelic(G.trophy);
+  G.trophy.pick = '';
+  G.hoard[k] = levelOf(k);
+  putOn(k);
+  push();
+}
+function putOn(k) {
+  for (const q of versions(RELICS[k].of)) delete G.relics[q];
+  if (Object.keys(G.relics).length < TUNE.relic.slots) G.relics[k] = G.hoard[k];
 }
 function bossDown(f) {
   leaveRelic(f.type);
@@ -8830,15 +9016,19 @@ function sow(q) {
   if (G.sown && once('sown')) say('A later harvest', 'Its fruit shields the wall until dawn', 3, 56);
   G.sown = 1;
 }
+/* lends the wall some health until dawn */
+function lend(n, x, y) {
+  G.cover = Math.min(TUNE.cover, G.cover + n);
+  fx('text', x, y - 20, { s: '+' + n, c: RUNES.P.c, l: 0.9 });
+}
 /* picks a ripe fruit under a tap. Gives back whether there was one */
 function pluckFruit(x, y) {
-  const { ripe, mend: n, most } = TUNE.fruit,
+  const { ripe, mend: n } = TUNE.fruit,
     f = G.fruit.find(f => f.t > ripe && hyp(f.x - x, f.y - y) < 30);
   if (!f) return false;
   G.fruit = G.fruit.filter(g => g !== f);
   if (f.brief) {
-    G.cover = Math.min(most, G.cover + n);
-    fx('text', f.x, f.y - 20, { s: '+' + n, c: RUNES.P.c, l: 0.9 });
+    lend(n, f.x, f.y);
   } else mend(n);
   ring(f.x, f.y, 6, 34, 0.4, RUNES[f.brief ? 'P' : 'O'].c);
   bits(f.x, f.y, 8, RUNES.P.c, 'P');
@@ -9280,16 +9470,30 @@ function charge(q) {
   wave(q, 'stag', relic('stag'), { kb }, half);
   thud(70);
 }
-/* the Cracked bell */
+/* the Forked antler: the spell lands again on the foe nearest the wall that it could hurt */
+function fork(q, parts) {
+  const [f] = G.foes
+      .filter(f => !f.dead && !f.deep && !f.shut && !f.seal.length && f.born > 0.2)
+      .sort((a, b) => b.y - a.y),
+    n = relic('stag2');
+  if (!f || parts.some(s => GUARDS.has(s))) return;
+  ring(f.x, f.y, 8, 40, 0.35, '#fff6df', 'floor');
+  loose(q.k, parts, f.x, f.y, q.p * n, q.w * n, 1, q.push * n, q.c);
+}
+/* a bell of any kind */
 function toll() {
   G.tollT = T;
-  for (const f of G.foes) if (!f.deep) f.stun = Math.max(f.stun, relic('bell') * (f.boss ? 0.4 : 1));
+  for (const f of G.foes)
+    if (!f.deep) {
+      f.stun = Math.max(f.stun, relic('bell') * (f.boss ? 0.4 : 1));
+      f.kb = Math.max(f.kb, relic('bell2') * (f.boss ? 0.3 : 1));
+    }
   ring(W / 2, G.y - 20, 40, H, 0.9, '#fff6df');
   bell(98, 0.22, 3);
 }
-/* the Stolen lantern shines on one foe at a time, any that a spell could hurt */
+/* a lantern shines on one foe at a time, any that a spell could hurt */
 function shine(dt) {
-  if (!relic('thief') || (G.lampT -= dt) > 0) return;
+  if (!wears('thief') || (G.lampT -= dt) > 0) return;
   const { wait, last } = TUNE.relic.thief,
     f = pick(
       G.foes.filter(f => !f.dead && !f.boss && !f.seal.length && f.type !== 'mote' && bared(f) && f.y > horizon() + 30),
@@ -9299,6 +9503,11 @@ function shine(dt) {
   f.lamp = T + last;
   tone(587, 0.04, 0.3, 'triangle');
 }
+/* how much harder the relics worn make the spell being cast. twain: whether it is of two different runes */
+const prized = (k, twain) =>
+  (G.keen ? 1 + relic('wyrm3') : 1) *
+  (twain && G.recent[0] && ![...k].some(r => G.recent[0].includes(r)) ? 1 + relic('mask3') : 1) *
+  (jointsOf(G.chain).length ? 1 + relic('weaver3') : 1);
 /* self: no finger aimed it, as when a full chain casts itself */
 function castAt(x, y, self) {
   const own = ownRunes();
@@ -9311,14 +9520,16 @@ function castAt(x, y, self) {
     share = own.filter(r => r.clean).length / own.length,
     w = wearOf(k),
     u = pushOf(k),
-    p = powerOf(k, share) * w,
+    twain = n === 2 && k[0] !== k[1],
+    p = powerOf(k, share) * w * prized(k, twain),
     list = G.chain.map(r => r.k),
     id = G.casts + 1,
     felt = new Set(); /* the foes whose tags this cast has met */
   if (f && !self && hyp(f.x - x, f.y - y) < f.r) f.aimed = id;
   x = tx;
   y = ty;
-  let stag = false; /* whether this cast brings the Hollow antler's stag */
+  G.keen = 0;
+  let fifth = false; /* whether this cast wakes an antler */
   G.varied = varietyOf(k);
   G.joint.set(id, jointsOf(G.chain));
   G.orders.set(id, list);
@@ -9329,14 +9540,14 @@ function castAt(x, y, self) {
   const go = (x, y, f, m = 1) => {
     const might = p * m,
       { swell } = G;
-    G.swell *= bloomed(x, y);
+    G.swell *= bloomed(x, y) * (twain ? 1 + relic('mask2') : 1);
     if (f && !f.dead && f.seal.length && opens(k, f.seal, f.pure))
       hit(f, 3, { x, y, p: might, k, w, c: id, dig: digs(k), felt });
     loose(k, parts, x, y, might, w, 0, u, id, felt);
     G.swell = swell;
     echoes(k, parts, x, y, might, w, u, id);
     const again = relic('mask');
-    if (again && n === 2 && k[0] !== k[1] && !parts.some(s => GUARDS.has(s)))
+    if (again && twain && !parts.some(s => GUARDS.has(s)))
       G.later.push({
         t: TUNE.relic.mask.after,
         f: () => {
@@ -9344,8 +9555,8 @@ function castAt(x, y, self) {
           loose(k, parts, W - x, y, might * again, w * again, 1, u * again, id + 0.3);
         },
       });
-    if (stag)
-      charge({
+    if (fifth) {
+      const q = {
         x,
         y,
         p: might,
@@ -9358,7 +9569,11 @@ function castAt(x, y, self) {
         varied: G.varied,
         dig: digs(k),
         felt,
-      });
+      };
+      if (relic('stag')) charge(q);
+      if (relic('stag2')) G.later.push({ t: TUNE.relic.stag.after, f: () => fork(q, parts) });
+      if (relic('stag3')) lend(relic('stag3'), W / 2 + 34, G.y - 20);
+    }
   };
   const { varied } = G,
     sprung = (x, y, f, m) => {
@@ -9410,8 +9625,8 @@ function castAt(x, y, self) {
   /* a run of spells with no repeats */
   if (G.row.includes(k)) G.row = [];
   G.row.push(k);
-  stag = relic('stag') && G.row.length % TUNE.relic.stag.row === 0;
-  if (n >= G.cap && relic('bell') && T - G.tollT > TUNE.relic.bell.rest && G.foes.some(f => !f.deep)) toll();
+  fifth = wears('stag') && G.row.length % TUNE.relic.stag.row === 0;
+  if (n >= G.cap && wears('bell') && T - G.tollT > TUNE.relic.bell.rest && G.foes.some(f => !f.deep)) toll();
   if (G.row.length % 6 === 0) {
     G.songs++;
     rung('mendH');
@@ -10292,7 +10507,7 @@ function endNight() {
   G.inHand = null;
   G.chain = [];
   const b = bossNight(G.night),
-    leaves = G.trophy ? `It leaves its relic: ${RELICS[G.trophy.k].name}, level ${G.trophy.lv}` : '';
+    leaves = G.trophy ? 'It leaves a relic' : '';
   if (b) (growChain(), (G.grew = G.cap));
   /* the only time the wall mends */
   const low = G.flame;
@@ -10423,7 +10638,7 @@ function sift(d) {
     relics: Object.fromEntries(
       Object.keys(RELICS)
         .filter(k => obj(d.relics)[k] > 0)
-        .map(k => [k, n(d.relics[k], 1, TUNE.relic.top)]),
+        .map(k => [k, clamp(+d.relics[k] || 1, 1, TUNE.relic.top)]),
     ),
     relic: relicOf(d.relic),
     bought: boughtOf(obj(d.bought)),
@@ -21738,6 +21953,8 @@ function begin(cp, test, fly, daily) {
   if (!cp && !test) {
     const slot = daily ? 'cpD' : 'cp';
     bank(save[slot]);
+    /* a relic still to be taken from a vigil that ends here */
+    if (save[slot]?.trophy?.pick && save[slot].at !== 'night') keepRelic(save[slot].trophy);
     save[slot] = null;
     push();
   }
@@ -21777,7 +21994,7 @@ function pauseRun() {
   scratch(false);
   const l = [
     ...rimsOf(G.nodes).map(k => `<span style="color:var(--gold)">${NODE[k].name}</span>`),
-    ...Object.entries(G.relics).map(([k, n]) => `<span>${icon(RELICS[k].d)}${RELICS[k].name} ${n}</span>`),
+    ...Object.entries(G.relics).map(([k, n]) => `<span>${relicIcon(k)}${RELICS[k].name} ${n}</span>`),
     ...G.runes.map(k => `<span>${glyphSvg(k)}${RUNES[k].name}${G.lv[k] ? ' ' + (G.lv[k] + 1) : ''}</span>`),
     ...Object.entries(G.gifts).map(([k, n]) => `<span>${GIFTS[k].name}${n > 1 ? ' ×' + n : ''}</span>`),
     ...Object.entries(G.etch).map(([k, n]) => `<span>${spellOf(k)[0]}, etched${n > 1 ? ' ×' + n : ''}</span>`),
@@ -21802,18 +22019,34 @@ function unpause() {
 /* ---------- the hearth: one gift, then the way on ---------- */
 const offerKey = o => o.t + (o.k || o.id);
 const makeOffers = () => fair(`gifts ${G.night} ${G.rolls}`, drawOffers),
+  makeTeach = () => fair('runes ' + G.night, drawTeach),
   makeWays = () => fair('ways ' + G.night, drawWays);
 const WALL_GIFTS = new Set(['wick', 'mending', 'save', 'rush']);
+/* two runes to learn one of, or to raise one of for a keeper who knows them all */
+function drawTeach() {
+  const { every, raise } = TUNE.teach;
+  if (G.night % every !== 1) return [];
+  const two = (t, l) =>
+    mix(l)
+      .slice(0, 2)
+      .map(k => ({ t, k }));
+  if (!runesFull())
+    return two(
+      'rune',
+      openRunes().filter(k => !G.runes.includes(k)),
+    );
+  return keeper().packs && G.night < every * raise
+    ? two(
+        'master',
+        G.runes.filter(k => (G.lv[k] || 0) < 5),
+      )
+    : [];
+}
 function drawOffers() {
   const out = [],
     put = o => {
-      if (o && !out.some(p => offerKey(p) === offerKey(o))) out.push(o);
-    },
-    unknown = runesFull() ? [] : mix(openRunes().filter(k => !G.runes.includes(k))).slice(0, 2);
-  /* two runes to choose between count as one gift */
-  if (unknown.length && ([1, 2, 3, 5, 7, 9].includes(G.night) || R() < 0.35))
-    for (const k of unknown) put({ t: 'rune', k });
-  const both = out.length > 1 ? 1 : 0;
+      if (o && ![...out, ...learns].some(p => offerKey(p) === offerKey(o))) out.push(o);
+    };
   /* the wall never falls in winter 0, so nothing that leans on it is offered */
   const ok = k =>
       helps(k, keeper()) &&
@@ -21839,7 +22072,7 @@ function drawOffers() {
   ];
   let i = (R() * 4) | 0,
     g = 0;
-  const want = (pk.fourth ? 4 : 3) + both;
+  const want = pk.fourth ? 4 : 3;
   while (out.length < want && g++ < 40) put(rest[i++ % 4]());
   return out;
 }
@@ -21852,29 +22085,47 @@ function drawWays() {
   if (!zen() && G.flame < G.max * 0.45 && !l.slice(0, 2).includes('glade')) l[0] = 'glade';
   return ['moor', ...l.filter((k, i) => l.indexOf(k) === i).slice(0, 2)];
 }
+/* learns: the runes to choose from, and learned: which one is chosen, or -1 */
 let offers = [],
+  learns = [],
+  learned = -1,
   ways = [],
   chosen = [],
   picks = 1,
   see = null;
-const isRune = o => o.t === 'rune';
+/* what the night ahead has to do with a rune: how many foes it bites, and whether tomorrow's event lifts it */
+const ahead = k => {
+  const b = see?.bitten(k) || 0;
+  return (
+    (b >= Math.max(4, see?.n * 0.3) ? `<em class="b">Bites ${b} of the ${see.n} foes ahead</em>` : '') +
+    (EVENTS[eventOf(G.night + 1)]?.runes.includes(k) ? '<em class="b">Stronger tomorrow night</em>' : '')
+  );
+};
+const masterText = k => {
+  const lv = G.lv[k] || 0;
+  return [
+    `${RUNES[k].name} ${lv + 2}`,
+    `Every ${RUNES[k].name} in a spell makes it 16% stronger${lv ? `, on top of ${lv * 16}%` : ''}`,
+  ];
+};
+function teachCard(o, i) {
+  const on = learned === i,
+    w = G.runes.map(k => spellOf(keyOf([k, o.k]))[0]),
+    [name, text, more] =
+      o.t === 'rune'
+        ? [
+            RUNES[o.k].name,
+            RUNES[o.k].text,
+            `<em>Opens ${w.slice(0, 2).join(' and ')}${w.length > 2 ? ', and more' : ''}</em>`,
+          ]
+        : [...masterText(o.k), ''];
+  return `<button class="card${on ? ' sel' : ''}" data-r="${i}" aria-pressed="${on}"><i class="ic">${glyphSvg(o.k)}</i><b>${name}</b><span>${text}</span>${more}${ahead(o.k)}</button>`;
+}
 function offerCard(o, i) {
-  const n = chosen.includes(i) ? ' sel' : '',
-    b = (o.t === 'rune' || o.t === 'master') && see ? see.bitten(o.k) : 0,
-    bite = b >= Math.max(4, see?.n * 0.3) ? `<em class="b">Bites ${b} of the ${see.n} foes ahead</em>` : '',
-    /* the runes tomorrow's event lifts */
-    lift = EVENTS[eventOf(G.night + 1)]?.runes.includes(o.k) ? '<em class="b">Stronger tomorrow night</em>' : '';
-  if (o.t === 'rune') {
-    const r = RUNES[o.k],
-      w = G.runes.map(k => spellOf(keyOf([k, o.k]))[0]);
-    if (offers.filter(isRune).length > 1)
-      return `<button class="card${n}" data-i="${i}" aria-pressed="${!!n}"><i class="ic">${glyphSvg(o.k)}</i><b>${r.name}</b><span>${r.text}</span><em>Opens ${w.slice(0, 2).join(' and ')}${w.length > 2 ? ', and more' : ''}</em>${bite}${lift}</button>`;
-    return `<button class="card${n}" data-i="${i}"><i class="ic">${glyphSvg(o.k)}</i><div><b>Learn ${r.name}</b><span>Drawn as ${r.how}. ${r.text}</span><em>Every spell 8% stronger. Opens ${w.slice(0, 3).join(', ')}${w.length > 3 ? ' and more' : ''}</em>${bite}${lift}</div></button>`;
-  }
+  const n = chosen.includes(i) ? ' sel' : '';
   if (o.t === 'master') {
-    const r = RUNES[o.k],
-      lv = G.lv[o.k] || 0;
-    return `<button class="card${n}" data-i="${i}"><i class="ic">${glyphSvg(o.k)}</i><div><b>${r.name} ${lv + 2}</b><span>Every ${r.name} in a spell makes it 16% stronger${lv ? `, on top of ${lv * 16}%` : ''}</span>${bite}${lift}</div></button>`;
+    const [name, text] = masterText(o.k);
+    return `<button class="card${n}" data-i="${i}"><i class="ic">${glyphSvg(o.k)}</i><div><b>${name}</b><span>${text}</span>${ahead(o.k)}</div></button>`;
   }
   if (o.t === 'etch') {
     const s = spellOf(o.k),
@@ -21888,13 +22139,18 @@ function offerCard(o, i) {
 function openHearth(kept) {
   phase = 'hearth';
   hush();
-  offers = kept?.offers || makeOffers();
+  /* a vigil left here before runes came on top of the gifts has them among the gifts */
+  const had = kept && !kept.learns ? kept.offers.filter(o => o.t === 'rune') : [];
+  learns = kept ? kept.learns || had : makeTeach();
+  offers = kept ? kept.offers.filter(o => !had.includes(o)) : makeOffers();
   ways = kept?.ways || makeWays();
-  picks = kept?.picks || 1 + (G.path === 'road' ? 1 : 0) + (G.elderDown ? 1 : 0) + (pk.tinker ? 1 : 0);
+  picks =
+    kept?.picks ?? (relicNight() ? 0 : 1) + (G.path === 'road' ? 1 : 0) + (G.elderDown ? 1 : 0) + (pk.tinker ? 1 : 0);
   chosen = [];
+  learned = -1;
   G.next = kept?.next || 'moor';
   if (G.goal?.night !== G.night + 1) G.goal = makeGoal(G.night + 1, bossNight(G.night + 1) ? ['moor'] : ways);
-  G.offers = { offers, ways, picks };
+  G.offers = { offers, learns, ways, picks };
   checkpoint('hearth');
   hearth();
   show('hearth');
@@ -21918,7 +22174,7 @@ function hearth() {
   $('#heH').textContent = `Night ${G.night} is kept`;
   const fix = G.mended > 0 ? `The masons mend ${G.mended} of the wall.` : 'The town sleeps.';
   $('#heP').textContent =
-    picks > 1 ? `${fix} Take up to ${picks} gifts, or none.` : `${fix} Take a gift, or walk on without one.`;
+    fix + (picks > 1 ? ` Take up to ${picks} gifts, or none.` : picks ? ' Take a gift, or walk on without one.' : '');
   const gr = $('#grew');
   gr.hidden = !(bossNight(G.night) && G.grew);
   if (!gr.hidden)
@@ -21929,14 +22185,16 @@ function hearth() {
         : '';
   if (G.night > 8) gr.hidden = true;
   $('#heF').innerHTML = relicNote() + tonightNote();
+  $('#giH').hidden = $('#offers').hidden = $('#bRoll').hidden = !picks;
   see = foresee(nx, boss ? 'moor' : G.next);
-  const cards = offers.map(offerCard),
-    duo = offers.filter(isRune).length;
-  /* runes always come first */
-  $('#offers').innerHTML =
-    (duo > 1
-      ? `<div class="duo"><p>Learn one of these. Every spell grows ${pct(TUNE.learn)} stronger.${G.runes.length === TUNE.runes - 1 ? ' It is the last rune of this vigil.' : ''}</p>${cards.splice(0, duo).join('')}</div>`
-      : '') + cards.join('');
+  $('#teach').innerHTML = learns.length
+    ? `<h3>${learns[0].t === 'rune' ? 'Learn a rune' : 'Raise a rune'}</h3><div class="duo"><p>${
+        learns[0].t === 'rune'
+          ? `It comes on top of the night\u2019s reward, and makes every spell ${pct(TUNE.learn)} stronger.${G.runes.length === TUNE.runes - 1 ? ' It is the last rune of this vigil.' : ''}`
+          : `You know all ${TUNE.runes} already, so one grows stronger on top of the night\u2019s reward.`
+      }</p>${learns.map(teachCard).join('')}</div>`
+    : '';
+  $('#offers').innerHTML = offers.map(offerCard).join('');
   $('#wayH').hidden = $('#ways').hidden = boss;
   const b = boss ? FOES[bossAt(nx)] : null,
     who = Object.entries(see.kinds).sort((a, b) => b[1] - a[1]),
@@ -21963,8 +22221,9 @@ function hearth() {
   $('#bRoll').textContent = `Redraw, ${G.rolls} left`;
   $('#bRoll').disabled = !G.rolls;
   const go = $('#bGo');
-  go.textContent = chosen.length ? 'Walk on' : 'Walk on without';
-  go.className = chosen.length ? 'pill' : 'pill tonal';
+  const left = [learns.length && learned < 0 && 'a rune', picks && !chosen.length && 'a gift'].filter(Boolean);
+  go.textContent = left.length ? `Walk on without${left.length > 1 ? '' : ' ' + left[0]}` : 'Walk on';
+  go.className = left.length ? 'pill tonal' : 'pill';
 }
 $('#offers').onclick = e => {
   const b = e.target.closest('[data-i]');
@@ -21972,12 +22231,17 @@ $('#offers').onclick = e => {
   const i = +b.dataset.i;
   if (chosen.includes(i)) chosen = chosen.filter(q => q !== i);
   else {
-    /* of two runes, only one can be learned */
-    if (isRune(offers[i])) chosen = chosen.filter(q => !isRune(offers[q]));
     chosen.push(i);
     if (chosen.length > picks) chosen.shift();
   }
   tone(SCALE[3 + i], 0.07, 0.7, 'triangle');
+  hearth();
+};
+$('#teach').onclick = e => {
+  const b = e.target.closest('[data-r]');
+  if (!b) return;
+  learned = learned === +b.dataset.r ? -1 : +b.dataset.r;
+  tone(SCALE[3], 0.07, 0.7, 'triangle');
   hearth();
 };
 $('#ways').onclick = e => {
@@ -21992,7 +22256,7 @@ $('#bRoll').onclick = () => {
   G.rolls--;
   offers = makeOffers();
   chosen = [];
-  G.offers = { offers, ways, picks };
+  G.offers = { offers, learns, ways, picks };
   checkpoint('hearth');
   hearth();
   chime(5, 3);
@@ -22013,9 +22277,12 @@ function take(o) {
   }
 }
 $('#bGo').onclick = () => {
+  takeRelic();
+  if (learns[learned]) take(learns[learned]);
   for (const i of chosen) take(offers[i]);
   G.taken += chosen.length;
-  G.rare = 0;
+  /* a rare gift comes before a boss, and after one that left a relic in place of it */
+  G.rare = relicNight() ? 1 : 0;
   G.trace.push([G.night, Math.round(G.flame), Math.round(G.light), G.path]);
   G.night++;
   if (G.night % 8 === 1) deepen();
@@ -22103,7 +22370,7 @@ function victory(kept) {
                 .slice(1)
                 .join(' ')}`
             : ''
-        }${friend ? `<b${open ? ' style="margin-top:8px"' : ''}>${friend.name} joins you</b>${friend.text}` : ''}${rune ? `<b style="margin-top:8px">${rune.name} can be learned</b>Gifts can offer it from now on. Drawn as ${rune.how}. ${rune.text}` : ''}</div>`
+        }${friend ? `<b${open ? ' style="margin-top:8px"' : ''}>${friend.name} joins you</b>${friend.text}` : ''}${rune ? `<b style="margin-top:8px">${rune.name} can be learned</b>You can learn it on the way from now on. Drawn as ${rune.how}. ${rune.text}` : ''}</div>`
       : '';
   $('#wF').innerHTML = relicNote() + tonightNote();
   $('#wT0').hidden = T0;
@@ -22122,6 +22389,7 @@ function victory(kept) {
 }
 $('#bEnd').onclick = () => {
   wake();
+  takeRelic();
   retown();
   G.flame = G.max;
   G.opened = 0;
@@ -22135,6 +22403,10 @@ $('#bEnd').onclick = () => {
 };
 $('#bNext').onclick = () => begin(null, null, true);
 function leaveWon() {
+  if (G.trophy?.pick) {
+    takeRelic();
+    checkpoint('won');
+  }
   if (G.test) {
     show(null);
     return finish();
@@ -22574,33 +22846,63 @@ function openAskList() {
     folded(`Feats, ${featCount()}`, featList());
 }
 /* ---------- relics ---------- */
-const relicText = (k, lv) => RELICS[k].text(TUNE.relic[k].by[lv - 1]);
-/* after a boss: the relic it left, and the only time in a vigil that those in hand can be changed */
+const relicText = (k, lv) => RELICS[k].text(TUNE.relic[k].by[lv - 1]),
+  relicWhen = b => RELIC_OF[b].when(TUNE.relic[b]),
+  relicIcon = k => icon(RELIC_OF[RELICS[k].of].d);
+/* how far a relic is toward its next level */
+const relicWay = at => {
+  const { need, top } = TUNE.relic,
+    lv = Math.floor(at);
+  return lv < top
+    ? `${Math.round((at - lv) * need[lv - 1])} of ${need[lv - 1]} toward level ${lv + 1}`
+    : 'As strong as it gets';
+};
+/* after a boss: the three versions of its relic, to pick one, or once that is done the only time in a vigil that those in hand can be changed */
 const relicNote = () => {
-  const t = G.trophy;
-  if (!bossNight(G.night) || !Object.keys(G.hoard).length) return '';
-  return `<div class="note">${t ? `<b>${RELICS[t.k].name}, level ${t.lv}</b>${relicText(t.k, t.lv)} ${G.relics[t.k] ? 'You wear it now.' : 'Your slots are full.'}` : '<b>Relics</b>You can change what you wear before the next night.'}<button class="text" data-relics>Choose relics</button></div>`;
+  const t = G.trophy,
+    other = Object.keys(G.hoard).length
+      ? `<button class="text" data-relics>${t?.pick ? 'See the relics you have' : 'Choose relics'}</button>`
+      : '';
+  if (!bossNight(G.night)) return '';
+  if (!t?.pick)
+    return other && `<div class="note"><b>Relics</b>You can change what you wear before the next night.${other}</div>`;
+  return `<div class="trio"><p><b>${FOES[t.of].name} left a relic</b>Take one in place of a gift. All three wait for the same thing: ${relicWhen(t.of)}${Object.keys(G.relics).length >= TUNE.relic.slots && !versions(t.of).some(k => G.relics[k]) ? ' Your slots are full, so take one off to wear it.' : ''}</p>${versions(
+    t.of,
+  )
+    .map(k => {
+      const at = raised(k, t.n),
+        lv = Math.floor(at),
+        was = levelOf(k);
+      return `<button class="card${t.pick === k ? ' sel' : ''}" data-v="${k}" aria-pressed="${t.pick === k}"><i class="ic">${relicIcon(k)}</i><div><b>${RELICS[k].name}</b><span>${relicText(k, lv)}</span><em>${was ? (lv > was ? `Level ${was} to ${lv}` : `Level ${lv}`) : 'New'}. ${relicWay(at)}</em></div></button>`;
+    })
+    .join('')}${other}</div>`;
 };
 /* whether relics are being chosen in a vigil, from those in hand, or for the next one, from all ever won */
 const midVigil = () => phase === 'hearth' || phase === 'won';
 function openRelics() {
-  const { slots, top, every } = TUNE.relic,
+  const { slots } = TUNE.relic,
     mid = midVigil(),
-    have = mid ? G.hoard : save.relics,
     on = k => (mid ? !!G.relics[k] : save.relic === k),
     n = Object.keys(G?.relics || {}).length,
     full = mid && n >= slots;
   $('#rlT').textContent = mid
-    ? `You wear ${n} of ${slots}. ${full ? 'Take one off to make room for another.' : 'Tap one to wear it.'} You can change them again after the next boss.`
-    : `Choose one to begin with. Bosses you fell in a vigil leave the others, and you can wear ${slots} at once. The daily is played without relics, and neither it nor winter 0 brings any.`;
-  $('#rlL').innerHTML = Object.entries(RELICS)
-    .filter(([k]) => !mid || have[k])
-    .map(([k, r]) => {
-      const lv = have[k],
-        next = !mid && lv < top ? `Stronger from night ${(lv + 1) * every}` : '';
-      return lv
-        ? `<button class="g" data-k="${k}" aria-pressed="${on(k)}" ${full && !on(k) ? 'disabled' : ''}>${icon(r.d)}<span><b>${r.name}, level ${lv}</b><span>${relicText(k, lv)}</span><em>${[on(k) ? (mid ? 'Worn' : 'You begin with this') : '', next].filter(Boolean).join('. ')}</em></span></button>`
-        : `<div class="g"><img src="${foePic(k)}" alt=""><div><b>${met(k) ? FOES[k].name : 'Not met yet'}</b><span>Fell ${met(k) ? 'it' : 'this boss'} to win its relic${FOES[k].winter ? `. It comes from winter ${FOES[k].winter}` : ''}.</span></div></div>`;
+    ? `You wear ${n} of ${slots}, and one version of each. ${full ? 'Take one off to make room for another.' : 'Tap one to wear it.'} You can change them again after the next boss.`
+    : `Choose one to begin with. Each boss you fell lets you take one of three versions of its relic, or make one you have stronger, and you can wear ${slots} at once. The daily is played without relics, and neither it nor winter 0 brings any.`;
+  $('#rlL').innerHTML = Object.keys(RELIC_OF)
+    .map(b => {
+      const l = versions(b).filter(k => !mid || G.hoard[k]);
+      if (!l.length) return '';
+      if (!met(b) && !l.some(levelOf))
+        return `<div class="g"><img src="${foePic(b)}" alt=""><div><b>Not met yet</b><span>Fell this boss to win its relic${FOES[b].winter ? `. It comes from winter ${FOES[b].winter}` : ''}.</span></div></div>`;
+      return `<h3>${RELIC_OF[b].name}</h3><p>${relicWhen(b)}</p>${l
+        .map(k => {
+          const lv = mid ? G.hoard[k] : levelOf(k),
+            text = `<span><b>${RELICS[k].name}${lv ? `, level ${lv}` : ''}</b><span>${relicText(k, lv || 1)}</span>`;
+          return lv
+            ? `<button class="g" data-k="${k}" aria-pressed="${on(k)}" ${full && !l.some(on) ? 'disabled' : ''}>${relicIcon(k)}${text}<em>${on(k) ? (mid ? 'Worn. ' : 'You begin with this. ') : ''}${relicWay(save.relics[k] || lv)}</em></span></button>`
+            : `<div class="g off">${relicIcon(k)}${text}<em>${FOES[b].name} can leave it</em></span></div>`;
+        })
+        .join('')}`;
     })
     .join('');
 }
@@ -22609,7 +22911,7 @@ $('#rlL').onclick = e => {
   if (!k) return;
   if (midVigil()) {
     if (G.relics[k]) delete G.relics[k];
-    else G.relics[k] = G.hoard[k];
+    else putOn(k);
     checkpoint(phase);
   } else {
     save.relic = save.relic === k ? '' : k;
@@ -22620,6 +22922,14 @@ $('#rlL').onclick = e => {
 };
 for (const id of ['#heF', '#wF'])
   $(id).onclick = e => {
+    const k = e.target.closest('[data-v]')?.dataset.v;
+    if (k) {
+      G.trophy.pick = k;
+      checkpoint(phase);
+      tone(SCALE[4], 0.07, 0.7, 'triangle');
+      $(id).innerHTML = relicNote() + tonightNote();
+      return;
+    }
     if (!e.target.closest('[data-relics]')) return;
     openRelics();
     show('relics', open());
@@ -22628,7 +22938,7 @@ for (const id of ['#heF', '#wF'])
 const slotRow = () => {
   const k = save.relic;
   return (
-    (k ? `<span>${icon(RELICS[k].d)}${RELICS[k].name}</span>` : '<span class="off">Choose one</span>') +
+    (k ? `<span>${relicIcon(k)}${RELICS[k].name}</span>` : '<span class="off">Choose one</span>') +
     '<span class="off">From a boss</span>'.repeat(TUNE.relic.slots - 1)
   );
 };
@@ -22862,7 +23172,7 @@ function openHow() {
     [
       s('<path d="M24 6 38 20 24 42 10 20z"/><path d="M10 20h28M18 20l6 22 6-22"/>'),
       'Wear relics',
-      `Every boss you fell leaves a relic with an effect of its own, and a stronger one the later the night: level 1 on night 4, up to level ${TUNE.relic.top} on night ${TUNE.relic.top * TUNE.relic.every} of endless. A vigil begins with one relic of all you have ever won, chosen where you choose your mage. The others you win again on the way, and you can wear ${TUNE.relic.slots} at once. Right after a boss you can change them.`,
+      `Every boss you fell leaves a relic in place of that night\u2019s gift, and you pick one of its three versions. They all wait for the same thing and answer it differently. Picking one you have makes it stronger, up to level ${TUNE.relic.top}, and faster the further it is behind your best. A vigil begins with one relic of all you have ever won, chosen where you choose your mage. You can wear ${TUNE.relic.slots} at once, one version of each, and change them right after a boss.`,
     ],
     [
       s('<path d="M24 20 9 11v20l15-8 15 8V11z"/><path d="M22 25l-7 17M26 25l7 17"/>'),
@@ -22880,7 +23190,7 @@ function openHow() {
           strokeRow(k, RUNES[k].text + (isOpen(k) ? '' : ` Can be learned once winter ${RUNES[k].after} is won.`)),
         )
         .join('') +
-        `<p class="tiny">A vigil holds ${TUNE.runes} of them, and most gifts of a rune are a choice between two.</p>`,
+        `<p class="tiny">A vigil holds ${TUNE.runes} of them, and learns one of two after every other night until then.</p>`,
     ) +
     folded('Fight better', list(fight)) +
     folded('Tags and reactions', list(tags) + tagList()) +

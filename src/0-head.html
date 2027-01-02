@@ -664,11 +664,33 @@ claude-share {
   border-radius: 22px;
   background: var(--deep);
 }
-.duo p {
+.duo p,
+.trio p {
   grid-column: 1/-1;
   font-size: 16px;
   line-height: 1.25;
   padding: 0 4px;
+}
+/* the versions of a relic, to take one of */
+.trio {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 22px;
+  background: var(--deep);
+  margin-top: 12px;
+}
+.trio p b {
+  display: block;
+  font: 600 21px/1.1 var(--head);
+  color: var(--ink);
+}
+.trio .ic svg {
+  fill: currentColor;
+  color: var(--gold);
+}
+.duo .card:only-of-type {
+  grid-column: 1/-1;
 }
 .duo .card {
   display: flex;
@@ -795,7 +817,8 @@ claude-share {
   <h2 id="heH"></h2><p id="heP"></p>
   <div id="heF"></div><div id="grew" hidden></div>
   <h3 id="wayH">The way on</h3><div id="ways"></div><div id="ahead" aria-live="polite"></div>
-  <h3>Gifts</h3><div id="offers"></div>
+  <div id="teach"></div>
+  <h3 id="giH">Gifts</h3><div id="offers"></div>
   <div class="foot"><button class="pill tonal" id="bRoll"></button><button class="pill" id="bGo">Walk on</button></div>
 </section></div>
 
@@ -1636,6 +1659,7 @@ claude-share {
   margin: 6px 0;
 }
 #rlL .g:disabled,
+#rlL .g.off,
 #mdL .g:disabled,
 #kpL .g:disabled {
   opacity: 0.5;
