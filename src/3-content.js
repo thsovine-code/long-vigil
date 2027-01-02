@@ -268,6 +268,11 @@ const SPELLS = {
     'A great cone. Throws flyers to the far edge, and staggers those that walk.',
     q => gust(q, 0.44, 900, 30, { kb: 280, stun: 0.6 }),
   ],
+  SSG: [
+    'Canyon',
+    'Splits the ground. Foes that walk stop at the edge, then leap over, and Delvers cannot pass. Cast a spell of one rune alone into it and it fills with that element.',
+    q => canyon(q),
+  ],
   ZZZ: [
     'Stormcall',
     'Twelve strikes on whatever stands near.',
@@ -375,6 +380,11 @@ const SPELLS = {
     'A dragon of light crosses the field.',
     q => wave(q, 'wyrm', 116, { burn: 44, stun: 0.5, daze: 8 }, 130),
   ],
+  SSSO: [
+    'Golem',
+    'Stones stand up and walk for you. The golem goes to the largest foe it can hurt, and strikes it again and again.',
+    q => golem(q),
+  ],
   ZMMO: [
     'Unmaking',
     'Links every foe, then pulls the thread.',
@@ -402,6 +412,11 @@ const SPELLS = {
       wide(q.x, q.y, 'F', 1.3);
       zone(q, 'snow', W / 2, H * 0.4, 0, 9, 18, { chill: 0.7, h: H });
     },
+  ],
+  SMMOO: [
+    'Hourglass',
+    'Time slows for a moment. All you have standing or in hand begins its time anew, and what weakens foes lasts longer.',
+    q => turnBack(q),
   ],
   EEOOO: [
     'Daybreak',
@@ -448,7 +463,7 @@ const ORDERED = {
   SEFZ: [
     'Three Watchers',
     'Three stones rise. One throws Sparks, one Rimes and one Bolts, each at the nearest foe in its reach.',
-    q => watch(q, 'EFZ'),
+    q => watch(q, ['E', 'F', 'Z']),
   ],
   MZZM: [
     'Moongate',
@@ -467,8 +482,44 @@ for (const [r, rune, spell] of THROWN) {
     ORDERED[r + 'S' + r] = [
       `${rune} stone`,
       `A stone rises and throws ${spell}s at the nearest foe in its reach. Three stones can stand, one of each rune.`,
-      q => watch(q, r),
+      q => watch(q, [r]),
     ];
+}
+/* A fourth rune of another kind joins the one thrown, and both strike as one spell. Which of the two comes first makes no difference.
+   TWINS: how each way of drawing such a chain is written in ORDERED. All those of one kind share a page in the grimoire.
+   PAGES: the first of a kind, which the page is kept under. PAGE_TEXT: what it says, by the rune in the middle */
+const TWINS = {},
+  PAGES = {},
+  PAGE_TEXT = {};
+for (const [by, name, text, cast] of [
+  [
+    'M',
+    'hand',
+    'Casts the spells of two runes as one, and leaves both runes in your hand. Each tap throws them together, so it breaks a seal of both.',
+    hold,
+  ],
+  [
+    'S',
+    'stone',
+    'A stone rises and throws two runes together at the nearest foe in its reach, so it breaks a seal of both. It counts as one of your three stones.',
+    (q, runes) => watch(q, [runes]),
+  ],
+]) {
+  const l = THROWN.filter(([r]) => r !== by);
+  let first = '';
+  l.forEach(([a, one], i) => {
+    for (const [b, two] of l.slice(i + 1)) {
+      const k = a + by + a + b;
+      first ||= k;
+      TWINS[k] = TWINS[b + by + b + a] = k;
+      ORDERED[k] = [`${one} and ${two} ${name}`, text, q => cast(q, a + b)];
+      PAGES[k] = first;
+    }
+  });
+  PAGE_TEXT[by] = [
+    `Twin ${name}`,
+    `${text} Any two of ${l.map(([, rune]) => rune).join(', ')} will do, not only these.`,
+  ];
 }
 /* ---------- variations: one for each spell of one or two runes, for the mage the player makes ----------
    In a vigil with its spell in G.slots, a variation is cast in its place, also inside a larger chain. What a rune in hand or a stone throws stays plain.
@@ -657,18 +708,29 @@ const SHARED_KEYS = Object.keys(SPELLS).sort((a, b) => a.length - b.length);
 Object.assign(SPELLS, ORDERED);
 /* the spell a chain makes, from its runes as they were drawn */
 const spellKey = l => {
-  const k = [...l].join('');
+  const s = [...l].join(''),
+    k = TWINS[s] || s;
   return ORDERED[k] ? k : keyOf(k);
 };
 /* spells whose point is to throw foes back, or carry them off */
 const THROWS = new Set(
-  ['G', 'GG', 'GM', 'GO', 'EEF', 'FFS', 'GGZ', 'GGG', 'EFGS', 'GGZZ', 'EFSGZ', 'GMG'].map(k => spellKey(k)),
+  ['G', 'GG', 'GM', 'GO', 'EEF', 'FFS', 'GGZ', 'GGG', 'EFGS', 'GGZZ', 'EFSGZ', 'GMG']
+    .concat(Object.values(TWINS).filter(k => k[1] === 'M' && k.includes('G')))
+    .map(k => spellKey(k)),
 );
 /* spells that raise a wall or a ward. Standing stones do not echo them, as that would put up a second one */
-const GUARDS = new Set(['SO', 'FS', 'FSS', 'SOO', 'OOSS'].map(k => keyOf(k)));
+const GUARDS = new Set(['SO', 'FS', 'FSS', 'SSG', 'SOO', 'OOSS'].map(k => keyOf(k)));
 /* spells that leave something standing or in hand. Wren cannot lay them as snares, so they go off as they do for anyone */
 const STAYS = new Set(
-  [...GUARDS, 'SEFZ', 'MZZM', ...THROWN.flatMap(([r]) => [r + 'M' + r, r + 'S' + r])].filter(k => k !== 'SSS'),
+  [
+    ...GUARDS,
+    'SEFZ',
+    'MZZM',
+    keyOf('SSSO'),
+    keyOf('SMMOO'),
+    ...Object.values(TWINS),
+    ...THROWN.flatMap(([r]) => [r + 'M' + r, r + 'S' + r]),
+  ].filter(k => k !== 'SSS'),
 );
 /* spells that pull foes in. These, and any spell with Stone in it that is not in BENEATH, bring up what tunnels */
 const PULLS = new Set(['M', 'GM', 'MM', 'MMM', 'EGZ', 'GGZ', 'SZM'].map(k => keyOf(k)));
@@ -677,8 +739,13 @@ const BENEATH = new Set(['FS', 'SOO', 'OOSS'].map(k => keyOf(k)));
 /* k: the whole chain. s: one spell out of it, or none to ask whether any of them digs */
 const digs = (k, s) => (s ? !BENEATH.has(s) && (k.includes('S') || PULLS.has(s)) : resolve(k).some(p => digs(k, p)));
 /* spells that only touch foes that walk. Flyers pass over them */
-const LANDS = new Set(['ES', 'FS', 'SZ', 'FFS', 'FSS', 'SZM'].map(k => keyOf(k)));
-const SPELL_KEYS = Object.keys(SPELLS).sort((a, b) => a.length - b.length);
+const LANDS = new Set(['ES', 'FS', 'SZ', 'FFS', 'FSS', 'SSG', 'SZM'].map(k => keyOf(k)));
+/* the spells with a page in the grimoire, and the page of any spell: where it is kept, and what it says */
+const pageOf = k => PAGES[k] || k,
+  pageText = k => (PAGES[k] ? PAGE_TEXT[k[1]] : SPELLS[k]);
+const SPELL_KEYS = Object.keys(SPELLS)
+  .filter(k => pageOf(k) === k)
+  .sort((a, b) => a.length - b.length);
 /* foes that come in rows, and with the quick ones, those too slight to vary in size */
 const ROWS = new Set(['wisp', 'moth', 'root']);
 const isSlight = t => ROWS.has(t) || FOES[t].build === 'quick';
@@ -693,14 +760,14 @@ for (const [[up, down], l] of [
   [['air', 'land'], 'G Z EZ GG GZ GO EGO FGZ FMO SOO GGZ GGG GGZZ OOSS GSM'],
   [['air', 'armor'], 'FG GM EGZ'],
   [['air', 'wood'], 'ZZZ'],
-  [['land', 'air'], 'S ES FS SS SZ SO EEF ESS FFS FSS SSS SZM EESS MSG'],
+  [['land', 'air'], 'S ES FS SS SZ SO EEF ESS FFS FSS SSG SSS SZM EESS MSG'],
   [['land', 'spirit'], 'EES'],
   [['wood', 'armor'], 'E EE EO EEE EOO'],
   [['wood', 'air'], 'EG'],
   [['wood', 'spirit'], 'ESG'],
   [['armor', 'wood'], 'ZZ ZO ZOO'],
   [['armor', 'spirit'], 'FZ SM'],
-  [['armor', 'air'], 'SG'],
+  [['armor', 'air'], 'SG SSSO'],
   [['beast', 'spirit'], 'F EF FF EFF FFF FSM FFMM EFGS EFSGZ FFFGM'],
   [['beast', 'armor'], 'EFS EEFF'],
   [['spirit', 'beast'], 'M EM ZM MM MO EMM EMO MMM ZMMO'],
@@ -2236,15 +2303,41 @@ const TUNE = {
   /* what Glacier leaves. shards and harm: how many fly from it as it ends, and what each does. slick: seconds a foe that walks slides easily after it was hit.
      slide: how much farther it is thrown or pulled then, for the same give. Air alone can move it too */
   ice: { shards: 16, harm: 14, slick: 5, slide: 1.7 },
+  /* Canyon. last: how long it stands. half: how far it runs to each side. fall: the harm as the ground opens. brink: seconds a foe that walks stops before it leaps.
+     deep: how far it is across. near: how close a spell of one element has to land to fill it. full: how long it lasts at least once filled, and most: the longest in all.
+     fill: what each element does to those at the edge or over it, again and again: its harm, and the rest as in a spell */
+  canyon: {
+    last: 12,
+    half: 100,
+    fall: 16,
+    brink: 2.4,
+    deep: 30,
+    near: 46,
+    full: 8,
+    most: 20,
+    fill: {
+      E: [9, { burn: 6 }],
+      F: [8, { chill: 0.6 }],
+      S: [13, { kb: 8 }],
+      G: [8, { lag: 1 }],
+      Z: [9, { stun: 0.3 }],
+      M: [8, { hush: 2 }],
+      O: [10, { daze: 4 }],
+    },
+  },
+  /* Golem. last: how long it walks. pace: how fast. arm: how far it reaches. every: seconds between two blows. wide and harm: of one blow. more: seconds an echo adds */
+  golem: { last: 18, pace: 70, arm: 26, every: 1.5, wide: 34, harm: 36, more: 3 },
+  /* Hourglass. slow: seconds that foes go at a third of their pace. more: how many more seconds what weakens a foe lasts. A worn one or an echo gives only a part of it all */
+  glass: { slow: 3, more: 4, echo: 0.3 },
   /* each foe a Rift takes keeps it open this many seconds more, and this many at most */
   rift: { more: 0.6, most: 4.2 },
   ordered: 1.25 /* how much stronger a spell is for having to be drawn in order */,
-  /* spells that hold a rune in hand. shots: how many taps it lasts, and seconds. part: how strong each is. gap: seconds between two.
+  /* spells that hold a rune in hand. shots: how many taps it lasts, and seconds. part: how strong each is, and twin: each rune of two thrown together. gap: seconds between two.
      more: how many an echo of the spell adds */
-  hold: { shots: 6, last: 14, part: 1, gap: 0.25, more: 2 },
-  /* watching stones. last: how long they stand. every: seconds between two throws. reach: how far they see. part: how strong a throw is, from a stone alone and from one of three.
+  hold: { shots: 6, last: 14, part: 1, twin: 0.75, gap: 0.25, more: 2 },
+  /* watching stones. last: how long they stand. every: seconds between two throws. reach: how far they see. part: how strong a throw is, from a stone alone and from one of three. twin: the same for each rune of two thrown together.
      apart: how far from the tap each of three stands. most: how many can stand at once, whatever their runes. The oldest falls to make room. more: seconds an echo of the spell adds */
-  watch: { last: 12, every: 1.1, reach: 150, part: [1.1, 0.65], apart: 56, most: 3, more: 3 },
+  watch: { last: 12, every: 1.1, reach: 150, part: [1.1, 0.65], twin: 0.75, apart: 56, most: 3, more: 3 },
   /* Moongate. wait: seconds to choose where it leads, before it opens up the field by itself. mouth: its size. far: how far it can lead, and lead alone.
      most: how many foes it carries. last: how long it stays open. more: how many an echo of the spell adds */
   gate: { wait: 3, mouth: 38, far: 240, alone: 160, most: 8, last: 8, harm: 36, more: 2 },
@@ -2453,7 +2546,7 @@ for (const [meets, l, leaves = meets] of [
   ['O', 'FO ZO MO FMO EEOO SSOO'],
   ['EF', 'EEFF'],
   ['FZS', 'EFSGZ', ''],
-  ['', 'SO SEFZ MZZM'],
+  ['', 'SO SEFZ MZZM SMMOO'],
 ])
   for (const k of l.split(' ')) THEMES[spellKey(k)] = { meets, leaves };
 /* The elements a chain acts as. One with no name of its own goes by the rune it holds most of. In a tie each of them can react, and the last one drawn is left.

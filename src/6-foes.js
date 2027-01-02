@@ -1403,7 +1403,7 @@ function foeDraw(f, dt) {
   const held = f.stun > 0,
     step = Math.abs(Math.sin(f.age * 5 + f.ph)),
     bob = held ? 0 : f.air ? Math.sin(f.age * 2.6 + f.ph) * 4 : -step * 3;
-  c.translate(0, bob);
+  c.translate(0, bob - (f.hop > T ? Math.sin(((f.hop - T) / HOP) * Math.PI) * 22 : 0)); /* up, over a canyon */
   if (!f.air && !f.boss && !held && t !== 'elder') c.rotate(Math.sin(f.age * 5 + f.ph) * 0.06);
   /* it hears a drum: short streaks behind it */
   if (f.haste && !held) {

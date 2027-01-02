@@ -83,7 +83,7 @@ const once = k => {
   return true;
 };
 /* in a test every spell is known by name. Practice against a boss keeps unfound ones a surprise */
-const knows = k => !!((G?.test && !G.test.solo) || save.book[k] || G?.slots.includes(k));
+const knows = k => !!((G?.test && !G.test.solo) || save.book[pageOf(k)] || G?.slots.includes(k));
 /* a secret keeper is found once, and kept with the hints already seen, so it travels with their progress */
 const hidden = id => !!KEEPERS[id].secret && !save.seen[id],
   locked = id => hidden(id) || (KEEPERS[id].need > save.beat && !save.seen[id]),
@@ -311,7 +311,16 @@ function fit() {
   S *= d;
   if (G) {
     G.y = homeY();
-    for (const l of [G.foes, G.zones, G.falls, G.walls, G.stones, G.gates, G.gates.map(g => g.to).filter(Boolean)])
+    for (const l of [
+      G.foes,
+      G.zones,
+      G.falls,
+      G.walls,
+      G.stones,
+      G.gates,
+      G.gates.map(g => g.to).filter(Boolean),
+      [G.golem].filter(Boolean),
+    ])
       for (const f of l) {
         /* a foe also sways about a line, and a boss about a height */
         for (const k of ['x', 'x0']) if (f[k] !== undefined) f[k] *= W / ow;
@@ -395,6 +404,7 @@ const atDusk = () => ({
   zones: [],
   falls: [],
   walls: [],
+  golem: null /* the one that walks for you */,
   stones: [] /* those that watch, and throw a rune at what comes near */,
   gates: [],
   snares: [] /* spells that wait for a foe, the oldest first */,
@@ -1160,6 +1170,7 @@ function spawn(k, x, y, o = {}) {
     cue: 0,
     daze: 0,
     lag: 0,
+    hop: 0 /* until when it is in the air over a canyon */,
     lock: 1,
     lockBy: -1,
     pure: 0,
@@ -1569,7 +1580,7 @@ function touch(f, q) {
   if (FOES[f.type].bit) return;
   const { meets, leaves } = actsAs(q.k, G.orders.get(Math.floor(q.c)));
   if (q.slight) {
-    if (!tagOf(f) && leaves !== 'G') mark(f, leaves, q.k);
+    if (!tagOf(f) && TAGS[leaves]) mark(f, leaves, q.k);
     return;
   }
   for (const r of meets) if (react(f, r, q)) return;
@@ -2053,7 +2064,7 @@ function wall(q, k, y, l, n, o = {}, half = 1e3) {
   shake = Math.max(shake, 0.25);
   if (move) {
     bits(old.x, old.y, 14, tintOf(old.q));
-    G.walls.push(Object.assign(old, { x: q.x, y, up: 0 }));
+    G.walls.push(Object.assign(old, { x: q.x, y, up: 0, over: new Map() }));
     if (once('moved')) say('The wall moves', 'It keeps the time it had left', 3.4, 56);
     return false;
   }
@@ -2070,6 +2081,8 @@ function wall(q, k, y, l, n, o = {}, half = 1e3) {
     o,
     sky: k === 'light',
     heard: new Set() /* the spells its stones have echoed */,
+    over: new Map() /* how long each foe has stood at a canyon's edge, and no end once it has leapt */,
+    fill: null /* what a canyon is filled with, as a spell: n, q, o */,
     tick: 0.1,
   });
   return true;
@@ -2155,17 +2168,21 @@ function shards(q, num, n, o = {}, l = 0.7, wide = 0) {
 }
 
 /* ---------- spells that wait: a rune held in hand, stones that watch, a gate, and foes dragged down or lifted ---------- */
-/* one spell of a single rune out of the larger spell q, a part as strong */
-const single = (q, r, x, y, part, o = {}) =>
-  SPELLS[r][2]({ ...q, x, y, k: r, s: r, p: q.p * part, dig: digs(r), felt: new Set(), ...o });
-/* the rune r stays in hand after the spell. An echo of it adds a few more */
+/* the spell of one rune out of the larger spell q, a part as strong. Of two runes, both their spells, which strike as one that holds them both */
+function single(q, runes, x, y, part, o = {}) {
+  const felt = new Set();
+  for (const r of runes) SPELLS[r][2]({ ...q, x, y, k: runes, s: r, p: q.p * part, dig: digs(runes), felt, ...o });
+}
+/* the rune r, or two of them, stays in hand after the spell. An echo of it adds a few more */
 function hold(q, r) {
   const { shots, last, more } = TUNE.hold;
-  single(q, r, q.x, q.y, 1);
+  single(q, r, q.x, q.y, partOf(TUNE.hold, r));
   if (q.again && G.inHand) G.inHand.n += more;
   else G.inHand = { r, n: shots, l: last, t: 0, gap: 0, q };
   if (once('hold')) say('A rune in your hand', 'Tap with no rune drawn to throw it', 3.4, 56);
 }
+/* how strong each rune of a throw is */
+const partOf = ({ part, twin }, runes) => (runes.length > 1 ? twin : part);
 /* a tap with a rune in hand. Gives back whether it was one. A tap that comes too soon throws nothing, and costs nothing */
 function throwAt(x, y) {
   const h = G.inHand;
@@ -2181,15 +2198,19 @@ function throwAt(x, y) {
     x: tx,
     y: ty,
     k: h.r,
-    list: [h.r],
-    go: () => single(h.q, h.r, tx, ty, TUNE.hold.part, { c, slight: 1 }),
+    list: [...h.r],
+    go: () => {
+      const part = partOf(TUNE.hold, h.r);
+      pour(h.r, { ...h.q, x: tx, y: ty, p: h.q.p * part });
+      single(h.q, h.r, tx, ty, part, { c, slight: 1 });
+    },
   });
-  strum([h.r], 0, 0.08);
+  strum([...h.r], 0.03, 0.08);
   G.cast = 1;
   if (h.n < 1) G.inHand = null;
   return true;
 }
-/* a stone for each rune in runes, round the tap. Only one of each rune stands at a time, so a new one takes the place of the old, and an echo only lets them stand longer */
+/* a stone for each of runes, round the tap. One throws a rune, or two together. Only one of each stands at a time, so a new one takes the place of the old, and an echo only lets them stand longer */
 function watch(q, runes) {
   const { last, apart, every, more } = TUNE.watch,
     old = G.stones.filter(s => runes.includes(s.r));
@@ -2199,13 +2220,14 @@ function watch(q, runes) {
   }
   G.stones = G.stones.filter(s => !old.includes(s));
   const n = runes.length;
-  [...runes].forEach((r, i) => {
+  runes.forEach((r, i) => {
     const a = -Math.PI / 2 + (i * TAU) / n,
       d = n > 1 ? apart : 0,
       x = clamp(q.x + Math.cos(a) * d, 20, W - 20),
       y = clamp(q.y + Math.sin(a) * d * TUNE.ground.tall, horizon() + 20, G.y - 80);
     G.stones.push({
-      part: TUNE.watch.part[n > 1 ? 1 : 0],
+      part: r.length > 1 ? TUNE.watch.twin : TUNE.watch.part[n > 1 ? 1 : 0],
+      n: 0 /* throws so far */,
       x,
       y,
       r,
@@ -2227,19 +2249,146 @@ function moveStone(s, dt) {
   if (!f) return;
   s.gun = TUNE.watch.every;
   s.lit = T + 0.3;
+  s.n++;
   const x = f.x,
     y = backOf(f),
-    from = [s.x, s.y - 40];
+    from = [s.x, s.y - 40],
+    c = s.q.c + 0.01 * s.n; /* each throw can take a layer off a seal */
   G.shots.push({
     t: 0,
     l: 0.17,
     x,
     y,
     k: s.r,
-    list: [s.r],
+    list: [...s.r],
     from,
-    go: () => single(s.q, s.r, x, y, s.part, { from, slight: 1 }),
+    go: () => single(s.q, s.r, x, y, s.part, { c, from, slight: 1 }),
   });
+}
+/* ---------- a canyon, a golem and an hourglass ---------- */
+/* splits the ground. While it stands, casting it again moves it as it does a wall, with whatever fills it */
+function canyon(q) {
+  const { last, half, fall } = TUNE.canyon;
+  if (!wall(q, 'canyon', q.y, last, 0, {}, half)) return;
+  const w = G.walls[G.walls.length - 1];
+  for (const f of [...G.foes])
+    if (Math.abs(f.x - w.x) < w.half && Math.abs(f.y - w.y) < f.r + 24) hit(f, fall, q, { land: 1, stun: 0.5 });
+  thud(70);
+  if (once('canyon')) say('The ground is open', 'Cast a spell of one rune alone into it to fill it', 3.4, 56);
+}
+/* A spell of one element alone that lands by a canyon fills it, in place of what it held. Only the first filling makes it last longer */
+function pour(k, q) {
+  if (new Set(k).size > 1) return;
+  const { near, full, most, deep, fill } = TUNE.canyon,
+    w = G.walls.find(
+      w => w.k === 'canyon' && Math.abs(q.y - w.y) < near + deep / 2 && Math.abs(q.x - w.x) < w.half + 20,
+    );
+  if (!w) return;
+  const [n, o] = fill[k[0]];
+  if (!w.fill) w.l = Math.max(w.l, Math.min(TUNE.canyon.most, w.t + full));
+  w.fill = { n, o, q: { ...q, k, s: k[0], felt: new Set(), slight: 1, dig: 0 } };
+  burst(w.x, w.y + deep / 2, 60, 0.6, k[0]);
+  tone(RUNES[k[0]].note / 2, 0.05, 0.6, 'triangle');
+}
+const atBrink = (w, f) => Math.abs(f.x - w.x) < w.half + 4 && f.y <= w.y && f.y > w.y - f.r - 10;
+/* whether a wall is one that stops a foe where it stands. A canyon does so for a while only, but Delvers never cross one */
+const stops = (w, f) =>
+  w.k === 'canyon'
+    ? !f.air && (f.type === 'mole' || !(w.over.get(f) >= TUNE.canyon.brink))
+    : !f.deep && (w.sky || !f.air);
+/* foes that walk gather themselves at the edge, slower when cold or held, and leap. One thrown well back has to do it again */
+function moveCanyon(w, dt) {
+  const { brink, deep } = TUNE.canyon;
+  for (const f of G.foes) {
+    if (f.dead || f.air || f.lead !== undefined) continue;
+    const t = w.over.get(f) || 0,
+      edge = atBrink(w, f);
+    if (edge && f.deep) unearth(f);
+    if (t === Infinity) {
+      if (f.y < w.y - f.r - 40) w.over.delete(f);
+    } else if (edge && f.type !== 'mole' && f.stun <= 0) {
+      const now = t + dt * (1 - 0.6 * Math.min(1, f.chill)) * (f.lag > 0 ? 0.35 : 1);
+      w.over.set(f, now < brink ? now : Infinity);
+      if (now < brink || f.boss) continue;
+      f.slideY += f.r + deep + 6;
+      f.hop = T + HOP;
+    }
+  }
+}
+const HOP = 0.45; /* seconds a leap looks to take */
+/* one golem at a time. Another cast makes it new where it lands, and an echo only lets it walk longer */
+function golem(q) {
+  const { last, more } = TUNE.golem;
+  if (q.again) {
+    if (G.golem) G.golem.l += more;
+    return;
+  }
+  G.golem = {
+    x: q.x,
+    y: q.y,
+    q,
+    t: 0,
+    l: last * (1 + TUNE.varied.effect * q.varied),
+    gun: 0.9,
+    n: 0,
+    side: 1,
+    swing: 0,
+  };
+  blast(q, q.x, q.y, 40, 20, { stun: 0.5 });
+  thud(80);
+}
+function moveGolem(g, dt) {
+  const { pace, arm, every, wide, harm } = TUNE.golem;
+  g.t += dt;
+  g.gun -= dt;
+  g.swing = Math.max(0, g.swing - dt * 2.5);
+  /* the largest is the one with the most health when whole */
+  const f = G.foes
+      .filter(
+        f =>
+          !f.dead && f.born > 0.4 && !FOES[f.type].bit && !(f.fade > 0.5) && struckBy(f, g.q.k) && f.y > horizon() + 20,
+      )
+      .reduce((a, b) => (a && a.mhp >= b.mhp ? a : b), null),
+    [x, y] = f ? [f.x, f.y] : [W / 2, H * 0.55],
+    d = hyp(x - g.x, y - g.y),
+    gap = f ? arm + f.r : 4;
+  g.walks = d > gap;
+  if (g.walks) {
+    const s = Math.min(pace * dt, d - gap) / d;
+    g.x += (x - g.x) * s;
+    g.y = clamp(g.y + (y - g.y) * s, horizon() + 30, G.y - 70);
+    if (Math.abs(x - g.x) > 4) g.side = Math.sign(x - g.x);
+  }
+  if (!f || d > gap + 6 || g.gun > 0) return;
+  g.gun = every;
+  g.swing = 1;
+  g.n++;
+  blast({ ...g.q, x, y, c: g.q.c + 0.01 * (g.n % 20), slight: 1, felt: new Set() }, x, y, wide, harm, {
+    kb: 12,
+    stun: 0.3,
+  });
+  thud(40);
+}
+/* gives back the time that all you have standing has used, or a part of it, and lengthens what weakens foes */
+function turnBack(q) {
+  const { slow, more, echo } = TUNE.glass,
+    part = (q.w ?? 1) * (q.again ? echo : 1),
+    h = G.inHand;
+  for (const e of [...G.zones, ...G.walls, ...G.stones, ...G.gates.filter(g => g.to), G.golem, h]) {
+    if (!e) continue;
+    e.t *= 1 - part;
+    if (e.x !== undefined) ring(e.x, e.y, 46, 10, 0.5, RUNES.O.c, 'floor');
+  }
+  if (h) h.n += Math.round(Math.max(0, TUNE.hold.shots - h.n) * part);
+  for (const s of G.snares) s.t = Math.max(s.t, TUNE.snare.full * part);
+  for (const f of G.foes) {
+    for (const way of ['hush', 'hex', 'lag', 'daze']) if (f[way] > 0) f[way] += more * part;
+    if (f.flip) f.flip += more * part;
+    if (tagOf(f)) f.tag.until = Math.max(f.tag.until, T + TUNE.tag.last * part);
+  }
+  G.still = Math.max(G.still, slow * part);
+  wide(q.x, q.y, 'O', 1);
+  bell(196, 0.1, 2);
 }
 /* whether a lone rune would do anything to a foe: it is in the open, and unsealed or sealed with that rune alone */
 const struckBy = (f, r) => bared(f) && !barred(f.type, r) && (!f.seal.length || opens(r, f.seal, f.pure));
@@ -2681,16 +2830,17 @@ function castAt(x, y, self) {
   for (const s of parts) {
     G.used[s] = (G.used[s] || 0) + 1;
     if (G.test) continue;
-    if (!save.book[s]) {
-      save.book[s] = 1;
-      G.found.push(s);
+    const page = pageOf(s);
+    if (!save.book[page]) {
+      save.book[page] = 1;
+      G.found.push(page);
       keep();
       if (s.length > 1) {
         fx('page', W / 2, 0, { l: 2.6, s: spellOf(s)[0] });
         gain(12 * s.length);
         G.later.push({ t: 0.2, f: () => chime(5, 7, 8) });
       }
-    } else save.book[s]++;
+    } else save.book[page]++;
   }
   strum(list, 0.045, 0.1 + 0.02 * n);
   if (n > 2) bell(73.4 * (n > 3 ? 0.75 : 1), 0.1 + 0.05 * n, 1.4);
@@ -2725,6 +2875,7 @@ function sparkAt(x, y) {
   }
 }
 function loose(k, parts, x, y, p, w = 1, again = 0, push = 1, c = G.casts, felt = new Set()) {
+  pour(k, { x, y, p, w, c, varied: G.varied });
   for (const s of parts) {
     const m = (1 + TUNE.etch * (1 + pp('etchM')) * (G.etch[s] || 0)) * (parts.length > 1 ? 1.1 : 1);
     spellOf(s)[2]({ x, y, p: p * m, k, s, w, again, push, c, varied: G.varied, dig: digs(k, s), felt });
@@ -2978,8 +3129,12 @@ function step(dt) {
       thud(60);
       continue;
     }
+    if (w.k === 'canyon') moveCanyon(w, dt);
     w.tick -= dt;
-    if (w.tick <= 0) {
+    /* a canyon harms with what fills it, and those over it too */
+    const from = w.k === 'canyon' ? w.fill : w,
+      low = w.k === 'canyon' ? TUNE.canyon.deep : 0;
+    if (w.tick <= 0 && from) {
       w.tick = 0.6;
       for (const f of [...G.foes])
         if (
@@ -2987,10 +3142,10 @@ function step(dt) {
           (!f.deep || w.q.dig) &&
           (w.sky || !f.air) &&
           Math.abs(f.x - w.x) < w.half + 4 &&
-          f.y < w.y &&
+          f.y < w.y + low &&
           f.y > w.y - f.r - 34
         )
-          hit(f, w.n, w.q, w.o);
+          hit(f, from.n, from.q, from.o);
     }
   }
   for (const w of G.walls)
@@ -3006,6 +3161,10 @@ function step(dt) {
   G.walls = G.walls.filter(w => w.t < w.l);
   for (const s of G.stones) moveStone(s, dt);
   G.stones = G.stones.filter(s => s.t < s.l);
+  if (G.golem) {
+    moveGolem(G.golem, dt);
+    if (G.golem.t > G.golem.l) G.golem = null;
+  }
   if (keeper().traps) moveSnares(dt);
   for (const g of G.gates) moveGate(g, dt);
   G.gates = G.gates.filter(g => g.n > 0 && g.t < TUNE.gate.last);
@@ -3172,10 +3331,9 @@ function moveFoe(f, dt) {
     late = G.clock > G.len + (bossNight(G.night) ? 60 : 18),
     held =
       !late &&
-      !f.deep &&
       G.walls.some(
         w =>
-          (w.sky || !f.air) &&
+          stops(w, f) &&
           !barred(t, w.q.k) &&
           Math.abs(f.x - w.x) < w.half + 4 &&
           f.y <= w.y &&
@@ -3464,6 +3622,7 @@ function endNight() {
   G.zones = [];
   G.walls = [];
   G.stones = [];
+  G.golem = null;
   G.gates = [];
   G.snares = [];
   G.inHand = null;
