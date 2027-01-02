@@ -1,8 +1,8 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, 63 to 68 on 1 January 2027, and 69 on 2 January.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, 63 to 68 on 1 January 2027, and 69 and 70 on 2 January.
 
-## Next
+## 70. Canyons, a Golem, an Hourglass, and throws of two runes
 
 - **Twin hand** and **Twin stone** (four runes, in order): add a fourth rune of another kind to a hand or a watching stone, such as Ember, Moon, Ember, Frost or Ember, Stone, Ember, Frost. Each throw casts both runes' spells as one, so it breaks a seal of two runes. Each of the two strikes at 75%. Any two of Ember, Frost, Stone, Gale, Storm and Sun will do for a hand, and the same but Stone for a stone. A twin stone counts as one of the three that can stand.
 - **Canyon** (Stone, Stone, Gale): splits the ground for 12 seconds. Foes that walk stop at the edge for 2.4 seconds, longer when cold, and then leap over. Delvers come up and cannot pass, and a Boulder badger's stones fall in. Flyers pass over. A spell of one rune alone cast into it fills it with that element, which then harms whoever is at the edge or over it, and burns, chills, stuns, darkens, dazzles, slows or pushes back. Another element takes its place.
