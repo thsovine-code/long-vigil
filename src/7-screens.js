@@ -385,8 +385,11 @@ function drawOffers() {
     put = o => {
       if (o && !out.some(p => offerKey(p) === offerKey(o))) out.push(o);
     },
-    unknown = mix(ORDER.split('').filter(k => !G.runes.includes(k)));
-  if (unknown.length && ([1, 2, 3, 5, 7, 9].includes(G.night) || R() < 0.35)) put({ t: 'rune', k: unknown[0] });
+    unknown = runesFull() ? [] : mix(ORDER.split('').filter(k => !G.runes.includes(k))).slice(0, 2);
+  /* two runes to choose between count as one gift */
+  if (unknown.length && ([1, 2, 3, 5, 7, 9].includes(G.night) || R() < 0.35))
+    for (const k of unknown) put({ t: 'rune', k });
+  const both = out.length > 1 ? 1 : 0;
   /* the wall never falls in winter 0, so nothing that leans on it is offered */
   const ok = k =>
       helps(k, keeper()) &&
@@ -412,7 +415,7 @@ function drawOffers() {
   ];
   let i = (R() * 4) | 0,
     g = 0;
-  const want = pk.fourth ? 4 : 3;
+  const want = (pk.fourth ? 4 : 3) + both;
   while (out.length < want && g++ < 40) put(rest[i++ % 4]());
   return out;
 }
@@ -430,6 +433,7 @@ let offers = [],
   chosen = [],
   picks = 1,
   see = null;
+const isRune = o => o.t === 'rune';
 function offerCard(o, i) {
   const n = chosen.includes(i) ? ' sel' : '',
     b = (o.t === 'rune' || o.t === 'master') && see ? see.bitten(o.k) : 0,
@@ -439,6 +443,8 @@ function offerCard(o, i) {
   if (o.t === 'rune') {
     const r = RUNES[o.k],
       w = G.runes.map(k => spellOf(keyOf([k, o.k]))[0]);
+    if (offers.filter(isRune).length > 1)
+      return `<button class="card${n}" data-i="${i}" aria-pressed="${!!n}"><i class="ic">${glyphSvg(o.k)}</i><b>${r.name}</b><span>${r.text}</span><em>Opens ${w.slice(0, 2).join(' and ')}${w.length > 2 ? ', and more' : ''}</em>${bite}${lift}</button>`;
     return `<button class="card${n}" data-i="${i}"><i class="ic">${glyphSvg(o.k)}</i><div><b>Learn ${r.name}</b><span>Drawn as ${r.how}. ${r.text}</span><em>Every spell 8% stronger. Opens ${w.slice(0, 3).join(', ')}${w.length > 3 ? ' and more' : ''}</em>${bite}${lift}</div></button>`;
   }
   if (o.t === 'master') {
@@ -500,7 +506,13 @@ function hearth() {
   if (G.night > 8) gr.hidden = true;
   $('#heF').innerHTML = relicNote() + tonightNote();
   see = foresee(nx, boss ? 'moor' : G.next);
-  $('#offers').innerHTML = offers.map(offerCard).join('');
+  const cards = offers.map(offerCard),
+    duo = offers.filter(isRune).length;
+  /* runes always come first */
+  $('#offers').innerHTML =
+    (duo > 1
+      ? `<div class="duo"><p>Learn one of these. Every spell grows ${pct(TUNE.learn)} stronger.${G.runes.length === TUNE.runes - 1 ? ' It is the last rune of this vigil.' : ''}</p>${cards.splice(0, duo).join('')}</div>`
+      : '') + cards.join('');
   $('#wayH').hidden = $('#ways').hidden = boss;
   const b = boss ? FOES[bossAt(nx)] : null,
     who = Object.entries(see.kinds).sort((a, b) => b[1] - a[1]),
@@ -536,6 +548,8 @@ $('#offers').onclick = e => {
   const i = +b.dataset.i;
   if (chosen.includes(i)) chosen = chosen.filter(q => q !== i);
   else {
+    /* of two runes, only one can be learned */
+    if (isRune(offers[i])) chosen = chosen.filter(q => !isRune(offers[q]));
     chosen.push(i);
     if (chosen.length > picks) chosen.shift();
   }
@@ -1484,6 +1498,10 @@ function openKeepers() {
   const k = KEEPERS[save.keeper];
   $('#kT').innerHTML = `<b>${k.name}</b>${k.made ? madeText() : k.text}`;
   $('#bMade').hidden = !k.made;
+  $('#kA').hidden = !k.packs;
+  $('#kAL').innerHTML = [...ORDER]
+    .map(r => `<button data-r="${r}" aria-pressed="${k.runes.includes(r)}">${glyphSvg(r)}${RUNES[r].name}</button>`)
+    .join('');
   /* with no other plan to change to, there is nothing to choose */
   $('#kP').hidden = !save.builds.some((b, i) => i !== save.build && idsOf(b.r).length);
   $('#kB').innerHTML = buildRow();
@@ -1502,6 +1520,15 @@ function openKeepers() {
     .join('');
   tellW(save.winter);
 }
+/* a rune tapped is left behind, and the one left behind longest comes along again */
+$('#kAL').onclick = e => {
+  const r = e.target.closest('[data-r]')?.dataset.r;
+  if (!r || save.aside.includes(r)) return;
+  save.aside = asideOf(r + save.aside).join('');
+  tone(RUNES[r].note, 0.05, 0.4, 'triangle');
+  push();
+  openKeepers();
+};
 /* ---------- the player's own mage ---------- */
 let inMaking = []; /* the runes chosen so far. They are kept once there are enough */
 /* changes the player's own mage */

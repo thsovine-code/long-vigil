@@ -1669,6 +1669,7 @@ const winterSum = w => {
      rest: runes are tapped, never drawn, and after each one the whole row rests this many seconds
    traps: spells wait on the ground for a foe, by the numbers in TUNE.snare
    spark: how much harder a tap with no rune hits for them
+   packs: knows every rune, and the player picks which to leave behind, kept in save.aside
    made: the player gives the name, the runes and the variations of spells, kept in save.made. Out of the daily, which is the same for everyone
    cap: what the chain holds at first. most: what it can ever hold. brim: how much stronger spells of that many runes get for each growth it turns down */
 const KEEPERS = {
@@ -1715,7 +1716,7 @@ const KEEPERS = {
     flame: 140,
     find: 1,
     tip: 'Each spell begins with a found rune',
-    text: 'Knows only Stone and Sun, but every spell begins with a rune found by chance, any of the seven. It needs one of your own to cast, and a tap throws it away. The wall holds 140.',
+    text: 'Knows only Stone and Sun, but every spell begins with a rune found by chance. It needs one of your own to cast, and a tap throws it away. The wall holds 140.',
     a: '#c9d8b0',
     b: '#92a678',
     trim: '#fff0b4',
@@ -1723,12 +1724,15 @@ const KEEPERS = {
   yarrow: {
     name: 'Yarrow',
     need: 5,
-    runes: 'EFSGZMO',
+    get runes() {
+      return packOf(save.aside);
+    },
+    packs: 1,
     cap: 2,
     rest: 0.3,
     power: 1.15,
     tip: 'Tap the runes below',
-    text: 'Knows every rune, and taps them in the bottom row in place of drawing. The row rests for a moment after each tap and none are ever clean, but spells hit 15% harder. The chain holds two until the first boss falls.',
+    text: 'Knows every rune but brings only six, and taps them in the bottom row in place of drawing. The row rests for a moment after each tap and none are ever clean, but spells hit 15% harder. The chain holds two until the first boss falls.',
     a: '#f3b9a4',
     b: '#c98370',
     trim: '#a5e8c2',
@@ -2239,6 +2243,7 @@ const OUTFIT = {
 
 /* ---------- numbers to tune ---------- */
 const TUNE = {
+  runes: 6 /* how many one vigil can hold. Those left out stay out of it */,
   made: {
     runes: 3,
     slots: 3,

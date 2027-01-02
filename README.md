@@ -31,6 +31,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - A few spells of three or four runes need them drawn in one order, and do more than strike. They leave a rune in your hand for taps to throw, raise stones that throw one by themselves, throw two runes at once to break seals of two, open a gate between two places you tap, make flyers walk, or make walkers fly.
 - Open a Canyon with Stone, Stone and Gale. Delvers cannot pass it, and foes that walk stop at the edge before they leap. Cast a spell of one rune alone into it and it fills with that element, which goes on harming whoever stops there. A second Gale makes it a Great Canyon, across the whole field.
 - Larger spells can help you for a while: a Golem walks to the largest foes and strikes them, and an Hourglass renews the time of all you have standing or in hand.
+- A vigil holds six runes. Each rune gift lets you learn one of two, and the runes you never pick stay out of that vigil.
 - Break seals with a spell that holds every rune on them.
 - Each night, seals and the marks on foes keep to a few of the runes you know, and the next night to others.
 - The light you keep draws settlers, who build the town. Every building helps later vigils. Six cross streets join neighboring districts, and their buildings suit ways of playing, such as tapping often or setting off tags.

@@ -169,6 +169,8 @@ window.BOT = o => {
             i,
           ])
           .sort((a, b) => b[0] - a[0])
+          /* of two runes, only one can be learned */
+          .filter((q, n, l) => os[q[1]].t !== 'rune' || n === l.findIndex(p => os[p[1]].t === 'rune'))
           .slice(0, V.picks)
           .map(q => q[1]);
       V.chosen = want;

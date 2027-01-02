@@ -36,6 +36,7 @@ let save = {
     slots: [],
     t: 0,
   } /* the player's own mage: name, runes, the spells they vary, and when that was last changed */,
+  aside: '' /* the runes a mage who knows them all leaves behind, the last chosen first */,
   looks: {} /* what each keeper wears, by slot, and when that was last changed (t) */,
   drill: {} /* the last few practice strokes of each rune, out of 100 */,
   beat: 0,
@@ -188,6 +189,15 @@ const nameFrom = t =>
   ]
     .slice(0, TUNE.made.name)
     .join('');
+/* the runes left behind by a mage who knows them all: as many as a vigil has no room for, whatever a save says */
+const asideOf = l =>
+  [...new Set([...String(l)].filter(r => ORDER.includes(r)).concat('G', [...ORDER]))].slice(
+    0,
+    ORDER.length - TUNE.runes,
+  );
+const packOf = l => [...ORDER].filter(r => !asideOf(l).includes(r)).join('');
+/* whether this vigil can take in no more runes */
+const runesFull = () => G.runes.length >= TUNE.runes;
 /* the spells these runes can vary */
 const variable = runes => Object.keys(VARIANTS).filter(k => [...k].every(r => runes.includes(r)));
 /* the player's own mage out of two saves, whichever was changed last. A code can come from anyone, so only what is known gets through */
@@ -251,6 +261,7 @@ function tidy() {
   save.winter = Number.isFinite(save.winter) ? clamp(save.winter | 0, 0, topWinter()) : 1;
   save.relic = relicOf(save.relic);
   save.made = madeOf(save.made);
+  save.aside = asideOf(save.aside || '').join('');
   recallBosses();
   if (!KEEPERS[save.keeper] || locked(save.keeper)) save.keeper = 'hazel';
 }
@@ -492,7 +503,8 @@ function fresh(cp, test, daily) {
       won: 0,
       flame: 999,
       max: 100,
-      runes: [...k.runes],
+      /* everyone's daily leaves the same runes behind */
+      runes: [...(k.packs && daily ? packOf(withSeed(hashOf(daily + ' aside'), () => mix(ORDER).join(''))) : k.runes)],
       slots: k.made ? [...save.made.slots] : [] /* the spells cast as their variations */,
       lv: {},
       gifts: Object.fromEntries((k.start || []).map(g => [g, 1])),
@@ -558,7 +570,7 @@ function fresh(cp, test, daily) {
     G.rolls += pv('roll');
     G.harmony = 1 + pv('start');
     if (pk.breath) growChain();
-    if (pk.known) {
+    if (pk.known && !runesFull()) {
       const l = ORDER.split('').filter(q => !G.runes.includes(q));
       if (l.length) G.runes.push(fair('tutor', () => pick(l)));
     }
@@ -2605,7 +2617,7 @@ function quirk(dt) {
       tone(RUNES[r.k].note / 2, 0.03, 0.3, 'triangle');
     }
   if (find && !G.chain.length && (G.findT -= dt) <= 0) {
-    G.foundK = pick([...ORDER].filter(k => k !== G.foundK));
+    G.foundK = pick((runesFull() ? G.runes : [...ORDER]).filter(k => k !== G.foundK));
     G.chain.push({ k: G.foundK, found: 1, t: 0, from: null, x: W / 2, y: G.y - 60 });
     tone(RUNES[G.foundK].note, 0.03, 0.3, 'triangle');
   }

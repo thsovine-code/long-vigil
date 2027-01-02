@@ -2,6 +2,15 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, 63 to 68 on 1 January 2027, and 69 to 71 on 2 January.
 
+## Next. Six runes a vigil
+
+- A vigil holds six of the seven runes. Once you know six, no gift offers another, and the one left over stays out of that vigil: no seal or mark asks for it, and Bram no longer finds it.
+- Each rune gift is now a choice between two runes, side by side. They count as one gift, so two other gifts still come with them.
+- Yarrow brings six runes, and you choose which to leave behind where you pick a mage. In a daily everyone's Yarrow leaves the same one.
+- A vigil already under way with seven runes keeps them.
+
+Wins for simulated players before and after, 300 vigils each, a margin of about 8 points. For players who learn every rune they can: middling with Hazel in winter 3, 86% to 86%; strong with Hazel in winter 8, 56% to 58%. Strong with Yarrow in winter 8, leaving Gale behind, 28% to 36%. 200 vigils each, strong in winter 8: Bram 81% to 78%, Sorrel 87% to 92%.
+
 ## 71. Kindled Vigil
 
 - The game has a new name: Kindled Vigil, in place of Long Vigil. Once you choose a mage the title still carries their name, as in Hazel's Vigil.

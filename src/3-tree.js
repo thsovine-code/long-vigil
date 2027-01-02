@@ -265,7 +265,10 @@ const KITS = [
     'Begin knowing Storm, or with it raised twice',
     () => {
       if (G.runes.includes('Z')) G.lv.Z = (G.lv.Z || 0) + 2;
-      else G.runes.push('Z');
+      else {
+        if (runesFull()) G.runes.pop();
+        G.runes.push('Z');
+      }
     },
   ],
   [
