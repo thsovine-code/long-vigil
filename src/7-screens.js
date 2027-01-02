@@ -184,20 +184,23 @@ for (const s of SHEETS)
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
     $('#' + s + ' .sheet').prepend(b);
   }
-/* a long name makes the title smaller, so it stays on the screen */
+/* a long name makes the title smaller, so it stays on the screen, and clear of the mage in the middle when the phone is held sideways */
 function fitTitle() {
   const h = $('#title h1'),
-    room = innerWidth - h.offsetLeft * 2;
+    room = innerHeight < 480 ? innerWidth / 2 - h.getBoundingClientRect().left - 48 : innerWidth - h.offsetLeft * 2;
   h.style.fontSize = '';
   if (h.scrollWidth > room) h.style.fontSize = (parseFloat(getComputedStyle(h).fontSize) * room) / h.scrollWidth + 'px';
 }
+/* the lettering arrives after the page, and is narrower than what stands in for it */
+document.fonts?.addEventListener('loadingdone', fitTitle);
 function showTitle() {
   const k = KEEPERS[save.keeper],
     b = save.runs[0];
   $('#bKeep').innerHTML =
     `<img src="${keeperPic(save.keeper)}" alt=""><b style="font:600 23px/1 var(--head)">${k.name}</b><span>${winterName(save.winter)}${save.winter ? '' : ', zen'}</span>`;
   $('#bKeep').classList.toggle('long', k.name.length > 6);
-  $('#title h1').innerHTML = `${save.seen.mage || save.keeper !== 'hazel' ? k.name + '\u2019s' : 'Long'}<br>Vigil`;
+  $('#title h1').innerHTML =
+    `${save.seen.mage || save.keeper !== 'hazel' ? k.name + '\u2019s' : 'The Kindled'}<br>Vigil`;
   fitTitle();
   $('#best').textContent = b
     ? `Best ${fmt(b.d)} light, ${b.n} ${b.n === 1 ? 'night' : 'nights'}`
@@ -1789,7 +1792,7 @@ $('#bCopy').onclick = async () => {
   }
   if (ok) backedUp();
   $('#mvS').textContent = ok
-    ? 'Copied. Open Long Vigil where you want to play, go to this screen, and paste it.'
+    ? 'Copied. Open The Kindled Vigil where you want to play, go to this screen, and paste it.'
     : 'Press and hold the code, select all of it, and copy.';
 };
 $('#bSend').onclick = async () => {

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Long Vigil</title>
+<title>The Kindled Vigil</title>
 <meta name="claude:search" content="A calm fantasy roguelike for phones about drawing runes. Draw one-stroke shapes to load a chain, then tap a foe to cast them together: more runes make bigger spells, and seals open only to a spell holding every rune on them. You stand on a town wall that crumbles as foes reach it. Between vigils, settlers build an isometric town of six districts, a skill tree of streets, landmarks and tiny citizens inside a winding wall. Seven runes, dozens of spells, six bosses, ten winters. An endless high-score defense game in paper-cut hills and dusk colors. Each night has a small goal and a look at who is coming, and a daily vigil is the same for everyone.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#3d1a2e">
@@ -345,6 +345,7 @@ button:active:not(:disabled) {
   font-size: clamp(60px, min(20vw, 14vh), 96px);
   line-height: 0.78;
   margin-top: 2px;
+  white-space: nowrap;
   align-self: flex-start;
   touch-action: manipulation;
 }
@@ -474,7 +475,7 @@ claude-share {
 </style>
 <main id="title">
   <div class="top"><claude-share></claude-share><button id="bOpt" class="round" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg></button><button id="bSound" class="round" aria-label="Sound"></button></div>
-  <h1>Long<br>Vigil</h1>
+  <h1>The Kindled<br>Vigil</h1>
   <div class="gap"></div>
   <p id="best">Draw runes. Hold the wall.</p>
   <div class="go">
@@ -2062,7 +2063,7 @@ claude-share {
 }
 </style>
 <div class="scrim" id="install" hidden><section class="sheet" tabindex="-1" aria-labelledby="inH">
-  <h2 id="inH">On your home screen</h2><p>Long Vigil opens full screen there, and plays without a connection.</p>
+  <h2 id="inH">On your home screen</h2><p>The Kindled Vigil opens full screen there, and plays without a connection.</p>
   <ol id="inL"></ol>
   <div class="stack"><button class="pill" id="bAdd">Add it now</button><button class="text" data-close>Back</button></div>
 </section></div>
@@ -2070,7 +2071,7 @@ claude-share {
 <script>
 {
 /* goes up with every change people can play. build.sh writes it to version.txt too, so an open page can tell when it is old */
-const EDITION = 69;
+const EDITION = 70;
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s),
@@ -19415,20 +19416,23 @@ for (const s of SHEETS)
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
     $('#' + s + ' .sheet').prepend(b);
   }
-/* a long name makes the title smaller, so it stays on the screen */
+/* a long name makes the title smaller, so it stays on the screen, and clear of the mage in the middle when the phone is held sideways */
 function fitTitle() {
   const h = $('#title h1'),
-    room = innerWidth - h.offsetLeft * 2;
+    room = innerHeight < 480 ? innerWidth / 2 - h.getBoundingClientRect().left - 48 : innerWidth - h.offsetLeft * 2;
   h.style.fontSize = '';
   if (h.scrollWidth > room) h.style.fontSize = (parseFloat(getComputedStyle(h).fontSize) * room) / h.scrollWidth + 'px';
 }
+/* the lettering arrives after the page, and is narrower than what stands in for it */
+document.fonts?.addEventListener('loadingdone', fitTitle);
 function showTitle() {
   const k = KEEPERS[save.keeper],
     b = save.runs[0];
   $('#bKeep').innerHTML =
     `<img src="${keeperPic(save.keeper)}" alt=""><b style="font:600 23px/1 var(--head)">${k.name}</b><span>${winterName(save.winter)}${save.winter ? '' : ', zen'}</span>`;
   $('#bKeep').classList.toggle('long', k.name.length > 6);
-  $('#title h1').innerHTML = `${save.seen.mage || save.keeper !== 'hazel' ? k.name + '\u2019s' : 'Long'}<br>Vigil`;
+  $('#title h1').innerHTML =
+    `${save.seen.mage || save.keeper !== 'hazel' ? k.name + '\u2019s' : 'The Kindled'}<br>Vigil`;
   fitTitle();
   $('#best').textContent = b
     ? `Best ${fmt(b.d)} light, ${b.n} ${b.n === 1 ? 'night' : 'nights'}`
@@ -21020,7 +21024,7 @@ $('#bCopy').onclick = async () => {
   }
   if (ok) backedUp();
   $('#mvS').textContent = ok
-    ? 'Copied. Open Long Vigil where you want to play, go to this screen, and paste it.'
+    ? 'Copied. Open The Kindled Vigil where you want to play, go to this screen, and paste it.'
     : 'Press and hold the code, select all of it, and copy.';
 };
 $('#bSend').onclick = async () => {
@@ -21734,7 +21738,9 @@ function toInstall() {
               ]
             : []),
           'Tap your browser’s Share button, then Add to Home Screen. In Safari, Share may be under the three dots.',
-          ...(hasSave() ? ['Open Long Vigil from your home screen, tap Bring in your progress, and paste.'] : []),
+          ...(hasSave()
+            ? ['Open The Kindled Vigil from your home screen, tap Bring in your progress, and paste.']
+            : []),
         ]
       : ['Open your browser’s menu and choose Install or Add to Home screen. Your progress comes with it.']
   )
@@ -22241,6 +22247,7 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('resize', () => {
   fit();
+  fitTitle();
   if (open() === 'tree') lookT();
 });
 

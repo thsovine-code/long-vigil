@@ -1,7 +1,7 @@
 {
   "id": "/long-vigil/",
-  "name": "Long Vigil",
-  "short_name": "Long Vigil",
+  "name": "The Kindled Vigil",
+  "short_name": "Kindled Vigil",
   "description": "Draw runes and hold the town wall until the moon sets.",
   "start_url": "./",
   "scope": "./",
