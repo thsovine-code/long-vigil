@@ -4882,7 +4882,10 @@ const TUNE = {
      slow: how chilled a quick foe has to be before it can slip nothing. Frozen or held will do as well */
   build: { short: 2, quick: [3, 0.4], heavy: [0.5, 1.35], slow: 0.3 },
   variety: [0, 1, 1.1, 1.22, 1.35, 1.5] /* by how many different runes the spell holds */,
-  wear: 0.15,
+  /* a spell cast again and again goes stale. step: how much of its strength each repeat takes. most: the most it can lose.
+     back: how much of a repeat each cast of another spell makes up for, and rest: how many seconds make up for a whole one.
+     deep: the most repeats it remembers, so it can always be brought back */
+  wear: { step: 0.2, most: 0.6, back: 0.5, rest: 16, deep: 6 },
   /* a spell cast too much in a winter draws the foes that slip past it, until that winter ends. from: the first night they come.
      Counted in runes, so a great spell weighs as much as the small ones it stands in for. least: runes cast in the winter before it counts.
      share: how much of them can go into one spell before it draws any foes, and where it draws the most.
@@ -4929,7 +4932,6 @@ const TUNE = {
   snare: { most: 3, mouth: 24, harm: [0.9, 1.5], full: 3, crowd: [3, 10], haste: 2.5, wide: 1.6, reach: 1.25 },
   /* foes dragged down or lifted up. last: for how long. fall: the harm when a lifted one drops. pace: how fast each goes meanwhile */
   flip: { last: 9, fall: 24, land: 0.75, air: 0.6 },
-  rest: 8 /* each repeat costs a spell this much, down to 40%. Any other cast gives one step back, and so do this many seconds */,
   /* spells that throw foes back share one wear: a second in a row throws half as far, a third not at all. Any other spell gives one step back,
      and so does a rest of this many seconds. Each foe can also only be thrown this far in all before it digs in */
   pushRest: 7,
@@ -8306,7 +8308,10 @@ const jointsOf = l => l.filter((r, i) => r.pair && l.findIndex(q => q.pair === r
 const chainKey = () => spellKey(G.chain.map(r => r.k));
 /* how much of itself a spell has left: casting it again and again wears it out, casting others brings it back */
 const wearOf = k =>
-  1 - TUNE.wear * Math.min(4, G.worn[k] || 0) * (1 - pp('fade')) * (pk.voice && new Set(k).size === 1 ? 0.5 : 1);
+  1 -
+  Math.min(TUNE.wear.most, TUNE.wear.step * (G.worn[k] || 0)) *
+    (1 - pp('fade')) *
+    (pk.voice && new Set(k).size === 1 ? 0.5 : 1);
 /* how varied the last spells were, from 0 to 1, seen from the one being cast */
 const varietyOf = k => (new Set(G.recent.filter(q => q !== k)).size / TUNE.varied.of) ** 2;
 function powerOf(k, clean = 0) {
@@ -8486,8 +8491,8 @@ function castAt(x, y, self) {
     G.push = Math.min(2, G.push + 1);
     G.pushT = T;
   } else G.push = Math.max(0, G.push - 1);
-  for (const q in G.worn) if (q !== k) G.worn[q] = Math.max(0, G.worn[q] - 1);
-  G.worn[k] = (G.worn[k] || 0) + 1;
+  for (const q in G.worn) if (q !== k) G.worn[q] = Math.max(0, G.worn[q] - TUNE.wear.back);
+  G.worn[k] = Math.min(TUNE.wear.deep, (G.worn[k] || 0) + 1);
   G.habit[k] = (G.habit[k] || 0) + n;
   G.tonight ||= {};
   G.tonight[k] = (G.tonight[k] || 0) + 1;
@@ -8699,7 +8704,7 @@ function step(dt) {
     return;
   }
   if (G.still > 0) G.still -= dt;
-  for (const q in G.worn) if (G.worn[q] > 0) G.worn[q] = Math.max(0, G.worn[q] - dt / TUNE.rest);
+  for (const q in G.worn) if (G.worn[q] > 0) G.worn[q] = Math.max(0, G.worn[q] - dt / TUNE.wear.rest);
   if (T - G.pushT > TUNE.pushRest) G.push = Math.max(0, G.push - dt / 3);
   quirk(dt);
   G.fullT = G.chain.length >= G.cap ? G.fullT + dt : 0;
@@ -20551,7 +20556,7 @@ function openHow() {
     [
       s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),
       'Mix your runes',
-      'Different runes in one spell make it stronger. Changing spells from cast to cast helps too, and the same one again and again wears out. Each change also builds harmony, which multiplies your light until the wall is hurt.',
+      'Different runes in one spell make it stronger. Changing spells from cast to cast helps too. The same one again and again wears out, and each repeat takes about two casts of other spells to make up for. Each change also builds harmony, which multiplies your light until the wall is hurt.',
     ],
     [
       s('<path d="M10 40V14l5 4 4-6 5 6 5-6 4 6 5-4v26z"/><path d="M10 33h28"/>'),

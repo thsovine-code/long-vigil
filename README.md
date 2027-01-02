@@ -18,7 +18,7 @@ A calm, one-thumb fantasy roguelike for phones. Draw runes to load a chain, tap 
 - Winters 2 to 4 each bring a new foe with a trick of its own: one that drifts when struck, one behind a door, and one whose drum hurries the rest.
 - Spells leave tags on foes: Burning, Wet, Charged, Grounded, Dazzled or Shadowed. Each different spell of the same element adds a stack, and the third sets off something stronger, such as freezing a Wet foe. Another element may react with the tag: lightning runs between Wet foes, and wind spreads fire. A tag glows when the runes in your hand would set it off.
 - A small explosion over a fallen foe means the last hit did more than twice its whole health, so a smaller spell would have done.
-- Change spells from cast to cast and they hit a little harder, reach farther and last longer.
+- Change spells from cast to cast and they hit a little harder, reach farther and last longer. A spell cast again and again goes stale, and needs about two casts of other spells for each repeat to recover.
 - Lean too much on a spell with Sun in it and it draws the Sunless, which it cannot touch at all, until the winter ends.
 - From winter 6, a few foes wear crossed runes. Keep those off them: they shake motes out of a Soot pot and do next to nothing to a Rune snail.
 - Some foes stay back and shoot. Hedge witches send motes, from winter 5 Boulder badgers roll stones that a wall will break, and from winter 7 any hit spoils a Nightjar's shot while it takes aim. In fog they are rare and come closer.

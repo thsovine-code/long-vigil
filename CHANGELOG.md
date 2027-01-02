@@ -2,15 +2,18 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, 63 to 68 on 1 January 2027, and 69 on 2 January.
 
-## 69. Fewer, tougher foes again
+## 69. Fewer, tougher foes, and staler repeats
 
 - From winter 2, about a quarter fewer foes come each night, in waves that are smaller and a little further apart. In winter 1 it is about a seventh, and the first three nights are eased in as before.
 - From night 4 on, sturdy foes such as Husks and Puffcaps have about 70% more health than before, and quick foes and those that come in rows about 40% more. They leave more light to match, so a night pays about the same. Winter 1 has part of this.
 - A spell fells sturdy foes outright less often, 11% of them in winter 8 where it was 19%, so tags, slowing and burning have longer to work.
+- Casting one spell again and again makes it stale faster: each repeat takes 20% of its strength where it was 15%, still down to 40% at the lowest. It stays stale for longer, too. Each cast of another spell now makes up for half a repeat, not a whole one, and so do 8 seconds. After six repeats it gets no staler, so twelve other casts always bring it back in full.
 - The feat for felling many foes with one spell asks for 7, not 8.
 - Winter 0, bosses, elders, Delvers, the Sunless and foes with crossed runes are as they were.
 
 Wins for simulated players with Hazel before and after, 160 vigils each, with a margin of up to about 10 points between two. Middling player: 74% to 74% in winter 1, 82% to 86% in winter 2, 81% to 88% in winter 3, 49% to 46% in winter 4. Strong player: 100% to 98% in winter 6, 67% to 63% in winter 8. Inferno as half of all casts in winter 7: 18% to 19%. Other mages in winter 8, 180 each: Bram 86% to 81%, Yarrow 43% to 37%, Wren 58% to 54%.
+
+Those were measured before repeats went staler. With all of it, 120 vigils each, before and after: middling player 68% to 78% in winter 1 and 42% to 50% in winter 4, strong player 65% to 65% in winter 8. Inferno as half of all casts: 22% to 23% for a middling player in winter 2, 11% to 14% for a strong one in winter 7. Without the staler repeats that last one was 22%.
 
 ## 68. Tags in place of rune pairs
 

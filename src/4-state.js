@@ -2461,7 +2461,10 @@ const jointsOf = l => l.filter((r, i) => r.pair && l.findIndex(q => q.pair === r
 const chainKey = () => spellKey(G.chain.map(r => r.k));
 /* how much of itself a spell has left: casting it again and again wears it out, casting others brings it back */
 const wearOf = k =>
-  1 - TUNE.wear * Math.min(4, G.worn[k] || 0) * (1 - pp('fade')) * (pk.voice && new Set(k).size === 1 ? 0.5 : 1);
+  1 -
+  Math.min(TUNE.wear.most, TUNE.wear.step * (G.worn[k] || 0)) *
+    (1 - pp('fade')) *
+    (pk.voice && new Set(k).size === 1 ? 0.5 : 1);
 /* how varied the last spells were, from 0 to 1, seen from the one being cast */
 const varietyOf = k => (new Set(G.recent.filter(q => q !== k)).size / TUNE.varied.of) ** 2;
 function powerOf(k, clean = 0) {
@@ -2641,8 +2644,8 @@ function castAt(x, y, self) {
     G.push = Math.min(2, G.push + 1);
     G.pushT = T;
   } else G.push = Math.max(0, G.push - 1);
-  for (const q in G.worn) if (q !== k) G.worn[q] = Math.max(0, G.worn[q] - 1);
-  G.worn[k] = (G.worn[k] || 0) + 1;
+  for (const q in G.worn) if (q !== k) G.worn[q] = Math.max(0, G.worn[q] - TUNE.wear.back);
+  G.worn[k] = Math.min(TUNE.wear.deep, (G.worn[k] || 0) + 1);
   G.habit[k] = (G.habit[k] || 0) + n;
   G.tonight ||= {};
   G.tonight[k] = (G.tonight[k] || 0) + 1;
@@ -2854,7 +2857,7 @@ function step(dt) {
     return;
   }
   if (G.still > 0) G.still -= dt;
-  for (const q in G.worn) if (G.worn[q] > 0) G.worn[q] = Math.max(0, G.worn[q] - dt / TUNE.rest);
+  for (const q in G.worn) if (G.worn[q] > 0) G.worn[q] = Math.max(0, G.worn[q] - dt / TUNE.wear.rest);
   if (T - G.pushT > TUNE.pushRest) G.push = Math.max(0, G.push - dt / 3);
   quirk(dt);
   G.fullT = G.chain.length >= G.cap ? G.fullT + dt : 0;

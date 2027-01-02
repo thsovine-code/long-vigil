@@ -1325,7 +1325,7 @@ function openHow() {
     [
       s('<circle cx="24" cy="24" r="16" stroke-dasharray="18 7"/><path d="M24 15v9l6 5"/>'),
       'Mix your runes',
-      'Different runes in one spell make it stronger. Changing spells from cast to cast helps too, and the same one again and again wears out. Each change also builds harmony, which multiplies your light until the wall is hurt.',
+      'Different runes in one spell make it stronger. Changing spells from cast to cast helps too. The same one again and again wears out, and each repeat takes about two casts of other spells to make up for. Each change also builds harmony, which multiplies your light until the wall is hurt.',
     ],
     [
       s('<path d="M10 40V14l5 4 4-6 5 6 5-6 4 6 5-4v26z"/><path d="M10 33h28"/>'),

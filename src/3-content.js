@@ -2205,7 +2205,10 @@ const TUNE = {
      slow: how chilled a quick foe has to be before it can slip nothing. Frozen or held will do as well */
   build: { short: 2, quick: [3, 0.4], heavy: [0.5, 1.35], slow: 0.3 },
   variety: [0, 1, 1.1, 1.22, 1.35, 1.5] /* by how many different runes the spell holds */,
-  wear: 0.15,
+  /* a spell cast again and again goes stale. step: how much of its strength each repeat takes. most: the most it can lose.
+     back: how much of a repeat each cast of another spell makes up for, and rest: how many seconds make up for a whole one.
+     deep: the most repeats it remembers, so it can always be brought back */
+  wear: { step: 0.2, most: 0.6, back: 0.5, rest: 16, deep: 6 },
   /* a spell cast too much in a winter draws the foes that slip past it, until that winter ends. from: the first night they come.
      Counted in runes, so a great spell weighs as much as the small ones it stands in for. least: runes cast in the winter before it counts.
      share: how much of them can go into one spell before it draws any foes, and where it draws the most.
@@ -2252,7 +2255,6 @@ const TUNE = {
   snare: { most: 3, mouth: 24, harm: [0.9, 1.5], full: 3, crowd: [3, 10], haste: 2.5, wide: 1.6, reach: 1.25 },
   /* foes dragged down or lifted up. last: for how long. fall: the harm when a lifted one drops. pace: how fast each goes meanwhile */
   flip: { last: 9, fall: 24, land: 0.75, air: 0.6 },
-  rest: 8 /* each repeat costs a spell this much, down to 40%. Any other cast gives one step back, and so do this many seconds */,
   /* spells that throw foes back share one wear: a second in a row throws half as far, a third not at all. Any other spell gives one step back,
      and so does a rest of this many seconds. Each foe can also only be thrown this far in all before it digs in */
   pushRest: 7,
