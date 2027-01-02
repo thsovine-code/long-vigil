@@ -46,6 +46,7 @@ function tapAt([x, y]) {
   }
   const g = gateWaiting();
   if (g) return leadGate(g, x, y);
+  if (pluckFruit(x, y)) return;
   takeQueued();
   if (!castAt(x, y) && !throwAt(x, y) && !G.lesson) {
     sparkAt(x, y);

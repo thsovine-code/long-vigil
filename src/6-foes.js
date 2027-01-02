@@ -1431,10 +1431,48 @@ function foeDraw(f, dt) {
   c.scale(size * (1 + sit), size * (1 - sit));
   c.translate(0, -1);
   fine = f.r * 1.08 * S;
-  foeArt(t, f, foeColors(p, f.hit > 0.35 ? (soft() ? 'soft' : 'hit') : held ? 'ice' : f.chill > 0.15 ? 'chill' : ''));
+  foeArt(
+    t,
+    f,
+    foeColors(
+      p,
+      f.hit > 0.35 ? (soft() ? 'soft' : 'hit') : held && !f.roots && !f.asleep ? 'ice' : f.chill > 0.15 ? 'chill' : '',
+    ),
+  );
   c.restore();
   if (f.stun > 0 || f.burn > 0.5 || f.hush > 0 || f.hex > 0 || f.daze > 0) {
-    if (f.stun > 0) {
+    if (f.roots) {
+      /* vines that climb from its feet, and cross over it */
+      c.strokeStyle = RUNES.P.c;
+      c.lineWidth = 4;
+      c.lineCap = 'round';
+      c.beginPath();
+      for (const d of [-1, 1]) {
+        c.moveTo(d * r * 1.15, r * 1.15);
+        c.bezierCurveTo(d * r * 1.1, r * 0.2, d * r * -0.3, r * 0.7, d * r * -0.75, -r * 0.1);
+      }
+      c.stroke();
+      c.fillStyle = MATTER.P.piece;
+      c.beginPath();
+      for (const [x, y, g] of [
+        [-0.95, 0.55, 2.4],
+        [0.95, 0.55, 0.7],
+        [-0.7, -0.1, 3.9],
+        [0.7, -0.1, -0.8],
+      ])
+        piece('P', x * r, y * r, g, 5);
+      c.fill();
+    } else if (f.asleep) {
+      c.fillStyle = RUNES.M.c;
+      c.textAlign = 'center';
+      for (let i = 0; i < 3; i++) {
+        const v = (T * 0.5 + i / 3) % 1;
+        c.font = `700 ${12 + v * 8}px ${FB}`;
+        c.globalAlpha = a * (1 - v);
+        c.fillText('z', r * 0.6 + v * 14, -r * 0.7 - v * 22);
+      }
+      c.globalAlpha = a;
+    } else if (f.stun > 0) {
       c.fillStyle = '#bfeaff58';
       c.beginPath();
       for (let i = 0; i < 6; i++) {

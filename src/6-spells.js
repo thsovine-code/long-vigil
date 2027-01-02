@@ -9,6 +9,8 @@ const MATTER = {
   Z: { tones: ['#e0a63a', '#ffd659', '#fffbe0'], piece: '#ffe88f' },
   M: { tones: ['#7d5fc0', '#4a3483', '#2a1a4d'], piece: '#dcc8ff' },
   O: { tones: ['#ffd98a', '#fff0b4', '#ffffff'], piece: '#fff6df' },
+  P: { tones: ['#3f8a3c', '#6fc25a', '#c9efa8'], piece: '#a6e089' },
+  I: { tones: ['#5d6b82', '#8f9fb5', '#dfe7f2'], piece: '#c4cfdf' },
 };
 /* a steady stand-in for chance, so drawing never touches the dice the night is rolled with */
 const speck = n => {
@@ -61,9 +63,9 @@ function piece(k, x, y, a, z) {
     c.quadraticCurveTo(...at(0.2, 0.9), ...at(-0.7, 0.45));
     c.quadraticCurveTo(...at(-1.1, 0), ...at(-0.7, -0.45));
     c.quadraticCurveTo(...at(0.3, -0.75), ...at(1.5, 0.25));
-  } else if (k === 'G' || k === 'M') {
-    /* a curl of wind is long and thin, a sliver of moon short and fat */
-    const [l, h, t] = k === 'G' ? [1.7, 0.9, 0.35] : [1, 1.5, 0.35];
+  } else if ('GMP'.includes(k)) {
+    /* a curl of wind is long and thin, a sliver of moon short and fat, and a leaf bulges to both sides */
+    const [l, h, t] = { G: [1.7, 0.9, 0.35], M: [1, 1.5, 0.35], P: [1.4, 0.7, -0.7] }[k];
     c.moveTo(...at(-l, 0));
     c.quadraticCurveTo(...at(0, h * 1.4), ...at(l, 0));
     c.quadraticCurveTo(...at(0, h * t), ...at(-l, 0));
@@ -71,6 +73,7 @@ function piece(k, x, y, a, z) {
     const l = {
       F: [1.5, 0, 0, 0.5, -0.9, 0, 0, -0.5],
       S: [0.9, 0.2, 0.2, 0.8, -0.8, 0.5, -0.7, -0.6, 0.4, -0.8],
+      I: [1.3, 0, -0.5, 0.45, -0.5, -0.45],
       Z: [1.6, 0.1, 0.1, 0.55, 0.25, 0.1, -1.4, 0.2, -0.1, -0.5, -0.1, -0.05],
     }[k];
     c.moveTo(...at(l[0], l[1]));
@@ -130,6 +133,8 @@ function bodyDraw(ks, tones, x, y, r, u, seed) {
     else if (k === 'O') spikes(x, y, z, 0.7, 16, seed + u * (i % 2 ? -0.5 : 0.5), 0, seed);
     else if (k === 'Z') spikes(x, y, z, 0.42, 9 - i, seed + i, 0, seed + i * 3);
     else if (k === 'G') spikes(x, y, z, 0.72, 7, seed - u * 3 - i, 1.6, seed);
+    else if (k === 'P') spikes(x, y, z, 0.62, 9, seed + i * 0.35, 0.5, seed);
+    else if (k === 'I') spikes(x, y, z, 0.82, 8, seed + i * 0.2, 0, seed);
     else if (k === 'S') {
       /* dust, thick at the rim */
       for (let j = 0; j < 9; j++) {
@@ -197,6 +202,12 @@ function upright(k, x, y, h, w, face, lean) {
     c.lineTo(top, y - h * 1.25);
     c.lineTo(x + w * 1.1 * q, y - h * 0.62);
     c.lineTo(x + w * 0.25 * q, y - h * 0.66);
+  } else if (k === 'P') {
+    /* a blade of grass that bends over */
+    const q = face ? 0.45 : 1;
+    c.moveTo(x - w * 0.5 * q, y);
+    c.quadraticCurveTo(x - w * 0.9 * q, y - h * 0.7, top + w, y - h);
+    c.quadraticCurveTo(x + w * 0.5 * q, y - h * 0.5, x + w * 0.5 * q, y);
   } else if (k === 'G') {
     const q = face ? 0.5 : 1;
     c.moveTo(x, y);

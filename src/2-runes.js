@@ -4,7 +4,7 @@ const arcPts = (a, b, n, r = 1) =>
     const t = a + ((b - a) * i) / (n - 1);
     return [Math.cos(t) * r, Math.sin(t) * r];
   });
-/* fix: what to say when a stroke is not clean, one for each fault readRune looks for */
+/* fix: what to say when a stroke is not clean, one for each fault readRune looks for. after: the winter that has to be won before the rune can be learned */
 const RUNES = {
   E: {
     name: 'Ember',
@@ -88,8 +88,51 @@ const RUNES = {
     text: 'Light that strikes through and dazzles. A dazzled foe does half the harm to the wall.',
     pts: arcPts(-Math.PI / 2, Math.PI * 1.5, 25),
   },
+  P: {
+    name: 'Plant',
+    after: 2,
+    c: '#6fc25a',
+    note: 261.6,
+    how: 'a leaf with a stem',
+    fix: ['Loop round and cross your line near the end, with both ends pointing sideways.'],
+    text: 'Hardly harms. It holds foes that walk, and readies them or the ground for your next spell.',
+    pts: smooth(
+      resample(
+        [
+          [-1, 0.62],
+          [-0.5, 0.3],
+          [0, -0.14],
+          [0.28, -0.4],
+          [0.55, -0.5],
+          [0.82, -0.36],
+          [0.95, 0],
+          [0.82, 0.36],
+          [0.55, 0.5],
+          [0.28, 0.4],
+          [0, 0.14],
+          [-0.5, -0.3],
+          [-1, -0.62],
+        ],
+        40,
+      ),
+    ),
+  },
+  I: {
+    name: 'Metal',
+    after: 4,
+    c: '#8f9fb5',
+    note: 196,
+    how: 'a square corner',
+    fix: ['Make one side upright and the other level, about as long as each other.'],
+    text: 'Builds things that stand and work for you, such as turrets, fans and pylons.',
+    pts: [
+      [-0.75, -0.85],
+      [-0.75, 0.75],
+      [0.85, 0.75],
+    ],
+  },
 };
-const ORDER = 'EFSGZMO',
+const ORDER = 'EFSGZMOPI',
   keyOf = l => [...l].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)).join('');
 
 /* ---------- joined strokes: two runes drawn without lifting ----------
@@ -280,11 +323,13 @@ function readRune(raw) {
     return graded(vy < 0 ? 'E' : 'F', 1.15, Math.abs(vx / vy) * 0.7, (Math.abs(dy) / diag) * 0.8);
   return graded('M', 1.15, Math.abs(vy / vx) * 0.7, (Math.abs(dx) / diag) * 0.8);
 }
+/* runes told by their shape, not by how they bend */
+const SHAPED = 'PI';
 /* the finished rune as evenly spaced points, running the same way as the stroke */
 const GLYPH = Object.fromEntries(Object.entries({ ...RUNES, ...JOINS }).map(([k, r]) => [k, resample(r.pts, 40)]));
 function matchWay(p, k) {
   const g = GLYPH[k];
-  if (JOINS[k]) return matchJoin(p, k).g;
+  if (JOINS[k] || SHAPED.includes(k)) return matchJoin(p, k).g;
   if (k === 'O') {
     /* start the circle where the finger did, and turn the same way */
     const mx = p.reduce((s, q) => s + q[0], 0) / 40,
@@ -318,6 +363,28 @@ function crossing(a, b, c, d) {
   const t = ((c[0] - a[0]) * sy - (c[1] - a[1]) * sx) / q,
     u = ((c[0] - a[0]) * ry - (c[1] - a[1]) * rx) / q;
   return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? [a[0] + t * rx, a[1] + t * ry] : null;
+}
+/* The longest loop in a stroke, if it has one. size: how long it is. m, n: how long the two ends that stick out of it are.
+   u, v: the ways they point, and along: how alike those are, from 1 for the same way to -1 for opposite */
+function loopOf(p) {
+  const last = p.length - 1;
+  let l = null;
+  for (let i = 0; i < last; i++)
+    for (let j = i + 4; j < last; j++)
+      if (!l || j - i > l.j - l.i) {
+        const at = crossing(p[i], p[i + 1], p[j], p[j + 1]);
+        if (at) l = { i, j, at };
+      }
+  if (!l) return null;
+  const out = q => {
+      const x = q[0] - l.at[0],
+        y = q[1] - l.at[1],
+        d = Math.hypot(x, y) || 1;
+      return [x / d, y / d];
+    },
+    u = out(p[0]),
+    v = out(p[last]);
+  return { size: l.j - l.i, m: l.i, n: last - l.j, u, v, along: u[0] * v[0] + u[1] * v[1] };
 }
 /* the turns of a stroke, one after another: how far it bends one way before it bends back. Small wavers do not count */
 function swings(p) {
@@ -378,35 +445,25 @@ function joinOf(raw) {
     }
   }
   if (sw.length === 1 && Math.abs(sw[0]) > (Math.min(depth(a), depth(b)) < 0.32 ? 7 : 9.4)) return 'MM';
-  /* the longest loop, and the two ends that stick out of it */
-  let l = null;
-  for (let i = 0; i < N - 1; i++)
-    for (let j = i + 4; j < N - 1; j++)
-      if (!l || j - i > l.j - l.i) {
-        const at = crossing(p[i], p[i + 1], p[j], p[j + 1]);
-        if (at) l = { i, j, at };
-      }
+  const l = loopOf(p);
   /* an eight is a full turn one way and then the other. It crosses itself, unless it starts and ends right where it would */
   if ((l || ends < 0.45) && way(1) > 2.5 && way(-1) > 2.5 && way(1) + way(-1) > 7) return 'OO';
   if (!l) return null;
-  const m = l.i,
-    n = N - 1 - l.j;
-  if (l.j - l.i < 8 || m + n < N * 0.3 || Math.min(m, n) < N * 0.09) return null;
-  const out = q => {
-      const x = q[0] - l.at[0],
-        y = q[1] - l.at[1],
-        d = Math.hypot(x, y) || 1;
-      return [x / d, y / d];
-    },
-    u = out(a),
-    v = out(b),
-    along = u[0] * v[0] + u[1] * v[1];
+  const { m, n, u, v, along } = l;
+  if (l.size < 8 || m + n < N * 0.3 || Math.min(m, n) < N * 0.09) return null;
   if (along < -0.6) return Math.abs(u[0] - v[0]) > Math.abs(u[1] - v[1]) ? 'GO' : 'SO';
   if (Math.abs(u[0] + v[0]) > Math.abs(u[1] + v[1])) return null;
   /* ends that curl back to meet are the other half of an eight */
   if (ends < 0.32 && sw.length > 1) return 'OO';
   return u[1] + v[1] > 0 ? 'EO' : 'FO';
 }
+/* a shape and its mirror images. Only a corner may also stand on its head */
+const WAYS = [
+  [1, 1],
+  [-1, 1],
+  [1, -1],
+  [-1, -1],
+];
 /* the finished shape laid the same way round as the stroke, and how far the stroke strays from it as a share of its size */
 function matchJoin(p, k) {
   const fit = l => {
@@ -421,23 +478,64 @@ function matchJoin(p, k) {
     g = fit(GLYPH[k]),
     n = p.length,
     best = { g, stray: 9 };
-  for (const mx of [1, -1])
+  for (const [mx, my] of k === 'I' ? WAYS : WAYS.slice(0, 2))
     /* an eight may start anywhere along itself */
     for (let from = 0; from < (k === 'OO' ? n : 1); from += 3)
       for (const l of [g, [...g].reverse()]) {
-        const way = l.map((_, i) => [l[(i + from) % n][0] * mx, l[(i + from) % n][1]]),
+        const way = l.map((_, i) => [l[(i + from) % n][0] * mx, l[(i + from) % n][1] * my]),
           stray = way.reduce((s, q, i) => s + hyp(a[i][0] - q[0], a[i][1] - q[1]), 0) / n;
         if (stray < best.stray) Object.assign(best, { g: way, stray });
       }
   return best;
 }
-/* the joined pair in a stroke, told the way readRune tells a rune, or null */
-function readJoined(raw) {
-  const k = raw.length > 2 && joinOf(raw);
-  return k ? { k, q: clamp(1.15 - matchJoin(resample(raw, 40), k).stray * 1.2, 0, 1), why: 0 } : null;
+/* how clean a stroke is as the shape k, told the way readRune tells a rune */
+const shaped = (raw, k) => ({ k, q: clamp(1.15 - matchJoin(resample(raw, 40), k).stray * 1.2, 0, 1), why: 0 });
+/* Plant is a loop whose ends cross and point sideways, and so is told apart from Sun and from the loops on joined strokes */
+function isLeaf(p) {
+  const l = loopOf(p),
+    N = p.length;
+  if (!l || l.size < 8 || l.m + l.n < N * 0.16 || Math.min(l.m, l.n) < N * 0.05) return false;
+  return l.along >= -0.6 && Math.abs(l.u[0] + l.v[0]) > Math.abs(l.u[1] + l.v[1]);
 }
-/* what a stroke says to someone who knows these runes: a joined pair if they know both, or else one rune */
-const readStroke = (p, known) => {
-  const j = readJoined(p);
-  return j && [...j.k].every(k => known.includes(k)) ? j : readRune(p);
-};
+/* Metal is two straight sides, one upright and one level. Ember and Frost lean both of theirs */
+function isCorner(p) {
+  const [x, y] = [0, 1].map(d => p.map(q => q[d])),
+    bw = Math.max(...x) - Math.min(...x),
+    bh = Math.max(...y) - Math.min(...y),
+    diag = Math.hypot(bw, bh),
+    last = p.length - 1;
+  if (Math.min(bw, bh) < diag * 0.3) return false;
+  /* how far the stroke strays from a straight line between two of its points */
+  const off = (i, j) => {
+      const a = p[i],
+        b = p[j],
+        len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      return p
+        .slice(i + 1, j)
+        .reduce((s, q) => s + (((q[0] - a[0]) * (b[1] - a[1]) - (q[1] - a[1]) * (b[0] - a[0])) / len) ** 2, 0);
+    },
+    steep = (a, b) => Math.atan2(Math.abs(b[1] - a[1]), Math.abs(b[0] - a[0]));
+  let at = 0,
+    least = Infinity;
+  for (let i = 6; i < last - 5; i++) {
+    const e = off(0, i) + off(i, last);
+    if (e < least) {
+      least = e;
+      at = i;
+    }
+  }
+  if (Math.sqrt(least / p.length) > diag * 0.06) return false;
+  const sides = [steep(p[0], p[at]), steep(p[at], p[last])];
+  return Math.max(...sides) > Math.PI / 3 && Math.min(...sides) < Math.PI / 6;
+}
+/* What a stroke says to someone who knows these runes: a joined pair if they know both, or else one rune.
+   Plant and Metal are only looked for by those who know them, so their shapes are in nobody else's way */
+function readStroke(raw, known) {
+  const r = readRune(raw);
+  if (!r) return r;
+  const k = joinOf(raw),
+    p = smooth(resample(raw, 56));
+  if (!k && known.includes('P') && isLeaf(p)) return shaped(raw, 'P');
+  if (k && [...k].every(x => known.includes(x))) return shaped(raw, k);
+  return known.includes('I') && isCorner(p) ? shaped(raw, 'I') : r;
+}

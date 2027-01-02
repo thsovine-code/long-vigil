@@ -33,7 +33,6 @@ function drillRow() {
   ]
     .map(([k, s, on]) => `<button data-k="${k}" class="${on ? 'sel' : ''}">${s}</button>`)
     .join('');
-  $('#drK').className = two ? 'two' : '';
   $('#drK').innerHTML =
     drillSet()
       .map(k => {

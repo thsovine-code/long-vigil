@@ -122,9 +122,28 @@ window.BOT = o => {
     for (const f of foes.filter(f => f !== t && Math.hypot(f.x - t.x, f.y - t.y) < 75).sort((a, b) => b.y - a.y))
       for (const c of f.seal.length ? f.seal : f.weak ? [f.weak] : [])
         if (need.length < max && !need.includes(c) && !t.shy?.includes(c)) need.push(c);
-    const use = fair(t); /* a rune the foe wears crossed is left out */
+    /* a rune the foe wears crossed is left out. Plant and Metal do not go in to fill a spell up, as they add little harm */
+    const plain = fair(t).filter(r => !'PI'.includes(r)),
+      use = plain.length ? plain : fair(t),
+      calm = t.y < V.H * 0.5 && !t.seal.length;
+    /* with time to spare, a construct goes up in the way of a walker, or brambles do */
+    if (calm && !t.weak && g.cap > 1 && R() < 0.35) {
+      const has = r => g.runes.includes(r),
+        with1 = use.filter(r => 'EFSGZ'.includes(r));
+      if (has('I') && g.works?.length < 2 && with1.length) {
+        const r = with1[(R() * with1.length) | 0];
+        return {
+          t,
+          need: g.cap > 2 && R() < 0.5 && V.ORDERED[r + 'I' + r] ? [r, 'I', r] : [r, 'I'],
+          spam: 1,
+          build: 1,
+        };
+      }
+      if (has('P') && !t.air && !g.zones.some(z => z.k === 'thicket'))
+        return { t, need: ['P', 'P'], spam: 1, build: 1 };
+    }
     while (need.length < max && (need.length < 2 || R() < 0.55))
-      need.push(R() < 0.5 ? need[0] : use[(R() * use.length) | 0]);
+      need.push(R() < 0.5 && !'PI'.includes(need[0]) ? need[0] : use[(R() * use.length) | 0]);
     return { t, need: need.slice(0, g.cap) };
   };
   /* where Wren lays a snare for a foe: a little down its way, or right on it when it is close to the wall, stands still, or every snare is out. o.lay of top never plans ahead */
@@ -255,7 +274,11 @@ window.BOT = o => {
           if (i < 0) miss.push(c);
           else h.splice(i, 1);
         }
-        if (plan.spam && V.ORDERED[o.spam] && !o.spam.startsWith(g.chain.map(r => r.k).join(''))) {
+        if (
+          plan.spam &&
+          (plan.build || V.ORDERED[o.spam]) &&
+          !(plan.build ? plan.need.join('') : o.spam).startsWith(g.chain.map(r => r.k).join(''))
+        ) {
           busy = 0.22;
           V.dropRune();
         } else if (plan.only && h.length && plan.t.pure) {

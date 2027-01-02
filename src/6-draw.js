@@ -1341,6 +1341,44 @@ function zoneDraw(z) {
     y = z.y,
     r = z.r;
   c.globalAlpha = u;
+  if (PATCH[z.k]) return patchDraw(z, u);
+  if (z.k === 'pollen') {
+    for (let i = 0; i < 22; i++) {
+      const [X, Y] = onGround(x, y, i * 2.4 + z.ph + T * 0.25, r * 0.95 * Math.sqrt((i + 0.5) / 22));
+      c.globalAlpha = u * (i % 3 ? 0.9 : 0.16);
+      c.fillStyle = i % 3 ? '#f3e27a' : '#d9e88a';
+      disc(X, Y - 8 + Math.sin(T * 2 + i) * 5, i % 3 ? 2.6 : r * 0.34);
+      c.fill();
+    }
+    glow(x, y, r, '#e8e07a', 0.25 * u);
+  }
+  if (z.k === 'bloom') {
+    /* opens wider as it ripens */
+    const open = Math.min(1, z.t / TUNE.bloom.ripe),
+      q = 9 + 13 * open;
+    c.strokeStyle = MATTER.P.tones[0];
+    c.lineWidth = 4;
+    c.beginPath();
+    c.moveTo(x, y + 20);
+    c.lineTo(x, y);
+    c.stroke();
+    glow(x, y, q * (open === 1 ? 2.6 : 1.8), RUNES.O.c, 0.5);
+    for (const [col, k, t] of [
+      ['#ff9ec4', 1, 0],
+      ['#ffd3e4', 0.68, 0.4],
+    ]) {
+      c.fillStyle = col;
+      c.beginPath();
+      for (let i = 0; i < 7; i++) {
+        const a = (i * TAU) / 7 + t;
+        piece('P', x + Math.cos(a) * q * 0.7 * k, y + Math.sin(a) * q * 0.6 * k, a, q * 0.5 * k);
+      }
+      c.fill();
+    }
+    c.fillStyle = '#ffe08a';
+    disc(x, y, 4 + 2 * open);
+    c.fill();
+  }
   if (z.k === 'steam')
     for (let i = 0; i < 8; i++) {
       const a = i * 2.4 + z.ph,
@@ -1558,12 +1596,14 @@ function canyonDraw(w) {
   }
   c.globalAlpha = 1;
 }
-/* slabs of stone that stand up and walk, with a lantern's light between them */
+/* the lit and the shaded side of what is made of metal */
+const IRON = () => [blend(land.p.mid, '#b9c5d6', 0.9), blend(land.p.mid, '#66738a', 0.9)];
+/* plates of iron that stand up and walk, with a lantern's light between them */
 function golemDraw(g) {
   const up = spring(Math.min(1, g.t * 2)),
     a = Math.min(1, g.l - g.t),
     step = g.walks ? Math.sin(g.t * 8) : 0,
-    [face, side] = [blend(land.p.mid, '#d8b98e', 0.9), blend(land.p.mid, '#8a6a50', 0.9)],
+    [face, side] = IRON(),
     slab = (x, y, w, h, tilt) => {
       c.save();
       c.translate(x, y);
@@ -1587,7 +1627,7 @@ function golemDraw(g) {
   c.save();
   c.translate(g.x, g.y);
   c.globalAlpha = a * 0.8;
-  laid(0, 18, () => timeRing(0, 18, 24, 1 - g.t / g.l, RUNES.S.c));
+  laid(0, 18, () => timeRing(0, 18, 24, 1 - g.t / g.l, RUNES.I.c));
   c.globalAlpha = a;
   c.fillStyle = '#00000038';
   c.beginPath();
@@ -1610,7 +1650,7 @@ function golemDraw(g) {
   c.restore();
   c.globalAlpha = a;
   glow(g.x, g.y - 7, 26, RUNES.O.c, 0.5);
-  glyph(g.x, g.y - 7, 7, 'S', '#fff6df', 3);
+  glyph(g.x, g.y - 7, 7, 'I', '#fff6df', 3);
   c.globalAlpha = 1;
 }
 function wallDraw(w) {
@@ -1623,12 +1663,15 @@ function wallDraw(w) {
         ? ['#bfeaff', '#7cc3e8']
         : w.k === 'light'
           ? ['#fff3c4', '#ffd98a']
-          : [blend(land.p.mid, land.p.foe, 0.55), blend(land.p.mid, land.p.foe, 0.3)];
+          : w.k === 'hedge'
+            ? ['#5fa84f', '#3f7d3a']
+            : [blend(land.p.mid, land.p.foe, 0.55), blend(land.p.mid, land.p.foe, 0.3)];
   c.globalAlpha = o;
   for (let i = 0; i < n; i++) {
     const x = x0 + i * 34 + 17,
       h =
         (w.k === 'stone' ? 52 : 36) *
+        lerp(0.35, 1, w.whole) *
         (0.75 + 0.35 * Math.abs(Math.sin(i * 2.7))) *
         spring(w.up * 4.5 - Math.abs(i / n - 0.5) * 0.6) *
         (part && (i === 0 || i === n - 1) ? 0.7 : 1);
@@ -1642,6 +1685,18 @@ function wallDraw(w) {
         c.moveTo(x - 17 + a * 17, w.y + 8);
         c.lineTo(x + (i % 2 ? 5 : -5), w.y + 8 - h);
         c.lineTo(x + 17, w.y + 8);
+      } else if (w.k === 'hedge') {
+        /* round heads of leaves, the shaded ones to the right */
+        for (const [d, v, z] of [
+          [-9, 0.45, 11],
+          [4, 0.8, 12],
+          [10, 0.35, 10],
+        ]) {
+          const X = x + d + a * 4;
+          c.moveTo(X + z, w.y + 8 - h * v);
+          c.arc(X, w.y + 8 - h * v, z - a * 4, 0, TAU);
+        }
+        c.rect(x - 14 + a * 16, w.y + 8 - h * 0.5, 28 - a * 16, h * 0.5);
       } else {
         c.moveTo(x - 15 + a * 17, w.y + 8);
         c.lineTo(x - 12 + a * 14, w.y + 8 - h);
@@ -1651,10 +1706,16 @@ function wallDraw(w) {
       c.fill();
     }
     c.lineCap = 'round';
-    c.strokeStyle = w.k === 'stone' ? blend(land.p.mid, land.p.foe, 0.75) : '#ffffff';
+    c.strokeStyle =
+      w.k === 'stone' ? blend(land.p.mid, land.p.foe, 0.75) : w.k === 'hedge' ? MATTER.P.piece : '#ffffff';
     c.lineWidth = 2;
     c.beginPath();
-    if (w.k === 'ice') {
+    if (w.k === 'hedge') {
+      for (const d of [-9, 1, 10]) {
+        c.moveTo(x + d, w.y + 6 - h * 0.7);
+        c.lineTo(x + d + 5, w.y - h * 0.9);
+      }
+    } else if (w.k === 'ice') {
       c.moveTo(x - 10, w.y - h * 0.1);
       c.lineTo(x + (i % 2 ? 1 : -7), w.y + 4 - h * 0.76);
     } else {
@@ -1672,35 +1733,233 @@ function wallDraw(w) {
   }
   c.globalAlpha = 1;
 }
-/* a stone that watches, with the rune or two it throws. The ring at its foot is the time it has left */
-function watchDraw(s) {
+/* A construct: an iron post with what it does on top, and the rune or two that say so. The ring at its foot is the time it has left */
+function workDraw(s) {
   const up = spring(Math.min(1, s.t * 2.5)),
     o = Math.min(1, s.l - s.t),
-    h = 46 * up,
-    { x, y } = s,
+    h = 42 * up,
+    { x, y, kind } = s,
     lit = s.lit > T,
-    [face, side] = [blend(land.p.mid, land.p.foe, 0.55), blend(land.p.mid, land.p.foe, 0.3)];
+    marks = s.r || WORKS[kind].rune,
+    col = RUNES[marks[0]].c,
+    [face, side] = IRON(),
+    shape = (fill, ...p) => {
+      c.fillStyle = fill;
+      c.beginPath();
+      for (const [a, b] of p) c.lineTo(x + a, y - b * up);
+      c.fill();
+    };
   c.globalAlpha = o * 0.8;
-  laid(x, y, () => timeRing(x, y, 19, 1 - s.t / s.l, RUNES[s.r[0]].c));
+  laid(x, y, () => {
+    timeRing(x, y, 19, 1 - s.t / s.l, col);
+    if (kind === 'brazier' || kind === 'cold' || kind === 'trellis') {
+      /* how far it reaches */
+      const far = kind === 'trellis' ? TUNE.works.trellis.reach : TUNE.works[kind].reach * farther(s);
+      c.strokeStyle = col;
+      c.lineWidth = 2;
+      c.globalAlpha = o * 0.35;
+      disc(x, y, far);
+      c.stroke();
+    }
+  });
+  if (kind === 'fan') {
+    /* its wind, up the lane */
+    const { reach: far, half } = TUNE.works.fan;
+    c.strokeStyle = RUNES.G.c;
+    c.lineWidth = 2.5;
+    c.lineCap = 'round';
+    for (let i = 0; i < 7; i++) {
+      const u = (T * 0.9 + i * 0.37) % 1,
+        X = x + (((i * 0.43) % 1) * 2 - 1) * half * 0.9,
+        Y = y - 20 - u * far * farther(s);
+      c.globalAlpha = o * 0.6 * Math.sin(u * Math.PI);
+      c.beginPath();
+      c.moveTo(X, Y);
+      c.quadraticCurveTo(X + 5, Y - 12, X, Y - 26);
+      c.stroke();
+    }
+  }
+  if (kind === 'pylon')
+    for (const t of G.works)
+      if (t !== s && t.kind === 'pylon' && hyp(t.x - x, t.y - y) < TUNE.works.pylon.join * farther(s)) {
+        c.globalAlpha = o * 0.35;
+        c.strokeStyle = RUNES.Z.c;
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(x, y - h);
+        c.lineTo(t.x, t.y - h);
+        c.stroke();
+      }
   c.globalAlpha = o;
-  for (const [a, col] of [
-    [0, face],
-    [1, side],
-  ]) {
-    c.fillStyle = col;
+  c.fillStyle = '#00000038';
+  c.beginPath();
+  c.ellipse(x + 2, y + 5, 16, 5, 0, 0, TAU);
+  c.fill();
+  /* a broad body carries turrets, and the rest stand on a post */
+  if (kind === 'turret') {
+    shape(face, [-13, -4], [-10, 34], [0, 42], [10, 34], [13, -4]);
+    shape(side, [3, -4], [2, 41], [10, 34], [13, -4]);
+  } else {
+    shape(face, [-10, -4], [-4, 6], [-3, 24], [3, 24], [4, 6], [10, -4]);
+    shape(side, [2, -4], [1, 24], [3, 24], [4, 6], [10, -4]);
+  }
+  c.strokeStyle = face;
+  c.lineWidth = 4;
+  c.lineCap = c.lineJoin = 'round';
+  const top = y - h;
+  if (kind === 'brazier') {
+    shape(side, [-14, 36], [-8, 24], [8, 24], [14, 36]);
+    c.fillStyle = '#ff7a4d';
     c.beginPath();
-    c.moveTo(x - 13 + a * 16, y + 4);
-    c.lineTo(x - 10 + a * 12, y - h * 0.86);
-    c.lineTo(x + 1 + a * 3, y - h);
-    c.lineTo(x + 10, y - h * 0.8);
-    c.lineTo(x + 13, y + 4);
+    for (const d of [-8, 0, 8]) upright('E', x + d, y - 35 * up, 15 + sway(8, d) * 3, 5, 0, sway(5, d) * 2);
+    c.fill();
+  } else if (kind === 'cold') {
+    shape(side, [-10, 24], [-10, 46], [0, 54], [10, 46], [10, 24]);
+    shape('#e4f7ff', [-6, 28], [-6, 44], [6, 44], [6, 28]);
+  } else if (kind === 'ballista') {
+    c.beginPath();
+    c.moveTo(x - 20, y - 24 * up);
+    c.quadraticCurveTo(x, y - 46 * up, x + 20, y - 24 * up);
+    c.stroke();
+    c.strokeStyle = INK;
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.moveTo(x - 20, y - 24 * up);
+    c.lineTo(x, y - (lit ? 34 : 18) * up);
+    c.lineTo(x + 20, y - 24 * up);
+    c.stroke();
+    shape(INK, [-2, 18], [-2, 46], [0, 54], [2, 46], [2, 18]);
+  } else if (kind === 'fan') {
+    c.fillStyle = face;
+    c.beginPath();
+    for (let i = 0; i < 4; i++)
+      piece(
+        'G',
+        ...[x + Math.cos(T * 9 + i * 1.57) * 9, top + 6 + Math.sin(T * 9 + i * 1.57) * 9],
+        T * 9 + i * 1.57,
+        9,
+      );
+    c.fill();
+  } else if (kind === 'pylon') {
+    shape(side, [-9, 26], [9, 26], [0, 46]);
+    c.fillStyle = lit ? '#fffbe0' : RUNES.Z.c;
+    disc(x, top - 4, 6);
+    c.fill();
+  } else if (kind === 'lodestone') {
+    c.lineWidth = 7;
+    c.beginPath();
+    c.arc(x, top + 8, 11, 0, Math.PI);
+    c.stroke();
+    c.strokeStyle = RUNES.M.c;
+    c.beginPath();
+    for (const d of [-11, 11]) {
+      c.moveTo(x + d, top + 7);
+      c.lineTo(x + d, top - 2);
+    }
+    c.stroke();
+  } else if (kind === 'mirror') {
+    shape(side, [-15, 36], [0, 56], [15, 36], [0, 16]);
+    shape(lit ? '#ffffff' : '#fff0b4', [-10, 36], [0, 50], [10, 36], [0, 22]);
+  } else if (kind === 'trellis') {
+    c.lineWidth = 3;
+    c.beginPath();
+    for (const d of [-10, 0, 10]) {
+      c.moveTo(x + d, y - 4);
+      c.lineTo(x + d, top - 4);
+      c.moveTo(x - 14, top + 6 + d);
+      c.lineTo(x + 14, top + 6 + d);
+    }
+    c.stroke();
+    c.fillStyle = RUNES.P.c;
+    c.beginPath();
+    for (const [a, b, g] of [
+      [-9, 12, 0.6],
+      [8, 20, 2.4],
+      [-5, 30, 0.2],
+      [9, 38, 2.9],
+      [0, 46, -1],
+    ])
+      piece('P', x + a, y - b * up, g, 6);
     c.fill();
   }
-  glow(x, y - h * 0.5, lit ? 34 : 20, RUNES[s.r[0]].c, lit ? 0.9 : 0.4);
-  const two = s.r.length > 1;
-  [...s.r].forEach((k, i) =>
-    glyph(x, y - h * (two ? 0.68 - i * 0.38 : 0.5), (two ? 5 : 6.5) * up, k, lit ? '#fff6df' : RUNES[k].c, 2.8),
-  );
+  glow(x, top + 10, lit ? 34 : 20, col, lit ? 0.9 : 0.4);
+  if (kind === 'turret') {
+    const two = s.r.length > 1;
+    [...s.r].forEach((k, i) =>
+      glyph(
+        x,
+        y - h * (two ? 0.68 - i * 0.38 : 0.5),
+        (two ? 5 : 6.5) * up,
+        k,
+        lit ? '#fff6df' : blend(RUNES[k].c, DARK, 0.62),
+        2.8,
+      ),
+    );
+  }
+  c.globalAlpha = 1;
+}
+/* a fruit by the wall. It hangs green until it is ripe, then glows, and fades as it is lost */
+function fruitDraw(f) {
+  const { ripe, last } = TUNE.fruit,
+    u = Math.min(1, f.t / ripe),
+    done = f.t > ripe,
+    r = 4 + 7 * u;
+  c.globalAlpha = Math.min(1, last - f.t);
+  c.strokeStyle = MATTER.P.tones[0];
+  c.lineWidth = 3;
+  c.beginPath();
+  c.moveTo(f.x, f.y + 26);
+  c.quadraticCurveTo(f.x - 8, f.y + 4, f.x, f.y - r);
+  c.stroke();
+  if (done) glow(f.x, f.y, 30 + sway(5) * 4, RUNES.O.c, 0.8);
+  c.fillStyle = blend(RUNES.P.c, '#ff8f5a', done ? 1 : u * 0.4);
+  disc(f.x, f.y, r);
+  c.fill();
+  c.fillStyle = MATTER.P.piece;
+  c.beginPath();
+  piece('P', f.x + 5, f.y - r - 3, -0.5, 6);
+  c.fill();
+  if (done) timeRing(f.x, f.y, r + 5, 1 - (f.t - ripe) / (last - ripe), INK);
+  c.globalAlpha = 1;
+}
+/* what Plant grows, and Caltrops. Each patch is a quiet tint with a clear edge, and its own small growth on it */
+const PATCH = {
+  thicket: { ground: '#2f6b33', sign: 'P', n: 26, col: '#7cc766' },
+  tinder: { ground: '#8a6a34', sign: 'P', n: 26, col: '#e0bd6c' },
+  moss: { ground: '#3f8f74', sign: 'P', n: 16, col: '#9fe3c4' },
+  nettles: { ground: '#5a7f2c', sign: 'Z', n: 22, col: '#d9ea6a' },
+  nails: { ground: '#4a5468', sign: 'I', n: 9, col: '#dfe7f2' },
+};
+function patchDraw(z, u) {
+  const { x, y, r } = z,
+    { ground, sign, n, col } = PATCH[z.k],
+    left = z.k === 'nails' ? Math.ceil((n * (z.o.once - z.in.size)) / z.o.once) : n,
+    /* how many there are to draw on a patch this large */
+    all = Math.round(left * clamp(z.full / 88, 1, 3));
+  c.globalAlpha = u * 0.34;
+  c.fillStyle = ground;
+  laid(x, y, () => {
+    disc(x, y, r);
+    c.fill();
+    c.globalAlpha = u * 0.55;
+    c.strokeStyle = col;
+    c.lineWidth = 2;
+    c.stroke();
+  });
+  lightUp(x, y, r * 1.2, col, u * 0.5);
+  c.globalAlpha = u * 0.95;
+  c.fillStyle = col;
+  c.beginPath();
+  for (let i = 0; i < all; i++) {
+    /* each comes up as the edge passes it */
+    const d = z.full * 0.95 * Math.sqrt((i + 0.5) / all),
+      [X, Y] = onGround(x, y, i * 2.4 + z.ph, d);
+    if (d > r || Y < horizon() || Y > G.y - 30) continue;
+    const g = Math.min(1, (r - d) / 14 + 0.3);
+    if (sign === 'P' && z.k !== 'moss') upright('P', X, Y, (13 + (i % 3) * 5) * g, 4, 0, sway(1.7, i) * 2);
+    else piece(sign, X, Y, z.k === 'nails' ? -Math.PI / 2 + ((i % 3) - 1) * 0.5 : i, 5.5 * g);
+  }
+  c.fill();
   c.globalAlpha = 1;
 }
 /* one mouth of a Moongate, a dark round with light turning at its rim */
@@ -2016,8 +2275,9 @@ function fxDraw(e) {
   }
   if (e.k === 'boom') boomDraw(e, u);
   if (e.k === 'spit') {
-    /* a Nightjar's shot, on its way to the lantern */
-    const at = v => [lerp(e.x, W / 2, v), lerp(e.y, G.y - 40, v)];
+    /* a Nightjar's shot, on its way to the lantern, or to the Lodestone that takes it */
+    const [X, Y] = e.to ? [e.to.x, e.to.y - 24] : [W / 2, G.y - 40],
+      at = v => [lerp(e.x, X, v), lerp(e.y, Y, v)];
     c.globalAlpha = 1;
     c.strokeStyle = '#ff7d6b';
     c.lineWidth = 7;
@@ -2349,7 +2609,8 @@ function fieldDraw(dt) {
     ...G.foes.map(f => [f.y + (f.air ? 2000 : 0), () => foeDraw(f, dt)]),
     ...G.walls.filter(w => w.k !== 'canyon').map(w => [w.y, () => wallDraw(w)]),
     ...(G.golem ? [[G.golem.y, () => golemDraw(G.golem)]] : []),
-    ...G.stones.map(s => [s.y, () => watchDraw(s)]),
+    ...G.works.map(s => [s.y, () => workDraw(s)]),
+    ...G.fruit.map(f => [f.y, () => fruitDraw(f)]),
   ].sort((a, b) => a[0] - b[0]);
   for (const i of items) i[1]();
   for (const w of G.waves) waveDraw(w);

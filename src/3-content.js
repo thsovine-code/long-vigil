@@ -141,6 +141,104 @@ const SPELLS = {
     q => wave(q, 'halo', 24, { hush: 4, daze: 8 }, 1e3, 250),
   ],
   OO: ['Dawnlight', 'A burst of morning. Strikes hard and dazzles.', q => blast(q, q.x, q.y, 66, 33, { daze: 10 })],
+  /* Metal: most of its spells are constructs, see WORKS */
+  I: [
+    'Caltrops',
+    'Nails on the ground. They hurt the first three foes that walk over them.',
+    q => zone(q, 'nails', q.x, q.y, 34, 10, 24, { land: 1, once: 3 }),
+  ],
+  II: [
+    'Anvil',
+    'A hammer falls. The next construct you build is made to last, and stands half as long again.',
+    q => {
+      blast(q, q.x, q.y, 48, 34, { stun: 0.3 });
+      G.anvil = 1;
+      thud(50);
+    },
+  ],
+  EI: ['Brazier', 'A construct. Burns whatever passes close by.', q => construct(q, 'brazier')],
+  FI: ['Cold Lantern', 'A construct. Chills and slows all that is near it.', q => construct(q, 'cold')],
+  SI: [
+    'Ballista',
+    'A construct. Slow, heavy bolts at the largest foe in its long reach.',
+    q => construct(q, 'ballista'),
+  ],
+  GI: [
+    'Fan',
+    'A construct. A steady wind up one lane all but stops flyers, and slows foes that walk.',
+    q => construct(q, 'fan'),
+  ],
+  ZI: [
+    'Pylon',
+    'A construct. Weak by itself, but two that stand near join with a line of lightning.',
+    q => construct(q, 'pylon'),
+  ],
+  MI: [
+    'Lodestone',
+    'A construct. Shots meant for the wall strike it instead, and each one wears it down. Motes near it are crushed.',
+    q => construct(q, 'lodestone'),
+  ],
+  OI: [
+    'Mirror',
+    'A construct. Any beam of yours that passes through it splits toward two more foes.',
+    q => construct(q, 'mirror'),
+  ],
+  PI: ['Trellis', 'A construct. The others that stand near it reach farther.', q => construct(q, 'trellis')],
+  /* Plant: what it grows starts small and is at its best a few seconds later */
+  P: [
+    'Sprout',
+    'Roots one foe that walks for a moment.',
+    q => {
+      const f = closest(q.x, q.y, 50, null, q);
+      burst(q.x, q.y, 24, 0.5, 'P');
+      if (f) hit(f, 7, q, { root: 1.8, land: 1 });
+    },
+  ],
+  PP: [
+    'Thicket',
+    'Brambles that spread. Foes wade through them at a third of their pace. Flyers pass over.',
+    q => zone(q, 'thicket', q.x, q.y, 88, 7, 3, { land: 1, lag: 0.6, grow: 2.5 }),
+  ],
+  EP: [
+    'Tinder',
+    'Dry brush that spreads. The next spell with Ember in it that lands there sets all of it alight, and hits flyers too.',
+    q => zone(q, 'tinder', q.x, q.y, 84, 12, 0, { grow: 4 }),
+  ],
+  FP: [
+    'Moss',
+    'A soft, wet patch that spreads. Tags do not run out on foes that walk there.',
+    q => zone(q, 'moss', q.x, q.y, 92, 9, 4, { land: 1, chill: 0.4, keeps: 1, grow: 2 }),
+  ],
+  SP: [
+    'Deep Roots',
+    'Holds one foe that walks, and a heavy one for twice as long.',
+    q => {
+      const near = G.foes.filter(f => bared(f) && !f.air && hyp(f.x - q.x, f.y - q.y) < 70 + f.r),
+        f = near.find(f => FOES[f.type].build === 'heavy') || closest(q.x, q.y, 70, null, q);
+      burst(f?.x ?? q.x, f?.y ?? q.y, 34, 0.6, 'PS');
+      if (f) hit(f, 14, q, { root: FOES[f.type].build === 'heavy' ? 3 : 1.5, land: 1 });
+    },
+  ],
+  GP: [
+    'Pollen',
+    'A cloud that drifts up the field. Foes that stay in it nod off for a moment, flyers too.',
+    q => zone(q, 'pollen', q.x, q.y, 72, 7, 3, { vy: -12, doze: 1.5 }),
+  ],
+  ZP: [
+    'Nettles',
+    'They spread, and each foe that walks in is stung and stopped once.',
+    q => zone(q, 'nettles', q.x, q.y, 88, 9, 16, { land: 1, once: 99, root: 0.9, grow: 3 }),
+  ],
+  MP: [
+    'Nightshade',
+    'Foes near it sleep for up to 4 seconds, until something strikes them.',
+    q => blast(q, q.x, q.y, 84, 4, { sleep: 4 }),
+  ],
+  OP: [
+    'Bloom',
+    'A flower opens. The next spell you cast on it reaches farther, up to 40% once it is open wide. Then it is spent.',
+    q => zone(q, 'bloom', q.x, q.y, 24, 14, 0),
+  ],
   /* three runes */
   EEE: [
     'Inferno',
@@ -321,6 +419,30 @@ const SPELLS = {
     'A great light where you point. Dazzles all it touches.',
     q => blast(q, q.x, q.y, 124, 56, { daze: 14 }),
   ],
+  ZII: [
+    'Dynamo',
+    'Lightning runs to four foes, and everything you have built works twice as fast for 6 seconds.',
+    q => {
+      arc(q, q.x, q.y, 24, 3, 115);
+      G.spun = TUNE.works.spun;
+      for (const s of G.works) ring(s.x, s.y, 8, 40, 0.5, RUNES.Z.c, 'floor');
+    },
+  ],
+  PPP: [
+    'Old Forest',
+    'Brambles spread from where you tap until they cover the field. Foes that walk wade at a third of their pace.',
+    q => zone(q, 'thicket', q.x, q.y, 400, 10, 4, { land: 1, lag: 0.6, grow: 4 }),
+  ],
+  OOP: [
+    'Harvest',
+    'Fruit grows along the wall. Tap each one when it glows to mend the wall a little. A night has only so much.',
+    q => sow(q),
+  ],
+  SSP: [
+    'Hedge',
+    'A stretch of thorns holds back foes that walk. They wear it down, and it grows back while any of it stands.',
+    q => wall(q, 'hedge', q.y, 24, 5, {}, 100),
+  ],
   /* four runes */
   EFGS: [
     'Four Winds',
@@ -385,9 +507,9 @@ const SPELLS = {
     'Splits the ground from side to side. Nothing that walks gets round it, and it fills like a Canyon, but it closes sooner and what fills it is spread thinner.',
     q => canyon(q, 1),
   ],
-  SSSO: [
-    'Golem',
-    'Stones stand up and walk for you. The golem goes to the largest foe it can hurt, and strikes it again and again.',
+  SOII: [
+    'Iron Golem',
+    'Iron stands up and walks for you. The golem goes to the largest foe it can hurt, and strikes it again and again.',
     q => golem(q),
   ],
   ZMMO: [
@@ -444,7 +566,7 @@ const SPELLS = {
 }
 /* ---------- spells whose runes have to be drawn in this order ----------
    They take the whole chain, and the same runes in any other order cast what they do in SPELLS. A rune drawn on both sides of Moon is held in hand,
-   and on both sides of Stone it stands and strikes by itself. Gale, Stone, Moon brings the air to the ground, and the other way round lifts the ground into the air.
+   and on both sides of Metal it stands as a turret and strikes by itself. Gale, Stone, Moon brings the air to the ground, and the other way round lifts the ground into the air.
    None of these keys may be in the order keyOf sorts by, since that is how the spells in SPELLS are written */
 const THROWN = [
   ['E', 'Ember', 'Spark'],
@@ -453,6 +575,8 @@ const THROWN = [
   ['G', 'Gale', 'Gust'],
   ['Z', 'Storm', 'Bolt'],
   ['O', 'Sun', 'Ray'],
+  ['P', 'Plant', 'Sprout'],
+  ['I', 'Metal', 'Caltrops'],
 ];
 const ORDERED = {
   GSM: [
@@ -465,10 +589,10 @@ const ORDERED = {
     'Lifts foes that walk. For a while they drift slowly and count as flyers, then they fall hard.',
     q => blast(q, q.x, q.y, 80, 30, { flip: 'air' }),
   ],
-  SEFZ: [
+  IEFZ: [
     'Three Watchers',
-    'Three stones rise. One throws Sparks, one Rimes and one Bolts, each at the nearest foe in its reach.',
-    q => watch(q, ['E', 'F', 'Z']),
+    'Three turrets rise. One throws Sparks, one Rimes and one Bolts, each at the nearest foe in its reach.',
+    q => construct(q, 'turret', ['E', 'F', 'Z']),
   ],
   MZZM: [
     'Moongate',
@@ -482,12 +606,11 @@ for (const [r, rune, spell] of THROWN) {
     `Casts ${spell}, and leaves ${rune} in your hand. Your next taps with no rune drawn cast ${spell} again.`,
     q => hold(q, r),
   ];
-  /* three Stones are always a Mountain */
-  if (r !== 'S')
-    ORDERED[r + 'S' + r] = [
-      `${rune} stone`,
-      `A stone rises and throws ${spell}s at the nearest foe in its reach. Three stones can stand, one of each rune.`,
-      q => watch(q, [r]),
+  if (r !== 'I')
+    ORDERED[r + 'I' + r] = [
+      `${rune} turret`,
+      `A turret rises and casts ${spell} at the nearest foe in its reach, again and again. Three constructs can stand, and only one turret of each rune.`,
+      q => construct(q, 'turret', [r]),
     ];
 }
 /* A fourth rune of another kind joins the one thrown, and both strike as one spell. Which of the two comes first makes no difference.
@@ -504,10 +627,10 @@ for (const [by, name, text, cast] of [
     hold,
   ],
   [
-    'S',
-    'stone',
-    'A stone rises and throws two runes together at the nearest foe in its reach, so it breaks a seal of both. It counts as one of your three stones.',
-    (q, runes) => watch(q, [runes]),
+    'I',
+    'turret',
+    'A turret rises and throws two runes together at the nearest foe in its reach, so it breaks a seal of both. It counts as one of your three constructs.',
+    (q, runes) => construct(q, 'turret', [runes]),
   ],
 ]) {
   const l = THROWN.filter(([r]) => r !== by);
@@ -526,8 +649,8 @@ for (const [by, name, text, cast] of [
     `${text} Any two of ${l.map(([, rune]) => rune).join(', ')} will do, not only these.`,
   ];
 }
-/* ---------- variations: one for each spell of one or two runes, for the mage the player makes ----------
-   In a vigil with its spell in G.slots, a variation is cast in its place, also inside a larger chain. What a rune in hand or a stone throws stays plain.
+/* ---------- variations of spells of one or two runes, for the mage the player makes ----------
+   In a vigil with its spell in G.slots, a variation is cast in its place, also inside a larger chain. What a rune in hand or a turret throws stays plain.
    Each keeps what its spell is for, and trades its shape, reach or time for another. So it suits the same foes, and keeps to the lists below:
    only spells in THROWS throw foes back, those in GUARDS are never echoed, and those in LANDS pass beneath flyers */
 const VARIANTS = {
@@ -696,6 +819,37 @@ const VARIANTS = {
     'Darkens where you tap, not around your lantern. Foes take more harm, and do less.',
     q => blast(q, q.x, q.y, 88, 24, { hush: 5, daze: 8 }),
   ],
+  P: [
+    'Creeper',
+    'Roots two foes that walk, for a shorter moment.',
+    q => {
+      const f = closest(q.x, q.y, 50, null, q),
+        g = f && closest(f.x, f.y, 90, new Set([f, ...G.foes.filter(g => g.air)]), q);
+      burst(q.x, q.y, 24, 0.5, 'P');
+      for (const h of [f, g]) if (h) hit(h, 4, q, { root: 0.9, land: 1 });
+    },
+  ],
+  PP: [
+    'Bramble lane',
+    'The brambles do not spread. They stand full grown at once, and for less long.',
+    q => zone(q, 'thicket', q.x, q.y, 72, 5, 3, { land: 1, lag: 0.6 }),
+  ],
+  GP: [
+    'Still pollen',
+    'The cloud stays where it is, and is smaller.',
+    q => zone(q, 'pollen', q.x, q.y, 56, 9, 3, { doze: 1.5 }),
+  ],
+  MP: ['Poppy', 'Fewer foes, and a deeper sleep of up to 6 seconds.', q => blast(q, q.x, q.y, 50, 4, { sleep: 6 })],
+  I: [
+    'Spike',
+    'One long nail. It hurts only the first foe that walks over it, and far more.',
+    q => zone(q, 'nails', q.x, q.y, 24, 12, 44, { land: 1, once: 1 }),
+  ],
+  II: [
+    'Hammer blow',
+    'All the weight on one spot. Nothing you build lasts longer for it.',
+    q => blast(q, q.x, q.y, 40, 44, { stun: 0.6 }),
+  ],
   OO: [
     'Sunlit ground',
     'The light stays for 5 seconds. Less all at once.',
@@ -717,6 +871,16 @@ const spellKey = l => {
     k = TWINS[s] || s;
   return ORDERED[k] ? k : keyOf(k);
 };
+/* The spell a key names, for saves from when turrets and the golem were Stone's: a rune that stood in the middle of a turret is Metal now */
+const nowKey = k => {
+    const n = SPELLS[k] ? k : { SEFZ: 'IEFZ', SSSO: keyOf('IISO') }[k] || k[0] + 'I' + k.slice(2);
+    return SPELLS[n] ? n : k;
+  },
+  nowKeys = d => {
+    const out = {};
+    for (const k in d) out[nowKey(k)] = Math.max(out[nowKey(k)] || 0, d[k]);
+    return out;
+  };
 /* spells whose point is to throw foes back, or carry them off */
 const THROWS = new Set(
   ['G', 'GG', 'GM', 'GO', 'EEF', 'FFS', 'GGZ', 'GGG', 'EFGS', 'GGZZ', 'EFSGZ', 'GMG']
@@ -724,18 +888,19 @@ const THROWS = new Set(
     .map(k => spellKey(k)),
 );
 /* spells that raise a wall or a ward. Standing stones do not echo them, as that would put up a second one */
-const GUARDS = new Set(['SO', 'FS', 'FSS', 'SSG', 'SSGG', 'SOO', 'OOSS'].map(k => keyOf(k)));
+const GUARDS = new Set(['SO', 'FS', 'FSS', 'SSG', 'SSGG', 'SOO', 'OOSS', 'SSP'].map(k => keyOf(k)));
 /* spells that leave something standing or in hand. Wren cannot lay them as snares, so they go off as they do for anyone */
 const STAYS = new Set(
   [
     ...GUARDS,
-    'SEFZ',
+    ...[...'EFSGZMOP'].map(r => keyOf('I' + r)),
+    'II',
+    'IEFZ',
     'MZZM',
-    keyOf('SSSO'),
-    keyOf('SMMOO'),
+    ...['IIZ', 'IISO', 'SMMOO', 'OOP'].map(k => keyOf(k)),
     ...Object.values(TWINS),
-    ...THROWN.flatMap(([r]) => [r + 'M' + r, r + 'S' + r]),
-  ].filter(k => k !== 'SSS'),
+    ...THROWN.flatMap(([r]) => [r + 'M' + r, r + 'I' + r]),
+  ].filter(k => k !== 'III'),
 );
 /* spells that pull foes in. These, and any spell with Stone in it that is not in BENEATH, bring up what tunnels */
 const PULLS = new Set(['M', 'GM', 'MM', 'MMM', 'EGZ', 'GGZ', 'SZM'].map(k => keyOf(k)));
@@ -744,7 +909,7 @@ const BENEATH = new Set(['FS', 'SOO', 'OOSS'].map(k => keyOf(k)));
 /* k: the whole chain. s: one spell out of it, or none to ask whether any of them digs */
 const digs = (k, s) => (s ? !BENEATH.has(s) && (k.includes('S') || PULLS.has(s)) : resolve(k).some(p => digs(k, p)));
 /* spells that only touch foes that walk. Flyers pass over them */
-const LANDS = new Set(['ES', 'FS', 'SZ', 'FFS', 'FSS', 'SSG', 'SSGG', 'SZM'].map(k => keyOf(k)));
+const LANDS = new Set('ES FS SZ FFS FSS SSG SSGG SZM I P PP FP SP ZP PPP SSP'.split(' ').map(k => keyOf(k)));
 /* the spells with a page in the grimoire, and the page of any spell: where it is kept, and what it says */
 const pageOf = k => PAGES[k] || k,
   pageText = k => (PAGES[k] ? PAGE_TEXT[k[1]] : SPELLS[k]);
@@ -762,26 +927,26 @@ const isOf = (t, g, air = FOES[t].air) =>
    Daybreak has no line, since it ends the night for whatever it touches, and nor do spells whose harm comes from others or hardly matters */
 const NICHE = {};
 for (const [[up, down], l] of [
-  [['air', 'land'], 'G Z EZ GG GZ GO EGO FGZ FMO SOO GGZ GGG GGZZ OOSS GSM'],
-  [['air', 'armor'], 'FG GM EGZ'],
+  [['air', 'land'], 'G Z EZ GG GZ GO EGO FGZ FMO SOO GGZ GGG GGZZ OOSS GSM GI'],
+  [['air', 'armor'], 'FG GM EGZ GP'],
   [['air', 'wood'], 'ZZZ'],
-  [['land', 'air'], 'S ES FS SS SZ SO EEF ESS FFS FSS SSG SSGG SSS SZM EESS MSG'],
+  [['land', 'air'], 'S ES FS SS SZ SO EEF ESS FFS FSS SSG SSGG SSS SZM EESS MSG I P PP FP SP ZP PPP SSP'],
   [['land', 'spirit'], 'EES'],
-  [['wood', 'armor'], 'E EE EO EEE EOO'],
+  [['wood', 'armor'], 'E EE EO EEE EOO EP EI'],
   [['wood', 'air'], 'EG'],
   [['wood', 'spirit'], 'ESG'],
-  [['armor', 'wood'], 'ZZ ZO ZOO'],
-  [['armor', 'spirit'], 'FZ SM'],
-  [['armor', 'air'], 'SG SSSO'],
-  [['beast', 'spirit'], 'F EF FF EFF FFF FSM FFMM EFGS EFSGZ FFFGM'],
+  [['armor', 'wood'], 'ZZ ZO ZOO ZI IIZ'],
+  [['armor', 'spirit'], 'FZ SM II'],
+  [['armor', 'air'], 'SG IISO SI'],
+  [['beast', 'spirit'], 'F EF FF EFF FFF FSM FFMM EFGS EFSGZ FFFGM FI'],
   [['beast', 'armor'], 'EFS EEFF'],
-  [['spirit', 'beast'], 'M EM ZM MM MO EMM EMO MMM ZMMO'],
-  [['spirit', 'armor'], 'O FO OO OOO EEOO'],
+  [['spirit', 'beast'], 'M EM ZM MM MO EMM EMO MMM ZMMO MI'],
+  [['spirit', 'armor'], 'O FO OO OOO EEOO OI'],
   [['spirit', 'wood'], 'FM'],
 ])
   for (const k of l.split(' ')) NICHE[spellKey(k)] = { up, down };
 /* a spell that throws one rune suits what that rune's own spell does */
-for (const [r] of THROWN) NICHE[r + 'M' + r] = NICHE[r + 'S' + r] = NICHE[r];
+for (const [r] of THROWN) NICHE[r + 'M' + r] = NICHE[r + 'I' + r] = NICHE[r];
 /* how much of its harm a spell does to a kind of foe, on top of what its runes do */
 const nicheOf = (s, t, air) => {
   const n = NICHE[s];
@@ -1230,7 +1395,7 @@ const FOES = {
     hint: 'Draw its knot in one stroke, or break it twice with single runes. Be quick, and it stays open longer',
   },
 };
-/* what a foe is made of: one rune bites deeper, one barely bites. Flyers add their own: Gale and Storm bite, Stone does not */
+/* what a foe is made of: one rune bites deeper, one barely bites. Flyers add their own: Gale and Storm bite, Stone and Plant do not */
 const BODIES = {
   spirit: { name: 'Spirit', up: 'O', down: 'S' },
   wood: { name: 'Wood', up: 'E', down: 'Z' },
@@ -1246,7 +1411,10 @@ const runeOn = (t, r, air = FOES[t].air) => {
   if (b.none === r) return 0;
   const up = TUNE.bite * (1 + pp('kind')),
     dn = 1 - TUNE.dull * (1 - pp('thru'));
-  return (b.up === r ? up : b.down === r ? dn : 1) * (air ? (r === 'G' || r === 'Z' ? up : r === 'S' ? dn : 1) : 1);
+  return (
+    (b.up === r ? up : b.down === r ? dn : 1) *
+    (air ? (r === 'G' || r === 'Z' ? up : r === 'S' || r === 'P' ? dn : 1) : 1)
+  );
 };
 /* a spell counts as the average of its runes, so a mix softens both the good and the bad */
 const bodyMul = (t, k, air) => {
@@ -2335,6 +2503,8 @@ const TUNE = {
       Z: [9, { stun: 0.3 }],
       M: [8, { hush: 2 }],
       O: [10, { daze: 4 }],
+      P: [4, { root: 0.8 }],
+      I: [14, {}],
     },
   },
   /* Golem. last: how long it walks. pace: how fast. arm: how far it reaches. every: seconds between two blows. wide and harm: of one blow. more: seconds an echo adds */
@@ -2347,9 +2517,39 @@ const TUNE = {
   /* spells that hold a rune in hand. shots: how many taps it lasts, and seconds. part: how strong each is, and twin: each rune of two thrown together. gap: seconds between two.
      more: how many an echo of the spell adds */
   hold: { shots: 6, last: 14, part: 1, twin: 0.75, gap: 0.25, more: 2 },
-  /* watching stones. last: how long they stand. every: seconds between two throws. reach: how far they see. part: how strong a throw is, from a stone alone and from one of three. twin: the same for each rune of two thrown together.
-     apart: how far from the tap each of three stands. most: how many can stand at once, whatever their runes. The oldest falls to make room. more: seconds an echo of the spell adds */
-  watch: { last: 12, every: 1.1, reach: 150, part: [1.1, 0.65], twin: 0.75, apart: 56, most: 3, more: 3 },
+  /* Constructs, see WORKS. most: how many can stand at once, whatever they are. The oldest falls to make room. more: seconds an echo of the spell adds.
+     anvil: how many times as long the next one stands after an Anvil. spun: seconds a Dynamo runs, and fast: how many times as fast they work meanwhile.
+     foot: how near a heavy foe, an elder or a boss that walks has to come to knock one down.
+     For each kind, last: how long it stands. every: seconds between two times it works. reach: how far. harm: how much each time.
+     turret: part: how strong a throw is, from one alone and from one of three. twin: the same for each rune of two thrown together. apart: how far from the tap each of three stands.
+     fan: half: how wide its wind is to each side. air, land: how much of its pace a foe keeps in it. pylon: join: how far apart two can be, line and jolt: what the lightning between them does.
+     lodestone: wear: how many seconds each shot it takes costs it. mirror: part: how strong each beam it sends on is. trellis: far: how much farther the others near it reach */
+  works: {
+    most: 3,
+    more: 3,
+    anvil: 1.5,
+    spun: 6,
+    fast: 2,
+    foot: 22,
+    turret: { last: 14, every: 1.1, reach: 150, part: [1.1, 0.65], twin: 0.75, apart: 56 },
+    brazier: { last: 14, every: 0.7, reach: 66, harm: 10, burn: 6 },
+    cold: { last: 14, every: 0.7, reach: 84, harm: 6, chill: 0.55 },
+    ballista: { last: 14, every: 2.4, reach: 240, harm: 48 },
+    fan: { last: 12, reach: 260, half: 46, air: 0.1, land: 0.6 },
+    pylon: { last: 14, every: 1.5, reach: 90, harm: 12, join: 200, line: 15, jolt: 0.25 },
+    lodestone: { last: 20, every: 0.5, reach: 130, wear: 2 },
+    mirror: { last: 18, reach: 20, part: 0.6 },
+    trellis: { last: 18, reach: 100, far: 1.4 },
+  },
+  /* Bloom. open: how much farther a spell cast on it reaches, from the first moment and once it is open wide, after ripe seconds. near: how close the spell has to land.
+     tinder: what it does to all that stand in it as it is lit */
+  bloom: { open: [1.15, 1.4], ripe: 3, near: 44 },
+  tinder: { harm: 60, burn: 20 },
+  grow: 0.35 /* how much of its full size a patch that spreads begins with */,
+  /* Hedge. wear: how much of itself it loses in a second to each foe that pushes, and heavy: how many foes a heavy one counts as. back: how much grows back in a second with none */
+  hedge: { wear: 0.09, heavy: 3, back: 0.12 },
+  /* Harvest. at: where its fruit grows along the wall. ripe: seconds until it can be picked, and last: until it is gone. mend: what each gives. most: how many a night gives */
+  fruit: { at: [0.1, 0.26, 0.74, 0.9], ripe: 3, last: 9, mend: 2, most: 8 },
   /* Moongate. wait: seconds to choose where it leads, before it opens up the field by itself. mouth: its size. far: how far it can lead, and lead alone.
      most: how many foes it carries. last: how long it stays open. more: how many an echo of the spell adds */
   gate: { wait: 3, mouth: 38, far: 240, alone: 160, most: 8, last: 8, harm: 36, more: 2 },
@@ -2372,7 +2572,8 @@ const TUNE = {
      soft: how much softer a Dazzled one hits the wall, fuel: what a Burning one has left to burn, dark: seconds more of Moon's hold on a Shadowed one.
      Reactions: cool: how chilled steam leaves foes, blast: how far it throws, arc: the harm of lightning that runs on, draw: how much of the way the tide pulls,
      mud, pin: seconds, and how many more for each stack. Full tags: frozen, jolt, daze, lost: seconds, fall: seconds a flyer walks, and a walker stands, back: how fast a lost foe goes home.
-     rest: seconds after a hold before a tag can hold that foe again */
+     Plant and Metal: seed: how much longer each stack makes a root hold, root: seconds a full one does. drawn: how much farther each stack of Metal lets a foe be pulled. kindle: what a Seeded foe that is lit has to burn.
+     rest: seconds after a hold before a tag or a Plant spell can hold that foe again */
   tag: {
     last: 8,
     most: 3,
@@ -2395,6 +2596,10 @@ const TUNE = {
     lost: 2,
     back: 0.8,
     rest: 4,
+    seed: 0.25,
+    root: 1.5,
+    drawn: 0.3,
+    kindle: 14,
     spark: 0.6,
   },
   /* how much harm foes under Moon take, and under Dusk at full strength, which is cast to set up another spell.
@@ -2481,6 +2686,19 @@ const TUNE = {
   /* how many of the known runes one night's seals and marks draw on: few in the first winters, most from the winter named in from */
   nightRunes: { few: 3, most: 4, from: 4 },
 };
+/* ---------- constructs: what Metal builds ----------
+   Each stands where it was put and works by itself, by its kind. What they do is in moveWork, and their numbers in TUNE.works. rune: the sign on it, where it throws none */
+const WORKS = {
+  turret: {},
+  brazier: { rune: 'E' },
+  cold: { rune: 'F' },
+  ballista: { rune: 'S' },
+  fan: { rune: 'G' },
+  pylon: { rune: 'Z' },
+  lodestone: { rune: 'M' },
+  mirror: { rune: 'O' },
+  trellis: { rune: 'P' },
+};
 /* ---------- tags: what a spell leaves on a foe ----------
    Named by the rune that leaves it. Gale leaves none. A foe wears one kind at a time, and each different spell of its element adds a stack.
    d: its sign, drawn in a square of 24. text: what it does by itself, more with each stack. full: the name of what the last stack sets off, and then does */
@@ -2521,6 +2739,18 @@ const TAGS = {
     text: 'Each stack makes the hold of Moon last longer',
     full: ['Lost', 'It wanders back the way it came'],
   },
+  P: {
+    name: 'Seeded',
+    d: 'M12 23V13C5 13 3 8 3 3c6 0 9 3 9 8 0-4 3-7 9-7 0 5-3 9-8 9v10z',
+    text: 'Each stack makes the next root hold longer',
+    full: ['Rooted', 'It stands fast for a moment, if it walks'],
+  },
+  I: {
+    name: 'Magnetized',
+    d: 'M3 3h6v9a3 3 0 0 0 6 0V3h6v9a9 9 0 0 1-18 0z',
+    text: 'Lightning leaps to it first, and each stack makes it easier to pull',
+    full: ['Drawn in', 'It is dragged to your nearest construct'],
+  },
 };
 /* What happens when a spell meets a tag. Any two not listed do nothing special, and the new tag takes the place of the old.
    on: the tag, then the element of the spell. keeps: the tag stays on. bad: it costs the player. More stacks reach farther or last longer, and never hit harder */
@@ -2534,8 +2764,10 @@ const REACTIONS = {
   conduct: { name: 'Conduct', on: ['FZ', 'ZF'], text: 'Lightning runs on to other Wet foes' },
   mud: { name: 'Mud', on: ['FS', 'SF'], text: 'A walker wades at a third of its pace' },
   pin: { name: 'Pin', on: ['ZS', 'SZ'], text: 'The foe is held still' },
-  spread: { name: 'Spread', on: ['EG', 'FG'], keeps: 1, text: 'Wind carries the tag to foes near' },
+  spread: { name: 'Spread', on: ['EG', 'FG', 'PG'], keeps: 1, text: 'Wind carries the tag to foes near' },
   tide: { name: 'Tide', on: ['FM'], keeps: 1, text: 'Other Wet foes are drawn to this one' },
+  kindle: { name: 'Kindle', on: ['PE'], text: 'This foe and every Seeded one near catch fire' },
+  water: { name: 'Water', on: ['PF'], keeps: 1, text: 'It grows by one more stack' },
   glare: { name: 'Glare', on: ['FO'], text: 'Light off the water dazzles foes near' },
   clear: {
     name: 'Clear',
@@ -2549,16 +2781,17 @@ const REACTS = Object.fromEntries(Object.entries(REACTIONS).flatMap(([id, r]) =>
    meets: the elements a tag reacts with. leaves: the tags it leaves, one after the other. Most do both with one element */
 const THEMES = {};
 for (const [meets, l, leaves = meets] of [
-  ['E', 'ES EG EZ EM EO EGZ EGO ESG EMO EMM'],
-  ['F', 'EF FS FG FM FSM EEF'],
-  ['Z', 'FZ GZ FGZ GGZZ'],
-  ['S', 'SG SZ SM EFS SZM GSM EESS SSGG'],
-  ['G', 'GM GO MSG EFSG'],
-  ['M', 'ZM FFMM'],
+  ['E', 'ES EG EZ EM EO EGZ EGO ESG EMO EMM EI'],
+  ['F', 'EF FS FG FM FSM EEF FI'],
+  ['Z', 'FZ GZ FGZ GGZZ ZI IIZ'],
+  ['S', 'SG SZ SM EFS SZM GSM EESS SSGG SI'],
+  ['G', 'GM GO MSG EFSG GI'],
+  ['M', 'ZM FFMM MI'],
+  ['P', 'SP GP ZP MP SSP'],
   ['O', 'FO ZO MO FMO EEOO SSOO'],
   ['EF', 'EEFF'],
   ['FZS', 'EFSGZ', ''],
-  ['', 'SO SEFZ MZZM SMMOO'],
+  ['', 'SO IEFZ MZZM SMMOO EP FP OP OOP OI PI'],
 ])
   for (const k of l.split(' ')) THEMES[spellKey(k)] = { meets, leaves };
 /* The elements a chain acts as. One with no name of its own goes by the rune it holds most of. In a tie each of them can react, and the last one drawn is left.

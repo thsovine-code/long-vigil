@@ -2,6 +2,25 @@
 
 Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, 63 to 68 on 1 January 2027, and 69 to 72 on 2 January.
 
+## Next. Plant, Metal, and six runes a vigil
+
+- **Plant** is a new rune, drawn as a leaf with a stem. It hardly harms. It holds foes that walk, or readies them and the ground for your next spell, and most of what it grows spreads for a few seconds. It can be learned once winter 2 is won.
+  - Sprout (Plant) roots one foe. Thicket (two Plants) and Old Forest (three) slow all that wade through. Deep Roots (Stone) holds a heavy foe longest. Nettles (Storm) stop each foe once. Pollen (Gale) makes foes nod off, flyers too. Nightshade (Moon) puts foes to sleep until something strikes them.
+  - Tinder (Ember) burns all at once when a spell with Ember lands in it. Moss (Frost) keeps tags from running out. Bloom (Sun) makes the next spell cast on it reach up to 40% farther. Harvest (two Suns) grows fruit to tap, which mends the wall a little, at most eight a night. Hedge (two Stones) is a wall that grows back.
+  - On a foe with a Plant mark, Plant opens the mark, and the next spell of any rune hits twice as hard.
+- **Metal** is a new rune, drawn as a square corner, any way round. It builds. It can be learned once winter 4 is won.
+  - Turrets, twin turrets and Three Watchers are now drawn with Metal in place of Stone, and the Golem is an Iron Golem: two Metals, Stone and Sun. Stone keeps what is heavy or in the way. Spells you had found stay in the grimoire under the new runes.
+  - New constructs: Brazier (Ember), Cold Lantern (Frost), Ballista (Stone), Fan (Gale), Pylon (Storm), Lodestone (Moon), Mirror (Sun) and Trellis (Plant). Caltrops (Metal), Anvil (two Metals) and Dynamo (two Metals and Storm) go with them.
+  - Three constructs can stand at once, whatever their kind. A heavy foe, an elder or a boss that walks into one knocks it down. Turrets now stand for 14 seconds, up from 12.
+- Two new tags. **Seeded** makes roots hold longer, and roots the foe at three stacks. Ember burns every Seeded foe near, Frost adds a stack, and Gale spreads it. **Magnetized** draws lightning first and is easier to pull. At three stacks the foe is dragged to your nearest construct.
+- A vigil holds six of the nine runes. Once you know six, no gift offers another, and those left over stay out of that vigil: no seal or mark asks for them, and Bram no longer finds them. Bram never finds Plant or Metal, but can learn them.
+- Each rune gift is now a choice between two runes, side by side. They count as one gift, so two other gifts still come with them.
+- Yarrow brings six runes, and you choose which to leave behind where you pick a mage. In a daily everyone's Yarrow leaves the same ones, and everyone can be offered all nine runes.
+- A mage of your own can begin with Plant or Metal once they can be learned, and vary six of their spells.
+- A vigil already under way with seven runes keeps them.
+
+Wins for simulated players before and after, with every rune open. 200 vigils each, a margin of about 10 points. Hazel: middling in winter 3, 66% to 60%. Strong in winter 5, 97% to 90%, and in winter 8, 40% to 36%. In winter 8, Yarrow 23% to 24% and Bram 80% to 73%. 100 each, a margin of about 14: Sorrel 73% to 80%, Wren 41% to 30%. The simulated player puts up constructs and brambles but does not plan what to cast on them, so it makes less of both runes than a person can. One new spell as half of all casts won winter 6 at most about 30% of the time, 40 to 80 vigils each, against 20% for Inferno and 80% or more for varied spells with the same runes, so none is worth casting over and over.
+
 ## 72. Night falls
 
 - Each night of a vigil begins at sunset, grows darker until about two thirds of the way through, and pales again before the sun comes up. On a boss night the sun waits until the boss has fallen.
@@ -11,15 +30,6 @@ Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28
 - The town's map is now by night. Windows glow, some go dark and others light up as the evening passes, and neighbors, and a few cats, stand in them. Some people carry lanterns.
 - Trees, bushes, ferns, flowers, stones and a few ponds grow between the houses, and the ground of each district has softer edges.
 - Nothing about the fights has changed. Ten simulated vigils from the same seeds came out identical to version 71.
-
-## Next. Six runes a vigil
-
-- A vigil holds six of the seven runes. Once you know six, no gift offers another, and the one left over stays out of that vigil: no seal or mark asks for it, and Bram no longer finds it.
-- Each rune gift is now a choice between two runes, side by side. They count as one gift, so two other gifts still come with them.
-- Yarrow brings six runes, and you choose which to leave behind where you pick a mage. In a daily everyone's Yarrow leaves the same one.
-- A vigil already under way with seven runes keeps them.
-
-Wins for simulated players before and after, 300 vigils each, a margin of about 8 points. For players who learn every rune they can: middling with Hazel in winter 3, 86% to 86%; strong with Hazel in winter 8, 56% to 58%. Strong with Yarrow in winter 8, leaving Gale behind, 28% to 36%. 200 vigils each, strong in winter 8: Bram 81% to 78%, Sorrel 87% to 92%.
 
 ## 71. Kindled Vigil
 

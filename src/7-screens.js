@@ -385,7 +385,7 @@ function drawOffers() {
     put = o => {
       if (o && !out.some(p => offerKey(p) === offerKey(o))) out.push(o);
     },
-    unknown = runesFull() ? [] : mix(ORDER.split('').filter(k => !G.runes.includes(k))).slice(0, 2);
+    unknown = runesFull() ? [] : mix(openRunes().filter(k => !G.runes.includes(k))).slice(0, 2);
   /* two runes to choose between count as one gift */
   if (unknown.length && ([1, 2, 3, 5, 7, 9].includes(G.night) || R() < 0.35))
     for (const k of unknown) put({ t: 'rune', k });
@@ -663,6 +663,8 @@ function victory(kept) {
     mid = G.late && on % 8 !== 1;
   const open = G.opened && save.beat < TOP,
     friend = G.opened && Object.entries(KEEPERS).find(([id, k]) => k.need === save.beat && !save.seen[id])?.[1],
+    /* a rune that can be learned from now on */
+    rune = G.opened && Object.values(RUNES).find(r => r.after === save.beat),
     n = purse();
   $('#wH').textContent = `${winterName(w)} is won`;
   $('#wD').innerHTML = `${fmt(G.light)}<small>light</small>`;
@@ -670,14 +672,14 @@ function victory(kept) {
     `${NUM[G.won] || G.won * 8} nights kept, and the town still stands.` +
     (T0 ? ' This is a test, so nothing is saved.' : '');
   $('#wN').innerHTML =
-    open || friend
+    open || friend || rune
       ? `<div class="note">${
           open
             ? `<b>${winterName(save.beat + 1)} is open</b>${winterRule(save.beat + 1)
                 .slice(1)
                 .join(' ')}`
             : ''
-        }${friend ? `<b${open ? ' style="margin-top:8px"' : ''}>${friend.name} joins you</b>${friend.text}` : ''}</div>`
+        }${friend ? `<b${open ? ' style="margin-top:8px"' : ''}>${friend.name} joins you</b>${friend.text}` : ''}${rune ? `<b style="margin-top:8px">${rune.name} can be learned</b>Gifts can offer it from now on. Drawn as ${rune.how}. ${rune.text}` : ''}</div>`
       : '';
   $('#wF').innerHTML = relicNote() + tonightNote();
   $('#wT0').hidden = T0;
@@ -1290,7 +1292,7 @@ const tagText = k => {
   const { meets, leaves } = actsAs(k),
     tags = [...leaves].filter(r => TAGS[r]);
   if (tags.length) return `${tags.map(tagSvg).join('')}Leaves foes ${tags.map(r => TAGS[r].name).join(' and ')}`;
-  return !meets ? '' : meets === 'G' ? 'Spreads Burning and Wet' : 'Sets off the tag on any foe';
+  return !meets ? '' : meets === 'G' ? 'Spreads Burning, Wet and Seeded' : 'Sets off the tag on any foe';
 };
 /* every tag, and then every reaction, by the tag and the element that meets it */
 const tagList = () =>
@@ -1377,7 +1379,17 @@ function openHow() {
         '<path d="M14 40l3-24 7-6 7 6 3 24z"/><path d="M20 30l4-8 4 8" stroke="#ff9670"/><path d="M39 10l4 4M42 22h5M5 10l4 4"/>',
       ),
       'Draw some in order',
-      `A few spells of three or four runes need them drawn in one order, and the same runes in another order cast something else. A rune on both sides of Moon, such as Ember, Moon, Ember, stays in your hand: the next ${TUNE.hold.shots} taps with no rune drawn throw it. A rune on both sides of Stone raises a stone that throws it at what comes near, so mind where it stands. Three can stand at once, one of each rune. Add a fourth rune, such as Ember, Moon, Ember, Frost, and both are thrown together, which breaks seals of two runes. Gale, Stone, Moon makes flyers walk, and Moon, Stone, Gale makes walkers fly, for ${TUNE.flip.last} seconds. A Moongate, Moon, Storm, Storm, Moon, takes a second tap to say where it leads, and carries ${TUNE.gate.most} foes. Bosses and elders are too heavy to be moved so. The name above your keeper shows what the chain will cast.`,
+      `A few spells of three or four runes need them drawn in one order, and the same runes in another order cast something else. A rune on both sides of Moon, such as Ember, Moon, Ember, stays in your hand: the next ${TUNE.hold.shots} taps with no rune drawn throw it. A rune on both sides of Metal raises a turret that throws it at what comes near, so mind where it stands. Add a fourth rune, such as Ember, Moon, Ember, Frost, and both are thrown together, which breaks seals of two runes. Gale, Stone, Moon makes flyers walk, and Moon, Stone, Gale makes walkers fly, for ${TUNE.flip.last} seconds. A Moongate, Moon, Storm, Storm, Moon, takes a second tap to say where it leads, and carries ${TUNE.gate.most} foes. Bosses and elders are too heavy to be moved so. The name above your keeper shows what the chain will cast.`,
+    ],
+    [
+      s('<path d="M14 42l3-26h14l3 26zM10 16h28M19 16l5-9 5 9"/>'),
+      'Build with Metal',
+      `Most spells of Metal and another rune raise a construct that works by itself: turrets, fans, pylons and more. ${['', 'One', 'Two', 'Three', 'Four'][TUNE.works.most]} can stand at once, and only one turret of each rune, so a new one takes the place of the oldest. Heavy foes, elders and bosses that walk into one knock it down. An Anvil makes the next one last, a Trellis makes those beside it reach farther, and a Dynamo makes all of them work twice as fast.`,
+    ],
+    [
+      s('<path d="M24 42V22C12 22 8 14 8 6c10 0 16 5 16 14 0-7 5-12 16-12 0 9-5 16-16 16"/>'),
+      'Prepare with Plant',
+      `Plant does little harm. It holds foes that walk, or readies the ground: what it grows spreads for a few seconds, so cast it early. Light Tinder with Ember, or cast a great spell on a Bloom. On a foe with a Plant mark, Plant opens the mark, and your next spell of any rune hits twice as hard. Flyers ignore most of it, and bosses shake it off sooner.`,
     ],
     [
       s('<path d="M31 9a17 17 0 1 0 8 23A14 14 0 0 1 31 9z"/><path d="M38 8v8M34 12h8"/>'),
@@ -1437,7 +1449,15 @@ function openHow() {
   const foes = l => l.map(foeRow).join('');
   $('#hL').innerHTML =
     list(basics) +
-    folded('Runes', [...ORDER].map(k => strokeRow(k, RUNES[k].text)).join('')) +
+    folded(
+      'Runes',
+      [...ORDER]
+        .map(k =>
+          strokeRow(k, RUNES[k].text + (isOpen(k) ? '' : ` Can be learned once winter ${RUNES[k].after} is won.`)),
+        )
+        .join('') +
+        `<p class="tiny">A vigil holds ${TUNE.runes} of them, and most gifts of a rune are a choice between two.</p>`,
+    ) +
     folded('Fight better', list(fight)) +
     folded('Tags and reactions', list(tags) + tagList()) +
     folded(
@@ -1500,7 +1520,10 @@ function openKeepers() {
   $('#bMade').hidden = !k.made;
   $('#kA').hidden = !k.packs;
   $('#kAL').innerHTML = [...ORDER]
-    .map(r => `<button data-r="${r}" aria-pressed="${k.runes.includes(r)}">${glyphSvg(r)}${RUNES[r].name}</button>`)
+    .map(
+      r =>
+        `<button data-r="${r}" aria-pressed="${k.runes.includes(r)}" ${isOpen(r) ? '' : 'disabled'}>${glyphSvg(r)}${RUNES[r].name}</button>`,
+    )
     .join('');
   /* with no other plan to change to, there is nothing to choose */
   $('#kP').hidden = !save.builds.some((b, i) => i !== save.build && idsOf(b.r).length);
@@ -1547,6 +1570,7 @@ function tellMade() {
     on = k => save.made.slots.includes(k),
     n = save.made.slots.length;
   $('#mdR').innerHTML = [...ORDER]
+    .filter(r => isOpen(r) || inMaking.includes(r))
     .map(
       r =>
         `<button data-r="${r}" aria-pressed="${inMaking.includes(r)}" ${!left && !inMaking.includes(r) ? 'disabled' : ''}>${glyphSvg(r)}${RUNES[r].name}</button>`,
@@ -2372,7 +2396,7 @@ const opt = (id, l) => {
   );
   opt('#labRunes', [
     ['own', 'The keeper\u2019s own'],
-    ['all', 'All seven'],
+    ['all', 'All nine'],
   ]);
   opt('#labChain', [
     [0, 'As usual'],

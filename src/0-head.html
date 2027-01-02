@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Kindled Vigil</title>
-<meta name="claude:search" content="A calm fantasy roguelike for phones about drawing runes. Draw one-stroke shapes to load a chain, then tap a foe to cast them together: more runes make bigger spells, and seals open only to a spell holding every rune on them. You stand on a town wall that crumbles as foes reach it. Between vigils, settlers build an isometric town of six districts, a skill tree of streets, landmarks and tiny citizens inside a winding wall. Seven runes, dozens of spells, six bosses, ten winters. An endless high-score defense game in paper-cut hills and dusk colors. Each night has a small goal and a look at who is coming, and a daily vigil is the same for everyone.">
+<meta name="claude:search" content="A calm fantasy roguelike for phones about drawing runes. Draw one-stroke shapes to load a chain, then tap a foe to cast them together: more runes make bigger spells, and seals open only to a spell holding every rune on them. You stand on a town wall that crumbles as foes reach it. Between vigils, settlers build an isometric town of six districts, a skill tree of streets, landmarks and tiny citizens inside a winding wall. Nine runes, dozens of spells, six bosses, ten winters. An endless high-score defense game in paper-cut hills and dusk colors. Each night has a small goal and a look at who is coming, and a daily vigil is the same for everyone.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#3d1a2e">
 <link rel="manifest" href="manifest.webmanifest">
@@ -1342,7 +1342,7 @@ claude-share {
 <style>
 .runeRow {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(58px, 1fr));
   gap: 4px;
 }
 .runeRow button {
@@ -1692,7 +1692,7 @@ claude-share {
 #drS,
 #drK {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 6px;
   margin-top: 8px;
 }
@@ -1700,9 +1700,6 @@ claude-share {
   grid-template-columns: 2fr 3fr;
   grid-auto-flow: column;
   grid-auto-columns: 2fr;
-}
-#drK.two {
-  grid-template-columns: repeat(5, 1fr);
 }
 #drS button,
 #drK button {
@@ -1719,7 +1716,7 @@ claude-share {
 #drS button {
   min-height: 44px;
 }
-#drK.two button {
+#drK button {
   flex-direction: column;
   gap: 0;
 }
