@@ -380,6 +380,11 @@ const SPELLS = {
     'A dragon of light crosses the field.',
     q => wave(q, 'wyrm', 116, { burn: 44, stun: 0.5, daze: 8 }, 130),
   ],
+  SSGG: [
+    'Great Canyon',
+    'Splits the ground from side to side. Nothing that walks gets round it, and it fills like a Canyon, but it closes sooner and what fills it is spread thinner.',
+    q => canyon(q, 1),
+  ],
   SSSO: [
     'Golem',
     'Stones stand up and walk for you. The golem goes to the largest foe it can hurt, and strikes it again and again.',
@@ -719,7 +724,7 @@ const THROWS = new Set(
     .map(k => spellKey(k)),
 );
 /* spells that raise a wall or a ward. Standing stones do not echo them, as that would put up a second one */
-const GUARDS = new Set(['SO', 'FS', 'FSS', 'SSG', 'SOO', 'OOSS'].map(k => keyOf(k)));
+const GUARDS = new Set(['SO', 'FS', 'FSS', 'SSG', 'SSGG', 'SOO', 'OOSS'].map(k => keyOf(k)));
 /* spells that leave something standing or in hand. Wren cannot lay them as snares, so they go off as they do for anyone */
 const STAYS = new Set(
   [
@@ -739,7 +744,7 @@ const BENEATH = new Set(['FS', 'SOO', 'OOSS'].map(k => keyOf(k)));
 /* k: the whole chain. s: one spell out of it, or none to ask whether any of them digs */
 const digs = (k, s) => (s ? !BENEATH.has(s) && (k.includes('S') || PULLS.has(s)) : resolve(k).some(p => digs(k, p)));
 /* spells that only touch foes that walk. Flyers pass over them */
-const LANDS = new Set(['ES', 'FS', 'SZ', 'FFS', 'FSS', 'SSG', 'SZM'].map(k => keyOf(k)));
+const LANDS = new Set(['ES', 'FS', 'SZ', 'FFS', 'FSS', 'SSG', 'SSGG', 'SZM'].map(k => keyOf(k)));
 /* the spells with a page in the grimoire, and the page of any spell: where it is kept, and what it says */
 const pageOf = k => PAGES[k] || k,
   pageText = k => (PAGES[k] ? PAGE_TEXT[k[1]] : SPELLS[k]);
@@ -760,7 +765,7 @@ for (const [[up, down], l] of [
   [['air', 'land'], 'G Z EZ GG GZ GO EGO FGZ FMO SOO GGZ GGG GGZZ OOSS GSM'],
   [['air', 'armor'], 'FG GM EGZ'],
   [['air', 'wood'], 'ZZZ'],
-  [['land', 'air'], 'S ES FS SS SZ SO EEF ESS FFS FSS SSG SSS SZM EESS MSG'],
+  [['land', 'air'], 'S ES FS SS SZ SO EEF ESS FFS FSS SSG SSGG SSS SZM EESS MSG'],
   [['land', 'spirit'], 'EES'],
   [['wood', 'armor'], 'E EE EO EEE EOO'],
   [['wood', 'air'], 'EG'],
@@ -2305,7 +2310,8 @@ const TUNE = {
   ice: { shards: 16, harm: 14, slick: 5, slide: 1.7 },
   /* Canyon. last: how long it stands. half: how far it runs to each side. fall: the harm as the ground opens. brink: seconds a foe that walks stops before it leaps.
      deep: how far it is across. near: how close a spell of one element has to land to fill it. full: how long it lasts at least once filled, and most: the longest in all.
-     fill: what each element does to those at the edge or over it, again and again: its harm, and the rest as in a spell */
+     fill: what each element does to those at the edge or over it, again and again: its harm, and the rest as in a spell.
+     great: how long the one across the whole field stands, and how much of the harm its filling does */
   canyon: {
     last: 12,
     half: 100,
@@ -2315,6 +2321,7 @@ const TUNE = {
     near: 46,
     full: 8,
     most: 20,
+    great: { last: 10, part: 0.75 },
     fill: {
       E: [9, { burn: 6 }],
       F: [8, { chill: 0.6 }],
@@ -2540,7 +2547,7 @@ for (const [meets, l, leaves = meets] of [
   ['E', 'ES EG EZ EM EO EGZ EGO ESG EMO EMM'],
   ['F', 'EF FS FG FM FSM EEF'],
   ['Z', 'FZ GZ FGZ GGZZ'],
-  ['S', 'SG SZ SM EFS SZM GSM EESS'],
+  ['S', 'SG SZ SM EFS SZM GSM EESS SSGG'],
   ['G', 'GM GO MSG EFSG'],
   ['M', 'ZM FFMM'],
   ['O', 'FO ZO MO FMO EEOO SSOO'],

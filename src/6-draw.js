@@ -1464,7 +1464,12 @@ function zoneDraw(z) {
 /* a split in the ground, with what fills it moving between its rims */
 function canyonDraw(w) {
   const { deep } = TUNE.canyon,
-    n = 14,
+    /* one across the whole field has its ends out of sight */
+    part = w.half < 900,
+    mid = part ? w.x : W / 2,
+    half = part ? w.half : VW / 2 + 30,
+    n = part ? 14 : 28,
+    flecks = part ? 9 : 18,
     open = outward(w.up * 2.5),
     k = w.fill?.q.k[0],
     /* the edge at step i, above for side -1 and below for 1, drawn in by so much */
@@ -1472,7 +1477,7 @@ function canyonDraw(w) {
       const u = i / n,
         tall = Math.sin(Math.PI * u) ** 0.4 * (deep / 2) * (0.8 + 0.35 * speck(i + (side > 0 ? 31 : 7)));
       return [
-        w.x + (u * 2 - 1) * w.half * open * (1 - by * 0.06),
+        mid + (u * 2 - 1) * half * open * (1 - by * 0.06),
         w.y + deep / 2 + side * Math.max(0, tall * open - by * 4),
       ];
     },
@@ -1493,14 +1498,14 @@ function canyonDraw(w) {
     shape(0.5, 5);
     c.fillStyle = tones[1];
     shape(1.5, 7);
-    glow(w.x, w.y + deep / 2, w.half * 0.9, RUNES[k].c, 0.35);
+    glow(mid, w.y + deep / 2, half * 0.9, RUNES[k].c, 0.35);
     c.fillStyle = bit;
     c.beginPath();
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < flecks; i++) {
       const u = (T * 0.7 + speck(i)) % 1;
       piece(
         k,
-        w.x + ((i + 0.5) / 4.5 - 1) * w.half * 0.85,
+        mid + (((i + 0.5) / flecks) * 2 - 1) * half * 0.85,
         w.y + deep / 2 - u * 16,
         i + T * (k === 'S' ? 0 : 1.5),
         6 * (1 - u),

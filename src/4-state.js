@@ -2266,28 +2266,35 @@ function moveStone(s, dt) {
   });
 }
 /* ---------- a canyon, a golem and an hourglass ---------- */
-/* splits the ground. While it stands, casting it again moves it as it does a wall, with whatever fills it */
-function canyon(q) {
-  const { last, half, fall } = TUNE.canyon;
-  if (!wall(q, 'canyon', q.y, last, 0, {}, half)) return;
+/* splits the ground, or all of it from side to side. While it stands, casting it again moves it as it does a wall, with whatever fills it */
+function canyon(q, great) {
+  const c = TUNE.canyon,
+    { fall } = c;
+  if (!(great ? wall(q, 'canyon', q.y, c.great.last, 0) : wall(q, 'canyon', q.y, c.last, 0, {}, c.half))) return;
   const w = G.walls[G.walls.length - 1];
   for (const f of [...G.foes])
     if (Math.abs(f.x - w.x) < w.half && Math.abs(f.y - w.y) < f.r + 24) hit(f, fall, q, { land: 1, stun: 0.5 });
   thud(70);
   if (once('canyon')) say('The ground is open', 'Cast a spell of one rune alone into it to fill it', 3.4, 56);
 }
-/* A spell of one element alone that lands by a canyon fills it, in place of what it held. Only the first filling makes it last longer */
+/* the canyon that a spell of k would fill if it landed at x, y: the nearest one, and only for one element alone */
+function canyonBy(k, x, y) {
+  if (new Set(k).size > 1) return null;
+  const { near, deep } = TUNE.canyon,
+    off = w => Math.abs(y - w.y);
+  return G.walls
+    .filter(w => w.k === 'canyon' && off(w) < near + deep / 2 && Math.abs(x - w.x) < w.half + 20)
+    .reduce((a, b) => (a && off(a) <= off(b) ? a : b), null);
+}
+/* a spell that lands by a canyon fills it, in place of what it held. Only the first filling makes it last longer */
 function pour(k, q) {
-  if (new Set(k).size > 1) return;
-  const { near, full, most, deep, fill } = TUNE.canyon,
-    w = G.walls.find(
-      w => w.k === 'canyon' && Math.abs(q.y - w.y) < near + deep / 2 && Math.abs(q.x - w.x) < w.half + 20,
-    );
+  const { full, most, deep, fill, great } = TUNE.canyon,
+    w = canyonBy(k, q.x, q.y);
   if (!w) return;
   const [n, o] = fill[k[0]];
-  if (!w.fill) w.l = Math.max(w.l, Math.min(TUNE.canyon.most, w.t + full));
-  w.fill = { n, o, q: { ...q, k, s: k[0], felt: new Set(), slight: 1, dig: 0 } };
-  burst(w.x, w.y + deep / 2, 60, 0.6, k[0]);
+  if (!w.fill) w.l = Math.max(w.l, Math.min(most, w.t + full));
+  w.fill = { n: n * (w.half < 900 ? 1 : great.part), o, q: { ...q, k, s: k[0], felt: new Set(), slight: 1, dig: 0 } };
+  burst(w.half < 900 ? w.x : q.x, w.y + deep / 2, 60, 0.6, k[0]);
   tone(RUNES[k[0]].note / 2, 0.05, 0.6, 'triangle');
 }
 const atBrink = (w, f) => Math.abs(f.x - w.x) < w.half + 4 && f.y <= w.y && f.y > w.y - f.r - 10;
@@ -2703,7 +2710,7 @@ function castAt(x, y, self) {
   if (!own.length || phase !== 'play') return false;
   const k = chainKey(),
     parts = resolve(k),
-    trap = keeper().traps && !parts.some(s => STAYS.has(s)),
+    trap = keeper().traps && !parts.some(s => STAYS.has(s)) && !canyonBy(k, x, y),
     [tx, ty, f] = landing(x, y, k, trap ? 4 : 40),
     n = k.length,
     share = own.filter(r => r.clean).length / own.length,
