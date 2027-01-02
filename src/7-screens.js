@@ -1718,6 +1718,7 @@ function openOpts() {
   $('#oNames').checked = save.opt.names;
   $('#oTap').checked = save.opt.tap;
   $('#oSoft').checked = save.opt.soft;
+  $('#oBright').checked = save.opt.bright;
   $('#oBuzz').checked = save.opt.buzz;
   $('#oBuzzL').hidden = !navigator.vibrate;
   $('#oShare').checked = !!save.opt.share;
@@ -1736,6 +1737,7 @@ for (const [id, k] of [
   ['#oNames', 'names'],
   ['#oTap', 'tap'],
   ['#oSoft', 'soft'],
+  ['#oBright', 'bright'],
 ])
   $(id).onchange = e => {
     save.opt[k] = e.target.checked;

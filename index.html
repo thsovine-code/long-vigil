@@ -2001,6 +2001,7 @@ claude-share {
     <label class="tick"><span>Names under the runes<span>Shows what each rune would make next</span></span><input type="checkbox" id="oNames"></label>
     <label class="tick"><span>Tap runes to add them<span>Use the row at the bottom in place of drawing. They are never clean</span></span><input type="checkbox" id="oTap"></label>
     <label class="tick"><span>Softer flashes<span>Dims hits, blasts and beams</span></span><input type="checkbox" id="oSoft"></label>
+    <label class="tick"><span>Lighter nights<span>The field grows only a little darker as the night goes on</span></span><input type="checkbox" id="oBright"></label>
     <label class="tick" id="oBuzzL"><span>Vibration<span>A buzz for clean runes and large spells, and a thud when the wall is hit</span></span><input type="checkbox" id="oBuzz"></label>
     <label class="tick" id="oShareL"><span>Send where vigils end<span>Helps tune the nights. No name, and nothing that says who you are</span></span><input type="checkbox" id="oShare"></label>
   </div>
@@ -5952,6 +5953,7 @@ const OPT = {
   mus: 0.8,
   fx: 0.8,
   soft: false,
+  bright: false /* keep the field from growing dark */,
   tap: false,
   names: true,
   buzz: true,
@@ -6236,7 +6238,8 @@ function tidy() {
 
 /* ---------- field size ---------- */
 const cv = $('#stage');
-let c = cv.getContext('2d'); /* swapped for a moment when a small picture is drawn for a sheet */
+const stage = cv.getContext('2d');
+let c = stage; /* swapped for a moment when a small picture is drawn for a sheet */
 let W = 400,
   H = 760,
   S = 1,
@@ -10058,6 +10061,7 @@ const LIGHT = [
   [0.3, 0.36],
 ];
 function glow(x, y, r, col, a = 1) {
+  lightUp(x, y, r * 1.6, col, a);
   const was = c.globalAlpha,
     ink = c.fillStyle;
   c.fillStyle = col;
@@ -10225,12 +10229,67 @@ function hipped(o, x, y, z, w, d, h, v = 1.3) {
 /* a window has a frame around it, and a doorway a step */
 const FRAME = 0.55,
   rimOf = (k, w, h) => (k === 'n' && w > 2 && h > 2.5 ? FRAME : 0);
+/* someone at a window w wide and h high, as a shadow against its light: a neighbor, one in a pointed hat, or a cat on the sill.
+   at turns a place in the window into one on the wall. Whether anyone is home is for homeIs to say */
+const SHADES = [
+  [
+    [-0.34, 0],
+    [-0.34, 0.3],
+    [-0.15, 0.44],
+    [-0.19, 0.62],
+    [-0.1, 0.78],
+    [0.1, 0.78],
+    [0.19, 0.62],
+    [0.15, 0.44],
+    [0.34, 0.3],
+    [0.34, 0],
+  ],
+  [
+    [-0.24, 0],
+    [-0.26, 0.26],
+    [-0.1, 0.4],
+    [-0.14, 0.54],
+    [-0.28, 0.58],
+    [0.02, 0.96],
+    [0.28, 0.58],
+    [0.16, 0.54],
+    [0.12, 0.4],
+    [0.4, 0.44],
+    [0.4, 0.34],
+    [0.24, 0.24],
+    [0.24, 0],
+  ],
+  [
+    [-0.32, 0],
+    [-0.44, 0.34],
+    [-0.36, 0.38],
+    [-0.22, 0.14],
+    [-0.14, 0.3],
+    [0.02, 0.36],
+    [-0.02, 0.62],
+    [0.08, 0.52],
+    [0.2, 0.52],
+    [0.3, 0.62],
+    [0.28, 0.34],
+    [0.2, 0.26],
+    [0.26, 0],
+  ],
+];
+const dweller = (o, w, h, at) => o.push(['y', p3(...SHADES[o.length % 3].map(([u, v]) => at(u * w, v * h)))]);
+/* an evening lasts a while, and then some lights go out and others come on. Every window keeps its own hours */
+const eveAt = n => (calm ? 0 : Math.floor((T + ((n * 5) % 17)) / 11));
+/* what window n shows on that evening: 0 it is dark, 1 it is lit, 2 someone stands in it */
+const homeIs = (n, eve) => {
+  const u = frac(Math.sin((n + 1) * 12.9898 + eve * 78.233) * 43758.5453);
+  return u < 0.16 ? 0 : u < 0.56 ? 1 : 2;
+};
 function onL(o, x, y, z, w, h, k = 'n') {
   const q = (w, z, h, k) =>
       o.push([k, p3([x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y, z + h], [x - w / 2, y, z + h])]),
     e = rimOf(k, w, h);
   if (e) q(w + 2 * e, z - e, h + 2 * e, 'k');
   q(w, z, h, k);
+  if (e) dweller(o, w, h, (u, v) => [x + u, y, z + v]);
 }
 function onR(o, x, y, z, w, h, k = 'n') {
   const q = (w, z, h, k) =>
@@ -10238,6 +10297,7 @@ function onR(o, x, y, z, w, h, k = 'n') {
     e = rimOf(k, w, h);
   if (e) q(w + 2 * e, z - e, h + 2 * e, 'k');
   q(w, z, h, k);
+  if (e) dweller(o, w, h, (u, v) => [x, y - u, z + v]);
 }
 function archL(o, x, y, z, w, h, k = 'o') {
   const q = (w, z, h, k) =>
@@ -10255,6 +10315,7 @@ function archL(o, x, y, z, w, h, k = 'o') {
     ]);
   q(w + 1.3, z, h + 0.8, k === 'n' ? 'v' : 'k');
   q(w, z, h, k);
+  if (k === 'n') dweller(o, w * 0.9, h * 0.66, (u, v) => [x + u, y, z + v]);
   if (k === 'o' && !z) block(o, x, y + 0.9, 0, w + 1.4, 1.8, 0.8, 't', 'b', 'x');
 }
 const roundL = (o, x, y, z, r, k) =>
@@ -10330,6 +10391,7 @@ const fire = (o, x, y, z, s) => {
         k,
         `M${X - 6 * q} ${Y}C${X - 8 * q} ${Y - 8 * q} ${X - 1 * q} ${Y - 9 * q} ${X + 1 * q} ${Y - 19 * q}C${X + 3 * q} ${Y - 12 * q} ${X + 9 * q} ${Y - 9 * q} ${X + 6 * q} ${Y}Q${X} ${Y + 3 * q} ${X - 6 * q} ${Y}z`,
       ]);
+  for (const r of [26, 17]) o.push(['z', orb(X, Y - 7 * s, r * s)]);
   b('f', s);
   b('g', s * 0.55);
 };
@@ -10381,7 +10443,7 @@ function house(o, st, x, y, w, d, h, { fl = 1, dir = st === 0 ? 0 : st === 2 ? 1
       const X = x - w / 2 + (w * (i + 0.5)) / n;
       if (open && !k && i === n >> 1) archL(o, X, y + d / 2, 0, 3.2, Math.min(5.5, h - 1.5));
       else {
-        onL(o, X, y + d / 2, k * f + f * 0.36, 2.3, 3);
+        onL(o, X, y + d / 2, k * f + f * 0.34, 3, 3.6);
         /* Song Green keeps flowers under its windows */
         if (st === 3) {
           onL(o, X, y + d / 2 + 0.6, k * f + f * 0.36 - 1.4, 3.6, 1.1, 'm');
@@ -10395,7 +10457,7 @@ function house(o, st, x, y, w, d, h, { fl = 1, dir = st === 0 ? 0 : st === 2 ? 1
       onL(o, x, y + d / 2, k * f - 0.5, w, 1, 'k');
       onR(o, x + w / 2, y, k * f - 0.5, d, 1, 'x');
     }
-    for (let i = 0; i < m; i++) onR(o, x + w / 2, y + d / 2 - (d * (i + 0.5)) / m, k * f + f * 0.36, 2.3, 3);
+    for (let i = 0; i < m; i++) onR(o, x + w / 2, y + d / 2 - (d * (i + 0.5)) / m, k * f + f * 0.34, 3, 3.6);
   }
   if (st === 4) {
     block(o, x, y, h, w + 1.6, d + 1.6, 1.4, 't', 'r', 'q');
@@ -10857,7 +10919,12 @@ const SCAF = (() => {
 /* ---------- small things that fill a district as it grows ---------- */
 const lamp = o => {
     const [X, Y] = P3(0, 0);
-    o.push(['k', pg([X - 0.6, Y], [X + 0.6, Y], [X + 0.6, Y - 13], [X - 0.6, Y - 13])], ['n', orb(X, Y - 14.5, 2.3)]);
+    o.push(
+      ['k', pg([X - 0.6, Y], [X + 0.6, Y], [X + 0.6, Y - 13], [X - 0.6, Y - 13])],
+      ['z', orb(X, Y - 14.5, 7.5)],
+      ['z', orb(X, Y - 14.5, 4.6)],
+      ['n', orb(X, Y - 14.5, 2.3)],
+    );
   },
   leafy = (o, h = 1) => {
     const [X, Y] = P3(0, 0);
@@ -11346,9 +11413,11 @@ const TRADE = [
     g.fillRect(1.6 * s - 1.6, -11.5, 3.4, 2.6);
   },
 ];
-function person(g, x, y, z, b, dir, t, moving) {
+/* night: they walk by moonlight, and some carry a lantern */
+function person(g, x, y, z, b, dir, t, moving, night = false, lantern = false) {
   const hop = moving ? Math.abs(Math.sin(t)) * 1.1 : 0,
-    c1 = BRANCH[b].c;
+    by = col => (night ? nightly(col, 0.28) : col),
+    c1 = by(BRANCH[b].c);
   g.save();
   g.translate(x, y);
   g.scale(z, z);
@@ -11369,7 +11438,7 @@ function person(g, x, y, z, b, dir, t, moving) {
   g.lineTo(0.3, -6.5);
   g.quadraticCurveTo(2, -5.5, 2.7, 0);
   g.fill();
-  g.fillStyle = '#ffe3c4';
+  g.fillStyle = by('#ffe3c4');
   g.beginPath();
   g.arc(0.3 * dir, -7.7, 1.9, 0, 7);
   g.fill();
@@ -11378,17 +11447,127 @@ function person(g, x, y, z, b, dir, t, moving) {
   g.arc(-0.3 * dir, -8.3, 2.1, Math.PI * 0.95, Math.PI * 2.05);
   g.fill();
   /* a scarf, and two eyes looking where they go */
-  g.fillStyle = '#fff6df';
+  g.fillStyle = by('#fff6df');
   g.fillRect(-1.5, -6.4, 3, 1);
   g.fillStyle = '#3b1a2b';
   for (const e of [-0.7, 0.8]) g.fillRect(0.6 * dir + e - 0.3, -7.9, 0.6, 0.9);
   TRADE[b](g, dir, c1);
+  if (lantern)
+    for (const [r, col] of [
+      [8, HEARTH + '24'],
+      [4.6, HEARTH + '40'],
+      [1.3, '#fff0b4'],
+    ]) {
+      g.fillStyle = col;
+      g.beginPath();
+      g.arc(-3.2 * dir, -3.4, r, 0, 7);
+      g.fill();
+    }
   g.restore();
 }
+
+/* ---------- what grows wild in town: bushes, saplings, ferns, stones and the like, h tall ---------- */
+const tuft = (o, k, x, y, n, h, lean = 1) => {
+    let d = '';
+    for (let i = 0; i < n; i++) {
+      const u = n > 1 ? (i / (n - 1)) * 2 - 1 : 0,
+        t = h * (1 - 0.35 * Math.abs(u));
+      d += `M${x + u * 2 - 0.7} ${y}Q${x + u * 2.4} ${y - t * 0.6} ${x + u * h * 0.55 * lean} ${y - t}Q${x + u * 3 + 0.6} ${y - t * 0.5} ${x + u * 2 + 0.7} ${y}z`;
+    }
+    o.push([k, d]);
+  },
+  shade = (o, r) =>
+    o.push(['d', `M${-r} 0a${r * 1.2} ${r * 0.42} 0 1 0 ${r * 2.4} 0a${r * 1.2} ${r * 0.42} 0 1 0 ${-r * 2.4} 0z`]);
+const WILD = [
+  {
+    h: 11,
+    r: 8,
+    d: o => (
+      shade(o, 8),
+      o.push(
+        ['m', orb(2.5, -4.5, 5) + orb(6, -2.8, 3)],
+        ['l', orb(-2.5, -4.6, 5) + orb(1.5, -6.6, 4.2)],
+        ['j', orb(-3.6, -6.4, 2.2) + orb(0.8, -8.6, 1.5)],
+      )
+    ),
+  },
+  {
+    /* in flower */ h: 9,
+    r: 7,
+    d: o => (
+      shade(o, 7),
+      o.push(['m', orb(2, -3.4, 4.2)], ['l', orb(-2, -3.8, 4.2)], ['j', orb(-3, -5.2, 1.7)]),
+      o.push([
+        't',
+        orb(-3.8, -3.4, 0.9) + orb(-0.6, -5.8, 0.9) + orb(2.4, -4.8, 0.9) + orb(1, -2.4, 0.8) + orb(4.4, -2.8, 0.8),
+      ])
+    ),
+  },
+  { h: 27, r: 8, d: o => TREE[0].forEach(q => o.push(q)) },
+  { h: 27, r: 8, d: o => TREE[1].forEach(q => o.push(q)) },
+  { h: 9, r: 6, d: o => (shade(o, 5), tuft(o, 'm', 0.8, 0, 7, 8, 1.3), tuft(o, 'j', 0, 0.4, 5, 6.5, 1.2)) },
+  {
+    h: 6,
+    r: 6,
+    d: o => (
+      shade(o, 6),
+      o.push(
+        ['x', 'M-5.500 0Q-5-5-1.500-5.600Q3-6 4-3.500L6 0Q0 2-5.500 0z'],
+        ['s', 'M-5.500 0Q-5-5-1.500-5.600Q1.500-4 0.500 1Q-3 1-5.500 0z'],
+      ),
+      tuft(o, 'l', 5, 1.2, 3, 4)
+    ),
+  },
+  {
+    /* an old stump and its mushrooms */ h: 7,
+    r: 6,
+    d: o => (
+      shade(o, 5),
+      o.push(
+        ['k', 'M-4 0V-4H4V0Q0 2.400-4 0z'],
+        ['o', 'M1 1.100V-4H4V0Q3 0.900 1 1.100z'],
+        ['t', 'M-4-4a4 1.800 0 1 0 8 0a4 1.800 0 1 0-8 0z'],
+      ),
+      o.push(['t', 'M5.800 1V-2H7V1z'], ['r', 'M4.200-1.600a2.200 2.200 0 0 1 4.400 0z'])
+    ),
+  },
+  {
+    h: 6,
+    r: 5,
+    d: o => (
+      tuft(o, 'l', -3, 0, 3, 5),
+      tuft(o, 'm', 3, 1.4, 3, 4.4),
+      o.push(['t', orb(-0.6, -2.6, 1) + orb(4.6, -2.2, 0.9) + orb(-5, -3.4, 0.9)])
+    ),
+  },
+];
+/* how likely each is, as running shares */
+const WILD_ODDS = [0.2, 0.32, 0.42, 0.56, 0.72, 0.8, 0.84, 1];
+const wildArt = k =>
+  (WILD[k].art ||= (o => (WILD[k].d(o), o.map(([q, d]) => [q, d instanceof Path2D ? d : new Path2D(d)])))([]));
 
 /* ---------- the town, 3: where things stand ---------- */
 /* paints for a district by day-lamp light, or sunk into the land around it */
 const mixC = {};
+const HEARTH = '#ffd07a' /* light through a window */,
+  INDOORS = '#5a2d33'; /* and whoever stands in it */
+/* the town by night. Its map always shows it so */
+const MOONLIT = '#1b1645',
+  nightly = (col, a = 0.5) => blend(col, MOONLIT, a),
+  nightSet = {};
+/* a set of paints by night. Lamps and fires keep their light */
+const byNight = (set, key) =>
+  (nightSet[key] ||= {
+    ...Object.fromEntries(
+      Object.entries(set).map(([k, v]) => [k, v.length > 7 ? v : nightly(v, { h: 0.4, e: 0.4, j: 0.42 }[k])]),
+    ),
+    n: HEARTH,
+    f: set.f,
+    g: set.g,
+    y: INDOORS,
+    z: HEARTH + '30',
+  });
+const nightPaints = tint => byNight(paints(tint), tint);
 const paints = (tint, ground, foe) => {
   const k = tint + (ground || '') + (foe || '');
   if (mixC[k]) return mixC[k];
@@ -11414,6 +11593,8 @@ const paints = (tint, ground, foe) => {
     i: blend(tint, '#3f1a30', 0.13),
     p: blend(tint, '#3f1a30', 0.48),
     j: blend(blend(tint, '#5f8f6a', 0.62), '#fff6df', 0.24),
+    y: INDOORS,
+    u: '#4a3550',
   };
   return (mixC[k] = ground
     ? {
@@ -11422,14 +11603,19 @@ const paints = (tint, ground, foe) => {
         ),
         n: blend('#3b1a2b', ground, 0.4),
         d: '#00000026',
+        z: HEARTH + '30',
+        y: '#00000000',
       }
-    : { ...a, d: '#2a112252' });
+    : { ...a, d: '#2a112252', z: HEARTH + '30' });
 };
-const paint = (g, l, col) => {
-  for (const [k, d] of l) {
-    g.fillStyle = col[k];
+/* eve: which evening it is, so that windows are lit and people stand in them by turns */
+const paint = (g, l, col, eve = 0) => {
+  l.forEach(([k, d], i) => {
+    const home = (k === 'n' && l[i + 1]?.[0] === 'y') || k === 'y' ? homeIs(k === 'y' ? i - 1 : i, eve) : 1;
+    if (k === 'y' && home < 2) return;
+    g.fillStyle = home ? col[k] : col.u;
     g.fill(d);
-  }
+  });
 };
 /* Old Gate's own upgrades, and whatever makes the wall hold more, make it taller */
 const gateRanks = m => idsOf(m).reduce((n, id) => n + (NODE[id]?.b === 4 && NODE[id].kit === undefined ? m[id] : 0), 0);
@@ -11777,9 +11963,56 @@ const TOWN = (() => {
     }),
     /* every other one, so they never lie over one another */
     bands = [0, 2, 4, 6, 8].map(i => new Path2D(pg(...crest[i], ...crest[i + 1].reverse())));
+  /* what grows between the houses, in clumps, as it does where nobody plans it. Nothing tall stands before a door */
+  const wild = [],
+    lake = [];
+  for (let k = 0; k < 900 && lake.length < 6; k++) {
+    const x = (r() - 0.5) * 780,
+      y = (r() - 0.5) * 660;
+    if (
+      hyp(x, y * 1.5) > 90 &&
+      !near(x, y, 25) &&
+      dry(x, y) &&
+      !plots.some(n => hyp(n.x - x, (n.y - y) * 1.3) < PLOT[n.tier] + 24) &&
+      !decor.some(d => hyp(d.x - x, d.y - y) < 26) &&
+      !lake.some(q => hyp(q[0] - x, q[1] - y) < 120)
+    )
+      lake.push([x, y, 13 + r() * 5]);
+  }
+  for (let k = 0; k < 420; k++) {
+    const a = r() * TAU,
+      d = 60 + Math.sqrt(r()) * 420,
+      X = Math.cos(a) * d,
+      Y = Math.sin(a) * d * 0.88;
+    for (let j = 2 + ((r() * 4) | 0); j > 0; j--) {
+      const x = X + (r() - 0.5) * 46,
+        y = Y + (r() - 0.5) * 30,
+        u = r(),
+        kind = WILD_ODDS.findIndex(v => u < v),
+        z = 0.72 + r() * 0.45,
+        w = WILD[kind].r * z;
+      if (
+        hyp(x, y * 1.5) < 76 ||
+        near(x, y, 6 + w * 0.7) ||
+        !dry(x, y) ||
+        lake.some(q => hyp(q[0] - x, (q[1] - y) * 1.6) < q[2] + 4) ||
+        plots.some(
+          n =>
+            hyp(n.x - x, (n.y - y) * 1.5) < PLOT[n.tier] + w ||
+            (Math.abs(n.x - x) < PLOT[n.tier] && y > n.y && y - WILD[kind].h * z < n.y + PLOT[n.tier] * 0.6),
+        ) ||
+        decor.some(q => hyp(q.x - x, q.y - y) < 9 + w) ||
+        wild.some(q => hyp(q.x - x, (q.y - y) * 1.5) < 6 + w * 0.6)
+      )
+        continue;
+      wild.push({ x, y, k: kind, z });
+    }
+  }
   return {
     roads,
     decor,
+    wild: wild.filter(w => Object.values(ASKS).every(a => hyp(a.at[0] - w.x, a.at[1] - w.y) > 20)),
+    lake,
     woods: woods
       .filter(w => dry(...w) && Object.values(ASKS).every(a => hyp(a.at[0] - w[0], a.at[1] - w[1]) > 18))
       .sort((a, b) => a[1] - b[1]),
@@ -11966,7 +12199,7 @@ const MAP = {
   hw: 12,
 };
 /* a drawing kept as a picture, sharp enough for the closest view */
-function sprite(key, list, col, w = 30, up = 54, dn = 18) {
+function sprite(key, list, col, w = 30, up = 54, dn = 18, eve = 0) {
   const s = MAP.spr[key];
   if (s) return s;
   const K = 3,
@@ -11976,7 +12209,7 @@ function sprite(key, list, col, w = 30, up = 54, dn = 18) {
   const g = q.getContext('2d');
   g.scale(K, K);
   g.translate(w, up);
-  paint(g, list, col);
+  paint(g, list, col, eve);
   return (MAP.spr[key] = { q, w, up, dn });
 }
 const stamp = (g, s, x, y, k = 1, ky = k) =>
@@ -12099,8 +12332,12 @@ function mapPlan(m = build().r) {
     for (const id of idsOf(m)) {
       const n = NODE[id];
       if (n.b === i && n.id !== 'twin') {
-        q.moveTo(n.x + 50, n.y);
-        q.ellipse(n.x, n.y, 50, 36, 0, 0, TAU);
+        /* a patch of its own ground, with no straight edge to it */
+        for (let k = 0; k <= 26; k++) {
+          const a = (k * TAU) / 26,
+            z = 1 + 0.13 * Math.sin(a * 3 + n.x) + 0.09 * Math.sin(a * 5 + n.y);
+          q[k ? 'lineTo' : 'moveTo'](n.x + Math.cos(a) * 52 * z, n.y + Math.sin(a) * 37 * z);
+        }
       }
     }
     return q;
@@ -12130,7 +12367,7 @@ function mapPlan(m = build().r) {
         }
       }
   const hk = Math.round(h),
-    stone = paints('#e9dcc6');
+    stone = nightPaints('#e9dcc6');
   sprite('tw' + hk, TOWER(hk), stone, 12, 44, 8);
   sprite('gt' + hk, GATE(hk), stone, 18, 46, 8);
   /* where the wall has moved, the new stretch rises stone by stone and the old one sinks away */
@@ -12226,7 +12463,9 @@ function mapPlan(m = build().r) {
       mark = q.tier === 4,
       k = girth(id, m, got),
       s = stageOf(id, m[id]),
-      sp = sprite(id + s, art(id, m[id]), paints(q.c), mark ? 52 : 32, mark ? 78 : 60, mark ? 30 : 20);
+      /* two evenings, by turns */
+      look = eve =>
+        sprite(id + s + eve, art(id, m[id]), nightPaints(q.c), mark ? 52 : 32, mark ? 78 : 60, mark ? 30 : 20, eve);
     still.push({
       id,
       x: q.x,
@@ -12239,12 +12478,12 @@ function mapPlan(m = build().r) {
           ky = k * (1 + (1 - u) ** 2 * -0.8 + Math.sin(u * Math.PI) * 0.1);
           if (u >= 1) MAP.pop = null;
         }
-        stamp(g, sp, X, Y - 2, k, ky);
+        stamp(g, look(eveAt(q.x + q.y) % 2), X, Y - 2, k, ky);
         if (!full && !mark) {
           g.save();
           g.translate(X, Y - 1);
           g.scale(k, k);
-          paint(g, SCAF, paints(q.c));
+          paint(g, SCAF, nightPaints(q.c));
           g.restore();
         }
         if (q.b === 1 && (m[id] > 1 || mark)) smoke(g, X - 3 * k, Y - (mark ? 48 : 24 + s * 3) * k, t, q.x);
@@ -12253,13 +12492,38 @@ function mapPlan(m = build().r) {
   }
   for (const d of TOWN.decor)
     if (done1(m, d.a) && done1(m, d.b) && got[d.i] >= d.need) {
-      const sp = sprite('d' + d.i + d.k, decorArt(d.i, d.k), paints(BRANCH[d.i].c), 16, 26, 9);
+      const sp = sprite('d' + d.i + d.k, decorArt(d.i, d.k), nightPaints(BRANCH[d.i].c), 16, 26, 9);
       still.push({ x: d.x, y: d.y, f: (g, t, P) => stamp(g, sp, ...P(d.x, d.y), 1.05) });
     }
   for (const { id, at } of keepsakeSpots(m)) {
-    const sp = sprite('ask' + id, keepsakeArt(id), paints(BRANCH[ASKS[id].b].c), 16, 32, 8);
+    const sp = sprite('ask' + id, keepsakeArt(id), nightPaints(BRANCH[ASKS[id].b].c), 16, 32, 8);
     still.push({ x: at[0], y: at[1], f: (g, t, P) => stamp(g, sp, ...P(...at), 1.15) });
   }
+  /* growth keeps clear of the wall, and what stands outside is hidden behind it */
+  for (const { x, y, k, z } of TOWN.wild) {
+    if (w.pts.some(([a, b]) => hyp(a - x, b - y) < 15)) continue;
+    const tint = BRANCH[(((Math.atan2(y, x) / TAU) * 6 + 8) % 6) | 0].c;
+    still.push({
+      x,
+      y,
+      wild: 1,
+      f: (g, t, P) =>
+        stamp(
+          g,
+          sprite(`wild${k}${tint}`, wildArt(k), leafPaints(tint), 14, 30, 6),
+          ...P(x, y),
+          z * (k === 2 || k === 3 ? 0.85 : 1),
+        ),
+    });
+  }
+  MAP.warm = [
+    ...idsOf(m)
+      .filter(id => NODE[id] && id !== 'twin')
+      .map(id => [NODE[id].x, NODE[id].y + 3, PLOT[NODE[id].tier] * 1.75]),
+    ...TOWN.decor
+      .filter(d => d.k === 0 && done1(m, d.a) && done1(m, d.b) && got[d.i] >= d.need)
+      .map(d => [d.x, d.y, 24]),
+  ];
   MAP.still = still;
   /* people: more of them as a district fills, in its colors, on its streets */
   const walk = [];
@@ -12364,23 +12628,41 @@ function wallPiece(g, a, b, h, before, after) {
         [X2, Y2 + 0.6],
         [X2, Y2 - 3.6],
         [X, Y - 3.6],
-        face ? (left ? '#cdbda6' : '#b09c86') : '#8f7a6b',
+        face ? (left ? nightly('#cdbda6') : nightly('#b09c86')) : nightly('#8f7a6b'),
       );
     }
   };
   if (!face) {
     merl();
-    quad([a[0], a[1] - h], [b[0], b[1] - h], [b[0] + bx, b[1] - h + by], [a[0] + ax, a[1] - h + ay], '#e4d6c0');
+    quad(
+      [a[0], a[1] - h],
+      [b[0], b[1] - h],
+      [b[0] + bx, b[1] - h + by],
+      [a[0] + ax, a[1] - h + ay],
+      nightly('#e4d6c0'),
+    );
     quad(
       [a[0] + ax, a[1] - h + ay],
       [b[0] + bx, b[1] - h + by],
       [b[0] + bx, b[1] + by],
       [a[0] + ax, a[1] + ay],
-      left ? '#a08c79' : '#8b7767',
+      left ? nightly('#a08c79') : nightly('#8b7767'),
     );
   } else {
-    quad([a[0], a[1] - h], [b[0], b[1] - h], [b[0] + bx, b[1] - h + by], [a[0] + ax, a[1] - h + ay], '#efe2cd');
-    quad([a[0], a[1] - h], [b[0], b[1] - h], [b[0], b[1] + 1], [a[0], a[1] + 1], left ? '#cdbda6' : '#b09c86');
+    quad(
+      [a[0], a[1] - h],
+      [b[0], b[1] - h],
+      [b[0] + bx, b[1] - h + by],
+      [a[0] + ax, a[1] - h + ay],
+      nightly('#efe2cd'),
+    );
+    quad(
+      [a[0], a[1] - h],
+      [b[0], b[1] - h],
+      [b[0], b[1] + 1],
+      [a[0], a[1] + 1],
+      left ? nightly('#cdbda6') : nightly('#b09c86'),
+    );
     g.fillStyle = '#4a2036';
     g.globalAlpha = 0.16;
     for (let k = 1; k * 5 < h; k++)
@@ -12470,10 +12752,28 @@ function townMap(dt) {
   }
   paintTown(e.getContext('2d'), { w, h, d, x: eyeT.x, y: eyeT.y, z: w / eyeT.w, dt, plan: true });
 }
+/* leaves by night: all much the same green, with flowers in the district's color */
+const leafPaints = tint => {
+  const set = nightPaints(tint),
+    leaf = (a, b) => nightly(blend(a, tint, b), 0.5);
+  return {
+    ...set,
+    l: leaf('#6fa47a', 0.1),
+    m: leaf('#3f7058', 0.1),
+    j: leaf('#a5cf9c', 0.12),
+    t: nightly(blend(tint, '#fff6df', 0.4), 0.2),
+  };
+};
+/* the land around the town by night */
+const townDark = p =>
+  (DARKS[p.near] ||= Object.fromEntries(
+    Object.entries(p).map(([k, v]) => [k, blend(v, MOONLIT, { foe: 0.3, foeM: 0.3, foeL: 0.3, moon: 0.2 }[k] || 0.56)]),
+  ));
+const DARKS = {};
 /* The town from above, for the map and for the flight that opens a vigil.
    plan adds what the map is for: open plots, levels, signs. P moves each thing as the view tips toward the wall, and hx stretches the wall */
 function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, tip = 0 }) {
-  const p = land.p,
+  const p = townDark(land.p),
     m = MAP.m,
     far = z < 0.8,
     ground = blend(blend(p.near, p.mid, 0.4), p.front, tip * 0.6),
@@ -12532,8 +12832,8 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
         bed(u - 0.12, u + 0.14, blend(ground, p.deep, 0.2));
         /* a row of crops along each furrow */
         for (const [dy, lw, col] of [
-          [0, 5, blend(ground, '#5f8f6a', 0.5)],
-          [-1.6, 3, blend(ground, i % 2 ? '#ffb45e' : '#a8cf98', 0.55)],
+          [0, 5, blend(ground, nightly('#5f8f6a'), 0.5)],
+          [-1.6, 3, blend(ground, i % 2 ? nightly('#ffb45e') : nightly('#a8cf98'), 0.55)],
         ]) {
           g.strokeStyle = col;
           g.lineWidth = lw;
@@ -12546,15 +12846,15 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
       }
     }
     const water = [
-      [48, 0, blend(ground, '#d9b98c', 0.3)],
-      [39, 2, blend('#3f6f92', ground, 0.42)],
-      [33, 4, blend('#6fa9c4', ground, 0.42)],
-      [15, 2, blend('#8cc3d8', ground, 0.42)],
+      [48, 0, blend(ground, nightly('#d9b98c'), 0.3)],
+      [39, 2, blend(nightly('#3f6f92'), ground, 0.42)],
+      [33, 4, blend(nightly('#6fa9c4'), ground, 0.42)],
+      [15, 2, blend(nightly('#8cc3d8'), ground, 0.42)],
     ];
     for (const [lw, dy, col, dash] of [
       ...water,
-      [1.8, -6, blend('#cfeaf5', ground, 0.35), [22, 58]],
-      [1.8, 9, blend('#cfeaf5', ground, 0.35), [12, 71]],
+      [1.8, -6, blend(nightly('#cfeaf5'), ground, 0.35), [22, 58]],
+      [1.8, 9, blend(nightly('#cfeaf5'), ground, 0.35), [12, 71]],
     ]) {
       g.strokeStyle = col;
       g.lineWidth = lw;
@@ -12570,9 +12870,9 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
     /* lily pads, some in flower */
     TOWN.lily.forEach(([x, y], i) => {
       if (!vis(x, y)) return;
-      oval(x, y + 1, 5, 2.8, blend('#3f6f92', ground, 0.42));
-      oval(x, y, 4.6, 2.5, blend('#8fd1a2', ground, 0.35));
-      if (i % 2) oval(x + 0.6, y - 1.2, 1.7, 1.4, '#ffd9d2');
+      oval(x, y + 1, 5, 2.8, blend(nightly('#3f6f92'), ground, 0.42));
+      oval(x, y, 4.6, 2.5, blend(nightly('#8fd1a2'), ground, 0.35));
+      if (i % 2) oval(x + 0.6, y - 1.2, 1.7, 1.4, nightly('#ffd9d2'));
     });
   }
   if (tip < 1)
@@ -12598,7 +12898,7 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
   }
   if (wild) {
     g.globalAlpha = wild;
-    const l = blend(p.near, '#5f9a78', 0.52),
+    const l = blend(p.near, nightly('#5f9a78'), 0.52),
       wood = {
         l,
         m: blend(l, p.deep, 0.28),
@@ -12612,6 +12912,27 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
       stamp(g, sprite(`tree${k}${p.near}`, TREE[k], wood, 13, 27, 5), ...P(wx, wy), s / 14 + 0.25);
     });
   }
+  g.globalAlpha = 1;
+  /* ponds, with reeds on the far bank */
+  if (wild)
+    for (const [x, y, r] of TOWN.lake) {
+      if (!vis(x, y)) continue;
+      g.globalAlpha = wild;
+      for (const [dy, a, col] of [
+        [0, 1.16, low],
+        [0.6, 1, blend(nightly('#3f6f92'), ground, 0.25)],
+        [1.6, 0.78, blend(nightly('#6fa9c4'), ground, 0.25)],
+      ])
+        oval(x, y + dy, r * a * 1.25, r * a * 0.68, col);
+      oval(x - r * 0.3, y - r * 0.05, r * 0.34, r * 0.1, blend(ground, p.moon, 0.5));
+      oval(x + r * 0.5, y + r * 0.26, 3.6, 2, nightly('#8fd1a2'));
+      for (const [d, k] of [
+        [-1.05, 4],
+        [-0.65, 7],
+        [1.1, 4],
+      ])
+        stamp(g, sprite(`wild${k}reed`, wildArt(k), leafPaints('#a8cf98'), 14, 30, 6), x + d * r, y - r * 0.32, 0.8);
+    }
   g.globalAlpha = 1;
   /* streets and footpaths: a worn track until both ends are built */
   const q = tip
@@ -12639,10 +12960,10 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
       g.stroke(path);
     },
     dirt = blend(ground, p.foe, 0.2),
-    path = '#a5845f',
-    side = blend(ground, '#7f6048', 0.55),
-    cob = '#b99772',
-    pale = '#c9a985';
+    path = nightly('#a5845f'),
+    side = blend(ground, nightly('#7f6048'), 0.55),
+    cob = nightly('#b99772'),
+    pale = nightly('#c9a985');
   if (plan || !tip) {
     line(q.dim, 4, dirt, [1, 7]);
     line(q.dimF, 2.4, dirt, [1, 7]);
@@ -12682,7 +13003,7 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
     oval(qx, qy + dy, r, r * slant, col);
   for (const [n, r0, r1, col] of [
     [24, 32.5, 38.5, path],
-    [8, 0, 27, '#dcc09b'],
+    [8, 0, 27, nightly('#dcc09b')],
   ]) {
     g.fillStyle = col;
     g.beginPath();
@@ -12698,7 +13019,15 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
     }
     g.fill();
   }
-  oval(qx, qy, 9.5, 9.5 * slant, '#dcc09b');
+  oval(qx, qy, 9.5, 9.5 * slant, nightly('#dcc09b'));
+  /* what falls from windows and lamps onto the ground */
+  for (const [x, y, r] of MAP.warm)
+    if (vis(x, y))
+      for (const z of [1, 0.66]) {
+        g.globalAlpha = 0.09;
+        oval(...P(x, y), r * z, r * z * slant, HEARTH);
+      }
+  g.globalAlpha = 1;
   /* plots: the rim is cut into one piece for each level */
   for (const n of Object.values(NODE)) {
     if (n.id === 'twin' || !vis(n.x, n.y)) continue;
@@ -12713,7 +13042,7 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
       nx = !k && (root(n.id) || n.to.some(a => m[a] && !rim(a)));
     oval(n.x, n.y + 3, rx + 1.4, ry + 1.4, blend(ground, p.deep, 0.34));
     oval(n.x, n.y, rx, ry, k ? blend(ground, n.c, 0.3) : blend(ground, p.deep, 0.5));
-    if (k) oval(n.x - 1.5, n.y - 1.5, rx * 0.72, ry * 0.7, blend(ground, n.c, 0.38));
+    if (k) oval(n.x - 1.5, n.y - 1.5, rx * 0.72, ry * 0.7, blend(blend(ground, n.c, 0.3), HEARTH, 0.2));
     const most = Math.max(n.max, k);
     for (let i = 0; i < most; i++) {
       const a = -Math.PI / 2 + (i * TAU) / most,
@@ -12753,7 +13082,10 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
       const [x0, y0, dx] = footing(a);
       if (vis(x0, y0)) {
         const [x, y] = P(x0, y0);
-        items.push([y + 1, () => person(g, x, y, 1.12, a.b, dx < 0 ? -1 : 1, t * 8 + a.ph, a.wait <= 0 && !calm)]);
+        items.push([
+          y + 1,
+          () => person(g, x, y, 1.12, a.b, dx < 0 ? -1 : 1, t * 8 + a.ph, a.wait <= 0 && !calm, true, a.ph % 1 < 0.4),
+        ]);
       }
     }
   const wp = MAP.wall.pts,
@@ -12766,7 +13098,7 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
       [x, y] = P(lerp(A[0], B[0], a.t - i), lerp(A[1], B[1], a.t - i));
     items.push([
       y + 3,
-      () => person(g, x, y - MAP.hw * hx - 1, 0.95, 4, (B[0] - A[0]) * a.v < 0 ? -1 : 1, t * 7 + a.ph, !calm),
+      () => person(g, x, y - MAP.hw * hx - 1, 0.95, 4, (B[0] - A[0]) * a.v < 0 ? -1 : 1, t * 7 + a.ph, !calm, true),
     ]);
   }
   if (tip < 0.6)
@@ -12774,16 +13106,16 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
       6,
       () => {
         if (m.twin) {
-          g.fillStyle = '#8fd8f7';
+          g.fillStyle = nightly('#8fd8f7');
           g.beginPath();
           g.ellipse(0, 17, 22, 8, 0, 0, 7);
           g.fill();
-          g.fillStyle = '#d6f2ff';
+          g.fillStyle = nightly('#d6f2ff');
           g.beginPath();
           g.ellipse(0, 16, 15, 5, 0, 0, 7);
           g.fill();
           for (const s of [-1, 1]) {
-            g.strokeStyle = '#d6f2ff';
+            g.strokeStyle = nightly('#d6f2ff');
             g.lineWidth = 1.5;
             g.beginPath();
             g.moveTo(0, 8);
@@ -12844,13 +13176,16 @@ function raise(g, id, lv, x, y, s, ground, moonC, wins) {
   g.scale(s, s);
   paint(g, l, moonC ? { ...col, n: moonC } : col);
   g.restore();
-  if (wins)
-    for (const [k, q] of l)
-      if (k === 'n') {
-        const lit = new Path2D();
-        lit.addPath(q, new DOMMatrix([s, 0, 0, s, x, y]));
-        wins.push(lit);
-      }
+  if (wins) {
+    const placed = q => {
+      const to = new Path2D();
+      to.addPath(q, new DOMMatrix([s, 0, 0, s, x, y]));
+      return to;
+    };
+    l.forEach(([k, q], i) => {
+      if (k === 'n') wins.push({ q: placed(q), who: l[i + 1]?.[0] === 'y' ? placed(l[i + 1][1]) : null });
+    });
+  }
 }
 /* Where the keeper stands: the stretch of the north wall with the most to see behind it.
    up here the ground is seen at a slant, so depth is squeezed */
@@ -12956,7 +13291,8 @@ function townField(p) {
     }
   }
   land.town = q;
-  land.wins = wins.map((q, i) => ({ q, o: (i * 7919) % 101 })).sort((a, b) => a.o - b.o);
+  land.homes = show.filter(s => s[0]).map(([, x, y, s]) => [x, y - 10 * s, 30 * s]);
+  land.wins = wins.map((w, i) => ({ ...w, o: (i * 7919) % 101 })).sort((a, b) => a.o - b.o);
 }
 function townFront() {
   if (!land.town) return;
@@ -12966,15 +13302,24 @@ function townFront() {
   c.drawImage(land.town, 0, (H - TOWN_UP) * S);
   c.restore();
   c.globalAlpha = 1;
-  if (land.f < 0.6) return;
-  const n = Math.ceil(land.wins.length * clamp(G.flame / G.max, 0, 1));
-  c.fillStyle = land.p.moon;
+}
+/* the town's windows, over the dark. Fewer are lit as the wall falls */
+function townLights() {
+  for (const [x, y] of land.lamps) lightUp(x, y, 70, land.p.moon, 0.9, 0.35);
+  if (!land.town || land.f < 0.6) return;
+  const n = Math.ceil(land.wins.length * clamp(G.flame / G.max, 0, 1)),
+    away = [];
+  for (const [x, y, r] of land.homes) lightUp(x, y, r, HEARTH, 0.7 * (G.flame / G.max), 0.3);
+  c.fillStyle = HEARTH;
   for (let i = 0; i < n; i++) {
     const w = land.wins[i];
     c.globalAlpha = 0.8 + 0.2 * Math.sin(T * 2.1 + w.o);
     c.fill(w.q);
+    if (w.who && homeIs(w.o, eveAt(w.o)) === 2) away.push(w.who);
   }
   c.globalAlpha = 1;
+  c.fillStyle = INDOORS;
+  for (const q of away) c.fill(q);
 }
 /* the wall you hold. Each stone falls at its own share of damage and is set back as the wall mends */
 const RAMP = { n: 0, b: [], guard: [] };
@@ -13095,6 +13440,7 @@ function rampart(dt) {
     c.fillStyle = '#4b3226';
     c.fillRect(x - 1, y, 2, 8);
     glow(x, y - 3, 17 + sway(8, i) * 1.5, '#ffb45e', 0.5);
+    lightUp(x, y + 8, 46, '#ffb45e', 0.8);
     flameArt(x, y + 1, 2.7);
   }
   towerDraw(p, W / 2, y, base);
@@ -13147,7 +13493,13 @@ const stoneOf = p => ({
   dk: blend(p.front, p.deep, 0.4),
 });
 /* the colors the same stone has in the town's own light, as the map and the flight show it */
-const DAY = { near: '#a9937d', front: '#6b5546', deep: '#3b1a2b', foe: '#fff6df', moon: '#ffe2ac' };
+const townlight = () => ({
+  near: nightly('#a9937d', 0.42),
+  front: nightly('#6b5546', 0.42),
+  deep: '#1d1230',
+  foe: nightly('#fff6df', 0.3),
+  moon: '#ffe2ac',
+});
 /* courses of cut stone, each its own shade, between x0 and x1 */
 function courses(p, x0, x1, y0, y1, seed) {
   const r = seedR(seed),
@@ -13298,7 +13650,7 @@ function townTitle(g, p, i, ground, cols) {
   l.slice(0, slots.length)
     .map((id, j) => [id, ...slots[j]])
     .sort((a, b) => a[2] - b[2])
-    .forEach(([id, x, row]) => raise(g, id, m[id] || 1, x, ground(x) + (row ? 12 : 1), row ? 1.05 : 0.98, g0, p.moon));
+    .forEach(([id, x, row]) => raise(g, id, m[id] || 1, x, ground(x) + (row ? 12 : 1), row ? 1.05 : 0.98, g0, HEARTH));
   const st = blend(p.mid, p.foe, 0.3),
     li = blend(p.mid, p.foe, 0.46),
     sh = blend(p.mid, p.foe, 0.16),
@@ -13724,6 +14076,238 @@ function fallDraw(x, y, r, u, fire) {
     c.lineTo(...rim(i + 1));
     c.fill();
   }
+}
+/* ---------- night falls: a vigil begins at sunset, darkens until late, and ends as the sun comes up ----------
+   The dark is one sheet laid over the land, and every light cuts a hole in it. It goes under the foes and the spells,
+   so they always keep their full color, and the ground round each of them stays as light as it is by day */
+const NIGHTFALL = {
+  deep: [0.34, 0.68] /* how dark it gets under a full moon, and under none */,
+  title: 0.4,
+  full: 0.66 /* how far through the night it is darkest */,
+  turn: 0.8 /* from here the sky pales */,
+  dawn: 0.3 /* how much of the dark is left once the moon has set, until the last foe falls */,
+  sunset: 0.2 /* the sun is gone by this far through the night */,
+  day: 0.06 /* how much the low sun brightens the land */,
+  gentle: 0.4 /* how much of the dark is left with Lighter nights on */,
+  ink: '#050a26',
+  grain: 0.4 /* dots of the sheet to a step of the field. Its edges are soft, so it can be coarse */,
+};
+/* A light on the ground is three flat steps: how wide each is, how much of the dark it takes off, and how much color it lends. Seen at a slant, so it is flat.
+   Each is drawn once and then copied, since a busy field has dozens */
+const POOL = { size: 96, flat: 0.84, steps: [1, 0.76, 0.52], hole: [0.34, 0.45, 0.8], tint: [0.22, 0.22, 0.22] };
+const pool = (col, a) =>
+  kept(`pool${col}${a[0]}`, POOL.size, POOL.size * POOL.flat, () => {
+    const r = POOL.size / 2;
+    c.fillStyle = col;
+    POOL.steps.forEach((z, i) => {
+      c.globalAlpha = a[i];
+      c.beginPath();
+      c.ellipse(r, r * POOL.flat, r * z, r * z * POOL.flat, 0, 0, TAU);
+      c.fill();
+    });
+  });
+/* d: how dark it is now, sun: how high the sun stands, from 0 to 1, flash: what is left of the last great flash.
+   lamps: the lights drawn since the sheet was last laid. They light the next picture, a sixtieth of a second later */
+const DARKNESS = { d: 0, sun: 0, flash: 0, lamps: [], sheet: null, land: null, of: null };
+/* how much of the moon is lit: all of it on the first night, and none on the eighth */
+const moonLit = () => (land.event === 'fullmoon' || phase === 'title' ? 1 : 1 - ((land.n - 1) % 8) / 7);
+const eased = u => {
+  u = clamp(u, 0, 1);
+  return u * u * (3 - 2 * u);
+};
+/* how far through the night it is: 1 when the moon sets */
+const through = () => (G?.len ? G.clock / G.len : 0);
+/* the night is won, or not begun */
+const morning = () => phase === 'clear' || phase === 'hearth';
+function darkTo() {
+  const { deep, title, full, turn, dawn, gentle } = NIGHTFALL,
+    k = save.opt.bright ? gentle : 1;
+  if (phase === 'title') return title * k;
+  if (morning()) return 0;
+  const boss = bossNight(land.n),
+    u = through(),
+    most = lerp(deep[1], deep[0], moonLit());
+  /* a boss holds the night back from ending */
+  return k * most * eased(u / full) * (boss ? 1 : lerp(1, dawn, eased((u - turn) / (1 - turn))));
+}
+function sunTo() {
+  const { sunset, turn } = NIGHTFALL,
+    u = phase === 'title' ? 0.5 : through();
+  if (morning()) return 1;
+  if (u < sunset) return 1 - eased(u / sunset);
+  return bossNight(land.n) ? 0 : 0.8 * eased((u - turn) / (1 - turn));
+}
+/* the same sky at night */
+const nightSky = (p, k = 1) => ({
+  ...p,
+  sky: blend(p.sky, NIGHTFALL.ink, 0.72 * k),
+  deep: blend(p.deep, NIGHTFALL.ink, 0.7 * k),
+  moon: blend(p.moon, p.sky, 0.65 * k),
+});
+/* 0 by day, and 1 at the darkest there is */
+const nightness = () => clamp(DARKNESS.d / NIGHTFALL.deep[1], 0, 1);
+/* moves the dark on. Called once a picture, before the sky */
+function darken(dt) {
+  const to = darkTo(),
+    k = Math.min(1, dt * 1.6);
+  DARKNESS.d = lerp(DARKNESS.d, to, k);
+  DARKNESS.sun = lerp(DARKNESS.sun, sunTo(), k);
+  DARKNESS.flash = Math.max(0, DARKNESS.flash - dt * 2.2);
+}
+/* The sun sets in the west, on the right, where the moon goes too, and comes up on the left */
+function sunDraw(p) {
+  const s = DARKNESS.sun;
+  if (s < 0.02) return;
+  const hz = horizon(),
+    up = morning() || through() > 0.5,
+    x = -OX + VW * (up ? 0.16 : 0.84),
+    y = hz + 30 - s * (up ? 78 : 62),
+    warm = blend(p.moon, '#ff9a5c', 0.55);
+  c.fillStyle = warm;
+  for (const [w, h, a] of [
+    [1.25, 0.62, 0.12],
+    [0.9, 0.44, 0.16],
+    [0.55, 0.28, 0.2],
+  ]) {
+    c.globalAlpha = s * a;
+    c.beginPath();
+    c.ellipse(x, hz + 20, VW * w, hz * h * 1.3, 0, 0, TAU);
+    c.fill();
+  }
+  c.globalAlpha = 1;
+  /* not by way of glow, which would bleach the ground that foes come from */
+  for (const [z, v] of LIGHT) {
+    c.globalAlpha = 0.6 * s * v;
+    disc(x, y, 62 * z);
+    c.fill();
+  }
+  c.globalAlpha = 1;
+  c.fillStyle = blend(p.moon, '#ffd07a', 0.6);
+  disc(x, y, 22);
+  c.fill();
+}
+/* a light at x, y that reaches r. a: how much of the dark it takes off, tint: how much of col the ground takes */
+function lightUp(x, y, r, col, a = 1, tint = a) {
+  if (c !== stage || a < 0.02 || DARKNESS.lamps.length > 160) return;
+  const m = c.getTransform();
+  DARKNESS.lamps.push([
+    (m.a * x + m.c * y + m.e) / S - OX,
+    (m.b * x + m.d * y + m.f) / S,
+    (r * hyp(m.a, m.b)) / S,
+    col,
+    Math.min(1, a),
+    tint,
+  ]);
+}
+/* a great spell lights the whole field for a moment */
+const flash = a => {
+  DARKNESS.flash = Math.max(DARKNESS.flash, soft() ? a * 0.3 : a);
+};
+function darkDraw() {
+  const { grain, day, ink } = NIGHTFALL,
+    { d, sun, lamps } = DARKNESS,
+    p = land.p,
+    w = Math.ceil(VW * grain),
+    h = Math.ceil(H * grain),
+    fresh = k => {
+      const q = (DARKNESS[k] ||= document.createElement('canvas'));
+      if (q.width !== w || q.height !== h) {
+        q.width = w;
+        q.height = h;
+      }
+      return q.getContext('2d');
+    };
+  /* the shape of the land, so the sky is left alone */
+  if (DARKNESS.of !== land.now) {
+    DARKNESS.of = land.now;
+    const g = fresh('land');
+    g.clearRect(0, 0, w, h);
+    g.drawImage(land.now, 0, 0, w, h);
+  }
+  const g = fresh('sheet'),
+    fall = (x, y, r, q) => g.drawImage(q, x - r, y - r * POOL.flat, r * 2, r * 2 * POOL.flat);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'source-over';
+  g.clearRect(0, 0, w, h);
+  g.globalAlpha = d * (1 - 0.6 * DARKNESS.flash);
+  g.fillStyle = blend(p.deep, ink, 0.6);
+  g.fillRect(0, 0, w, h);
+  g.setTransform(grain, 0, 0, grain, OX * grain, 0);
+  if (d > 0.03) {
+    g.globalCompositeOperation = 'destination-out';
+    for (const [x, y, r, , a] of lamps) {
+      g.globalAlpha = Math.min(1, 0.25 + a);
+      fall(x, y, r, pool('#000000', POOL.hole));
+    }
+  }
+  g.globalCompositeOperation = 'source-over';
+  const more = 0.35 + 0.65 * nightness();
+  for (const [x, y, r, col, , own] of lamps) {
+    g.globalAlpha = own * more;
+    fall(x, y, r, pool(col, POOL.tint));
+  }
+  if (sun > 0.02) {
+    g.globalAlpha = sun * day;
+    g.fillStyle = blend(p.moon, '#ff9a5c', 0.4);
+    g.fillRect(-OX, 0, VW, H);
+  }
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'destination-in';
+  g.drawImage(DARKNESS.land, 0, 0);
+  lamps.length = 0;
+  c.save();
+  c.globalAlpha = 1;
+  c.drawImage(DARKNESS.sheet, -OX, 0, w / grain, h / grain);
+  c.restore();
+}
+/* how each part of a spell lights the land, u of the way through and with o of it left */
+const FXLIGHT = {
+  burst(e, u, o) {
+    const ks = kindsOf(e.s),
+      r = (e.r * 1.7 + 24) * outward(u * 3);
+    ks.forEach((k, i) =>
+      lightUp(
+        e.x + (ks.length > 1 ? (i - (ks.length - 1) / 2) * e.r * 0.7 : 0),
+        e.y,
+        r,
+        RUNES[k].c,
+        Math.min(1, o * 1.6),
+        o * 0.7,
+      ),
+    );
+  },
+  wide: (e, u, o) => flash(0.9 * o),
+  zap(e, u, o) {
+    for (let i = 0; i < e.p.length; i += 2) lightUp(e.p[i], e.p[i + 1], 84, RUNES.Z.c, Math.min(1, o * 1.5), o * 0.7);
+  },
+  bolt(e, u, o) {
+    lightUp(e.x, e.y, 130, RUNES.Z.c, Math.min(1, o * 1.5));
+    flash(0.45 * o);
+  },
+  pillar(e, u, o) {
+    lightUp(e.x, e.y, 60 + e.w * 3, e.c, Math.min(1, o * 1.5));
+    flash(0.3 * o);
+  },
+  beam(e, u, o) {
+    for (let d = 50; d < H; d += 70) lightUp(e.x + e.ux * d, e.y + e.uy * d, 64 + e.w * 1.6, e.c, o);
+  },
+  cone(e, u, o) {
+    const l = Math.min(e.len, H * 0.86) * outward(u * 1.1);
+    for (const z of [0.35, 0.75])
+      lightUp(e.x + Math.cos(e.a) * l * z, e.y + Math.sin(e.a) * l * z, 40 + l * z * Math.sin(e.half), e.c, o * 0.6);
+  },
+  boom: (e, u, o) => lightUp(e.x, e.y, e.r * 3, RUNES.E.c, o),
+  spark: (e, u, o) => lightUp(e.x, e.y, 46, '#ffe08a', o),
+  spit: (e, u) => lightUp(lerp(e.x, W / 2, u), lerp(e.y, G.y - 40, u), 50, '#ff7d6b'),
+};
+const WAVELIGHT = { fire: 'E', phoenix: 'E', wyrm: 'E', snow: 'F', halo: 'O', stag: 'O' };
+function waveLight(w) {
+  const k = WAVELIGHT[w.k];
+  if (!k) return;
+  const half = Math.min(w.half, VW / 2),
+    x = w.half < 900 ? w.x : W / 2;
+  for (let d = -half; d <= half; d += 80) lightUp(x + d, w.y + 10, 90, RUNES[k].c, 0.8);
 }
 /* ---------- outfits: the pieces of OUTFIT that are more than a color ----------
    All are drawn in the keeper's own space: the face is at 0,-36, the hem at 14, and the lantern at 17,-64, which no piece may cover.
@@ -15044,7 +15628,18 @@ function keepOff(x, y, r, k, on, a) {
 }
 
 /* ---------- the land: painted once a night, then only the sky moves behind it ---------- */
-const land = { now: null, was: null, skyWas: null, grass: [], f: 1, kind: 'moor', event: '', n: 1, p: PAL[0] };
+const land = {
+  now: null,
+  was: null,
+  skyWas: null,
+  grass: [],
+  lamps: [],
+  f: 1,
+  kind: 'moor',
+  event: '',
+  n: 1,
+  p: PAL[0],
+};
 const BLENDS = new Map(); /* mixed colors, since a frame asks for the same few hundred over and over */
 const blend = (a, b, t) => {
   const key = a + b + t,
@@ -15077,6 +15672,7 @@ function paintLand(kind, p, seed) {
     L = -OX - 10,
     Q = VW - OX + 10;
   g.setTransform(S, 0, 0, S, OX * S, 0);
+  land.lamps = [];
   const cols = [p.far, blend(p.far, p.mid, 0.55), p.mid, p.near, p.front],
     yy = i => hz + (H - hz) * AT[i];
   const poly = (col, ...a) => {
@@ -15454,6 +16050,7 @@ function paintLand(kind, p, seed) {
           g.fillRect(x - 3, y - 88, 6, 100);
           g.fillRect(x - 3, y - 88, u < 0.5 ? 24 : -24, 4);
           const q = x + (u < 0.5 ? 20 : -20);
+          land.lamps.push([q, y - 72]);
           g.fillStyle = p.moon;
           for (const [z, a] of LIGHT) {
             g.globalAlpha = a * 0.5;
@@ -15522,7 +16119,7 @@ function setLand(title) {
   }))
     r.setProperty('--' + k, v);
 }
-const stars = Array.from({ length: 46 }, (_, i) => ({
+const stars = Array.from({ length: 64 }, (_, i) => ({
   x: Math.random(),
   y: Math.random() ** 1.4,
   r: 0.7 + (i % 4) * 0.45,
@@ -15618,10 +16215,11 @@ const cloudPic = p =>
     }
   });
 let moonAt = null;
-function moon(x, y, r, p, eclipse) {
+/* lit: how much of its face is, from 0 to 1. The dark creeps in from the right, as it does after a full moon */
+function moon(x, y, r, p, eclipse, lit = 1) {
   const z = Math.ceil(r * S);
-  glow(x, y, r * 2.2, p.moon, 0.42);
-  const q = kept(`moon${p.moon}${p.sky}${eclipse ? 1 : 0} ${z}`, z * 2.1, z * 2.1, () => {
+  glow(x, y, r * 2.2, p.moon, eclipse ? 0.16 : 0.12 + 0.3 * lit);
+  const q = kept(`moon${p.moon}${p.sky}${eclipse ? 1 : 0}${lit.toFixed(2)} ${z}`, z * 2.1, z * 2.1, () => {
     const mix = u => blend(p.moon, p.sky, u);
     c.scale(z, z);
     c.translate(1.05, 1.05);
@@ -15658,6 +16256,15 @@ function moon(x, y, r, p, eclipse) {
       c.arc(a, b, k * 0.96, 0, TAU);
       c.arc(a + k * 0.2, b + k * 0.22, k * 0.86, 0, TAU, true);
       c.fill('evenodd');
+    }
+    if (lit < 1 && !eclipse) {
+      c.fillStyle = blend(nightSky(p).sky, p.moon, 0.05);
+      c.globalAlpha = 0.9;
+      c.beginPath();
+      c.arc(0, 0, 1.1, -Math.PI / 2, Math.PI / 2);
+      c.ellipse(0, 0, Math.abs(2 * lit - 1) * 1.02, 1.1, 0, Math.PI / 2, -Math.PI / 2, lit > 0.5);
+      c.fill();
+      c.globalAlpha = 1;
     }
     if (eclipse) {
       c.fillStyle = p.deep;
@@ -15701,13 +16308,20 @@ function sky(dt) {
   const p = land.p,
     hz = horizon(),
     /* one night melts into the next */
-    mixed = land.f * land.f * (3 - 2 * land.f);
+    mixed = eased(land.f);
   const melting = land.f < 1 && land.was;
   if (melting) skyDraw(land.skyWas);
   skyDraw(p, melting ? mixed : 1);
+  const dark = nightness(),
+    nightP = nightSky(p);
+  if (dark > 0.01) skyDraw(nightP, Math.min(1, dark * 1.25));
+  sunDraw(p);
+  /* few stars at sunset, and the most under no moon */
   c.fillStyle = p.moon;
   for (const s of stars) {
-    c.globalAlpha = 0.35 + 0.4 * Math.sin(T * 0.9 + s.p) ** 2;
+    const out = clamp(dark * 1.5 + 0.35 - s.y * 0.5, 0, 1);
+    if (!out) continue;
+    c.globalAlpha = out * (0.35 + 0.5 * Math.sin(T * 0.9 + s.p) ** 2);
     const x = s.x * VW - OX,
       y = s.y * hz * 1.05,
       r = s.r * 1.9;
@@ -15748,6 +16362,8 @@ function sky(dt) {
           hz + 12 - Math.sin(Math.PI * clamp(moonAt, 0, 1)) * (full ? 48 : 74),
           full ? 50 : 25,
           p,
+          0,
+          moonLit(),
         );
   }
   for (const [i, u, z] of [
@@ -15756,11 +16372,18 @@ function sky(dt) {
     [2, 0.3, 0.55],
   ]) {
     const x = ((i * 0.41 + (calm ? 0 : T * (0.004 + i * 0.002))) % 1.4) - 0.3;
-    c.globalAlpha = 0.6;
-    c.drawImage(cloudPic(p), x * VW - OX, hz * u, 150 * z, 46 * z);
+    for (const [q, a] of [
+      [p, 0.6 * (1 - dark)],
+      [nightP, 0.6 * dark],
+    ])
+      if (a > 0.01) {
+        c.globalAlpha = a;
+        c.drawImage(cloudPic(q), x * VW - OX, hz * u, 150 * z, 46 * z);
+      }
   }
   c.globalAlpha = 1;
-  eventSky(p, mixed);
+  /* the clouds of an event darken with the sky. In steps, so that few colors are mixed */
+  eventSky(dark < 0.05 ? p : nightSky(p, Math.round(dark * 12) / 12), mixed);
   c.save();
   c.setTransform(1, 0, 0, 1, 0, 0);
   if (melting) {
@@ -15772,7 +16395,11 @@ function sky(dt) {
   c.globalAlpha = 1;
   if (land.f >= 1) land.was = null;
   grassDraw(p);
-  land.event ? eventAir(p, mixed) : driftDraw(p);
+}
+/* what drifts on the air, over the dark */
+function air() {
+  const p = land.p;
+  land.event ? eventAir(p, eased(land.f)) : driftDraw(p);
 }
 
 /* ---------- the keeper ---------- */
@@ -16594,6 +17221,7 @@ function inHandDraw() {
 }
 function waveDraw(w) {
   if (w.k === 'corona') {
+    lightUp(w.x, w.y, (w.r || 1) + 70, RUNES.E.c, 0.9);
     /* a ring of flames, hollow, so whatever it has passed is clear again */
     const r = w.r || 1;
     laid(w.x, w.y, () =>
@@ -16607,6 +17235,7 @@ function waveDraw(w) {
     );
     return;
   }
+  waveLight(w);
   const y = w.y,
     o = clamp(Math.min((y - horizon() + 40) / 80, (y - w.end) / 50), 0, 1),
     part = w.half < 900,
@@ -16763,6 +17392,7 @@ function fxDraw(e) {
   if (e.k === 'poof') poofDraw(e, u);
   c.globalAlpha = o;
   c.lineCap = c.lineJoin = 'round';
+  if (FXLIGHT[e.k]) FXLIGHT[e.k](e, u, o);
   if (e.k === 'burst') burstOver(e);
   if (e.k === 'wide') wideDraw(e);
   if (e.k === 'ring') ringDraw(e, o);
@@ -17086,13 +17716,17 @@ function draw(dt) {
   }
   if (phase === 'fly') return flyDraw(dt);
   if (phase === 'title') {
+    darken(dt);
     sky(dt);
+    darkDraw();
+    air();
     titleDraw(dt);
     return;
   }
   fieldDraw(dt);
 }
 function fieldDraw(dt) {
+  darken(dt);
   sky(dt);
   hand = chainKey();
   acts = hand
@@ -17103,6 +17737,9 @@ function fieldDraw(dt) {
     : { meets: '', leaves: '' };
   rampart(dt);
   townFront();
+  darkDraw();
+  townLights();
+  air();
   for (const d of G.deep) {
     const u = Math.min(1, (d.l - d.t) * 2, d.t / 2),
       n = G.deep.filter(e => hyp(e.x - d.x, e.y - d.y) < d.r * 1.15).length;
@@ -17154,6 +17791,7 @@ function fieldDraw(dt) {
       y = d.y - (1 - u) * (1 - u) * H * 0.7 - (1 - u) * 60,
       r = Math.max(9, d.r * 0.42);
     fallDraw(d.x + (1 - u) * 40, y, r, u, d.o.fire);
+    lightUp(d.x, d.y, d.r * (0.8 + u), d.o.fire ? RUNES.E.c : RUNES.S.c, d.o.fire ? u : 0.4);
   }
   for (const d of G.darts)
     if (d.t >= 0) {
@@ -19072,6 +19710,7 @@ function deepDraw(f, r, a) {
     c.ellipse(x + Math.sin(f.age * 2 + i) * 3, y - i * 13, r * (0.62 - i * 0.05), r * 0.2, 0, 0, TAU);
     c.fill();
   }
+  lightUp(x, y, r * 2.6, lit ? '#ffe9a8' : soil, a);
   c.globalAlpha = a;
   c.fillStyle = dark;
   c.beginPath();
@@ -19179,6 +19818,7 @@ function foeDraw(f, dt) {
   if (f.deep) return deepDraw(f, r, a);
   if (t === 'toad' && f.stun <= 0) drumDraw(f, a);
   if (t === 'nightjar') aimDraw(f, a);
+  lightUp(f.x, f.y + r * 0.2, r * 2.3, p.foe, a * 0.5, a * 0.3 * nightness());
   c.save();
   c.translate(f.x, f.y);
   c.globalAlpha = a;
@@ -19566,7 +20206,7 @@ function flyDraw(dt) {
       c.scale(s, s);
       fn();
     },
-    tower = () => stand(() => towerDraw(DAY, 0, 0, base - G.y)),
+    tower = () => stand(() => towerDraw(townlight(), 0, 0, base - G.y)),
     who = () => stand(() => keeperDraw(0, 0, 1.12, G.keeper, 1, 0));
   if (!tip) {
     paintTown(c, view);
@@ -21330,6 +21970,7 @@ function openOpts() {
   $('#oNames').checked = save.opt.names;
   $('#oTap').checked = save.opt.tap;
   $('#oSoft').checked = save.opt.soft;
+  $('#oBright').checked = save.opt.bright;
   $('#oBuzz').checked = save.opt.buzz;
   $('#oBuzzL').hidden = !navigator.vibrate;
   $('#oShare').checked = !!save.opt.share;
@@ -21348,6 +21989,7 @@ for (const [id, k] of [
   ['#oNames', 'names'],
   ['#oTap', 'tap'],
   ['#oSoft', 'soft'],
+  ['#oBright', 'bright'],
 ])
   $(id).onchange = e => {
     save.opt[k] = e.target.checked;

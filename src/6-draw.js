@@ -196,7 +196,18 @@ function keepOff(x, y, r, k, on, a) {
 }
 
 /* ---------- the land: painted once a night, then only the sky moves behind it ---------- */
-const land = { now: null, was: null, skyWas: null, grass: [], f: 1, kind: 'moor', event: '', n: 1, p: PAL[0] };
+const land = {
+  now: null,
+  was: null,
+  skyWas: null,
+  grass: [],
+  lamps: [],
+  f: 1,
+  kind: 'moor',
+  event: '',
+  n: 1,
+  p: PAL[0],
+};
 const BLENDS = new Map(); /* mixed colors, since a frame asks for the same few hundred over and over */
 const blend = (a, b, t) => {
   const key = a + b + t,
@@ -229,6 +240,7 @@ function paintLand(kind, p, seed) {
     L = -OX - 10,
     Q = VW - OX + 10;
   g.setTransform(S, 0, 0, S, OX * S, 0);
+  land.lamps = [];
   const cols = [p.far, blend(p.far, p.mid, 0.55), p.mid, p.near, p.front],
     yy = i => hz + (H - hz) * AT[i];
   const poly = (col, ...a) => {
@@ -606,6 +618,7 @@ function paintLand(kind, p, seed) {
           g.fillRect(x - 3, y - 88, 6, 100);
           g.fillRect(x - 3, y - 88, u < 0.5 ? 24 : -24, 4);
           const q = x + (u < 0.5 ? 20 : -20);
+          land.lamps.push([q, y - 72]);
           g.fillStyle = p.moon;
           for (const [z, a] of LIGHT) {
             g.globalAlpha = a * 0.5;
@@ -674,7 +687,7 @@ function setLand(title) {
   }))
     r.setProperty('--' + k, v);
 }
-const stars = Array.from({ length: 46 }, (_, i) => ({
+const stars = Array.from({ length: 64 }, (_, i) => ({
   x: Math.random(),
   y: Math.random() ** 1.4,
   r: 0.7 + (i % 4) * 0.45,
@@ -770,10 +783,11 @@ const cloudPic = p =>
     }
   });
 let moonAt = null;
-function moon(x, y, r, p, eclipse) {
+/* lit: how much of its face is, from 0 to 1. The dark creeps in from the right, as it does after a full moon */
+function moon(x, y, r, p, eclipse, lit = 1) {
   const z = Math.ceil(r * S);
-  glow(x, y, r * 2.2, p.moon, 0.42);
-  const q = kept(`moon${p.moon}${p.sky}${eclipse ? 1 : 0} ${z}`, z * 2.1, z * 2.1, () => {
+  glow(x, y, r * 2.2, p.moon, eclipse ? 0.16 : 0.12 + 0.3 * lit);
+  const q = kept(`moon${p.moon}${p.sky}${eclipse ? 1 : 0}${lit.toFixed(2)} ${z}`, z * 2.1, z * 2.1, () => {
     const mix = u => blend(p.moon, p.sky, u);
     c.scale(z, z);
     c.translate(1.05, 1.05);
@@ -810,6 +824,15 @@ function moon(x, y, r, p, eclipse) {
       c.arc(a, b, k * 0.96, 0, TAU);
       c.arc(a + k * 0.2, b + k * 0.22, k * 0.86, 0, TAU, true);
       c.fill('evenodd');
+    }
+    if (lit < 1 && !eclipse) {
+      c.fillStyle = blend(nightSky(p).sky, p.moon, 0.05);
+      c.globalAlpha = 0.9;
+      c.beginPath();
+      c.arc(0, 0, 1.1, -Math.PI / 2, Math.PI / 2);
+      c.ellipse(0, 0, Math.abs(2 * lit - 1) * 1.02, 1.1, 0, Math.PI / 2, -Math.PI / 2, lit > 0.5);
+      c.fill();
+      c.globalAlpha = 1;
     }
     if (eclipse) {
       c.fillStyle = p.deep;
@@ -853,13 +876,20 @@ function sky(dt) {
   const p = land.p,
     hz = horizon(),
     /* one night melts into the next */
-    mixed = land.f * land.f * (3 - 2 * land.f);
+    mixed = eased(land.f);
   const melting = land.f < 1 && land.was;
   if (melting) skyDraw(land.skyWas);
   skyDraw(p, melting ? mixed : 1);
+  const dark = nightness(),
+    nightP = nightSky(p);
+  if (dark > 0.01) skyDraw(nightP, Math.min(1, dark * 1.25));
+  sunDraw(p);
+  /* few stars at sunset, and the most under no moon */
   c.fillStyle = p.moon;
   for (const s of stars) {
-    c.globalAlpha = 0.35 + 0.4 * Math.sin(T * 0.9 + s.p) ** 2;
+    const out = clamp(dark * 1.5 + 0.35 - s.y * 0.5, 0, 1);
+    if (!out) continue;
+    c.globalAlpha = out * (0.35 + 0.5 * Math.sin(T * 0.9 + s.p) ** 2);
     const x = s.x * VW - OX,
       y = s.y * hz * 1.05,
       r = s.r * 1.9;
@@ -900,6 +930,8 @@ function sky(dt) {
           hz + 12 - Math.sin(Math.PI * clamp(moonAt, 0, 1)) * (full ? 48 : 74),
           full ? 50 : 25,
           p,
+          0,
+          moonLit(),
         );
   }
   for (const [i, u, z] of [
@@ -908,11 +940,18 @@ function sky(dt) {
     [2, 0.3, 0.55],
   ]) {
     const x = ((i * 0.41 + (calm ? 0 : T * (0.004 + i * 0.002))) % 1.4) - 0.3;
-    c.globalAlpha = 0.6;
-    c.drawImage(cloudPic(p), x * VW - OX, hz * u, 150 * z, 46 * z);
+    for (const [q, a] of [
+      [p, 0.6 * (1 - dark)],
+      [nightP, 0.6 * dark],
+    ])
+      if (a > 0.01) {
+        c.globalAlpha = a;
+        c.drawImage(cloudPic(q), x * VW - OX, hz * u, 150 * z, 46 * z);
+      }
   }
   c.globalAlpha = 1;
-  eventSky(p, mixed);
+  /* the clouds of an event darken with the sky. In steps, so that few colors are mixed */
+  eventSky(dark < 0.05 ? p : nightSky(p, Math.round(dark * 12) / 12), mixed);
   c.save();
   c.setTransform(1, 0, 0, 1, 0, 0);
   if (melting) {
@@ -924,7 +963,11 @@ function sky(dt) {
   c.globalAlpha = 1;
   if (land.f >= 1) land.was = null;
   grassDraw(p);
-  land.event ? eventAir(p, mixed) : driftDraw(p);
+}
+/* what drifts on the air, over the dark */
+function air() {
+  const p = land.p;
+  land.event ? eventAir(p, eased(land.f)) : driftDraw(p);
 }
 
 /* ---------- the keeper ---------- */
@@ -1746,6 +1789,7 @@ function inHandDraw() {
 }
 function waveDraw(w) {
   if (w.k === 'corona') {
+    lightUp(w.x, w.y, (w.r || 1) + 70, RUNES.E.c, 0.9);
     /* a ring of flames, hollow, so whatever it has passed is clear again */
     const r = w.r || 1;
     laid(w.x, w.y, () =>
@@ -1759,6 +1803,7 @@ function waveDraw(w) {
     );
     return;
   }
+  waveLight(w);
   const y = w.y,
     o = clamp(Math.min((y - horizon() + 40) / 80, (y - w.end) / 50), 0, 1),
     part = w.half < 900,
@@ -1915,6 +1960,7 @@ function fxDraw(e) {
   if (e.k === 'poof') poofDraw(e, u);
   c.globalAlpha = o;
   c.lineCap = c.lineJoin = 'round';
+  if (FXLIGHT[e.k]) FXLIGHT[e.k](e, u, o);
   if (e.k === 'burst') burstOver(e);
   if (e.k === 'wide') wideDraw(e);
   if (e.k === 'ring') ringDraw(e, o);
@@ -2238,13 +2284,17 @@ function draw(dt) {
   }
   if (phase === 'fly') return flyDraw(dt);
   if (phase === 'title') {
+    darken(dt);
     sky(dt);
+    darkDraw();
+    air();
     titleDraw(dt);
     return;
   }
   fieldDraw(dt);
 }
 function fieldDraw(dt) {
+  darken(dt);
   sky(dt);
   hand = chainKey();
   acts = hand
@@ -2255,6 +2305,9 @@ function fieldDraw(dt) {
     : { meets: '', leaves: '' };
   rampart(dt);
   townFront();
+  darkDraw();
+  townLights();
+  air();
   for (const d of G.deep) {
     const u = Math.min(1, (d.l - d.t) * 2, d.t / 2),
       n = G.deep.filter(e => hyp(e.x - d.x, e.y - d.y) < d.r * 1.15).length;
@@ -2306,6 +2359,7 @@ function fieldDraw(dt) {
       y = d.y - (1 - u) * (1 - u) * H * 0.7 - (1 - u) * 60,
       r = Math.max(9, d.r * 0.42);
     fallDraw(d.x + (1 - u) * 40, y, r, u, d.o.fire);
+    lightUp(d.x, d.y, d.r * (0.8 + u), d.o.fire ? RUNES.E.c : RUNES.S.c, d.o.fire ? u : 0.4);
   }
   for (const d of G.darts)
     if (d.t >= 0) {

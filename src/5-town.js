@@ -116,12 +116,67 @@ function hipped(o, x, y, z, w, d, h, v = 1.3) {
 /* a window has a frame around it, and a doorway a step */
 const FRAME = 0.55,
   rimOf = (k, w, h) => (k === 'n' && w > 2 && h > 2.5 ? FRAME : 0);
+/* someone at a window w wide and h high, as a shadow against its light: a neighbor, one in a pointed hat, or a cat on the sill.
+   at turns a place in the window into one on the wall. Whether anyone is home is for homeIs to say */
+const SHADES = [
+  [
+    [-0.34, 0],
+    [-0.34, 0.3],
+    [-0.15, 0.44],
+    [-0.19, 0.62],
+    [-0.1, 0.78],
+    [0.1, 0.78],
+    [0.19, 0.62],
+    [0.15, 0.44],
+    [0.34, 0.3],
+    [0.34, 0],
+  ],
+  [
+    [-0.24, 0],
+    [-0.26, 0.26],
+    [-0.1, 0.4],
+    [-0.14, 0.54],
+    [-0.28, 0.58],
+    [0.02, 0.96],
+    [0.28, 0.58],
+    [0.16, 0.54],
+    [0.12, 0.4],
+    [0.4, 0.44],
+    [0.4, 0.34],
+    [0.24, 0.24],
+    [0.24, 0],
+  ],
+  [
+    [-0.32, 0],
+    [-0.44, 0.34],
+    [-0.36, 0.38],
+    [-0.22, 0.14],
+    [-0.14, 0.3],
+    [0.02, 0.36],
+    [-0.02, 0.62],
+    [0.08, 0.52],
+    [0.2, 0.52],
+    [0.3, 0.62],
+    [0.28, 0.34],
+    [0.2, 0.26],
+    [0.26, 0],
+  ],
+];
+const dweller = (o, w, h, at) => o.push(['y', p3(...SHADES[o.length % 3].map(([u, v]) => at(u * w, v * h)))]);
+/* an evening lasts a while, and then some lights go out and others come on. Every window keeps its own hours */
+const eveAt = n => (calm ? 0 : Math.floor((T + ((n * 5) % 17)) / 11));
+/* what window n shows on that evening: 0 it is dark, 1 it is lit, 2 someone stands in it */
+const homeIs = (n, eve) => {
+  const u = frac(Math.sin((n + 1) * 12.9898 + eve * 78.233) * 43758.5453);
+  return u < 0.16 ? 0 : u < 0.56 ? 1 : 2;
+};
 function onL(o, x, y, z, w, h, k = 'n') {
   const q = (w, z, h, k) =>
       o.push([k, p3([x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y, z + h], [x - w / 2, y, z + h])]),
     e = rimOf(k, w, h);
   if (e) q(w + 2 * e, z - e, h + 2 * e, 'k');
   q(w, z, h, k);
+  if (e) dweller(o, w, h, (u, v) => [x + u, y, z + v]);
 }
 function onR(o, x, y, z, w, h, k = 'n') {
   const q = (w, z, h, k) =>
@@ -129,6 +184,7 @@ function onR(o, x, y, z, w, h, k = 'n') {
     e = rimOf(k, w, h);
   if (e) q(w + 2 * e, z - e, h + 2 * e, 'k');
   q(w, z, h, k);
+  if (e) dweller(o, w, h, (u, v) => [x, y - u, z + v]);
 }
 function archL(o, x, y, z, w, h, k = 'o') {
   const q = (w, z, h, k) =>
@@ -146,6 +202,7 @@ function archL(o, x, y, z, w, h, k = 'o') {
     ]);
   q(w + 1.3, z, h + 0.8, k === 'n' ? 'v' : 'k');
   q(w, z, h, k);
+  if (k === 'n') dweller(o, w * 0.9, h * 0.66, (u, v) => [x + u, y, z + v]);
   if (k === 'o' && !z) block(o, x, y + 0.9, 0, w + 1.4, 1.8, 0.8, 't', 'b', 'x');
 }
 const roundL = (o, x, y, z, r, k) =>
@@ -221,6 +278,7 @@ const fire = (o, x, y, z, s) => {
         k,
         `M${X - 6 * q} ${Y}C${X - 8 * q} ${Y - 8 * q} ${X - 1 * q} ${Y - 9 * q} ${X + 1 * q} ${Y - 19 * q}C${X + 3 * q} ${Y - 12 * q} ${X + 9 * q} ${Y - 9 * q} ${X + 6 * q} ${Y}Q${X} ${Y + 3 * q} ${X - 6 * q} ${Y}z`,
       ]);
+  for (const r of [26, 17]) o.push(['z', orb(X, Y - 7 * s, r * s)]);
   b('f', s);
   b('g', s * 0.55);
 };
@@ -272,7 +330,7 @@ function house(o, st, x, y, w, d, h, { fl = 1, dir = st === 0 ? 0 : st === 2 ? 1
       const X = x - w / 2 + (w * (i + 0.5)) / n;
       if (open && !k && i === n >> 1) archL(o, X, y + d / 2, 0, 3.2, Math.min(5.5, h - 1.5));
       else {
-        onL(o, X, y + d / 2, k * f + f * 0.36, 2.3, 3);
+        onL(o, X, y + d / 2, k * f + f * 0.34, 3, 3.6);
         /* Song Green keeps flowers under its windows */
         if (st === 3) {
           onL(o, X, y + d / 2 + 0.6, k * f + f * 0.36 - 1.4, 3.6, 1.1, 'm');
@@ -286,7 +344,7 @@ function house(o, st, x, y, w, d, h, { fl = 1, dir = st === 0 ? 0 : st === 2 ? 1
       onL(o, x, y + d / 2, k * f - 0.5, w, 1, 'k');
       onR(o, x + w / 2, y, k * f - 0.5, d, 1, 'x');
     }
-    for (let i = 0; i < m; i++) onR(o, x + w / 2, y + d / 2 - (d * (i + 0.5)) / m, k * f + f * 0.36, 2.3, 3);
+    for (let i = 0; i < m; i++) onR(o, x + w / 2, y + d / 2 - (d * (i + 0.5)) / m, k * f + f * 0.34, 3, 3.6);
   }
   if (st === 4) {
     block(o, x, y, h, w + 1.6, d + 1.6, 1.4, 't', 'r', 'q');
@@ -748,7 +806,12 @@ const SCAF = (() => {
 /* ---------- small things that fill a district as it grows ---------- */
 const lamp = o => {
     const [X, Y] = P3(0, 0);
-    o.push(['k', pg([X - 0.6, Y], [X + 0.6, Y], [X + 0.6, Y - 13], [X - 0.6, Y - 13])], ['n', orb(X, Y - 14.5, 2.3)]);
+    o.push(
+      ['k', pg([X - 0.6, Y], [X + 0.6, Y], [X + 0.6, Y - 13], [X - 0.6, Y - 13])],
+      ['z', orb(X, Y - 14.5, 7.5)],
+      ['z', orb(X, Y - 14.5, 4.6)],
+      ['n', orb(X, Y - 14.5, 2.3)],
+    );
   },
   leafy = (o, h = 1) => {
     const [X, Y] = P3(0, 0);
@@ -1237,9 +1300,11 @@ const TRADE = [
     g.fillRect(1.6 * s - 1.6, -11.5, 3.4, 2.6);
   },
 ];
-function person(g, x, y, z, b, dir, t, moving) {
+/* night: they walk by moonlight, and some carry a lantern */
+function person(g, x, y, z, b, dir, t, moving, night = false, lantern = false) {
   const hop = moving ? Math.abs(Math.sin(t)) * 1.1 : 0,
-    c1 = BRANCH[b].c;
+    by = col => (night ? nightly(col, 0.28) : col),
+    c1 = by(BRANCH[b].c);
   g.save();
   g.translate(x, y);
   g.scale(z, z);
@@ -1260,7 +1325,7 @@ function person(g, x, y, z, b, dir, t, moving) {
   g.lineTo(0.3, -6.5);
   g.quadraticCurveTo(2, -5.5, 2.7, 0);
   g.fill();
-  g.fillStyle = '#ffe3c4';
+  g.fillStyle = by('#ffe3c4');
   g.beginPath();
   g.arc(0.3 * dir, -7.7, 1.9, 0, 7);
   g.fill();
@@ -1269,17 +1334,127 @@ function person(g, x, y, z, b, dir, t, moving) {
   g.arc(-0.3 * dir, -8.3, 2.1, Math.PI * 0.95, Math.PI * 2.05);
   g.fill();
   /* a scarf, and two eyes looking where they go */
-  g.fillStyle = '#fff6df';
+  g.fillStyle = by('#fff6df');
   g.fillRect(-1.5, -6.4, 3, 1);
   g.fillStyle = '#3b1a2b';
   for (const e of [-0.7, 0.8]) g.fillRect(0.6 * dir + e - 0.3, -7.9, 0.6, 0.9);
   TRADE[b](g, dir, c1);
+  if (lantern)
+    for (const [r, col] of [
+      [8, HEARTH + '24'],
+      [4.6, HEARTH + '40'],
+      [1.3, '#fff0b4'],
+    ]) {
+      g.fillStyle = col;
+      g.beginPath();
+      g.arc(-3.2 * dir, -3.4, r, 0, 7);
+      g.fill();
+    }
   g.restore();
 }
+
+/* ---------- what grows wild in town: bushes, saplings, ferns, stones and the like, h tall ---------- */
+const tuft = (o, k, x, y, n, h, lean = 1) => {
+    let d = '';
+    for (let i = 0; i < n; i++) {
+      const u = n > 1 ? (i / (n - 1)) * 2 - 1 : 0,
+        t = h * (1 - 0.35 * Math.abs(u));
+      d += `M${x + u * 2 - 0.7} ${y}Q${x + u * 2.4} ${y - t * 0.6} ${x + u * h * 0.55 * lean} ${y - t}Q${x + u * 3 + 0.6} ${y - t * 0.5} ${x + u * 2 + 0.7} ${y}z`;
+    }
+    o.push([k, d]);
+  },
+  shade = (o, r) =>
+    o.push(['d', `M${-r} 0a${r * 1.2} ${r * 0.42} 0 1 0 ${r * 2.4} 0a${r * 1.2} ${r * 0.42} 0 1 0 ${-r * 2.4} 0z`]);
+const WILD = [
+  {
+    h: 11,
+    r: 8,
+    d: o => (
+      shade(o, 8),
+      o.push(
+        ['m', orb(2.5, -4.5, 5) + orb(6, -2.8, 3)],
+        ['l', orb(-2.5, -4.6, 5) + orb(1.5, -6.6, 4.2)],
+        ['j', orb(-3.6, -6.4, 2.2) + orb(0.8, -8.6, 1.5)],
+      )
+    ),
+  },
+  {
+    /* in flower */ h: 9,
+    r: 7,
+    d: o => (
+      shade(o, 7),
+      o.push(['m', orb(2, -3.4, 4.2)], ['l', orb(-2, -3.8, 4.2)], ['j', orb(-3, -5.2, 1.7)]),
+      o.push([
+        't',
+        orb(-3.8, -3.4, 0.9) + orb(-0.6, -5.8, 0.9) + orb(2.4, -4.8, 0.9) + orb(1, -2.4, 0.8) + orb(4.4, -2.8, 0.8),
+      ])
+    ),
+  },
+  { h: 27, r: 8, d: o => TREE[0].forEach(q => o.push(q)) },
+  { h: 27, r: 8, d: o => TREE[1].forEach(q => o.push(q)) },
+  { h: 9, r: 6, d: o => (shade(o, 5), tuft(o, 'm', 0.8, 0, 7, 8, 1.3), tuft(o, 'j', 0, 0.4, 5, 6.5, 1.2)) },
+  {
+    h: 6,
+    r: 6,
+    d: o => (
+      shade(o, 6),
+      o.push(
+        ['x', 'M-5.500 0Q-5-5-1.500-5.600Q3-6 4-3.500L6 0Q0 2-5.500 0z'],
+        ['s', 'M-5.500 0Q-5-5-1.500-5.600Q1.500-4 0.500 1Q-3 1-5.500 0z'],
+      ),
+      tuft(o, 'l', 5, 1.2, 3, 4)
+    ),
+  },
+  {
+    /* an old stump and its mushrooms */ h: 7,
+    r: 6,
+    d: o => (
+      shade(o, 5),
+      o.push(
+        ['k', 'M-4 0V-4H4V0Q0 2.400-4 0z'],
+        ['o', 'M1 1.100V-4H4V0Q3 0.900 1 1.100z'],
+        ['t', 'M-4-4a4 1.800 0 1 0 8 0a4 1.800 0 1 0-8 0z'],
+      ),
+      o.push(['t', 'M5.800 1V-2H7V1z'], ['r', 'M4.200-1.600a2.200 2.200 0 0 1 4.400 0z'])
+    ),
+  },
+  {
+    h: 6,
+    r: 5,
+    d: o => (
+      tuft(o, 'l', -3, 0, 3, 5),
+      tuft(o, 'm', 3, 1.4, 3, 4.4),
+      o.push(['t', orb(-0.6, -2.6, 1) + orb(4.6, -2.2, 0.9) + orb(-5, -3.4, 0.9)])
+    ),
+  },
+];
+/* how likely each is, as running shares */
+const WILD_ODDS = [0.2, 0.32, 0.42, 0.56, 0.72, 0.8, 0.84, 1];
+const wildArt = k =>
+  (WILD[k].art ||= (o => (WILD[k].d(o), o.map(([q, d]) => [q, d instanceof Path2D ? d : new Path2D(d)])))([]));
 
 /* ---------- the town, 3: where things stand ---------- */
 /* paints for a district by day-lamp light, or sunk into the land around it */
 const mixC = {};
+const HEARTH = '#ffd07a' /* light through a window */,
+  INDOORS = '#5a2d33'; /* and whoever stands in it */
+/* the town by night. Its map always shows it so */
+const MOONLIT = '#1b1645',
+  nightly = (col, a = 0.5) => blend(col, MOONLIT, a),
+  nightSet = {};
+/* a set of paints by night. Lamps and fires keep their light */
+const byNight = (set, key) =>
+  (nightSet[key] ||= {
+    ...Object.fromEntries(
+      Object.entries(set).map(([k, v]) => [k, v.length > 7 ? v : nightly(v, { h: 0.4, e: 0.4, j: 0.42 }[k])]),
+    ),
+    n: HEARTH,
+    f: set.f,
+    g: set.g,
+    y: INDOORS,
+    z: HEARTH + '30',
+  });
+const nightPaints = tint => byNight(paints(tint), tint);
 const paints = (tint, ground, foe) => {
   const k = tint + (ground || '') + (foe || '');
   if (mixC[k]) return mixC[k];
@@ -1305,6 +1480,8 @@ const paints = (tint, ground, foe) => {
     i: blend(tint, '#3f1a30', 0.13),
     p: blend(tint, '#3f1a30', 0.48),
     j: blend(blend(tint, '#5f8f6a', 0.62), '#fff6df', 0.24),
+    y: INDOORS,
+    u: '#4a3550',
   };
   return (mixC[k] = ground
     ? {
@@ -1313,14 +1490,19 @@ const paints = (tint, ground, foe) => {
         ),
         n: blend('#3b1a2b', ground, 0.4),
         d: '#00000026',
+        z: HEARTH + '30',
+        y: '#00000000',
       }
-    : { ...a, d: '#2a112252' });
+    : { ...a, d: '#2a112252', z: HEARTH + '30' });
 };
-const paint = (g, l, col) => {
-  for (const [k, d] of l) {
-    g.fillStyle = col[k];
+/* eve: which evening it is, so that windows are lit and people stand in them by turns */
+const paint = (g, l, col, eve = 0) => {
+  l.forEach(([k, d], i) => {
+    const home = (k === 'n' && l[i + 1]?.[0] === 'y') || k === 'y' ? homeIs(k === 'y' ? i - 1 : i, eve) : 1;
+    if (k === 'y' && home < 2) return;
+    g.fillStyle = home ? col[k] : col.u;
     g.fill(d);
-  }
+  });
 };
 /* Old Gate's own upgrades, and whatever makes the wall hold more, make it taller */
 const gateRanks = m => idsOf(m).reduce((n, id) => n + (NODE[id]?.b === 4 && NODE[id].kit === undefined ? m[id] : 0), 0);
@@ -1668,9 +1850,56 @@ const TOWN = (() => {
     }),
     /* every other one, so they never lie over one another */
     bands = [0, 2, 4, 6, 8].map(i => new Path2D(pg(...crest[i], ...crest[i + 1].reverse())));
+  /* what grows between the houses, in clumps, as it does where nobody plans it. Nothing tall stands before a door */
+  const wild = [],
+    lake = [];
+  for (let k = 0; k < 900 && lake.length < 6; k++) {
+    const x = (r() - 0.5) * 780,
+      y = (r() - 0.5) * 660;
+    if (
+      hyp(x, y * 1.5) > 90 &&
+      !near(x, y, 25) &&
+      dry(x, y) &&
+      !plots.some(n => hyp(n.x - x, (n.y - y) * 1.3) < PLOT[n.tier] + 24) &&
+      !decor.some(d => hyp(d.x - x, d.y - y) < 26) &&
+      !lake.some(q => hyp(q[0] - x, q[1] - y) < 120)
+    )
+      lake.push([x, y, 13 + r() * 5]);
+  }
+  for (let k = 0; k < 420; k++) {
+    const a = r() * TAU,
+      d = 60 + Math.sqrt(r()) * 420,
+      X = Math.cos(a) * d,
+      Y = Math.sin(a) * d * 0.88;
+    for (let j = 2 + ((r() * 4) | 0); j > 0; j--) {
+      const x = X + (r() - 0.5) * 46,
+        y = Y + (r() - 0.5) * 30,
+        u = r(),
+        kind = WILD_ODDS.findIndex(v => u < v),
+        z = 0.72 + r() * 0.45,
+        w = WILD[kind].r * z;
+      if (
+        hyp(x, y * 1.5) < 76 ||
+        near(x, y, 6 + w * 0.7) ||
+        !dry(x, y) ||
+        lake.some(q => hyp(q[0] - x, (q[1] - y) * 1.6) < q[2] + 4) ||
+        plots.some(
+          n =>
+            hyp(n.x - x, (n.y - y) * 1.5) < PLOT[n.tier] + w ||
+            (Math.abs(n.x - x) < PLOT[n.tier] && y > n.y && y - WILD[kind].h * z < n.y + PLOT[n.tier] * 0.6),
+        ) ||
+        decor.some(q => hyp(q.x - x, q.y - y) < 9 + w) ||
+        wild.some(q => hyp(q.x - x, (q.y - y) * 1.5) < 6 + w * 0.6)
+      )
+        continue;
+      wild.push({ x, y, k: kind, z });
+    }
+  }
   return {
     roads,
     decor,
+    wild: wild.filter(w => Object.values(ASKS).every(a => hyp(a.at[0] - w.x, a.at[1] - w.y) > 20)),
+    lake,
     woods: woods
       .filter(w => dry(...w) && Object.values(ASKS).every(a => hyp(a.at[0] - w[0], a.at[1] - w[1]) > 18))
       .sort((a, b) => a[1] - b[1]),

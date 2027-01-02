@@ -32,6 +32,7 @@ const LIGHT = [
   [0.3, 0.36],
 ];
 function glow(x, y, r, col, a = 1) {
+  lightUp(x, y, r * 1.6, col, a);
   const was = c.globalAlpha,
     ink = c.fillStyle;
   c.fillStyle = col;

@@ -14,7 +14,7 @@ const MAP = {
   hw: 12,
 };
 /* a drawing kept as a picture, sharp enough for the closest view */
-function sprite(key, list, col, w = 30, up = 54, dn = 18) {
+function sprite(key, list, col, w = 30, up = 54, dn = 18, eve = 0) {
   const s = MAP.spr[key];
   if (s) return s;
   const K = 3,
@@ -24,7 +24,7 @@ function sprite(key, list, col, w = 30, up = 54, dn = 18) {
   const g = q.getContext('2d');
   g.scale(K, K);
   g.translate(w, up);
-  paint(g, list, col);
+  paint(g, list, col, eve);
   return (MAP.spr[key] = { q, w, up, dn });
 }
 const stamp = (g, s, x, y, k = 1, ky = k) =>
@@ -147,8 +147,12 @@ function mapPlan(m = build().r) {
     for (const id of idsOf(m)) {
       const n = NODE[id];
       if (n.b === i && n.id !== 'twin') {
-        q.moveTo(n.x + 50, n.y);
-        q.ellipse(n.x, n.y, 50, 36, 0, 0, TAU);
+        /* a patch of its own ground, with no straight edge to it */
+        for (let k = 0; k <= 26; k++) {
+          const a = (k * TAU) / 26,
+            z = 1 + 0.13 * Math.sin(a * 3 + n.x) + 0.09 * Math.sin(a * 5 + n.y);
+          q[k ? 'lineTo' : 'moveTo'](n.x + Math.cos(a) * 52 * z, n.y + Math.sin(a) * 37 * z);
+        }
       }
     }
     return q;
@@ -178,7 +182,7 @@ function mapPlan(m = build().r) {
         }
       }
   const hk = Math.round(h),
-    stone = paints('#e9dcc6');
+    stone = nightPaints('#e9dcc6');
   sprite('tw' + hk, TOWER(hk), stone, 12, 44, 8);
   sprite('gt' + hk, GATE(hk), stone, 18, 46, 8);
   /* where the wall has moved, the new stretch rises stone by stone and the old one sinks away */
@@ -274,7 +278,9 @@ function mapPlan(m = build().r) {
       mark = q.tier === 4,
       k = girth(id, m, got),
       s = stageOf(id, m[id]),
-      sp = sprite(id + s, art(id, m[id]), paints(q.c), mark ? 52 : 32, mark ? 78 : 60, mark ? 30 : 20);
+      /* two evenings, by turns */
+      look = eve =>
+        sprite(id + s + eve, art(id, m[id]), nightPaints(q.c), mark ? 52 : 32, mark ? 78 : 60, mark ? 30 : 20, eve);
     still.push({
       id,
       x: q.x,
@@ -287,12 +293,12 @@ function mapPlan(m = build().r) {
           ky = k * (1 + (1 - u) ** 2 * -0.8 + Math.sin(u * Math.PI) * 0.1);
           if (u >= 1) MAP.pop = null;
         }
-        stamp(g, sp, X, Y - 2, k, ky);
+        stamp(g, look(eveAt(q.x + q.y) % 2), X, Y - 2, k, ky);
         if (!full && !mark) {
           g.save();
           g.translate(X, Y - 1);
           g.scale(k, k);
-          paint(g, SCAF, paints(q.c));
+          paint(g, SCAF, nightPaints(q.c));
           g.restore();
         }
         if (q.b === 1 && (m[id] > 1 || mark)) smoke(g, X - 3 * k, Y - (mark ? 48 : 24 + s * 3) * k, t, q.x);
@@ -301,13 +307,38 @@ function mapPlan(m = build().r) {
   }
   for (const d of TOWN.decor)
     if (done1(m, d.a) && done1(m, d.b) && got[d.i] >= d.need) {
-      const sp = sprite('d' + d.i + d.k, decorArt(d.i, d.k), paints(BRANCH[d.i].c), 16, 26, 9);
+      const sp = sprite('d' + d.i + d.k, decorArt(d.i, d.k), nightPaints(BRANCH[d.i].c), 16, 26, 9);
       still.push({ x: d.x, y: d.y, f: (g, t, P) => stamp(g, sp, ...P(d.x, d.y), 1.05) });
     }
   for (const { id, at } of keepsakeSpots(m)) {
-    const sp = sprite('ask' + id, keepsakeArt(id), paints(BRANCH[ASKS[id].b].c), 16, 32, 8);
+    const sp = sprite('ask' + id, keepsakeArt(id), nightPaints(BRANCH[ASKS[id].b].c), 16, 32, 8);
     still.push({ x: at[0], y: at[1], f: (g, t, P) => stamp(g, sp, ...P(...at), 1.15) });
   }
+  /* growth keeps clear of the wall, and what stands outside is hidden behind it */
+  for (const { x, y, k, z } of TOWN.wild) {
+    if (w.pts.some(([a, b]) => hyp(a - x, b - y) < 15)) continue;
+    const tint = BRANCH[(((Math.atan2(y, x) / TAU) * 6 + 8) % 6) | 0].c;
+    still.push({
+      x,
+      y,
+      wild: 1,
+      f: (g, t, P) =>
+        stamp(
+          g,
+          sprite(`wild${k}${tint}`, wildArt(k), leafPaints(tint), 14, 30, 6),
+          ...P(x, y),
+          z * (k === 2 || k === 3 ? 0.85 : 1),
+        ),
+    });
+  }
+  MAP.warm = [
+    ...idsOf(m)
+      .filter(id => NODE[id] && id !== 'twin')
+      .map(id => [NODE[id].x, NODE[id].y + 3, PLOT[NODE[id].tier] * 1.75]),
+    ...TOWN.decor
+      .filter(d => d.k === 0 && done1(m, d.a) && done1(m, d.b) && got[d.i] >= d.need)
+      .map(d => [d.x, d.y, 24]),
+  ];
   MAP.still = still;
   /* people: more of them as a district fills, in its colors, on its streets */
   const walk = [];
@@ -412,23 +443,41 @@ function wallPiece(g, a, b, h, before, after) {
         [X2, Y2 + 0.6],
         [X2, Y2 - 3.6],
         [X, Y - 3.6],
-        face ? (left ? '#cdbda6' : '#b09c86') : '#8f7a6b',
+        face ? (left ? nightly('#cdbda6') : nightly('#b09c86')) : nightly('#8f7a6b'),
       );
     }
   };
   if (!face) {
     merl();
-    quad([a[0], a[1] - h], [b[0], b[1] - h], [b[0] + bx, b[1] - h + by], [a[0] + ax, a[1] - h + ay], '#e4d6c0');
+    quad(
+      [a[0], a[1] - h],
+      [b[0], b[1] - h],
+      [b[0] + bx, b[1] - h + by],
+      [a[0] + ax, a[1] - h + ay],
+      nightly('#e4d6c0'),
+    );
     quad(
       [a[0] + ax, a[1] - h + ay],
       [b[0] + bx, b[1] - h + by],
       [b[0] + bx, b[1] + by],
       [a[0] + ax, a[1] + ay],
-      left ? '#a08c79' : '#8b7767',
+      left ? nightly('#a08c79') : nightly('#8b7767'),
     );
   } else {
-    quad([a[0], a[1] - h], [b[0], b[1] - h], [b[0] + bx, b[1] - h + by], [a[0] + ax, a[1] - h + ay], '#efe2cd');
-    quad([a[0], a[1] - h], [b[0], b[1] - h], [b[0], b[1] + 1], [a[0], a[1] + 1], left ? '#cdbda6' : '#b09c86');
+    quad(
+      [a[0], a[1] - h],
+      [b[0], b[1] - h],
+      [b[0] + bx, b[1] - h + by],
+      [a[0] + ax, a[1] - h + ay],
+      nightly('#efe2cd'),
+    );
+    quad(
+      [a[0], a[1] - h],
+      [b[0], b[1] - h],
+      [b[0], b[1] + 1],
+      [a[0], a[1] + 1],
+      left ? nightly('#cdbda6') : nightly('#b09c86'),
+    );
     g.fillStyle = '#4a2036';
     g.globalAlpha = 0.16;
     for (let k = 1; k * 5 < h; k++)
@@ -518,10 +567,28 @@ function townMap(dt) {
   }
   paintTown(e.getContext('2d'), { w, h, d, x: eyeT.x, y: eyeT.y, z: w / eyeT.w, dt, plan: true });
 }
+/* leaves by night: all much the same green, with flowers in the district's color */
+const leafPaints = tint => {
+  const set = nightPaints(tint),
+    leaf = (a, b) => nightly(blend(a, tint, b), 0.5);
+  return {
+    ...set,
+    l: leaf('#6fa47a', 0.1),
+    m: leaf('#3f7058', 0.1),
+    j: leaf('#a5cf9c', 0.12),
+    t: nightly(blend(tint, '#fff6df', 0.4), 0.2),
+  };
+};
+/* the land around the town by night */
+const townDark = p =>
+  (DARKS[p.near] ||= Object.fromEntries(
+    Object.entries(p).map(([k, v]) => [k, blend(v, MOONLIT, { foe: 0.3, foeM: 0.3, foeL: 0.3, moon: 0.2 }[k] || 0.56)]),
+  ));
+const DARKS = {};
 /* The town from above, for the map and for the flight that opens a vigil.
    plan adds what the map is for: open plots, levels, signs. P moves each thing as the view tips toward the wall, and hx stretches the wall */
 function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, tip = 0 }) {
-  const p = land.p,
+  const p = townDark(land.p),
     m = MAP.m,
     far = z < 0.8,
     ground = blend(blend(p.near, p.mid, 0.4), p.front, tip * 0.6),
@@ -580,8 +647,8 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
         bed(u - 0.12, u + 0.14, blend(ground, p.deep, 0.2));
         /* a row of crops along each furrow */
         for (const [dy, lw, col] of [
-          [0, 5, blend(ground, '#5f8f6a', 0.5)],
-          [-1.6, 3, blend(ground, i % 2 ? '#ffb45e' : '#a8cf98', 0.55)],
+          [0, 5, blend(ground, nightly('#5f8f6a'), 0.5)],
+          [-1.6, 3, blend(ground, i % 2 ? nightly('#ffb45e') : nightly('#a8cf98'), 0.55)],
         ]) {
           g.strokeStyle = col;
           g.lineWidth = lw;
@@ -594,15 +661,15 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
       }
     }
     const water = [
-      [48, 0, blend(ground, '#d9b98c', 0.3)],
-      [39, 2, blend('#3f6f92', ground, 0.42)],
-      [33, 4, blend('#6fa9c4', ground, 0.42)],
-      [15, 2, blend('#8cc3d8', ground, 0.42)],
+      [48, 0, blend(ground, nightly('#d9b98c'), 0.3)],
+      [39, 2, blend(nightly('#3f6f92'), ground, 0.42)],
+      [33, 4, blend(nightly('#6fa9c4'), ground, 0.42)],
+      [15, 2, blend(nightly('#8cc3d8'), ground, 0.42)],
     ];
     for (const [lw, dy, col, dash] of [
       ...water,
-      [1.8, -6, blend('#cfeaf5', ground, 0.35), [22, 58]],
-      [1.8, 9, blend('#cfeaf5', ground, 0.35), [12, 71]],
+      [1.8, -6, blend(nightly('#cfeaf5'), ground, 0.35), [22, 58]],
+      [1.8, 9, blend(nightly('#cfeaf5'), ground, 0.35), [12, 71]],
     ]) {
       g.strokeStyle = col;
       g.lineWidth = lw;
@@ -618,9 +685,9 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
     /* lily pads, some in flower */
     TOWN.lily.forEach(([x, y], i) => {
       if (!vis(x, y)) return;
-      oval(x, y + 1, 5, 2.8, blend('#3f6f92', ground, 0.42));
-      oval(x, y, 4.6, 2.5, blend('#8fd1a2', ground, 0.35));
-      if (i % 2) oval(x + 0.6, y - 1.2, 1.7, 1.4, '#ffd9d2');
+      oval(x, y + 1, 5, 2.8, blend(nightly('#3f6f92'), ground, 0.42));
+      oval(x, y, 4.6, 2.5, blend(nightly('#8fd1a2'), ground, 0.35));
+      if (i % 2) oval(x + 0.6, y - 1.2, 1.7, 1.4, nightly('#ffd9d2'));
     });
   }
   if (tip < 1)
@@ -646,7 +713,7 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
   }
   if (wild) {
     g.globalAlpha = wild;
-    const l = blend(p.near, '#5f9a78', 0.52),
+    const l = blend(p.near, nightly('#5f9a78'), 0.52),
       wood = {
         l,
         m: blend(l, p.deep, 0.28),
@@ -660,6 +727,27 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
       stamp(g, sprite(`tree${k}${p.near}`, TREE[k], wood, 13, 27, 5), ...P(wx, wy), s / 14 + 0.25);
     });
   }
+  g.globalAlpha = 1;
+  /* ponds, with reeds on the far bank */
+  if (wild)
+    for (const [x, y, r] of TOWN.lake) {
+      if (!vis(x, y)) continue;
+      g.globalAlpha = wild;
+      for (const [dy, a, col] of [
+        [0, 1.16, low],
+        [0.6, 1, blend(nightly('#3f6f92'), ground, 0.25)],
+        [1.6, 0.78, blend(nightly('#6fa9c4'), ground, 0.25)],
+      ])
+        oval(x, y + dy, r * a * 1.25, r * a * 0.68, col);
+      oval(x - r * 0.3, y - r * 0.05, r * 0.34, r * 0.1, blend(ground, p.moon, 0.5));
+      oval(x + r * 0.5, y + r * 0.26, 3.6, 2, nightly('#8fd1a2'));
+      for (const [d, k] of [
+        [-1.05, 4],
+        [-0.65, 7],
+        [1.1, 4],
+      ])
+        stamp(g, sprite(`wild${k}reed`, wildArt(k), leafPaints('#a8cf98'), 14, 30, 6), x + d * r, y - r * 0.32, 0.8);
+    }
   g.globalAlpha = 1;
   /* streets and footpaths: a worn track until both ends are built */
   const q = tip
@@ -687,10 +775,10 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
       g.stroke(path);
     },
     dirt = blend(ground, p.foe, 0.2),
-    path = '#a5845f',
-    side = blend(ground, '#7f6048', 0.55),
-    cob = '#b99772',
-    pale = '#c9a985';
+    path = nightly('#a5845f'),
+    side = blend(ground, nightly('#7f6048'), 0.55),
+    cob = nightly('#b99772'),
+    pale = nightly('#c9a985');
   if (plan || !tip) {
     line(q.dim, 4, dirt, [1, 7]);
     line(q.dimF, 2.4, dirt, [1, 7]);
@@ -730,7 +818,7 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
     oval(qx, qy + dy, r, r * slant, col);
   for (const [n, r0, r1, col] of [
     [24, 32.5, 38.5, path],
-    [8, 0, 27, '#dcc09b'],
+    [8, 0, 27, nightly('#dcc09b')],
   ]) {
     g.fillStyle = col;
     g.beginPath();
@@ -746,7 +834,15 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
     }
     g.fill();
   }
-  oval(qx, qy, 9.5, 9.5 * slant, '#dcc09b');
+  oval(qx, qy, 9.5, 9.5 * slant, nightly('#dcc09b'));
+  /* what falls from windows and lamps onto the ground */
+  for (const [x, y, r] of MAP.warm)
+    if (vis(x, y))
+      for (const z of [1, 0.66]) {
+        g.globalAlpha = 0.09;
+        oval(...P(x, y), r * z, r * z * slant, HEARTH);
+      }
+  g.globalAlpha = 1;
   /* plots: the rim is cut into one piece for each level */
   for (const n of Object.values(NODE)) {
     if (n.id === 'twin' || !vis(n.x, n.y)) continue;
@@ -761,7 +857,7 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
       nx = !k && (root(n.id) || n.to.some(a => m[a] && !rim(a)));
     oval(n.x, n.y + 3, rx + 1.4, ry + 1.4, blend(ground, p.deep, 0.34));
     oval(n.x, n.y, rx, ry, k ? blend(ground, n.c, 0.3) : blend(ground, p.deep, 0.5));
-    if (k) oval(n.x - 1.5, n.y - 1.5, rx * 0.72, ry * 0.7, blend(ground, n.c, 0.38));
+    if (k) oval(n.x - 1.5, n.y - 1.5, rx * 0.72, ry * 0.7, blend(blend(ground, n.c, 0.3), HEARTH, 0.2));
     const most = Math.max(n.max, k);
     for (let i = 0; i < most; i++) {
       const a = -Math.PI / 2 + (i * TAU) / most,
@@ -801,7 +897,10 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
       const [x0, y0, dx] = footing(a);
       if (vis(x0, y0)) {
         const [x, y] = P(x0, y0);
-        items.push([y + 1, () => person(g, x, y, 1.12, a.b, dx < 0 ? -1 : 1, t * 8 + a.ph, a.wait <= 0 && !calm)]);
+        items.push([
+          y + 1,
+          () => person(g, x, y, 1.12, a.b, dx < 0 ? -1 : 1, t * 8 + a.ph, a.wait <= 0 && !calm, true, a.ph % 1 < 0.4),
+        ]);
       }
     }
   const wp = MAP.wall.pts,
@@ -814,7 +913,7 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
       [x, y] = P(lerp(A[0], B[0], a.t - i), lerp(A[1], B[1], a.t - i));
     items.push([
       y + 3,
-      () => person(g, x, y - MAP.hw * hx - 1, 0.95, 4, (B[0] - A[0]) * a.v < 0 ? -1 : 1, t * 7 + a.ph, !calm),
+      () => person(g, x, y - MAP.hw * hx - 1, 0.95, 4, (B[0] - A[0]) * a.v < 0 ? -1 : 1, t * 7 + a.ph, !calm, true),
     ]);
   }
   if (tip < 0.6)
@@ -822,16 +921,16 @@ function paintTown(g, { w, h, d, x: ex, y: ey, z, dt, plan, P = flat0, hx = 1, t
       6,
       () => {
         if (m.twin) {
-          g.fillStyle = '#8fd8f7';
+          g.fillStyle = nightly('#8fd8f7');
           g.beginPath();
           g.ellipse(0, 17, 22, 8, 0, 0, 7);
           g.fill();
-          g.fillStyle = '#d6f2ff';
+          g.fillStyle = nightly('#d6f2ff');
           g.beginPath();
           g.ellipse(0, 16, 15, 5, 0, 0, 7);
           g.fill();
           for (const s of [-1, 1]) {
-            g.strokeStyle = '#d6f2ff';
+            g.strokeStyle = nightly('#d6f2ff');
             g.lineWidth = 1.5;
             g.beginPath();
             g.moveTo(0, 8);
@@ -892,13 +991,16 @@ function raise(g, id, lv, x, y, s, ground, moonC, wins) {
   g.scale(s, s);
   paint(g, l, moonC ? { ...col, n: moonC } : col);
   g.restore();
-  if (wins)
-    for (const [k, q] of l)
-      if (k === 'n') {
-        const lit = new Path2D();
-        lit.addPath(q, new DOMMatrix([s, 0, 0, s, x, y]));
-        wins.push(lit);
-      }
+  if (wins) {
+    const placed = q => {
+      const to = new Path2D();
+      to.addPath(q, new DOMMatrix([s, 0, 0, s, x, y]));
+      return to;
+    };
+    l.forEach(([k, q], i) => {
+      if (k === 'n') wins.push({ q: placed(q), who: l[i + 1]?.[0] === 'y' ? placed(l[i + 1][1]) : null });
+    });
+  }
 }
 /* Where the keeper stands: the stretch of the north wall with the most to see behind it.
    up here the ground is seen at a slant, so depth is squeezed */
@@ -1004,7 +1106,8 @@ function townField(p) {
     }
   }
   land.town = q;
-  land.wins = wins.map((q, i) => ({ q, o: (i * 7919) % 101 })).sort((a, b) => a.o - b.o);
+  land.homes = show.filter(s => s[0]).map(([, x, y, s]) => [x, y - 10 * s, 30 * s]);
+  land.wins = wins.map((w, i) => ({ ...w, o: (i * 7919) % 101 })).sort((a, b) => a.o - b.o);
 }
 function townFront() {
   if (!land.town) return;
@@ -1014,15 +1117,24 @@ function townFront() {
   c.drawImage(land.town, 0, (H - TOWN_UP) * S);
   c.restore();
   c.globalAlpha = 1;
-  if (land.f < 0.6) return;
-  const n = Math.ceil(land.wins.length * clamp(G.flame / G.max, 0, 1));
-  c.fillStyle = land.p.moon;
+}
+/* the town's windows, over the dark. Fewer are lit as the wall falls */
+function townLights() {
+  for (const [x, y] of land.lamps) lightUp(x, y, 70, land.p.moon, 0.9, 0.35);
+  if (!land.town || land.f < 0.6) return;
+  const n = Math.ceil(land.wins.length * clamp(G.flame / G.max, 0, 1)),
+    away = [];
+  for (const [x, y, r] of land.homes) lightUp(x, y, r, HEARTH, 0.7 * (G.flame / G.max), 0.3);
+  c.fillStyle = HEARTH;
   for (let i = 0; i < n; i++) {
     const w = land.wins[i];
     c.globalAlpha = 0.8 + 0.2 * Math.sin(T * 2.1 + w.o);
     c.fill(w.q);
+    if (w.who && homeIs(w.o, eveAt(w.o)) === 2) away.push(w.who);
   }
   c.globalAlpha = 1;
+  c.fillStyle = INDOORS;
+  for (const q of away) c.fill(q);
 }
 /* the wall you hold. Each stone falls at its own share of damage and is set back as the wall mends */
 const RAMP = { n: 0, b: [], guard: [] };
@@ -1143,6 +1255,7 @@ function rampart(dt) {
     c.fillStyle = '#4b3226';
     c.fillRect(x - 1, y, 2, 8);
     glow(x, y - 3, 17 + sway(8, i) * 1.5, '#ffb45e', 0.5);
+    lightUp(x, y + 8, 46, '#ffb45e', 0.8);
     flameArt(x, y + 1, 2.7);
   }
   towerDraw(p, W / 2, y, base);
@@ -1195,7 +1308,13 @@ const stoneOf = p => ({
   dk: blend(p.front, p.deep, 0.4),
 });
 /* the colors the same stone has in the town's own light, as the map and the flight show it */
-const DAY = { near: '#a9937d', front: '#6b5546', deep: '#3b1a2b', foe: '#fff6df', moon: '#ffe2ac' };
+const townlight = () => ({
+  near: nightly('#a9937d', 0.42),
+  front: nightly('#6b5546', 0.42),
+  deep: '#1d1230',
+  foe: nightly('#fff6df', 0.3),
+  moon: '#ffe2ac',
+});
 /* courses of cut stone, each its own shade, between x0 and x1 */
 function courses(p, x0, x1, y0, y1, seed) {
   const r = seedR(seed),
@@ -1346,7 +1465,7 @@ function townTitle(g, p, i, ground, cols) {
   l.slice(0, slots.length)
     .map((id, j) => [id, ...slots[j]])
     .sort((a, b) => a[2] - b[2])
-    .forEach(([id, x, row]) => raise(g, id, m[id] || 1, x, ground(x) + (row ? 12 : 1), row ? 1.05 : 0.98, g0, p.moon));
+    .forEach(([id, x, row]) => raise(g, id, m[id] || 1, x, ground(x) + (row ? 12 : 1), row ? 1.05 : 0.98, g0, HEARTH));
   const st = blend(p.mid, p.foe, 0.3),
     li = blend(p.mid, p.foe, 0.46),
     sh = blend(p.mid, p.foe, 0.16),

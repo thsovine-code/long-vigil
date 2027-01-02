@@ -5,6 +5,7 @@ const OPT = {
   mus: 0.8,
   fx: 0.8,
   soft: false,
+  bright: false /* keep the field from growing dark */,
   tap: false,
   names: true,
   buzz: true,
@@ -289,7 +290,8 @@ function tidy() {
 
 /* ---------- field size ---------- */
 const cv = $('#stage');
-let c = cv.getContext('2d'); /* swapped for a moment when a small picture is drawn for a sheet */
+const stage = cv.getContext('2d');
+let c = stage; /* swapped for a moment when a small picture is drawn for a sheet */
 let W = 400,
   H = 760,
   S = 1,

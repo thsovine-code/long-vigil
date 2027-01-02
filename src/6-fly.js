@@ -100,7 +100,7 @@ function flyDraw(dt) {
       c.scale(s, s);
       fn();
     },
-    tower = () => stand(() => towerDraw(DAY, 0, 0, base - G.y)),
+    tower = () => stand(() => towerDraw(townlight(), 0, 0, base - G.y)),
     who = () => stand(() => keeperDraw(0, 0, 1.12, G.keeper, 1, 0));
   if (!tip) {
     paintTown(c, view);
