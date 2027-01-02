@@ -2186,9 +2186,9 @@ const TUNE = {
   gather: 0.24,
   /* fewer foes, each tougher, so what a spell leaves on them has time to matter. few: the part of the waves that stays away.
      tough: how much more health the usual foes have, and how much more light they leave: first the slight, which are quick or come in rows, then the sturdy.
-     alone: how often a sturdy foe that would come beside another stays away. ease: how much of all this a vigil's first nights have, from the first.
+     alone: how often a foe that would come beside another of its wave stays away, slight and sturdy. ease: how much of all this a vigil's first nights have, from the first.
      first: how much of it winter 1 has */
-  crowd: { few: 0.25, tough: [0.5, 1], alone: 0.4, ease: [0, 0.4, 0.7], first: 0.5 },
+  crowd: { few: 0.4, tough: [1.1, 2.4], alone: [0.4, 0.75], ease: [0, 0.4, 0.7], first: 0.5 },
   /* sturdy foes differ in size, most of them near the smallest. What the smallest and the largest have of the usual reach, health and speed. Light goes by health */
   size: { r: [0.93, 1.27], hp: [0.8, 1.7], v: [1.04, 0.84] },
   mend: 12,
@@ -2350,7 +2350,7 @@ const TUNE = {
     weaver: { by: [2, 2.5, 3, 3.5, 4] },
   },
   /* what the feats ask for. from: the first night that counts for those an early night would give away */
-  feat: { from: 7, flock: 8, keys: 2, runes: 12, pairs: 8, few: 3 },
+  feat: { from: 7, flock: 7, keys: 2, runes: 12, pairs: 8, few: 3 },
   /* requests. open: how many at once. more: how much each level adds to the count, as a share of the first */
   asks: { open: 3, more: 1 },
   /* ribbons, which buy outfits. goal: for a night's goal. ask: for a request at level 1, and how many more for each level after */
@@ -2466,7 +2466,7 @@ function actsAs(k, drawn = k) {
 const calmOf = (l, n) => l[n - 1] || 1;
 /* how far a night has fewer and tougher foes, from 0 to 1 */
 const crowdOf = n => (zen() ? 0 : (TUNE.crowd.ease[n - 1] ?? 1) * (WI(2) ? 1 : TUNE.crowd.first)),
-  toughOf = (t, n) => (FOES[t].w ? 1 + TUNE.crowd.tough[isSlight(t) ? 0 : 1] * crowdOf(n) : 1);
+  toughOf = (t, n) => (FOES[t].w ? 1 + TUNE.crowd.tough[+!isSlight(t)] * crowdOf(n) : 1);
 const roundOf = n => Math.floor((n - 1) / 8);
 /* how hard a night is, in nights of an ordinary vigil */
 const dread = n => {

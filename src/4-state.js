@@ -856,7 +856,7 @@ function layNight(n, way) {
     const lock = R() < lockOdds(n) ? (n > 9 && R() < 0.4 ? 3 : 2) : 1,
       pure = R() < pureOdds(n) && lock < 2 ? 1 : 0;
     for (let j = 0; j < num; j++) {
-      if (j && !isSlight(k) && rs() < TUNE.crowd.alone * crowdOf(n)) continue;
+      if (j && rs() < TUNE.crowd.alone[+!isSlight(k)] * crowdOf(n)) continue;
       const s = FOES[k].seal ? (n > 5 && G.cap > 2 && R() < 0.3 ? 3 : 2) : R() < sealed ? 2 : 0;
       ev.push({
         t: t + (form === 1 ? j * 0.55 : form === 2 ? Math.abs(j - (num - 1) / 2) * 0.4 : j * 0.12),
