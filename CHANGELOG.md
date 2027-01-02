@@ -1,8 +1,8 @@
 # Changes
 
-Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, 63 to 68 on 1 January 2027, and 69 to 73 on 2 January.
+Newest first. Versions 1 to 11 were all made on 27 December 2026, 12 to 33 on 28 December, 34 to 42 on 29 December, 43 to 52 on 30 December, 53 to 62 on 31 December, 63 to 68 on 1 January 2027, and 69 to 74 on 2 January.
 
-## Next. Plant, Metal, and six runes a vigil
+## 74. Plant, Metal, and six runes a vigil
 
 - **Plant** is a new rune, drawn as a leaf with a stem. It hardly harms. It holds foes that walk, or readies them and the ground for your next spell, and most of what it grows spreads for a few seconds. It can be learned once winter 2 is won.
   - Sprout (Plant) roots one foe. Thicket (two Plants) and Old Forest (three) slow all that wade through. Deep Roots (Stone) holds a heavy foe longest. Nettles (Storm) stop each foe once. Pollen (Gale) makes foes nod off, flyers too. Nightshade (Moon) puts foes to sleep until something strikes them.
